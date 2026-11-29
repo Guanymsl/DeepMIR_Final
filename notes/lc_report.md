@@ -1,6 +1,6 @@
 # Local (within-clip) credit vs 標準 DDPO — 實驗報告
 
-**結論：3 個 seed 的 local credit 在 test set 上的 rm_ab 進步量都大於全部 4 個標準 DDPO 基線。平均進步 +0.108，基線平均 +0.049，約 2.2 倍，兩組的範圍不重疊。沒拿來訓練的獨立指標(DRAGON 頭、Audiobox CE/CU/PQ)也一起上升，CLAP 文字一致性不變。**
+**結論：3 個 seed 的 local credit 在 test set 上的 rm_ab 進步量都大於全部 4 個標準 DDPO 基線。平均進步 +0.108，基線平均 +0.049，約 2.2 倍，兩組的範圍不重疊。沒拿來訓練的評分器也一起上升，但都只算輔助訊號：rm_dragon 換了 encoder，但同樣用 MusicPrefs 訓練；Audiobox CE/CU/PQ 和 rm_ab 共用 encoder。CLAP 文字一致性相對 base 小幅下降(−0.003 ~ −0.006)，和標準 DDPO 同一個幅度。還沒有真人聽測。**
 
 數據：`lc_data/`，包含 `pairs.txt`(配對比較)、`lc_summary.txt`(驗證曲線與 sanity check)和圖。這兩個檔案由 `scripts/pairs.py` 和 `scripts/lc_summary.py` 產生，重產指令見 README 的「artifacts-v2」一節。LC 與 sanity run 的 adapter、分數、log 和 30 秒試聽組都在 Release [`artifacts-v2`](https://github.com/Guanymsl/DeepMIR_Final/releases/tag/artifacts-v2)。
 
@@ -56,7 +56,7 @@ credit 放對位置才會進步，光是多一份梯度沒有用。這組的獎�
 ## 限制
 
 1. **`*` 只代表生成的變異。** 2212 個配對 clip 的檢定只反映生成時的隨機性，不含「換一個訓練 seed」的變異。真正的比較單位是 run:3 個 LC 對 4 個基線，rm_ab 的範圍是 0.100–0.113 對 0.038–0.061，不重疊。
-2. **rm_ab 是訓練獎勵。** 獨立訊號(DRAGON 頭、Audiobox CE/CU/PQ)也一起上升，但 PC(production complexity)下降得比基線多。這可能代表音樂變得比較簡單，需要實際聽。
+2. **rm_ab 是訓練獎勵，其他評分器也都不是完全獨立。** rm_dragon 換了 encoder(CLAP)，但和 rm_ab 用同一份 MusicPrefs 訓練；Audiobox CE/CU/PQ/PC 和 rm_ab 共用 Audiobox encoder。它們一起上升，代表沒看到 reward hacking 的典型症狀，但不能說已經排除，要靠真人聽測。另外 PC(production complexity)下降得比基線多，可能代表音樂變得比較簡單，也需要實際聽。
 3. **主實驗沒有 placebo。** 打亂對照只在響度 sanity 跑過，而且只有 1 個 seed。主實驗(rm_ab 視窗)還沒做打亂對照。
 4. **只試了一組設定。** 只有 λ=1、視窗 5 s/2.5 s 一組，沒有掃 λ。隊友的 temporal RM 還沒接上。
 5. **結果用的是修正前的程式碼。** 之後修了兩處：clip 後重新置中、within_sd 改用 ddof=1。主實驗 local advantage 的 RMS 約 0.5，而 adv_clip 是 5,clip 幾乎不會截到，所以重新置中不應影響這些結果(沒有重跑驗證)。舊 log 的 within_sd 是 ddof=0 算的。
