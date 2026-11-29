@@ -5,6 +5,10 @@
 - **RM**:MusicPrefs 的兩兩偏好資料,做法照 DRAGON;encoder 凍結,只訓練小 head。
 - **微調**:DDPO(Flow-GRPO 式,SDE 取樣),LoRA r16 / α32,prompt 來自 MusicCaps。
 - **結果**:加 KL(β = 0.04)的 run 在 test 集(553 prompt × 4 seed = 2212 對)上顯著勝過原模型,不加 KL 的 run 全部變差。詳見 [notes/overnight_report.md](notes/overnight_report.md)。
+- **後續實驗**:
+  - KL 強度掃描與長訓練：見 [notes/night3_report.md](notes/night3_report.md)。
+  - 片段級 credit 的前置檢查：見 [notes/ssm_check.md](notes/ssm_check.md)。
+  - **local(clip 內逐段)credit**:3 個 seed 的 rm_ab 進步量平均 +0.108,標準 DDPO 是 +0.049(約 2.2 倍);沒拿來訓練的 RM 和 Audiobox CE/CU/PQ 也一起上升。詳見 [notes/lc_report.md](notes/lc_report.md)。訓練程式是 `scripts/ddpo_temporal_train.py`,原本的 `ddpo_train.py` 沒有改。
 
 > 這個 repo 只放**程式碼與報告**。模型權重、資料集、生成的音檔都很大,不進 git(見 `.gitignore`)。預訓練模型與資料集照「[安裝與下載](#安裝與下載)」從 HF 下載;**我們訓練好的 LoRA、RM、分數和試聽音檔**放在 GitHub Release,見「[下載我們訓練好的東西](#下載我們訓練好的東西不用重跑)」。想接著做實驗,看「[接續實驗](#接續實驗)」。
 
