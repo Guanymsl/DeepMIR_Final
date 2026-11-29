@@ -1,4 +1,4 @@
-== sanity: rms_split ('first half louder'), clip reward = mean window reward; lambda 0 vs 1
+== sanity: rms_split ('first half louder'), clip reward = mean window reward; lambda 0 vs 1 vs 1 with the local credit shuffled in the group
 SAN_rms_lam0: epochs 30  train R first5 +6.63  last5 +6.31  rms_db last5 -18.74  masked 0.000 masked_first 0.0000 seg_dev_first 0.00e+00
    val ep  0 win_mean +8.18 +- 0.94  win_r [-17.39332, -19.72129, 24.45362, 45.38708]  rms_db -19.53 silence 0.188 rm_ab +0.782 clap 0.257
    val ep 10 win_mean +8.46 +- 0.95  win_r [-17.27912, -19.76158, 24.63034, 46.25821]  rms_db -19.55 silence 0.178 rm_ab +0.749 clap 0.256
@@ -9,6 +9,11 @@ SAN_rms_lam1: epochs 30  train R first5 +6.64  last5 +7.04  rms_db last5 -18.86 
    val ep 10 win_mean +8.40 +- 0.93  win_r [-17.49176, -20.03377, 24.98449, 46.15213]  rms_db -19.76 silence 0.158 rm_ab +0.675 clap 0.263
    val ep 20 win_mean +9.10 +- 0.92  win_r [-17.22101, -19.94769, 25.21086, 48.36835]  rms_db -19.58 silence 0.158 rm_ab +0.461 clap 0.265
    val ep 30 win_mean +10.33 +- 0.92  win_r [-17.20316, -19.927, 26.50606, 51.95093]  rms_db -19.65 silence 0.188 rm_ab +0.256 clap 0.265
+SAN_rms_shuf: epochs 30  train R first5 +6.61  last5 +6.23  rms_db last5 -19.05  masked 0.176 masked_first 0.0000 seg_dev_first 0.00e+00
+   val ep  0 win_mean +8.18 +- 0.94  win_r [-17.39332, -19.72129, 24.45362, 45.38708]  rms_db -19.53 silence 0.188 rm_ab +0.782 clap 0.257
+   val ep 10 win_mean +8.21 +- 0.93  win_r [-17.23195, -19.58951, 24.12935, 45.52468]  rms_db -19.37 silence 0.154 rm_ab +0.764 clap 0.255
+   val ep 20 win_mean +8.38 +- 0.90  win_r [-17.20953, -19.80067, 24.59593, 45.93427]  rms_db -19.54 silence 0.123 rm_ab +0.758 clap 0.252
+   val ep 30 win_mean +8.39 +- 0.89  win_r [-17.56076, -20.08465, 24.99695, 46.22466]  rms_db -19.78 silence 0.106 rm_ab +0.727 clap 0.257
 
 == LC main runs (val: 64 prompts x 2 seeds)
 LC0_rmab_kl004_lam1_s0: epochs 60 wall 3.03h  last10: adv_loc_rms 0.518 clipfrac 0.342 masked 0.173 masked_first 0.0000 seg_dev 7.75e-04 seg_dev_first 0.00e+00 kl 0.0219 win_within_sd 0.156 between_sd 0.225 mem 10.11G

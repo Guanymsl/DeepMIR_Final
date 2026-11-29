@@ -2,7 +2,7 @@
 
 **結論：3 個 seed 的 local credit 在 test set 上的 rm_ab 進步量都大於全部 4 個標準 DDPO 基線。平均進步 +0.108，基線平均 +0.049，約 2.2 倍，兩組的範圍不重疊。沒拿來訓練的獨立指標(DRAGON 頭、Audiobox CE/CU/PQ)也一起上升，CLAP 文字一致性不變。**
 
-數據：`lc_data/`，包含 `pairs.txt`(配對比較)、`lc_summary.txt`(驗證曲線與 sanity check)和圖。
+數據：`lc_data/`，包含 `pairs.txt`(配對比較)、`lc_summary.txt`(驗證曲線與 sanity check)和圖。這兩個檔案由 `scripts/pairs.py` 和 `scripts/lc_summary.py` 產生，重產指令見 README 的「artifacts-v2」一節。LC 與 sanity run 的 adapter、分數、log 和 30 秒試聽組都在 Release [`artifacts-v2`](https://github.com/Guanymsl/DeepMIR_Final/releases/tag/artifacts-v2)。
 
 ## 設定
 

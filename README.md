@@ -114,13 +114,18 @@ Slurm 腳本已經拿掉指定節點的設定,需要的話自己加 `--nodelist=
 
 - DDPO 訓練:我們用 32 GB 的卡跑;16 GB 的卡要加上面那行環境變數並用 `--micro 2`。
 - 生成(`gen_eval.py`):smoke test 只載入 ACE-Step,單段 30 秒生成的峰值是 6.4 GiB(權重 5.9 GiB)。`gen_eval.py` 還會把 Audiobox(0.4 GB)和 CLAP(1.5 GB)放上 GPU,test 組又是一次生成 4 段,所以實際峰值會更高,**我們沒有量過**。8 GB 的卡也沒測過;就算跑得動,也可能要把 `--batch` 調小,而 `--batch` 和 base 不同時就不能和我們的 base_test 配對(見「[接續實驗](#接續實驗)」)。
-- 重產報告(`make_report.py`、`b1_vs_b.py`)只用 CPU。
+- 重產報告(`make_report.py`、`b1_vs_b.py`、`pairs.py`、`lc_summary.py`)只用 CPU。
 
 ---
 
 ## 下載我們訓練好的東西(不用重跑)
 
-訓練好的 LoRA、RM head、所有分數與 log、30 秒試聽音檔都放在 GitHub Release [`artifacts-v1`](https://github.com/Guanymsl/DeepMIR_Final/releases/tag/artifacts-v1),不進 git。每個壓縮檔裡的路徑都從專案根目錄算起,在根目錄解開就會放到程式預期的位置。
+訓練好的 LoRA、RM head、所有分數與 log、30 秒試聽音檔都放在 GitHub Release,不進 git。一共有兩個 Release:
+
+- [`artifacts-v1`](https://github.com/Guanymsl/DeepMIR_Final/releases/tag/artifacts-v1):base model、RM、前兩晚的 run(B、B1、DR、A、A2、N2、DA)。
+- [`artifacts-v2`](https://github.com/Guanymsl/DeepMIR_Final/releases/tag/artifacts-v2):之後的第三晚實驗與 local credit 實驗。它是 v1 的追加,比較的對象(base、B、B1)和 RM head 都在 v1,所以要和 v1 一起下載。見下面的「[artifacts-v2](#artifacts-v2)」。
+
+每個壓縮檔裡的路徑都從專案根目錄算起,在根目錄解開就會放到程式預期的位置。
 
 **先看要做什麼,再決定下載哪些:**
 
@@ -166,6 +171,63 @@ tar -xf  release_assets/listen30_B.tar            # 解到 runs/eval/B30/audio/
 - 報告裡提到的音檔是 `.wav`,下載到的是同名的 `.flac`。FLAC 是無損壓縮,解碼後和原本的 wav 逐樣本相同。
 - 不同試聽組裡的同名檔案是同一個 prompt、同一個 seed,可以直接拿來配對做 A/B 盲測。
 - `adapter_config.json` 的 `base_model_name_or_path` 改成相對路徑 `checkpoints/acestep-v15-sft`。載入時是把 adapter 套在已經載入的 decoder 上,這個欄位只是紀錄。
+
+### artifacts-v2
+
+[`artifacts-v2`](https://github.com/Guanymsl/DeepMIR_Final/releases/tag/artifacts-v2) 放的是 v1 之後訓練的 run:
+
+| 代號 | 內容 | 報告 |
+|---|---|---|
+| K01 / K10 / K30 | KL β = 0.01 / 0.1 / 0.3,其餘和 B1 相同 | [notes/night3_report.md](notes/night3_report.md) |
+| G1 / G2 | B 的設定換成 seed 1 / 2 | 同上 |
+| BL | B 接著訓練到 120 epoch | 同上 |
+| L120 / L180 | B1 接著訓練到 epoch 120 / 180(同一個 run `L1_rmab_kl004_s1_long`) | 同上 |
+| DK | rm_dragon 當獎勵、KL β = 0.04 | 同上 |
+| LC0 / LC1 / LC2 | local credit(λ = 1、視窗 5 s、hop 2.5 s),seed 0 / 1 / 2 | [notes/lc_report.md](notes/lc_report.md) |
+| SAN_rms_lam0 / lam1 / shuf | 響度 sanity check(λ = 0、λ = 1、λ = 1 但 credit 打亂);只有訓練 log 和 adapter | 同上 |
+
+| 檔案 | 大小 | 內容 |
+|---|---|---|
+| `deepmir_weights_v2.tar` | 661 MB | 上表 14 個 run 的 adapter(`runs/ddpo/<run>/latest/`),加上 L120 用的 `runs/ddpo/L1_rmab_kl004_s1_long/ckpt_ep0120/` |
+| `deepmir_resume_state_v2.tar` | 972 MB | SAN 以外 11 個 run 的 optimizer 狀態 `latest/state.pt` |
+| `deepmir_results_v2.tar.gz` | 48 MB | 每個 run 的 `args.json`、`train_log.jsonl`、`eval_log.jsonl`、val embedding;12 個生成組的 `runs/eval/<X>_test` 與 `runs/eval/<X>_30`(`args.json`、`scores.jsonl`、embedding)。X = BL、DK、G1、G2、K01、K10、K30、L120、L180、LC0、LC1、LC2 |
+| `listen30_<X>.tar` | 每個約 225 MB | 上面 12 組的 30 秒試聽,各 80 段 FLAC,解開後在 `runs/eval/<X>_30/audio/`。v2 的資料夾名有底線(`L180_30`),v1 的沒有(`B30`) |
+| `SHA256SUMS` | 1 KB | v2 每個檔案的 checksum |
+
+v2 的 `SHA256SUMS` 和 v1 的同名,所以放在另一個資料夾:
+
+```bash
+cd $DEEPMIR_ROOT
+mkdir -p release_assets/v2 && cd release_assets/v2
+U2=https://github.com/Guanymsl/DeepMIR_Final/releases/download/artifacts-v2
+for f in SHA256SUMS deepmir_weights_v2.tar deepmir_results_v2.tar.gz; do curl -L -O "$U2/$f"; done
+#   需要的再加:deepmir_resume_state_v2.tar、listen30_L180.tar ……
+sha256sum -c --ignore-missing SHA256SUMS
+cd $DEEPMIR_ROOT
+tar -xf  release_assets/v2/deepmir_weights_v2.tar
+tar -xzf release_assets/v2/deepmir_results_v2.tar.gz
+tar -xf  release_assets/v2/listen30_L180.tar       # 解到 runs/eval/L180_30/audio/
+```
+
+用 gh 的話:`gh release download artifacts-v2 -R Guanymsl/DeepMIR_Final -D release_assets/v2 -p SHA256SUMS -p 'deepmir_*'`。
+
+重產第三晚和 local credit 的表格(v1、v2 的 weights 和 results 都要先解開;只用 CPU):
+
+```bash
+export CUDA_VISIBLE_DEVICES=
+$PY scripts/make_report.py --root $DEEPMIR_ROOT --out report
+# 第三晚(notes/night3_data/pairs.txt)
+$PY scripts/pairs.py --report-json report/report.json --out report/pairs_n3.json \
+  A:base D:base B:base B1:base DA:base DR:base K01:base K10:base K30:base G1:base G2:base \
+  L120:base DK:base K01:B1 K10:B1 K30:B1 G1:B1 G1:B G2:B G2:G1 L120:B1 DK:B DK:DA DK:DR \
+  BL:base BL:B L180:base L180:L120 L180:B1 L180:B BL:L120
+# local credit(notes/lc_data/pairs.txt 與 lc_summary.txt)
+$PY scripts/pairs.py --report-json report/report.json --out report/pairs_lc.json \
+  LC0:base LC1:base LC2:base B:base B1:base G1:base G2:base LC0:B LC1:B1 LC1:G1 LC2:G2 LC2:B1
+$PY scripts/lc_summary.py
+```
+
+`D:base` 會印出 `D - base: MISSING`(和 v1 一樣,D 沒有 test 分數)。`scripts/ssm_check.py`(片段級獎勵的前置檢查,見 [notes/ssm_check.md](notes/ssm_check.md))要 GPU 和 4 組 30 秒音檔:v1 的 `listen30_base.tar`、`listen30_B.tar`,v2 的 `listen30_L120.tar`、`listen30_K01.tar`。我們沒有用 Release 的檔案重跑過它。
 
 ---
 
@@ -382,9 +444,12 @@ $PY rm/train_rm_dragon.py --emb rm_runs/emb_dragon_gen.npz --csv data/musicprefs
 | `rm/clap_features.py` | MLP head(`RewardHead`,rm_ab 也用它)和 v1 的 CLAP 特徵 |
 | `rm/extract_embeddings.py`、`rm/reward.py` | v1(larger_clap_music)的舊流程,只留作紀錄 |
 | `scripts/ddpo_train.py` | DDPO 訓練(SDE log-prob、group z-score advantage、PPO clip、KL) |
+| `scripts/ddpo_temporal_train.py`、`scripts/credit_assignment.py`、`scripts/test_credit_assignment.py` | local credit 版的 DDPO 訓練、clip 內 credit 的計算,以及它的單元測試 |
 | `scripts/gen_eval.py` | 用 base 或 LoRA 生成 test / val 片段並打分 |
 | `scripts/scorers.py` | 所有評分器(訓練與評估共用) |
 | `scripts/make_report.py`、`scripts/b1_vs_b.py` | 報告與配對比較 |
+| `scripts/pairs.py`、`scripts/lc_summary.py` | 第三晚與 local credit 報告的配對比較、驗證曲線與 sanity check 表 |
+| `scripts/ssm_check.py` | 片段級 credit 的前置檢查(GPU) |
 | `scripts/make_musiccaps_split.py` | MusicCaps 切分 |
 | `scripts/smoke_test.py`、`scripts/check_audiobox.py` | 環境與特徵的檢查 |
 | `scripts/*.slurm`、`rm/*.slurm` | Slurm 腳本(需要先 `export DEEPMIR_ROOT`) |

@@ -1,8 +1,8 @@
 # 第三晚實驗報告
 
 > 狀態:27 個 job 全部跑完(0 失敗),2026-11-29 14:27(台灣時間)做完最終統計。
-> 報告和原始數字已進 git;L180 / BL 的 adapter 還沒放 Release。
-> 原始數字:`notes/night3_data/pairs.txt`(所有配對比較)、`notes/night3_data/report.md`(make_report 自動報告,cluster 上 `report_n3/`)。
+> 報告和原始數字已進 git;所有 run 的 adapter、分數與 30 秒試聽組都在 Release [`artifacts-v2`](https://github.com/Guanymsl/DeepMIR_Final/releases/tag/artifacts-v2)(下載方式見 README)。
+> 原始數字:`notes/night3_data/pairs.txt`(所有配對比較)、`notes/night3_data/report.md`(make_report 自動報告)。重產的指令在 README 的「artifacts-v2」一節。
 
 ## 0. 結論先講
 
@@ -41,7 +41,7 @@
 - BL 和 L1 是複製 B / B1 的資料夾再接著訓練,B、B1 原本的資料夾沒動(Release 裡的版本不受影響)。
 - 每個 run 都做 test(553 prompt × 4 seed = 2212 段,和 base_test 同 prompt、同 seed、同一台 5070 Ti、batch 4)和 30 秒試聽組(40 prompt × 2 seed)。
 - 統計方法和上一晚一樣:配對差、以 prompt 為單位 bootstrap 10000 次、95% 信賴區間。`*` = CI 不含 0。
-- 送出 script:cluster 上 `scripts/submit_n3.sh`;狀態:`scripts/status_n3.sh`;最終統計:`scripts/final_n3.sh`。
+- 最終統計:`scripts/make_report.py` 加上 `scripts/pairs.py`(配對清單見 README 的「artifacts-v2」一節)。送出 job 的 script 只留在 cluster 上,沒有進 git。
 
 以下表格都是 **test 集,和 base 的配對差**(2212 對),除非另外註明。rm_dragon 是交叉 RM(沒拿來訓練,DK 除外)。
 
@@ -113,4 +113,4 @@
 1. **試聽優先順序**:L180、BL、K01 對 base 的 30 秒試聽組。各自的「增益最大 4 段 / 最小 4 段」清單在 `notes/night3_data/report.md` §8。注意清單裡的路徑少了底線,實際資料夾是 `runs/eval/L180_30/audio`、`runs/eval/BL_30/audio`、`runs/eval/K01_30/audio`。
    - 聽的重點:K01 是否變吵或變滿;L180 / BL 的編曲是否變單調(PC 下降)。
 2. **主力模型候選**:L180(交叉 RM 最高、沒有響度 hacking)。若試聽沒問題,下一步可以試 β = 0.01 ~ 0.02 加上長訓練,或 β = 0.04 繼續訓練到 240 epoch 以上,看哪裡開始飽和或崩壞。
-3. **要上傳什麼**:報告和 `pairs.json` 已進 git;L180 / BL adapter 要不要放 Release 還沒決定。
+3. **上傳**:報告和 `pairs.json` 已進 git;L180、BL 和這晚其他 run 的 adapter 都放在 Release `artifacts-v2`。

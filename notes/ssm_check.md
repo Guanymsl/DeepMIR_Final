@@ -19,8 +19,8 @@
 - **健全性檢查通過**:
   - 用同一套程式重算 30 秒整段的分數,和原本存的分數比:rm_ab 相關 0.99999993(最大差 6e-4),rm_dragon 相關 0.999998(最大差 4e-3)。差異來自 PCM16 存檔的捨入。
   - 視窗計分函式和評估用的 `Scorers` 逐值比對,差 0。
-- **原始數字**:`notes/ssm_check_data/summary.json`、`summary.txt`。逐窗的原始值在 cluster `ssm_check/*_windows.npz`。
-- **程式**:cluster `scripts/ssm_check.py`。
+- **原始數字**:`notes/ssm_check_data/summary.json`、`summary.txt`。逐窗的原始值(`ssm_check/*_windows.npz`)沒有上傳,可以用程式重算。
+- **程式**:`scripts/ssm_check.py`(要 GPU;用到的 4 組 30 秒音檔在 Release v1 / v2,見 README)。
 
 四組的數字幾乎一樣,所以以下只寫範圍。
 
