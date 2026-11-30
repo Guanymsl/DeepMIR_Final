@@ -225,6 +225,9 @@ $PY scripts/pairs.py --report-json report/report.json --out report/pairs_n3.json
 $PY scripts/pairs.py --report-json report/report.json --out report/pairs_lc.json \
   LC0:base LC1:base LC2:base B:base B1:base G1:base G2:base LC0:B LC1:B1 LC1:G1 LC2:G2 LC2:B1
 $PY scripts/lc_summary.py
+# local credit 第一階段(notes/lc_data/pairs_p1.txt;需要 LC1v2、SH1 的 test 分數，還沒放進 Release)
+$PY scripts/pairs.py --report-json report/report.json --out report/pairs_p1.json \
+  LC1v2:base SH1:base B1:base LC1v2:SH1 SH1:B1 LC1v2:B1 LC1v2:LC1 LC1:base LC1v2:G1
 ```
 
 `D:base` 會印出 `D - base: MISSING`(和 v1 一樣,D 沒有 test 分數)。`scripts/ssm_check.py`(片段級獎勵的前置檢查,見 [notes/ssm_check.md](notes/ssm_check.md))要 GPU 和 4 組 30 秒音檔:v1 的 `listen30_base.tar`、`listen30_B.tar`,v2 的 `listen30_L120.tar`、`listen30_K01.tar`。我們沒有用 Release 的檔案重跑過它。
