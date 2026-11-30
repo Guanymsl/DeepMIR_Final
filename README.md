@@ -8,7 +8,7 @@
 - **後續實驗**:
   - KL 強度掃描與長訓練：見 [notes/night3_report.md](notes/night3_report.md)。
   - 片段級 credit 的前置檢查：見 [notes/ssm_check.md](notes/ssm_check.md)。
-  - **local(clip 內逐段)credit**:3 個 seed 的 rm_ab 進步量平均 +0.108,標準 DDPO 是 +0.049(約 2.2 倍);沒拿來訓練的 RM 和 Audiobox CE/CU/PQ 也一起上升。詳見 [notes/lc_report.md](notes/lc_report.md)。訓練程式是 `scripts/ddpo_temporal_train.py`,原本的 `ddpo_train.py` 沒有改。
+  - **local(clip 內逐段)credit**:3 個 seed 的 rm_ab 進步量平均 +0.108,標準 DDPO 是 +0.049(約 2.2 倍);沒拿來訓練的 RM 和 Audiobox CE/CU/PQ 也一起上升。之後用修正後的程式重跑 3 個 seed,並加上兩個對照:把 credit 打亂後跟標準 DDPO 差不多，正確對應時 3 個 seed 都比打亂高(平均 +0.071);只把整段獎勵換成視窗分數平均，只比標準 DDPO 高一點(平均 +0.017)。seed 還不夠多，也還沒有聽測。詳見 [notes/lc_report.md](notes/lc_report.md)。訓練程式是 `scripts/ddpo_temporal_train.py`,原本的 `ddpo_train.py` 沒有改。
 
 > 這個 repo 只放**程式碼與報告**。模型權重、資料集、生成的音檔都很大,不進 git(見 `.gitignore`)。預訓練模型與資料集照「[安裝與下載](#安裝與下載)」從 HF 下載;**我們訓練好的 LoRA、RM、分數和試聽音檔**放在 GitHub Release,見「[下載我們訓練好的東西](#下載我們訓練好的東西不用重跑)」。想接著做實驗,看「[接續實驗](#接續實驗)」。
 
@@ -120,10 +120,11 @@ Slurm 腳本已經拿掉指定節點的設定,需要的話自己加 `--nodelist=
 
 ## 下載我們訓練好的東西(不用重跑)
 
-訓練好的 LoRA、RM head、所有分數與 log、30 秒試聽音檔都放在 GitHub Release,不進 git。一共有兩個 Release:
+訓練好的 LoRA、RM head、所有分數與 log、30 秒試聽音檔都放在 GitHub Release,不進 git。一共有三個 Release:
 
 - [`artifacts-v1`](https://github.com/Guanymsl/DeepMIR_Final/releases/tag/artifacts-v1):base model、RM、前兩晚的 run(B、B1、DR、A、A2、N2、DA)。
 - [`artifacts-v2`](https://github.com/Guanymsl/DeepMIR_Final/releases/tag/artifacts-v2):之後的第三晚實驗與 local credit 實驗。它是 v1 的追加,比較的對象(base、B、B1)和 RM head 都在 v1,所以要和 v1 一起下載。見下面的「[artifacts-v2](#artifacts-v2)」。
+- [`artifacts-v3`](https://github.com/Guanymsl/DeepMIR_Final/releases/tag/artifacts-v3):local credit 第一、二階段的 run(LC0v2–LC2v2、SH0–SH2、BC0–BC2)。它是 v1、v2 的追加，要和它們一起下載。見下面的「[artifacts-v3](#artifacts-v3)」。
 
 每個壓縮檔裡的路徑都從專案根目錄算起,在根目錄解開就會放到程式預期的位置。
 
@@ -225,12 +226,65 @@ $PY scripts/pairs.py --report-json report/report.json --out report/pairs_n3.json
 $PY scripts/pairs.py --report-json report/report.json --out report/pairs_lc.json \
   LC0:base LC1:base LC2:base B:base B1:base G1:base G2:base LC0:B LC1:B1 LC1:G1 LC2:G2 LC2:B1
 $PY scripts/lc_summary.py
-# local credit 第一階段(notes/lc_data/pairs_p1.txt;需要 LC1v2、SH1 的 test 分數，還沒放進 Release)
-$PY scripts/pairs.py --report-json report/report.json --out report/pairs_p1.json \
-  LC1v2:base SH1:base B1:base LC1v2:SH1 SH1:B1 LC1v2:B1 LC1v2:LC1 LC1:base LC1v2:G1
 ```
 
 `D:base` 會印出 `D - base: MISSING`(和 v1 一樣,D 沒有 test 分數)。`scripts/ssm_check.py`(片段級獎勵的前置檢查,見 [notes/ssm_check.md](notes/ssm_check.md))要 GPU 和 4 組 30 秒音檔:v1 的 `listen30_base.tar`、`listen30_B.tar`,v2 的 `listen30_L120.tar`、`listen30_K01.tar`。我們沒有用 Release 的檔案重跑過它。
+
+### artifacts-v3
+
+[`artifacts-v3`](https://github.com/Guanymsl/DeepMIR_Final/releases/tag/artifacts-v3) 放的是 local credit 第一、二階段的 run。三種 run 只差在下表的部分，其餘設定都相同:KL β = 0.04、60 epoch、視窗 5 s、hop 2.5 s,視窗分數都用 rm_ab 打。報告在 [notes/lc_report.md](notes/lc_report.md)。
+
+| 代號 | 內容 | 資料夾 `runs/ddpo/…` |
+|---|---|---|
+| LC0v2 / LC1v2 / LC2v2 | local credit(λ = 1),用修正後的程式重跑,seed 0 / 1 / 2 | `LC0v2_rmab_kl004_lam1_s0`、`LC1v2_…_s1`、`LC2v2_…_s2` |
+| SH0 / SH1 / SH2 | 和 LCv2 相同,但 local credit 整條換給同一個 prompt 的另一個樣本(打亂對照) | `SH0_rmab_kl004_lam1shuf_s0`、`SH1_…_s1`、`SH2_…_s2` |
+| BC0 / BC1 / BC2 | 沒有 local credit(λ = 0),整段的獎勵改成 rm_ab 視窗分數的平均 | `BC0_rmab_winmean_lam0_s0`、`BC1_…_s1`、`BC2_…_s2` |
+
+| 檔案 | 大小 | 內容 |
+|---|---|---|
+| `deepmir_weights_v3.tar` | 397 MB | 上表 9 個 run 的 adapter(`runs/ddpo/<run>/latest/`) |
+| `deepmir_resume_state_v3.tar` | 795 MB | 9 個 run 的 optimizer 狀態 `latest/state.pt` |
+| `deepmir_results_v3.tar.gz` | 34 MB | 每個 run 的 `args.json`、`train_log.jsonl`、`eval_log.jsonl`、val embedding;9 個生成組的 `runs/eval/<X>_test` 與 `runs/eval/<X>_30`(`args.json`、`scores.jsonl`、embedding)。X = LC0v2、LC1v2、LC2v2、SH0、SH1、SH2、BC0、BC1、BC2 |
+| `listen30_<X>.tar` | 每個約 223 MB | 上面 9 組的 30 秒試聽,各 80 段 FLAC,解開後在 `runs/eval/<X>_30/audio/` |
+| `SHA256SUMS` | 1 KB | v3 每個檔案的 checksum |
+
+```bash
+cd $DEEPMIR_ROOT
+mkdir -p release_assets/v3 && cd release_assets/v3
+U3=https://github.com/Guanymsl/DeepMIR_Final/releases/download/artifacts-v3
+for f in SHA256SUMS deepmir_weights_v3.tar deepmir_results_v3.tar.gz; do curl -L -O "$U3/$f"; done
+#   需要的再加:deepmir_resume_state_v3.tar、listen30_LC1v2.tar ……
+sha256sum -c --ignore-missing SHA256SUMS
+cd $DEEPMIR_ROOT
+tar -xf  release_assets/v3/deepmir_weights_v3.tar
+tar -xzf release_assets/v3/deepmir_results_v3.tar.gz
+tar -xf  release_assets/v3/listen30_LC1v2.tar      # 解到 runs/eval/LC1v2_30/audio/
+```
+
+用 gh 的話:`gh release download artifacts-v3 -R Guanymsl/DeepMIR_Final -D release_assets/v3 -p SHA256SUMS -p 'deepmir_*'`。
+
+重產 local credit 第一、二階段的表格(v1、v2、v3 的 weights 和 results 都要先解開;只用 CPU):
+
+```bash
+export CUDA_VISIBLE_DEVICES=
+$PY scripts/make_report.py --root $DEEPMIR_ROOT --out report
+# 第一階段(notes/lc_data/pairs_p1.txt)
+$PY scripts/pairs.py --report-json report/report.json --out report/pairs_p1.json \
+  LC1v2:base SH1:base B1:base LC1v2:SH1 SH1:B1 LC1v2:B1 LC1v2:LC1 LC1:base LC1v2:G1
+# 第二階段(notes/lc_data/pairs_p2.txt 的配對比較)
+$PY scripts/pairs.py --report-json report/report.json --out report/pairs_p2.json \
+  LC0v2:base SH0:base BC0:base BC1:base LC2v2:base SH2:base BC2:base \
+  LC0v2:SH0 LC0v2:BC0 LC0v2:B SH0:B BC0:B LC1v2:BC1 BC1:B1 BC1:SH1 \
+  LC2v2:SH2 LC2v2:BC2 LC2v2:G2 SH2:G2 BC2:G2 LC0v2:LC0 LC2v2:LC2
+# 第二階段的驗證集分數(pairs_p2.txt 最後的 [eval] 行)
+for r in BC1 LC0v2 SH0 BC0 LC2v2 SH2 BC2; do echo $r
+  $PY -c 'import json,sys
+for d in map(json.loads, open(sys.argv[1])):
+    if d["epoch"] in (0, 30, 60): print("[eval] ep=%d rm_ab=%+.4f clap_text=%+.4f" % (d["epoch"], d["rm_ab"], d["clap_text"]))' runs/ddpo/${r}_*/eval_log.jsonl
+done
+```
+
+我們用一份乾淨的 clone 加上 v1、v2、v3 的 weights 和 results 重跑過 `make_report.py`、上面的 `pairs.py` 與驗證集指令，以及 artifacts-v2 一節第三晚與 local credit 的 `pairs.py` 指令，結果都和 `notes/` 裡的檔案完全一致。`lc_report.md` 裡 3 個 seed 的平均和 t 檢定是從 `report/pairs_p*.json` 的完整精度算的(DDPO 基線 B、G2 相對 base 的數字在 artifacts-v2 一節產生的 `report/pairs_lc.json`),沒有附 script。
 
 ---
 
