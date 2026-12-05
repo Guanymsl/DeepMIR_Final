@@ -108,9 +108,18 @@ def main() -> int:
     ap.add_argument("--local-hop", type=float, default=2.5, help="window hop = credit segment length (s)")
     ap.add_argument("--local-shuffle", action="store_true",
                     help="placebo control: give each sample the local advantage of another sample of its group")
+    ap.add_argument("--local-permute", action="store_true",
+                    help="time-misalignment control: one random permutation of the segments per prompt group "
+                         "(all K! equally likely, identity included), applied to every sample of the group")
+    ap.add_argument("--local-centre", choices=["double", "clip"], default="double",
+                    help="double = within-clip + group (position) centring; clip = within-clip only (ablation)")
     args = ap.parse_args()
     assert args.local_lambda >= 0, "--local-lambda < 0 would reverse the within-clip credit"
     assert not args.local_shuffle or args.local_lambda > 0, "--local-shuffle needs --local-lambda > 0"
+    assert not args.local_permute or args.local_lambda > 0, "--local-permute needs --local-lambda > 0"
+    assert args.local_centre == "double" or args.local_lambda > 0, "--local-centre clip needs --local-lambda > 0"
+    assert args.local_shuffle + args.local_permute + (args.local_centre != "double") <= 1, \
+        "--local-shuffle, --local-permute and --local-centre clip are separate controls: use one"
     assert "-temporal" not in args.reward.split(","), "--reward -temporal is not supported"
 
     signal.signal(signal.SIGTERM, _on_term)
@@ -127,7 +136,8 @@ def main() -> int:
     from transformers.cache_utils import DynamicCache, EncoderDecoderCache
     from gen_eval import seed_of
     from scorers import KEYS, Scorers, to_mono
-    from credit_assignment import derange_rows, local_advantage, local_geometry, local_loss, ppo_active, segment_matrix
+    from credit_assignment import (derange_rows, local_advantage, local_geometry, local_loss, permute_segments,
+                                   ppo_active, segment_matrix)
     from reward_interface import TEMPORAL, temporal_reward
 
     torch.backends.cuda.matmul.allow_tf32 = True
@@ -173,7 +183,10 @@ def main() -> int:
         SEG = {}  # latent-frame -> segment map, built from the first sampled latents
         print(f"[local] lambda={args.local_lambda} reward={args.temporal_reward} win={args.local_win}s "
               f"hop={args.local_hop}s: {W_win} windows, {K_seg} segments, mask=clip-level PPO"
-              + (", SHUFFLED across the group (placebo)" if args.local_shuffle else ""), flush=True)
+              + (", SHUFFLED across the group (placebo)" if args.local_shuffle else "")
+              + (", segments PERMUTED per group (time-misalignment control)" if args.local_permute else "")
+              + (", within-clip centring only (no group centring)" if args.local_centre == "clip" else ""),
+              flush=True)
 
     # ---------- resume ----------
     epoch0 = 0
@@ -370,9 +383,12 @@ def main() -> int:
                 wstat["within_sd"].append(win_r.std(1, ddof=1).mean())  # ddof=1 like between_sd
                 wstat["between_sd"].append(np.std(s[main_key], ddof=1))
                 if LOC:
-                    a = args.local_lambda * local_advantage(win_r, s[main_key], SEG["frac_np"], cover, args.adv_clip)
+                    a = args.local_lambda * local_advantage(win_r, s[main_key], SEG["frac_np"], cover, args.adv_clip,
+                                                            group_centre=args.local_centre == "double")
                     if args.local_shuffle:  # own generator: the sampling RNG streams are untouched
                         a = derange_rows(a, np.random.default_rng([args.seed, epoch, len(groups)]))
+                    elif args.local_permute:  # own generator, as for --local-shuffle
+                        a, _ = permute_segments(a, SEG["frac_np"], np.random.default_rng([args.seed, epoch, len(groups)]))
                     out["adv_loc"] = torch.tensor(a, dtype=torch.float64, device=out["xs"].device)
                     wstat["adv_loc"].append(a)
             for k in allsc:

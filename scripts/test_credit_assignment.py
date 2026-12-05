@@ -8,7 +8,7 @@ import torch
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from credit_assignment import (derange_rows, local_advantage, local_geometry, local_loss,  # noqa: E402
-                               ppo_active, segment_matrix)
+                               permute_segments, ppo_active, segment_matrix)
 
 torch.set_default_dtype(torch.float64)
 rng = np.random.default_rng(0)
@@ -169,6 +169,57 @@ check("derange_rows: shift covers 1 .. G-1, never 0", shifts == set(range(1, G))
 check("derange_rows: input untouched, same generator seed -> same output",
       np.array_equal(ar, ar0) and np.array_equal(derange_rows(ar, np.random.default_rng([0, 3, 1])),
                                                  derange_rows(ar, np.random.default_rng([0, 3, 1]))))
+
+# ---- ablation: within-clip centring only (group_centre=False) ----
+wr_c = rng.normal(size=(G, W))
+cr_c = wr_c.mean(1) + 0.1 * rng.normal(size=G)
+a_dbl = local_advantage(wr_c, cr_c, frac, cover, 1e9)
+a_cc = local_advantage(wr_c, cr_c, frac, cover, 1e9, group_centre=False)
+check("group_centre=True is the default", np.array_equal(a_dbl, local_advantage(wr_c, cr_c, frac, cover, 1e9, group_centre=True)))
+check("clip-only centring: frame-weighted mean 0 per clip", np.allclose((a_cc * frac).sum(1), 0))
+check("clip-only centring: group mean per segment not 0", not np.allclose(a_cc.mean(0), 0))
+check("unclipped: double = clip-only minus its group mean per segment", np.allclose(a_dbl, a_cc - a_cc.mean(0)))
+pos = np.array([1.0, 0.0, -1.0])  # a position effect shared by the group (windows score lower later)
+prof_c = rng.normal(size=G)[:, None] + pos[None, :]
+R_c = prof_c.mean(1) + 0.1 * rng.normal(size=G)
+a_pos = local_advantage(prof_c, R_c, frac, cover, 1e9, group_centre=False)
+check("clip-only centring credits the shared position effect to every sample alike",
+      np.allclose(a_pos, a_pos[0]) and not np.allclose(a_pos[0], 0) and a_pos[0, 0] > 0 > a_pos[0, 3]
+      and np.allclose(local_advantage(prof_c, R_c, frac, cover, 1e9), 0))
+amax_c = np.abs(a_cc).max()
+ac_c = local_advantage(wr_c, cr_c, frac, cover, 0.5 * amax_c, group_centre=False)
+check("clip-only centring, clipped: weighted mean 0 per clip, |a| <= 2 adv_clip",
+      np.allclose((ac_c * frac).sum(1), 0) and np.abs(ac_c).max() <= 2 * 0.5 * amax_c + 1e-12)
+
+# ---- time-misalignment control: permute_segments ----
+import itertools  # noqa: E402
+
+perms = [np.array(q) for q in itertools.permutations(range(K))]
+for fname, fr_t in (("250-frame segments", frac), ("very unequal segments", np.array([0.1, 0.2, 0.3, 0.4]))):
+    ap_ = local_advantage(rng.normal(size=(G, W)), rng.normal(size=G), fr_t, cover, 5.0)
+    ap0 = ap_.copy()
+    outs, ok = {}, True
+    for sd in range(2400):
+        b, p = permute_segments(ap_, fr_t, np.random.default_rng([1, sd, 2]))
+        shift_g = b - ap_[:, p]  # the re-centring: one constant per row
+        ok &= (sorted(p.tolist()) == list(range(K)) and np.allclose(shift_g, shift_g[:, :1])
+               and np.allclose(b.mean(0), 0) and np.allclose((b * fr_t).sum(1), 0))
+        outs.setdefault(tuple(p.tolist()), []).append(b)
+    check(f"permute_segments ({fname}): same permutation for every row, both centrings kept", ok)
+    check(f"permute_segments ({fname}): all {len(perms)} permutations drawn, about uniformly",
+          len(outs) == len(perms) and min(len(v) for v in outs.values()) > 50 and max(len(v) for v in outs.values()) < 150)
+    check(f"permute_segments ({fname}): identity leaves a unchanged",
+          np.allclose(outs[tuple(range(K))][0], ap_))
+    mean_all = np.mean([outs[tuple(q.tolist())][0] for q in perms], axis=0)
+    check(f"permute_segments ({fname}): average over all {len(perms)} permutations = 0", np.allclose(mean_all, 0))
+    check(f"permute_segments ({fname}): input untouched, same generator seed -> same output",
+          np.array_equal(ap_, ap0) and np.array_equal(permute_segments(ap_, fr_t, np.random.default_rng([1, 5, 2]))[0],
+                                                       permute_segments(ap_, fr_t, np.random.default_rng([1, 5, 2]))[0]))
+fr_u = np.array([0.1, 0.2, 0.3, 0.4])
+au = local_advantage(rng.normal(size=(G, W)), rng.normal(size=G), fr_u, cover, 5.0)
+q = np.array([3, 2, 1, 0])
+check("unequal segments: a plain column reorder breaks the weighted row mean (re-centring needed)",
+      not np.allclose((au[:, q] * fr_u).sum(1), 0))
 
 # ---- reward_interface (model-free part) ----
 try:

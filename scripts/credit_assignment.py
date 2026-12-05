@@ -50,19 +50,24 @@ def segment_matrix(T: int, duration: float, hop: float, K: int):
     return M, n / T
 
 
-def local_advantage(win_r, clip_r, seg_frac, cover, adv_clip: float):
+def local_advantage(win_r, clip_r, seg_frac, cover, adv_clip: float, group_centre: bool = True):
     """Local advantage (G, K) of one prompt group (module docstring). win_r (G, W) window rewards,
-    clip_r (G,) the clip rewards behind the clip advantage, seg_frac (K,), cover (K, W)."""
+    clip_r (G,) the clip rewards behind the clip advantage, seg_frac (K,), cover (K, W).
+    group_centre=False (--local-centre clip, an ablation in the spirit of within-utterance centring)
+    skips both group-mean steps and keeps only the within-clip centring, so a position effect
+    shared by the group is credited to every sample alike; then |a| <= 2 adv_clip."""
     win_r = np.asarray(win_r, np.float64)
     d = win_r - win_r.mean(1, keepdims=True)  # the clip's own level is the clip advantage's job
-    d = d - d.mean(0, keepdims=True)  # a position effect shared by the group is no one's credit
+    if group_centre:
+        d = d - d.mean(0, keepdims=True)  # a position effect shared by the group is no one's credit
     a = d @ cover.T
     a = a - (a * seg_frac).sum(1, keepdims=True)
     a = np.clip(a / (np.std(clip_r, ddof=1) + 1e-4), -adv_clip, adv_clip)  # ddof=1 = torch.std
     # Where the clip bites it moves both means off 0: re-centre, group mean per segment first, then
     # the frame-weighted mean per clip (the rows' weighted means then average to 0 over the group,
     # so the second step keeps the first). A no-op where nothing was clipped; |a| <= 4 adv_clip.
-    a = a - a.mean(0, keepdims=True)
+    if group_centre:
+        a = a - a.mean(0, keepdims=True)
     return a - (a * seg_frac).sum(1, keepdims=True)
 
 
@@ -98,3 +103,18 @@ def derange_rows(a, rng):
     G = a.shape[0]
     assert G >= 2, G
     return np.roll(a, -int(rng.integers(1, G)), axis=0)  # row g = a[(g + s) % G]
+
+
+def permute_segments(a, seg_frac, rng):
+    """Time-misalignment control for the local term (--local-permute): one permutation p of the K
+    segments, uniform over all K! (identity included), shared by the whole prompt group, so segment
+    k of every sample gets the local advantage of segment p[k] of the same sample. Each sample keeps
+    its own values; only their place in time is lost. Reordering columns keeps the group mean per
+    segment (0); with unequal segment lengths it moves each row's frame-weighted mean off 0, so that
+    mean is removed again (the rows' weighted means average to 0 over the group, so this keeps the
+    column means at 0). Averaged over all K! permutations every entry is 0: before the re-centring
+    a[g, p[k]] averages to the plain mean of row g, and the re-centring removes exactly that.
+    a: (G, K) numpy array; seg_frac: (K,); rng: numpy Generator. Returns (new array, p)."""
+    p = rng.permutation(a.shape[1])
+    b = a[:, p]
+    return b - (b * seg_frac).sum(1, keepdims=True), p

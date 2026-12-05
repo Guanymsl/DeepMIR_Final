@@ -1,0 +1,19 @@
+# β = 0.02 的標準 DDPO(K02,3 個 seed),補 Reward–KL 圖的中間點(test set,2212 對;* = 配對檢定顯著)
+# 註：K02s0、K02s1 與其他 run 訓練所用的 GPU 型號不同，驗證集 ep=0 的分數因此略有差異;test 評估都在同一型號上跑
+K02s0 - base (pairs 2212)  rm_ab +0.0670*  rm_dragon +0.0906*  rm_dragon_so +0.0918*  clap_text -0.0057*  PQ +0.0546*  CE +0.0788*  CU +0.0653*  PC -0.0754*  rms_db +0.6425*  silence_frac -0.0057*
+K02s1 - base (pairs 2212)  rm_ab +0.1170*  rm_dragon +0.1278*  rm_dragon_so +0.1158*  clap_text -0.0066*  PQ +0.0835*  CE +0.0940*  CU +0.0913*  PC -0.1226*  rms_db +0.3820*  silence_frac -0.0152*
+K02s2 - base (pairs 2212)  rm_ab +0.0127*  rm_dragon +0.0220*  rm_dragon_so +0.0188*  clap_text -0.0059*  PQ -0.0145  CE +0.0210  CU -0.0301*  PC -0.0035  rms_db +0.1005*  silence_frac -0.0227*
+
+# 驗證集 rm_ab(64 prompts x 2 seeds,train log 的 [eval] 行)
+K02s0
+[eval] ep=0 rm_ab=+0.6262 clap_text=+0.2658
+[eval] ep=30 rm_ab=+0.6448 clap_text=+0.2602
+[eval] ep=60 rm_ab=+0.6802 clap_text=+0.2588
+K02s1
+[eval] ep=0 rm_ab=+0.6262 clap_text=+0.2658
+[eval] ep=30 rm_ab=+0.6124 clap_text=+0.2652
+[eval] ep=60 rm_ab=+0.7387 clap_text=+0.2561
+K02s2
+[eval] ep=0 rm_ab=+0.6390 clap_text=+0.2686
+[eval] ep=30 rm_ab=+0.6135 clap_text=+0.2654
+[eval] ep=60 rm_ab=+0.6384 clap_text=+0.2631
