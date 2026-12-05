@@ -1,0 +1,49 @@
+# 第三階段配對比較(test set,2212 對;* = 配對檢定顯著，只含生成變異)
+# TP = 時間錯位對照(--local-permute),CC = 只做 clip 內置中(--local-centre clip)
+TP0 - base (pairs 2212)  rm_ab +0.0266*  rm_dragon +0.0516*  rm_dragon_so +0.0576*  clap_text -0.0035*  PQ +0.0549*  CE +0.1012*  CU +0.0422*  PC +0.0596*  rms_db +0.1949*  silence_frac -0.0102*
+TP1 - base (pairs 2212)  rm_ab +0.0469*  rm_dragon +0.0569*  rm_dragon_so +0.0592*  clap_text -0.0038*  PQ +0.0544*  CE +0.0773*  CU +0.0535*  PC +0.0112  rms_db +0.2794*  silence_frac +0.0018
+TP2 - base (pairs 2212)  rm_ab +0.0481*  rm_dragon +0.0656*  rm_dragon_so +0.0582*  clap_text -0.0051*  PQ +0.0222*  CE +0.0481*  CU +0.0276*  PC -0.0212*  rms_db +0.0606*  silence_frac -0.0379*
+CC0 - base (pairs 2212)  rm_ab +0.1102*  rm_dragon +0.0973*  rm_dragon_so +0.1030*  clap_text -0.0075*  PQ +0.0144  CE +0.2041*  CU +0.0925*  PC +0.0534*  rms_db -0.0948*  silence_frac -0.0748*
+CC1 - base (pairs 2212)  rm_ab +0.1226*  rm_dragon +0.1164*  rm_dragon_so +0.1129*  clap_text -0.0050*  PQ +0.1543*  CE +0.3501*  CU +0.2018*  PC +0.2958*  rms_db +0.0321  silence_frac -0.0168*
+CC2 - base (pairs 2212)  rm_ab +0.1050*  rm_dragon +0.1019*  rm_dragon_so +0.0943*  clap_text +0.0003  PQ +0.1114*  CE +0.2087*  CU +0.1203*  PC +0.0575*  rms_db +0.0646*  silence_frac -0.0053*
+LC0v2 - TP0 (pairs 2212)  rm_ab +0.0511*  rm_dragon +0.0435*  rm_dragon_so +0.0380*  clap_text -0.0024*  PQ +0.0081  CE +0.0070  CU +0.0294*  PC -0.0921*  rms_db +0.1300*  silence_frac +0.0092*
+LC1v2 - TP1 (pairs 2212)  rm_ab +0.0986*  rm_dragon +0.0850*  rm_dragon_so +0.0753*  clap_text -0.0021*  PQ +0.0588*  CE +0.0888*  CU +0.0783*  PC -0.1265*  rms_db +0.0952*  silence_frac -0.0308*
+LC2v2 - TP2 (pairs 2212)  rm_ab +0.0599*  rm_dragon +0.0625*  rm_dragon_so +0.0608*  clap_text +0.0001  PQ +0.0745*  CE +0.0708*  CU +0.0704*  PC -0.0391*  rms_db +0.0451  silence_frac +0.0104*
+LC0v2 - CC0 (pairs 2212)  rm_ab -0.0325*  rm_dragon -0.0022  rm_dragon_so -0.0074  clap_text +0.0016  PQ +0.0486*  CE -0.0959*  CU -0.0208*  PC -0.0858*  rms_db +0.4197*  silence_frac +0.0739*
+LC1v2 - CC1 (pairs 2212)  rm_ab +0.0229*  rm_dragon +0.0255*  rm_dragon_so +0.0215*  clap_text -0.0008  PQ -0.0411*  CE -0.1839*  CU -0.0700*  PC -0.4111*  rms_db +0.3425*  silence_frac -0.0122*
+LC2v2 - CC2 (pairs 2212)  rm_ab +0.0031  rm_dragon +0.0262*  rm_dragon_so +0.0247*  clap_text -0.0053*  PQ -0.0148*  CE -0.0899*  CU -0.0224*  PC -0.1178*  rms_db +0.0411  silence_frac -0.0222*
+TP0 - SH0 (pairs 2212)  rm_ab -0.0073*  rm_dragon +0.0011  rm_dragon_so +0.0042  clap_text +0.0017*  PQ +0.0113*  CE +0.0442*  CU -0.0045  PC +0.0771*  rms_db -0.1001*  silence_frac +0.0050*
+TP1 - SH1 (pairs 2212)  rm_ab -0.0028  rm_dragon +0.0006  rm_dragon_so +0.0036  clap_text -0.0004  PQ -0.0044  CE +0.0003  CU -0.0046  PC +0.0149*  rms_db +0.0480*  silence_frac +0.0174*
+TP2 - SH2 (pairs 2212)  rm_ab +0.0137*  rm_dragon +0.0185*  rm_dragon_so +0.0147*  clap_text +0.0004  PQ -0.0137*  CE -0.0168*  CU -0.0109  PC -0.0603*  rms_db -0.0839*  silence_frac -0.0065*
+TP0 - B (pairs 2212)  rm_ab -0.0257*  rm_dragon -0.0258*  rm_dragon_so -0.0184*  clap_text +0.0027*  PQ +0.0058  CE +0.0345*  CU -0.0005  PC +0.0858*  rms_db -0.0081  silence_frac -0.0144*
+TP1 - B1 (pairs 2212)  rm_ab +0.0035  rm_dragon +0.0015  rm_dragon_so +0.0085*  clap_text +0.0014  PQ +0.0069  CE +0.0462*  CU +0.0160*  PC +0.0231*  rms_db +0.3665*  silence_frac -0.0039*
+TP2 - G2 (pairs 2212)  rm_ab +0.0100*  rm_dragon +0.0128*  rm_dragon_so +0.0103*  clap_text -0.0026*  PQ -0.0065  CE -0.0100  CU +0.0030  PC -0.0309*  rms_db -0.0669*  silence_frac +0.0008
+CC0 - B (pairs 2212)  rm_ab +0.0578*  rm_dragon +0.0200*  rm_dragon_so +0.0270*  clap_text -0.0013  PQ -0.0347*  CE +0.1374*  CU +0.0497*  PC +0.0795*  rms_db -0.2978*  silence_frac -0.0791*
+CC1 - B1 (pairs 2212)  rm_ab +0.0792*  rm_dragon +0.0610*  rm_dragon_so +0.0623*  clap_text +0.0001  PQ +0.1068*  CE +0.3189*  CU +0.1642*  PC +0.3078*  rms_db +0.1193*  silence_frac -0.0225*
+CC2 - G2 (pairs 2212)  rm_ab +0.0669*  rm_dragon +0.0491*  rm_dragon_so +0.0464*  clap_text +0.0028*  PQ +0.0828*  CE +0.1506*  CU +0.0958*  PC +0.0478*  rms_db -0.0629*  silence_frac +0.0334*
+
+# 驗證集 rm_ab(64 prompts x 2 seeds,train log 的 [eval] 行)
+TP1
+[eval] ep=0 rm_ab=+0.6262 clap_text=+0.2658
+[eval] ep=30 rm_ab=+0.6277 clap_text=+0.2617
+[eval] ep=60 rm_ab=+0.6707 clap_text=+0.2580
+CC1
+[eval] ep=0 rm_ab=+0.6262 clap_text=+0.2658
+[eval] ep=30 rm_ab=+0.6966 clap_text=+0.2702
+[eval] ep=60 rm_ab=+0.7356 clap_text=+0.2635
+TP0
+[eval] ep=0 rm_ab=+0.6262 clap_text=+0.2658
+[eval] ep=30 rm_ab=+0.6553 clap_text=+0.2606
+[eval] ep=60 rm_ab=+0.6436 clap_text=+0.2628
+CC0
+[eval] ep=0 rm_ab=+0.6262 clap_text=+0.2658
+[eval] ep=30 rm_ab=+0.6327 clap_text=+0.2661
+[eval] ep=60 rm_ab=+0.7313 clap_text=+0.2619
+TP2
+[eval] ep=0 rm_ab=+0.6390 clap_text=+0.2686
+[eval] ep=30 rm_ab=+0.6534 clap_text=+0.2624
+[eval] ep=60 rm_ab=+0.6710 clap_text=+0.2596
+CC2
+[eval] ep=0 rm_ab=+0.6390 clap_text=+0.2686
+[eval] ep=30 rm_ab=+0.6889 clap_text=+0.2659
+[eval] ep=60 rm_ab=+0.7154 clap_text=+0.2693

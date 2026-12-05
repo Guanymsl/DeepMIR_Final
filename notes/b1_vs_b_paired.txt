@@ -1,0 +1,41 @@
+# Output of scripts/b1_vs_b.py, run 2026-11-28 ~19:05 TW (CPU).
+# Paired test-set differences, same prompts and seeds, all clips generated on the same 5070 Ti. rm_dragon(_so) rescored with make_report's own loader.
+# Bootstrap: 10000 reps resampling prompts (clusters of 4 seeds), 95% CI. * = CI excludes 0.
+# Sanity: "B1 - base" and "B - base" means equal the raw report (overnight_report_raw.md) to 4 decimals.
+heads {'rm_dragon': 'bt_sooff', 'rm_dragon_so': 'bt_soon'}
+
+B1 - B: pairs 2212
+  rm_ab: n=2212 -0.0090 [-0.0152, -0.0029] *
+  rm_dragon: n=2212 -0.0219 [-0.0323, -0.0116] *
+  rm_dragon_so: n=2212 -0.0253 [-0.0352, -0.0159] *
+  clap_text: n=2212 +0.0011 [-0.0006, +0.0027]
+  PQ: n=2212 -0.0017 [-0.0157, +0.0118]
+  CE: n=2212 -0.0355 [-0.0533, -0.0180] *
+  CU: n=2212 -0.0052 [-0.0205, +0.0093]
+  PC: n=2212 +0.0143 [-0.0037, +0.0326]
+  rms_db: n=2212 -0.2902 [-0.3496, -0.2330] *
+  silence_frac: n=2212 +0.0014 [-0.0021, +0.0049]
+
+B1 - base: pairs 2212
+  rm_ab: n=2212 +0.0434 [+0.0376, +0.0492] *
+  rm_dragon: n=2212 +0.0554 [+0.0461, +0.0649] *
+  rm_dragon_so: n=2212 +0.0507 [+0.0419, +0.0595] *
+  clap_text: n=2212 -0.0051 [-0.0068, -0.0034] *
+  PQ: n=2212 +0.0475 [+0.0347, +0.0602] *
+  CE: n=2212 +0.0312 [+0.0158, +0.0474] *
+  CU: n=2212 +0.0376 [+0.0248, +0.0506] *
+  PC: n=2212 -0.0119 [-0.0279, +0.0038]
+  rms_db: n=2212 -0.0871 [-0.1480, -0.0273] *
+  silence_frac: n=2212 +0.0056 [+0.0024, +0.0090] *
+
+B - base: pairs 2212
+  rm_ab: n=2212 +0.0524 [+0.0451, +0.0598] *
+  rm_dragon: n=2212 +0.0773 [+0.0654, +0.0894] *
+  rm_dragon_so: n=2212 +0.0760 [+0.0647, +0.0874] *
+  clap_text: n=2212 -0.0062 [-0.0081, -0.0043] *
+  PQ: n=2212 +0.0492 [+0.0333, +0.0661] *
+  CE: n=2212 +0.0667 [+0.0456, +0.0877] *
+  CU: n=2212 +0.0428 [+0.0264, +0.0598] *
+  PC: n=2212 -0.0262 [-0.0460, -0.0063] *
+  rms_db: n=2212 +0.2030 [+0.1449, +0.2609] *
+  silence_frac: n=2212 +0.0043 [+0.0008, +0.0078] *
