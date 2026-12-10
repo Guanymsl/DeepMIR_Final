@@ -225,5 +225,6 @@ KKT 解為 $w_k = \text{clip}(\tilde w_k - \tau,\ 0,\ 1)$,$\tau$ 用 fp64 二分
 ## 6. 和 repo 現有內容的關係
 
 - [lc_report.md](lc_report.md) 的 LC-DDPO 結果仍然有效，但它是舊設定(rm_ab 打 5 秒視窗、10 秒 clip、SDE 取樣、$G=8$),和這份的數字不能混在一起比。
-- Temporal NFT 的程式目前是一個**獨立的 codebase,還沒放進這個 repo**。它重用 GCCA 實驗的 RM 與生成程式，那部分也還不在 repo 裡。
+- Temporal NFT 的程式在 [`temporal_nft/`](../temporal_nft/README.md)。CPU 測試可以直接跑(定位的 2 項要先設 `GCCA_ROOT`),但訓練和評估要用到 GCCA 實驗的生成、RM 和評估程式，那部分還不在 repo 裡。
+- Held-out 評估、週末評估和盲聽素材的程式要等盲聽收集結束才放上來，因為它們定義了測試音檔的生成 seed。
 - 正式結果出來後，數字會更新在這份文件。
