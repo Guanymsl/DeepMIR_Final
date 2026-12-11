@@ -17,7 +17,9 @@ def main():
     sys.path.insert(0,str(deepmir/"rm"))
     from audiobox_features import AXES, AudioboxEmbedder
     import soundfile as sf
-    scorer=AudioboxEmbedder(batch_windows=12)
+    import torch
+    # CPU fallback lets scoring run beside long GPU jobs; scores do not depend on the device.
+    scorer=AudioboxEmbedder(device="cuda" if torch.cuda.is_available() else "cpu",batch_windows=12)
     folder=ROOT/"results/holdout"/f"lane{args.lane}_30s"
     manifest=json.loads((folder/"complete.json").read_text())
     for model in manifest["models"]:

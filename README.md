@@ -9,7 +9,7 @@
   - KL 強度掃描與長訓練：見 [notes/night3_report.md](notes/night3_report.md)。
   - 片段級 credit 的前置檢查：見 [notes/ssm_check.md](notes/ssm_check.md)。
   - **local(clip 內逐段)credit**:3 個 seed 的 rm_ab 進步量平均 +0.108,標準 DDPO 是 +0.049(約 2.2 倍);沒拿來訓練的 RM 和 Audiobox CE/CU/PQ 也一起上升。之後用修正後的程式重跑 3 個 seed,並加上兩個對照:把 credit 打亂後跟標準 DDPO 差不多，正確對應時 3 個 seed 都比打亂高(平均 +0.071);只把整段獎勵換成視窗分數平均，只比標準 DDPO 高一點(平均 +0.017)。seed 還不夠多，也還沒有聽測。詳見 [notes/lc_report.md](notes/lc_report.md)。訓練程式是 `scripts/ddpo_temporal_train.py`,原本的 `ddpo_train.py` 沒有改。
-  - **改用 Temporal DiffusionNFT(12/10 起的新主線)**:把每秒 reward 變成 DiffusionNFT 的逐 frame 權重。這個方法不需要 log-prob,可以直接用 ACE-Step 原本的 ODE 取樣。實作和正確性檢查已完成；短程 pilot 還沒看到 RM 分數改善，消融和 3 個 seed 的正式比較正在跑。程式在 `temporal_nft/`(訓練要另外接 GCCA 實驗的 RM 與生成程式，見該資料夾的 README)。詳見 [notes/temporal_nft.md](notes/temporal_nft.md)。
+  - **改用 Temporal DiffusionNFT(12/10 起的新主線)**:把每秒 reward 變成 DiffusionNFT 的逐 frame 權重。這個方法不需要 log-prob,可以直接用 ACE-Step 原本的 ODE 取樣。3 個 seed 的正式比較(640 首)中，只有雙重置中的 temporal credit 在 held-out 明顯勝出(比原模型 +0.039,3 個 seed 都為正)。週末的長訓練(2560 首)顯示標準 NFT 這時才開始真正學習(+0.26),而沒有做雙重置中的版本會崩潰。12/10–12/11 的完整進度報告(結果、全部數學推導、到週一的排程)見 [notes/temporal_nft_report_2026-12-11.md](notes/temporal_nft_report_2026-12-11.md)(同名 PDF)。程式在 `temporal_nft/`(訓練要另外接 GCCA 實驗的 RM 與生成程式，見該資料夾的 README)。詳見 [notes/temporal_nft.md](notes/temporal_nft.md)。
 
 > 這個 repo 只放**程式碼與報告**。模型權重、資料集、生成的音檔都很大,不進 git(見 `.gitignore`)。預訓練模型與資料集照「[安裝與下載](#安裝與下載)」從 HF 下載;**我們訓練好的 LoRA、RM、分數和試聽音檔**放在 GitHub Release,見「[下載我們訓練好的東西](#下載我們訓練好的東西不用重跑)」。想接著做實驗,看「[接續實驗](#接續實驗)」。
 

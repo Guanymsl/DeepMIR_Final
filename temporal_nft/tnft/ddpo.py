@@ -33,6 +33,12 @@ def ppo_loss(log_ratio, advantage, clip):
     return torch.maximum(raw, bound), (raw >= bound).detach(), ratio
 
 
+# Per-element log-prob gap allowed between the batched rollout pass and the per-trajectory
+# recompute. bf16 rounding depends on batch shape and was measured at about 1e-4 per element,
+# the same size as the PPO clip range; a wrong step, sigma or state gives gaps of order 1.
+PARITY_LIMIT = 1e-2
+
+
 def train_group(gen, opt, trajs, timesteps, stats, cfg, method):
     n = len(trajs)
     clip = cfg.get("ddpo_clip", 1e-4)
@@ -45,6 +51,23 @@ def train_group(gen, opt, trajs, timesteps, stats, cfg, method):
     with torch.no_grad(), gen.use_state(gen.reference_state):
         ref_means = {(i, j): gen.log_probability(tr, j)[2].float().cpu()
                      for i, tr in enumerate(trajs) for j in timesteps[i]}
+    # Old-policy log-probs are recomputed in the training layout before any update, so the
+    # PPO ratio starts at the training-path value instead of carrying rollout rounding.
+    # Grad mode stays enabled so kernel selection matches the PPO pass; outputs are detached.
+    old = {}
+    parity = 0.
+    for i, tr in enumerate(trajs):
+        frames, channels = tr.xs.shape[-2:]
+        for step in timesteps[i]:
+            # Keep no reference to any output: each one holds the full decoder graph.
+            out = gen.log_probability(tr, step)
+            old[i, step] = (out[1][0].detach(), out[0][0].detach())
+            del out
+            gap = float(abs(old[i, step][0] - tr.logp_joint[step].to(gen.device))) / (frames * channels)
+            parity = max(parity, gap)
+            if gap > PARITY_LIMIT:
+                raise RuntimeError(f"DDPO rollout/recompute parity failed at step {step}: {gap:.3g}")
+    first_pass = 0.
     for inner in range(passes):
         opt.zero_grad(set_to_none=True)
         for i, tr in enumerate(trajs):
@@ -53,12 +76,15 @@ def train_group(gen, opt, trajs, timesteps, stats, cfg, method):
             fractions = block_size / frames
             for step in timesteps[i]:
                 block, joint, mean, _ = gen.log_probability(tr, step)
-                diff = (joint[0]-tr.logp_joint[step].to(gen.device))/(frames*channels)
+                old_joint, old_block = old[i, step]
+                diff = (joint[0]-old_joint)/(frames*channels)
                 loss, active, ratio = ppo_loss(diff, adv[i].to(gen.device), clip)
-                if inner == 0 and float(abs(diff.detach())) > clip / 2:
-                    raise RuntimeError(f"DDPO rollout/recompute parity failed at step {step}: {float(diff.detach()):.3g}")
+                if inner == 0:
+                    first_pass = max(first_pass, float(abs(diff.detach())))
+                    if first_pass > clip / 2:
+                        raise RuntimeError(f"DDPO first-pass log-ratio {first_pass:.3g} exceeds clip/2 at step {step}")
                 if method == "local_ddpo":
-                    dblock = (block[0]-tr.logp_blocks[step].to(gen.device))/(block_size*channels)
+                    dblock = (block[0]-old_block)/(block_size*channels)
                     local_ratio = dblock.clamp(-20, 20).exp()
                     loss = loss - active * (fractions * local[i].to(gen.device) * local_ratio).sum()
                 ref_mean = ref_means[i, step].to(gen.device)
@@ -76,4 +102,6 @@ def train_group(gen, opt, trajs, timesteps, stats, cfg, method):
     return {"loss":sum(v[0] for v in records)/count,
             "ddpo_reference_transition_kl":sum(v[1] for v in records)/count,
             "ddpo_clip_fraction":sum(abs(v[2]-1)>clip for v in records)/count,
-            "gradient_norm":float(norm)}
+            "gradient_norm":float(norm),
+            "ddpo_rollout_parity_max":parity,
+            "ddpo_first_pass_logratio_max":first_pass}

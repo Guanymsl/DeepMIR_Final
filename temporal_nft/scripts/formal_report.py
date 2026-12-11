@@ -87,13 +87,20 @@ def summarize_stratum(lanes, selector):
 
 
 def holm_primary(rows):
-    tests=[rows.get(f"{arm}-{ref}",{}).get(metric)
-           for arm,ref in COMPARISONS[:6] for metric in ("R","bottom10")]
-    tests=[r for r in tests if r is not None and r["sign_flip_p"] is not None]
+    # The family stays at 12 tests; a missing comparison (e.g. a skipped DDPO arm) counts as p=1.
+    tests=[]
+    for arm,ref in COMPARISONS[:6]:
+        for metric in ("R","bottom10"):
+            r=rows.get(f"{arm}-{ref}",{}).get(metric)
+            ok=r is not None and r.get("sign_flip_p") is not None
+            tests.append((r["sign_flip_p"] if ok else 1., r if ok else None))
     previous=0.
-    for i,r in enumerate(sorted(tests,key=lambda r:r["sign_flip_p"])):
-        previous=max(previous,min(1.,(len(tests)-i)*r["sign_flip_p"]))
-        r["holm_p_primary_family"]=previous
+    for i,(p,r) in enumerate(sorted(tests,key=lambda x:x[0])):
+        previous=max(previous,min(1.,(len(tests)-i)*p))
+        if r is not None:
+            r["holm_p_primary_family"]=previous
+            r["holm_family_size"]=len(tests)
+            r["holm_missing_tests"]=sum(x[1] is None for x in tests)
 
 
 def listening_package(models, folder):

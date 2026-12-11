@@ -64,7 +64,8 @@ $PY scripts/train.py --config configs/standard_nft.json --method global_preservi
 | `scripts/evaluate_validation.py`、`evaluate_audiobox.py` | 開發驗證集評分;Audiobox 評分 |
 | `scripts/localization.py` | RM 時間定位驗證(局部擾動) |
 | `scripts/robustness_offline.py`、`gradient_diagnostic.py` | Reward noise 離線比較;梯度診斷 |
-| `scripts/weekend_worker.py`、`formal_gate.py`、`formal_report.py`、`weekend_report.py`、`learning_curves.py` | 週末延長的關卡與彙整 |
+| `scripts/weekend_worker.py`、`formal_gate.py`、`formal_report.py`、`weekend_report.py`、`blitz_report.py`、`learning_curves.py` | 週末延長與週末後那一輪的排程、關卡與彙整 |
+| `scripts/reward_profile.py`、`reward_structure.py` | 由訓練紀錄離線分析每秒 reward 的結構(共有輪廓、相關、視窗)|
 | `tests/` | 數學、等價性、投影、RM 介面、時間對齊、定位、reward noise 的測試 |
 
 ## 這裡沒有放的東西

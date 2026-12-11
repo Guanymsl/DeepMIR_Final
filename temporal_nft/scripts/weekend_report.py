@@ -23,6 +23,13 @@ def read(path,default=None):
     return json.loads(path.read_text()) if path.is_file() else default
 
 
+def extra_seeds():
+    """Training seeds beyond the formal 42-44: 45/46 from the first phase, 47+ from fill jobs."""
+    folds=(WEEKEND/"test").glob("s*_30s")
+    seeds=sorted({int(p.name[1:].split("_")[0]) for p in folds if p.name[1:].split("_")[0].isdigit()})
+    return [s for s in seeds if s>=45]
+
+
 def confirm(formal):
     original=formal.get("duration_results",{}).get("30",{}).get("overall",{})
     rows=[]
@@ -30,7 +37,7 @@ def confirm(formal):
         for metric in METRICS:
             d=original.get(f"{arm}-{ref}",{}).get(metric,{})
             values=dict(zip((42,43,44),d.get("per_seed",[]))) if d.get("n_training_seeds")==3 else {}
-            for seed in (45,46):
+            for seed in extra_seeds():
                 fold=WEEKEND/"test"/f"s{seed}_30s"
                 data=[read(fold/name/"scores.json") for name in (arm,ref)]
                 if not all(data):
@@ -45,12 +52,15 @@ def confirm(formal):
             mean=float(a.mean())
             sd=float(a.std(ddof=1)) if n>1 else None
             width=float(t.ppf(.975,n-1)*sd/np.sqrt(n)) if n>1 else None
-            flip=np.array(list(itertools.product((-1,1),repeat=n)))
+            if n<=16:
+                flip=np.array(list(itertools.product((-1,1),repeat=n)))
+            else:
+                flip=np.random.default_rng(20261210).choice((-1,1),size=(200000,n))
             p=float(np.mean(abs((flip*a).mean(1))>=abs(mean)-1e-12))
             rows.append({"contrast":f"{arm}-{ref}","metric":metric,"effects":values,"mean":mean,"sd":sd,
                 "ci95":[mean-width,mean+width] if width is not None else None,"n":n,
                 "positive_seeds":int((a>0).sum()),"negative_seeds":int((a<0).sum()),"paired_sign_flip_p":p})
-    tests=sorted([r for r in rows if r["n"]==5 and r["metric"] in {"R","bottom10"}],
+    tests=sorted([r for r in rows if r["n"]>=5 and r["metric"] in {"R","bottom10"}],
                  key=lambda r:r["paired_sign_flip_p"])
     previous=0.
     for i,row in enumerate(tests):
