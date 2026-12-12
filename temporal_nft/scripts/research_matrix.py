@@ -20,6 +20,13 @@ def arm(id_, method="global_preserving", placebo="none", **config):
     return {"id": id_, "method": method, "placebo": placebo, "config": config}
 
 
+# Gated arms (PLAN_V2 sec. 2.3-2.4, gate G5): kept out of CORE, screens() and the formal matrix,
+# so the preregistered allocations and holdout.py's formal model list are unchanged.
+# A8 = A6 (double-centred credit) with the joint projection onto box, row mean and per-second
+# zero-sum (tnft.credit.joint_projection) in place of clipping; everything else as A6.
+GATED = {"A8": arm("A8", "double_centered", mapping="joint")}
+
+
 def screens():
     # A3 also covers C_30s, D_lambda0 and B3 after averaging centered credit.
     return [

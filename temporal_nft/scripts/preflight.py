@@ -2,7 +2,6 @@
 import argparse
 import hashlib
 import json
-import os
 import sys
 import time
 from pathlib import Path
@@ -31,7 +30,7 @@ def main():
         import soundfile as sf
         scorer = RewardScorer(GCCA / cfg["reward_checkpoint"], expected_sha256=cfg["reward_checkpoint_sha256"])
         # Existing 30s generation; never zero-pad 10s training audio to pretend it is 30s.
-        deepmir = Path(os.environ.get("DEEPMIR_ROOT", GCCA.parent / "deepmir"))
+        deepmir = GCCA.parent / "deepmir"
         paths = sorted((deepmir / "runs/eval/base30/audio").glob("*_k0.wav"))
         if not paths:
             raise RuntimeError("No existing 30s base audio found")

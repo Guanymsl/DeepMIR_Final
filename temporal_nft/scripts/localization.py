@@ -31,7 +31,7 @@ def seed(*items):
 
 
 def sources():
-    deepmir = Path(os.environ.get("DEEPMIR_ROOT", GCCA.parent / "deepmir"))
+    deepmir = GCCA.parent / "deepmir"
     split = json.loads((deepmir / "data/musiccaps/split_seed0.json").read_text())
     words = {p["ytid"]: p["caption"] for p in split["test"]}
     groups = [deepmir / "runs/eval" / model / "audio" for model in SOURCE_GROUPS]

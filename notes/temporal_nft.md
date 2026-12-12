@@ -228,3 +228,4 @@ KKT 解為 $w_k = \text{clip}(\tilde w_k - \tau,\ 0,\ 1)$,$\tau$ 用 fp64 二分
 - Temporal NFT 的程式在 [`temporal_nft/`](../temporal_nft/README.md)。CPU 測試可以直接跑(定位的 2 項要先設 `GCCA_ROOT`),但訓練和評估要用到 GCCA 實驗的生成、RM 和評估程式，那部分還不在 repo 裡。
 - Held-out 評估、週末評估和盲聽素材的程式要等盲聽收集結束才放上來，因為它們定義了測試音檔的生成 seed。
 - 12/10–12/11 的正式結果、週末長訓練、全部數學推導(含隊友的稽核與建議)和到週一的排程，整理在 [temporal_nft_report_2026-12-11.md](temporal_nft_report_2026-12-11.md)(同名 PDF)。之後的結果也會寫成新的報告。
+- 12/12 的結果(7 個 seed 的正式比較、A6 只在結尾得分且不收尾、獨立品質評估 Audiobox 判 A6 較差、R2 強基線兩臂都不穩定、A8 pilot)整理在 [temporal_nft_report_2026-12-12.md](temporal_nft_report_2026-12-12.md)(同名 PDF)。

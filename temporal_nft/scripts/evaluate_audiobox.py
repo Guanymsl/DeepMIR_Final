@@ -1,7 +1,6 @@
 """Reuse DeepMIR's Audiobox scoring code in its existing virtual environment."""
 import argparse
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -13,7 +12,7 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--lane",type=int,required=True)
     args=parser.parse_args()
-    deepmir=Path(os.environ.get("DEEPMIR_ROOT",GCCA.parent/"deepmir"))
+    deepmir=GCCA.parent/"deepmir"
     sys.path.insert(0,str(deepmir/"rm"))
     from audiobox_features import AXES, AudioboxEmbedder
     import soundfile as sf

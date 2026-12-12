@@ -1,4 +1,4 @@
-"""NFT port of NVlabs/DiffusionNFT (commit cbb14f8, Apache-2.0) train_nft_sd3.py lines 929-970, modified for per-frame weights.
+"""NFT port: official train_nft_sd3.py lines 929-970 at pinned upstream commit.
 
     x_t = (1-t) x_0 + t eps; v target = eps-x_0; x0_hat = x_t-t*v.
     Global detached adaptive denominators are retained in every temporal arm.
