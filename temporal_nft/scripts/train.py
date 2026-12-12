@@ -55,6 +55,56 @@ def reviewed_equivalent(path,saved_hash,current_hash,cfg):
 DDPO_METHODS={'ddpo','local_ddpo','segment_ddpo'}
 # Credit used by each DDPO method: standard gives zero local credit, so ddpo ignores lambda.
 DDPO_CREDIT={'ddpo':'standard','local_ddpo':'double_centered','segment_ddpo':'double_centered'}
+# The reviewed fixed-strength trainer in 7df1fed and a5b15f5. All other source hashes must still match.
+FIXED_LAMBDA_TRAINER_SHA='c209e2236f03f5a8ac14be2a628530e369d59ae4b3754d74e8590bb30a78825e'
+
+
+def parse_lambda_schedule(cfg):
+    """Validate optional non-increasing knots on the cumulative zero-based update clock."""
+    spec=cfg.get('lambda_schedule')
+    if spec is None:
+        return None
+    if not isinstance(spec,dict) or set(spec)!={'mode','knots'} or spec['mode'] not in ('step','linear'):
+        raise ValueError('lambda_schedule requires mode step or linear and a list of knots')
+    base=cfg['lambda_local']
+    if type(base) not in (int,float) or not math.isfinite(base) or base<0:
+        raise ValueError('lambda_local must be finite and nonnegative for a schedule')
+    knots=spec['knots']
+    if not isinstance(knots,list) or not knots:
+        raise ValueError('lambda_schedule needs at least one knot')
+    prev_step,prev_value=-1,base
+    for knot in knots:
+        if not isinstance(knot,list) or len(knot)!=2:
+            raise ValueError('Each lambda knot must be [update, value]')
+        step,value=knot
+        if (type(step) is not int or step<=prev_step or type(value) not in (int,float)
+                or not math.isfinite(value) or not 0<=value<=prev_value):
+            raise ValueError('Lambda knots require increasing nonnegative updates and non-increasing finite values')
+        prev_step,prev_value=step,value
+    if spec['mode']=='linear' and knots[0][1]!=base:
+        raise ValueError('The first linear knot must start at the fixed lambda_local value')
+    return spec['mode'],tuple((step,value) for step,value in knots)
+
+
+def lambda_at_update(base,schedule,update):
+    if schedule is None:
+        return base
+    mode,knots=schedule
+    if update<knots[0][0]:
+        return base
+    for (left,start),(right,end) in zip(knots,knots[1:]):
+        if update<right:
+            return start+(end-start)*(update-left)/(right-left) if mode=='linear' else start
+    return knots[-1][1]
+
+
+def future_lambda_fork(former_cfg,current_cfg,saved_updates,method):
+    """Only a newly declared future schedule may change on a completed NFT fork."""
+    if method!='double_centered' or former_cfg.get('lambda_schedule') is not None:
+        return False
+    spec=parse_lambda_schedule(current_cfg)
+    return bool(spec and spec[1][0][0]>=saved_updates
+                and former_cfg=={k:v for k,v in current_cfg.items() if k!='lambda_schedule'})
 
 
 def apply_ddpo_defaults(cfg):
@@ -241,13 +291,18 @@ def fork_mismatch(saved,record,former_cfg,current_cfg,prior_budget,saved_updates
         return 'run record'
     commit=saved['git_provenance']['commit']
     known=any(commit.startswith(c) and fork_from.startswith(p) for c,p in REVIEWED_PARENTS.items())
-    if not (known or saved['source_hashes']==record['source_hashes']):
+    schedule_only=former_cfg!=current_cfg and future_lambda_fork(former_cfg,current_cfg,saved_updates,method)
+    old_hashes,new_hashes=saved['source_hashes'],record['source_hashes']
+    reviewed_schedule=(schedule_only and old_hashes.get('scripts/train.py')==FIXED_LAMBDA_TRAINER_SHA
+                       and {k:v for k,v in old_hashes.items() if k!='scripts/train.py'}
+                       =={k:v for k,v in new_hashes.items() if k!='scripts/train.py'})
+    if not (known or reviewed_schedule or old_hashes==new_hashes):
         return 'source revision'
     ignored={'scripts/train.py'}|(set() if method in DDPO_METHODS else {'tnft/ddpo.py'})
     if any(record['source_hashes'].get(k)!=v for k,v in saved['source_hashes'].items()
            if k not in ignored and not (known and reviewed_equivalent(k,v,record['source_hashes'].get(k),current_cfg))):
         return 'source hashes'
-    if former_cfg!=current_cfg:
+    if former_cfg!=current_cfg and not schedule_only:
         return 'config'
     if prior_budget!=saved_updates or updates<=prior_budget:
         return 'budget'
@@ -332,6 +387,9 @@ def main():
     if args.updates is not None:cfg['updates']=args.updates
     if args.seed is not None:cfg['seed']=args.seed
     cfg.update(method=args.method,placebo=args.placebo,reward=args.reward)
+    lambda_schedule=parse_lambda_schedule(cfg)
+    if lambda_schedule is not None and args.method!='double_centered':
+        raise ValueError('lambda_schedule is supported for double-centered Temporal NFT')
     B=prompts_per_update(cfg,args.method)
     if B>1:  # documented in the run record; B == 1 configs are left untouched
         cfg.setdefault('batch_std','raw');cfg.setdefault('batch_norm',True)
@@ -441,6 +499,8 @@ def main():
     def finish_round(update,row):
         """Log, checkpoint, milestones, stop and deadline, once per round. A round is atomic:
         resume re-runs an interrupted round from its start with identical seeds. True = stop."""
+        if lambda_schedule is not None:
+            row['lambda_local_applied']=lambda_at_update(cfg['lambda_local'],lambda_schedule,update)
         with (out/'train_log.jsonl').open('a') as f:f.write(json.dumps(row,allow_nan=False)+'\n')
         state=checkpoint(update+1)
         if update+1 in args.milestones:
@@ -490,7 +550,9 @@ def main():
         frames=[group[0][0].shape[1] for group in items]
         mass=torch.stack([frame_mass(r.shape[-1],f,duration=cfg['duration'],
                           bin_seconds=cfg['credit_resolution_seconds']).expand_as(r[b]) for b,f in enumerate(frames)])
-        w,stats=batch_credit(r,mask,mass,cfg,args.method,args.placebo,
+        credit_cfg=cfg if lambda_schedule is None else {
+            **cfg,'lambda_local':lambda_at_update(cfg['lambda_local'],lambda_schedule,update)}
+        w,stats=batch_credit(r,mask,mass,credit_cfg,args.method,args.placebo,
                              [placebo_seed(cfg['seed'],update,p['example_id'],B) for p in ps])
         mapped=[frame_map(w[b],frames[b],cfg['duration'],mask[b],bin_seconds=cfg['credit_resolution_seconds'])
                 for b in range(B)]
@@ -595,7 +657,8 @@ def main():
         mass=frame_mass(r.shape[-1],frames,duration=cfg['duration'],bin_seconds=cfg['credit_resolution_seconds']).expand_as(r)
         mapping=cfg.get('mapping', 'projection' if args.method=='global_preserving' else 'clip')
         credit_method = DDPO_CREDIT.get(args.method,args.method)
-        w,stats=credit_weights(r,mask,mass,method=credit_method,strength=cfg['lambda_local'],
+        strength=lambda_at_update(cfg['lambda_local'],lambda_schedule,update)
+        w,stats=credit_weights(r,mask,mass,method=credit_method,strength=strength,
             adv_clip=cfg['adv_clip'],mapping=mapping,placebo=args.placebo,seed=seed_for(cfg['seed'],update,'placebo'),
             normalization=cfg.get('normalization','global'),smoothing=smoothing,
             shift_bins=cfg.get('shift_bins',5))
