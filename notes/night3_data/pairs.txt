@@ -1,0 +1,32 @@
+A - base (pairs 2212)  rm_ab -0.1071*  rm_dragon -0.0992*  rm_dragon_so -0.0791*  clap_text -0.0198*  PQ -0.2271*  CE +0.1735*  CU -0.1801*  PC +0.8368*  rms_db +1.1956*  silence_frac -0.1962*
+D - base: MISSING (x)
+B - base (pairs 2212)  rm_ab +0.0524*  rm_dragon +0.0773*  rm_dragon_so +0.0760*  clap_text -0.0062*  PQ +0.0492*  CE +0.0667*  CU +0.0428*  PC -0.0262*  rms_db +0.2030*  silence_frac +0.0043*
+B1 - base (pairs 2212)  rm_ab +0.0434*  rm_dragon +0.0554*  rm_dragon_so +0.0507*  clap_text -0.0051*  PQ +0.0475*  CE +0.0312*  CU +0.0376*  PC -0.0119  rms_db -0.0871*  silence_frac +0.0056*
+DA - base (pairs 2212)  rm_ab -0.1677*  rm_dragon -0.0338*  rm_dragon_so -0.0110  clap_text -0.0111*  PQ +0.1022*  CE +0.3898*  CU +0.0981*  PC +0.8929*  rms_db +0.3824*  silence_frac -0.1363*
+DR - base (pairs 2212)  rm_ab +0.0191*  rm_dragon +0.0338*  rm_dragon_so +0.0322*  clap_text -0.0037*  PQ +0.0347*  CE +0.0430*  CU +0.0277*  PC +0.0007  rms_db +0.1247*  silence_frac -0.0337*
+K01 - base (pairs 2212)  rm_ab +0.1219*  rm_dragon +0.1275*  rm_dragon_so +0.1240*  clap_text -0.0103*  PQ +0.1193*  CE +0.2224*  CU +0.1636*  PC +0.0444*  rms_db +0.6784*  silence_frac -0.0610*
+K10 - base (pairs 2212)  rm_ab +0.0551*  rm_dragon +0.0505*  rm_dragon_so +0.0474*  clap_text -0.0016*  PQ +0.0486*  CE +0.0418*  CU +0.0481*  PC -0.0604*  rms_db +0.1325*  silence_frac -0.0200*
+K30 - base (pairs 2212)  rm_ab +0.0153*  rm_dragon +0.0232*  rm_dragon_so +0.0225*  clap_text -0.0023*  PQ +0.0200*  CE +0.0229*  CU +0.0096*  PC -0.0087  rms_db +0.0756*  silence_frac -0.0185*
+G1 - base (pairs 2212)  rm_ab +0.0610*  rm_dragon +0.0828*  rm_dragon_so +0.0765*  clap_text -0.0056*  PQ +0.0381*  CE +0.0465*  CU +0.0357*  PC -0.0701*  rms_db +0.1898*  silence_frac -0.0171*
+G2 - base (pairs 2212)  rm_ab +0.0381*  rm_dragon +0.0527*  rm_dragon_so +0.0478*  clap_text -0.0025*  PQ +0.0287*  CE +0.0581*  CU +0.0245*  PC +0.0097  rms_db +0.1275*  silence_frac -0.0387*
+L120 - base (pairs 2212)  rm_ab +0.1169*  rm_dragon +0.1359*  rm_dragon_so +0.1271*  clap_text -0.0079*  PQ +0.1356*  CE +0.1069*  CU +0.1288*  PC -0.0948*  rms_db +0.1584*  silence_frac -0.0205*
+DK - base (pairs 2212)  rm_ab +0.0302*  rm_dragon +0.0843*  rm_dragon_so +0.0861*  clap_text -0.0055*  PQ +0.1072*  CE +0.1758*  CU +0.1099*  PC +0.1335*  rms_db +0.3477*  silence_frac -0.0225*
+K01 - B1 (pairs 2212)  rm_ab +0.0785*  rm_dragon +0.0721*  rm_dragon_so +0.0733*  clap_text -0.0051*  PQ +0.0718*  CE +0.1912*  CU +0.1261*  PC +0.0563*  rms_db +0.7655*  silence_frac -0.0667*
+K10 - B1 (pairs 2212)  rm_ab +0.0117*  rm_dragon -0.0049  rm_dragon_so -0.0033  clap_text +0.0035*  PQ +0.0011  CE +0.0107  CU +0.0105*  PC -0.0485*  rms_db +0.2196*  silence_frac -0.0257*
+K30 - B1 (pairs 2212)  rm_ab -0.0281*  rm_dragon -0.0322*  rm_dragon_so -0.0281*  clap_text +0.0029*  PQ -0.0275*  CE -0.0082  CU -0.0279*  PC +0.0033  rms_db +0.1627*  silence_frac -0.0242*
+G1 - B1 (pairs 2212)  rm_ab +0.0176*  rm_dragon +0.0274*  rm_dragon_so +0.0258*  clap_text -0.0005  PQ -0.0094  CE +0.0154*  CU -0.0018  PC -0.0582*  rms_db +0.2770*  silence_frac -0.0228*
+G1 - B (pairs 2212)  rm_ab +0.0086*  rm_dragon +0.0055  rm_dragon_so +0.0005  clap_text +0.0006  PQ -0.0111  CE -0.0202*  CU -0.0070  PC -0.0439*  rms_db -0.0132  silence_frac -0.0214*
+G2 - B (pairs 2212)  rm_ab -0.0143*  rm_dragon -0.0246*  rm_dragon_so -0.0281*  clap_text +0.0037*  PQ -0.0205*  CE -0.0085  CU -0.0183*  PC +0.0359*  rms_db -0.0755*  silence_frac -0.0430*
+G2 - G1 (pairs 2212)  rm_ab -0.0229*  rm_dragon -0.0301*  rm_dragon_so -0.0287*  clap_text +0.0031*  PQ -0.0094  CE +0.0116  CU -0.0112  PC +0.0798*  rms_db -0.0623*  silence_frac -0.0216*
+L120 - B1 (pairs 2212)  rm_ab +0.0735*  rm_dragon +0.0806*  rm_dragon_so +0.0764*  clap_text -0.0028*  PQ +0.0881*  CE +0.0757*  CU +0.0912*  PC -0.0829*  rms_db +0.2456*  silence_frac -0.0261*
+DK - B (pairs 2212)  rm_ab -0.0221*  rm_dragon +0.0069  rm_dragon_so +0.0101*  clap_text +0.0008  PQ +0.0580*  CE +0.1092*  CU +0.0671*  PC +0.1597*  rms_db +0.1447*  silence_frac -0.0267*
+DK - DA (pairs 2212)  rm_ab +0.1980*  rm_dragon +0.1181*  rm_dragon_so +0.0971*  clap_text +0.0057*  PQ +0.0050  CE -0.2139*  CU +0.0118  PC -0.7594*  rms_db -0.0347  silence_frac +0.1138*
+DK - DR (pairs 2212)  rm_ab +0.0111*  rm_dragon +0.0504*  rm_dragon_so +0.0539*  clap_text -0.0018*  PQ +0.0725*  CE +0.1328*  CU +0.0822*  PC +0.1329*  rms_db +0.2230*  silence_frac +0.0112*
+BL - base (pairs 2212)  rm_ab +0.1524*  rm_dragon +0.1625*  rm_dragon_so +0.1541*  clap_text -0.0097*  PQ +0.1531*  CE +0.1778*  CU +0.1623*  PC -0.1378*  rms_db +0.2219*  silence_frac -0.0074*
+BL - B (pairs 2212)  rm_ab +0.1001*  rm_dragon +0.0852*  rm_dragon_so +0.0782*  clap_text -0.0035*  PQ +0.1039*  CE +0.1111*  CU +0.1195*  PC -0.1116*  rms_db +0.0189  silence_frac -0.0116*
+L180 - base (pairs 2212)  rm_ab +0.1910*  rm_dragon +0.1837*  rm_dragon_so +0.1682*  clap_text -0.0059*  PQ +0.1506*  CE +0.1280*  CU +0.1535*  PC -0.1940*  rms_db -0.0177  silence_frac -0.0077*
+L180 - L120 (pairs 2212)  rm_ab +0.0741*  rm_dragon +0.0478*  rm_dragon_so +0.0411*  clap_text +0.0020*  PQ +0.0150  CE +0.0212*  CU +0.0246*  PC -0.0991*  rms_db -0.1762*  silence_frac +0.0127*
+L180 - B1 (pairs 2212)  rm_ab +0.1477*  rm_dragon +0.1284*  rm_dragon_so +0.1175*  clap_text -0.0008  PQ +0.1031*  CE +0.0969*  CU +0.1159*  PC -0.1820*  rms_db +0.0694*  silence_frac -0.0134*
+L180 - B (pairs 2212)  rm_ab +0.1387*  rm_dragon +0.1064*  rm_dragon_so +0.0922*  clap_text +0.0003  PQ +0.1014*  CE +0.0613*  CU +0.1107*  PC -0.1678*  rms_db -0.2208*  silence_frac -0.0120*
+BL - L120 (pairs 2212)  rm_ab +0.0355*  rm_dragon +0.0266*  rm_dragon_so +0.0270*  clap_text -0.0018  PQ +0.0174*  CE +0.0710*  CU +0.0334*  PC -0.0429*  rms_db +0.0635*  silence_frac +0.0131*
+wrote <project>/report_n3/pairs.json

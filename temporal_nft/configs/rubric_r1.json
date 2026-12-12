@@ -1,0 +1,18 @@
+{
+  "learning_rate": 0.0001,
+  "steps": 40,
+  "train_timesteps_per_sample": 8,
+  "lora": {
+    "r": 16,
+    "alpha": 32,
+    "dropout": 0.0,
+    "target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj"
+    ]
+  },
+  "abort_reference_deviation": 0.05,
+  "abort_window_updates": 20
+}
