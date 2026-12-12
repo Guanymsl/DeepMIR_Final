@@ -66,7 +66,28 @@ def data(seed=1):
     return items, r, torch.ones(4, 30, dtype=torch.bool)
 
 
-ARMS = ["A3", "A5", "A6", "A6_perm", "A7", "A8"]
+ARMS = ["A3", "A5", "A6", "A6_perm", "A7", "A8", "M"]
+
+
+def test_matched_scalar_preserves_final_frame_weight():
+    _, rewards, mask = data()
+    mask[0, -3:] = False
+    mass = torch.linspace(1, 4, rewards.shape[-1]).expand_as(rewards)
+    config = {**cfg(1.), "adv_clip": .8}
+    aligned, stats = gd.arm_weights(rewards, mask, mass, "A6", config, 19)
+    scalar, _ = gd.arm_weights(rewards, mask, mass, "M", config, 19)
+    expected = (stats["q"] * aligned).sum(-1, keepdim=True)
+    torch.testing.assert_close(scalar, torch.where(mask, expected, 0))
+    torch.testing.assert_close((stats["q"] * scalar).sum(-1), expected[:, 0])
+
+
+def test_matched_permutation_replicates():
+    _, rewards, mask = data()
+    mass = torch.ones_like(rewards)
+    perm, _ = gd.arm_weights(rewards, mask, mass, "A6_perm@1", cfg(1.), 19)
+    again, _ = gd.arm_weights(rewards, mask, mass, "A6_perm@1", cfg(1.), 19)
+    other, _ = gd.arm_weights(rewards, mask, mass, "A6_perm@2", cfg(1.), 19)
+    assert torch.equal(perm, again) and not torch.equal(perm, other)
 
 
 def run(model, lam=1., arms=ARMS, targets=("loc:A6", "glob")):
@@ -165,25 +186,33 @@ def build_optimizer(seed=0, steps=5):
     return params, opt, g
 
 
+@pytest.mark.parametrize("device", [
+    "cpu",
+    pytest.param("cuda", marks=pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA unavailable")),
+])
 @pytest.mark.parametrize("steps", [0, 5])
-def test_optimizer_clone_is_exact(steps):
-    params, opt, g = build_optimizer(steps=steps)
+def test_optimizer_clone_is_exact(steps, device):
+    cpu_params, opt, g = build_optimizer(steps=steps)
+    params = [p.detach().to(device).clone().requires_grad_(True) for p in cpu_params]
     state = opt.state_dict() if steps else None
     saved = copy.deepcopy(opt.state_dict())
-    grad = torch.randn(17, generator=g) * 3          # norm > 1: clipping active
+    grad = torch.randn(17, generator=g) * 3  # CPU gradient and clipping, as in the matched pilot
+    original_grad = grad.clone()
     before = [p.detach().clone() for p in params]
     up = gd.adamw_update(params, grad, state, lr=1e-3, weight_decay=.01, max_norm=1.)
     # caller's parameters and optimizer state untouched
     assert all(torch.equal(p, b) for p, b in zip(params, before))
+    assert torch.equal(grad, original_grad)
     after = opt.state_dict()
     for i in saved["state"]:
         for k in saved["state"][i]:
             assert torch.equal(saved["state"][i][k], after["state"][i][k])
     # the real optimizer, stepped once with the same gradient, moves the parameters by exactly `delta`
-    if steps == 0:
-        opt = torch.optim.AdamW(params, lr=1e-3, weight_decay=.01)
+    opt = torch.optim.AdamW(params, lr=1e-3, weight_decay=.01)
+    if state is not None:
+        opt.load_state_dict(saved)
     for p, gg in zip(params, gd.split_flat(grad, params)):
-        p.grad = gg.clone()
+        p.grad = gg.to(device=p.device).clone()
     torch.nn.utils.clip_grad_norm_(params, 1.)
     opt.step()
     real = torch.cat([(p.detach() - b).reshape(-1).double() for p, b in zip(params, before)])

@@ -54,12 +54,27 @@ TAG = "gradient_v2"
 
 # ----------------------------------------------------------------------------------------- credit / loss
 def arm_weights(r, mask, mass, arm, cfg, seed, strength=None):
-    method, placebo, mapping = ARMS[arm]
-    return credit_weights(r, mask, mass, method=method,
-                          strength=cfg["lambda_local"] if strength is None else strength,
-                          adv_clip=cfg["adv_clip"], mapping=mapping, placebo=placebo, seed=seed,
-                          normalization=cfg.get("normalization", "global"),
-                          smoothing=cfg.get("smoothing", "none"), shift_bins=cfg.get("shift_bins", 5))
+    base, suffix, replicate = arm.partition("@")
+    if suffix:
+        if base != "A6_perm" or not replicate.isdigit() or int(replicate) < 1:
+            raise ValueError(f"Invalid matched permutation arm: {arm}")
+        seed = seed_for(TAG, seed, int(replicate))
+    method, placebo, mapping = ARMS["A6" if base == "M" else base]
+    w, stats = credit_weights(r, mask, mass, method=method,
+                              strength=cfg["lambda_local"] if strength is None else strength,
+                              adv_clip=cfg["adv_clip"], mapping=mapping, placebo=placebo, seed=seed,
+                              normalization=cfg.get("normalization", "global"),
+                              smoothing=cfg.get("smoothing", "none"), shift_bins=cfg.get("shift_bins", 5))
+    if base == "M":
+        # Match the final, clipped W weight in the measure used by the frame loss.
+        q = stats["q"]
+        row_mean = (q * w).sum(-1, keepdim=True)
+        w = torch.where(mask, row_mean, 0)
+        stats["local_advantage"] = torch.where(mask, (2 * w - 1) * cfg["adv_clip"]
+                                                - stats["global_advantage"][:, None], 0)
+        stats["saturation_ratio"] = (((w <= 1e-6) | (w >= 1 - 1e-6)) & mask).sum() / mask.sum()
+        stats["preservation_error"] = ((q * w).sum(-1) - row_mean[:, 0]).abs()
+    return w, stats
 
 
 def cotangents(cur, old, ref, x0, xt, t, weights, fvalid, cfg, scale):
@@ -238,7 +253,7 @@ def adamw_update(params, grad_flat, opt_state, lr, weight_decay, max_norm):
         pre.append((st["exp_avg"].double().clone(), st["exp_avg_sq"].double().clone(), float(st["step"]))
                    if st else None)
     for c, g in zip(clones, split_flat(grad_flat.float(), clones)):
-        c.grad = g.clone()
+        c.grad = g.to(device=c.device, dtype=c.dtype).clone()
     raw_norm = float(torch.nn.utils.clip_grad_norm_(clones, max_norm))
     gc = torch.cat([c.grad.reshape(-1).double() for c in clones])
     opt.step()
@@ -246,8 +261,8 @@ def adamw_update(params, grad_flat, opt_state, lr, weight_decay, max_norm):
     grp = opt.param_groups[0]
     lr_, wd_, (b1, b2), eps = grp["lr"], grp["weight_decay"], grp["betas"], grp["eps"]
     theta = torch.cat([p.detach().double().reshape(-1) for p in params])
-    m = torch.cat([(s[0] if s else torch.zeros(c.numel(), dtype=torch.float64)).reshape(-1) for s, c in zip(pre, clones)])
-    v = torch.cat([(s[1] if s else torch.zeros(c.numel(), dtype=torch.float64)).reshape(-1) for s, c in zip(pre, clones)])
+    m = torch.cat([(s[0] if s else torch.zeros_like(c, dtype=torch.float64)).reshape(-1) for s, c in zip(pre, clones)])
+    v = torch.cat([(s[1] if s else torch.zeros_like(c, dtype=torch.float64)).reshape(-1) for s, c in zip(pre, clones)])
     steps = {s[2] for s in pre if s}
     if len(steps) > 1:
         raise ValueError("Parameters with different AdamW step counts")
@@ -532,6 +547,22 @@ def analyze(args):
         return float(sum(vals) / len(vals))
     summ["split_half_cos"] = {**{a: split_half(G[a]) for a in arms},
                               **{k: split_half(v) for k, v in comps.items() if k != "null"}}
+    permuted = [a for a in arms if a.partition("@")[0] == "A6_perm"]
+    if permuted and {"A3", "A6", "M"} <= G.keys():
+        perm_mean = sum(G[a] for a in permuted) / len(permuted)
+        effects = {"alignment": G["A6"] - perm_mean,
+                   "permutation_minus_scalar": perm_mean - G["M"],
+                   "scalar_mean_shift": G["M"] - G["A3"]}
+        vectors = list(effects.values())
+        gram = torch.stack([torch.stack([(u * v).sum() / N for v in vectors]) for u in vectors])
+        error = sum(vectors) - (G["A6"] - G["A3"])
+        summ["matched_contrasts"] = {
+            "permutation_arms": permuted, "gram_order": list(effects),
+            "mean_group_gram": gram.tolist(), "gram_eigenvalues": torch.linalg.eigvalsh(gram).tolist(),
+            "reconstruction_max_abs": float(error.abs().max()),
+            "effects": {k: {"across_groups": across(v), "split_half_cos": split_half(v),
+                            "group_norms": v.norm(dim=1).tolist()} for k, v in effects.items()},
+        }
     # Across samples within a group (per-sample gradient, 4 samples).
     within = {}
     for a in arms:

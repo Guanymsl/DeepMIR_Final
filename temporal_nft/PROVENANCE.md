@@ -1,7 +1,7 @@
 # 來源對照(PROVENANCE)
 
-- 研究 repository commit:`98b98fcd9a07c820d1aaa3e211a48b5354af8026`(本地研究 repo,無公開 remote)
-- 同步時間:2026-12-12 22:09 台北標準時間
+- 研究 repository commit:`a5b15f54a28e6a2e2c012c7edf231a5588c9105f`(本地研究 repo,無公開 remote)
+- 同步時間:2026-12-12 22:48 台北標準時間
 - 公開檔案數:63(`tnft/`、`configs/`、`scripts/`、`tests/`)
 - 不公開的檔案與原因:
   - `scripts/deploy.py`:cluster deployment
