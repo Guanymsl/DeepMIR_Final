@@ -1,0 +1,30 @@
+{
+ "E0": {
+  "0.05": {
+   "median_ratio_over_lambda": 1.2806273996829987,
+   "mean_saturation": 0.0
+  },
+  "0.25": {
+   "median_ratio_over_lambda": 1.2806283235549927,
+   "mean_saturation": 0.0
+  },
+  "1.0": {
+   "median_ratio_over_lambda": 1.1312788724899292,
+   "mean_saturation": 0.08124999977493037
+  }
+ },
+ "E2": {
+  "0.05": {
+   "median_ratio_over_lambda": 1.8134184181690216,
+   "mean_saturation": 0.0
+  },
+  "0.25": {
+   "median_ratio_over_lambda": 1.8134177923202515,
+   "mean_saturation": 0.0010416666821887095
+  },
+  "1.0": {
+   "median_ratio_over_lambda": 1.7201343774795532,
+   "mean_saturation": 0.08993055675333987
+  }
+ }
+}

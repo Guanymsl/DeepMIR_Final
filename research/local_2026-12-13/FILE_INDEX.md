@@ -1,6 +1,6 @@
 # FILE_INDEX
 
-441 files, 29.8 MB. SHA-256 of the committed bytes (all text files are LF on disk and in git).
+441 files, 29.8 MB. SHA-256 of the committed bytes (all text files are LF on disk and in git). Phase III files are indexed in `phase3/FILE_INDEX.md`.
 
 | path | bytes | sha256 |
 |---|---:|---|
@@ -432,7 +432,7 @@
 | `phase2/scripts/s1_synth.py` | 12186 | `9b10f42de457e96aadec022c443e86a7311437d324de462729a6b2f8b65ba6c2` |
 | `phase2/scripts/t1_trigger_cv.py` | 7473 | `c57978a6962c8dffa9a8ab10da5a835a1eddf459686407d8ddf29217a7fdf649` |
 | `phase2/scripts/w1_ar_correction.py` | 1943 | `55cd61aafbf435af906d2c4c8a500d5f446bbf664ce2e36c28e352643e9407f7` |
-| `README.md` | 1019 | `d88adf2c323b9b31a9e6ca2199b00e69267d58f12da22acdb48de909f8e694fe` |
+| `README.md` | 1350 | `e142d9395cd304f5a91dc21a4b4ebdefad1bfab41e1e09cb468ad02653615ef0` |
 | `verification/phase2_checks/l1check.py` | 814 | `39299d4714a6c799da2c9ed9092874375fc1392a6be0b21e95f990b7e12f04d2` |
 | `verification/phase2_checks/w1check.py` | 2010 | `e8f9e7dc23f030beb1878e08db97d22094259348ee9b2e6cf56a783f017e8bbe` |
 | `verification/phase2_checks/w1s2.py` | 497 | `6c09b473046458557534799eeb33d8272e40b297a9086b477098efca56d1a006` |
