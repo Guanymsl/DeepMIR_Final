@@ -33,3 +33,7 @@
 ## 訓練效率驗證增量
 
 - 2026-12-13 同步了研究 commit `f79484851da96e4880e075f1ccdcc17a3287742a` 的 `scripts/efficiency_replay.py`。腳本用合成輸入核對 NFT microbatch 的 loss、gradient、optimizer、old policy、RNG 與 checkpoint 恢復。正式 ACE-Step 吞吐仍待實測。
+
+## Phase II 程式增量
+
+- 2026-12-13 同步研究 commit `2faead6c14f547302bcf2a916b3b0e2611ed9fec` 的 λ 排程預算檢查，以及同一批輸入下比較不同 λ 的 Matched Gradient 控制和回歸測試。

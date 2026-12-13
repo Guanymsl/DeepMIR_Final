@@ -83,6 +83,9 @@ def parse_lambda_schedule(cfg):
         prev_step,prev_value=step,value
     if spec['mode']=='linear' and knots[0][1]!=base:
         raise ValueError('The first linear knot must start at the fixed lambda_local value')
+    budget=cfg.get('updates')
+    if budget is not None and knots[0][0]>=budget:
+        raise ValueError('The first lambda knot must occur before the run update budget')
     return spec['mode'],tuple((step,value) for step,value in knots)
 
 
