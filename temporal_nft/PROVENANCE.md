@@ -29,3 +29,7 @@
 - 公開版與研究版的差異：`scripts/research_matrix.py` 的叢集節點名稱換成 lane0–lane2;其餘逐位元相同。
 
 - 公開版的測試：依賴不公開模組的測試無法在此執行;完整測試在研究 repo 與叢集 snapshot 上執行(數字見報告第 8 章)。
+
+## 訓練效率驗證增量
+
+- 2026-12-13 同步了研究 commit `f79484851da96e4880e075f1ccdcc17a3287742a` 的 `scripts/efficiency_replay.py`。腳本用合成輸入核對 NFT microbatch 的 loss、gradient、optimizer、old policy、RNG 與 checkpoint 恢復。正式 ACE-Step 吞吐仍待實測。
