@@ -1,0 +1,217 @@
+{
+ "generated": "2026-12-13T12:25:13",
+ "root": "<WORKSPACE> = the folder that contains the final_project checkout (paths below are relative to it)",
+ "local_research_repos_unsanitized": {
+  "overnight_local_2026-12-13": {
+   "commit": "8142c4ed03353fa1ffcf28c318aa85ab3dc04446",
+   "note": "full local history incl. raw clip ids and local paths in logs; not pushed"
+  },
+  "local_phase2_2026-12-13": {
+   "commit": "90080fdd792219c33760cb29abf22c02df70ac09",
+   "note": "full local history incl. raw clip ids and local paths in logs; not pushed"
+  }
+ },
+ "a12_slurm_logs": {
+  "path": "local_phase2_2026-12-13/a12/fetched/logs/*.out",
+  "count": 264,
+  "note": "repo .gitignore excludes *.out; per-task JSON results are published instead"
+ },
+ "files": [
+  {
+   "path": "research_private_2026-12-13/clip_id_map.json",
+   "bytes": 2443,
+   "sha256": "6ccdfbf028860d249aab03d1f0db173a2801b45996ef839e17d6be4d5e9dd8f8",
+   "kind": "pseudonym map",
+   "why_private": "maps public pseudonyms (mc_xxxxxxxxxxxx) to MusicCaps clip ids; withheld so no evaluation-split membership is published"
+  },
+  {
+   "path": "research_private_2026-12-13/pseudonym_key.hex",
+   "bytes": 64,
+   "sha256": "a92a6742727c1066276f4dbc7412cd87dd6a335238c30c0ebbb44015da88fbfd",
+   "kind": "HMAC key",
+   "why_private": "key for the clip-id pseudonyms; mc_ = first 12 hex of HMAC-SHA256(key, clip_id)"
+  },
+  {
+   "path": "local_phase2_2026-12-13/cache/muq_audio.npz",
+   "bytes": 7080488,
+   "sha256": "9953557fa71c4fc3d9fd7ce843d33d67b0561263b11013339409b73d1f311a9f",
+   "kind": "derived audio data",
+   "why_private": "MuQ embeddings derived from generated audio (research data; *.npz is also repo-ignored)"
+  },
+  {
+   "path": "local_phase2_2026-12-13/cache/muq_text.npz",
+   "bytes": 82214,
+   "sha256": "aaf54c4b94adf9d04755ff22dae69dc0b1378e362bf67d9cd6d5ff8c370fbb03",
+   "kind": "derived audio data",
+   "why_private": "MuQ embeddings derived from generated audio (research data; *.npz is also repo-ignored)"
+  },
+  {
+   "path": "local_phase2_2026-12-13/cache/muq_transforms.npz",
+   "bytes": 5998110,
+   "sha256": "c51c8af116d51eccd72735d29b80e546909f7a597b7b1837ae1914e01b1de085",
+   "kind": "derived audio data",
+   "why_private": "MuQ embeddings derived from generated audio (research data; *.npz is also repo-ignored)"
+  },
+  {
+   "path": "local_phase2_2026-12-13/cache/r1logs/r1_A3.jsonl",
+   "bytes": 282371,
+   "sha256": "07064659a14e4c4b342ccf7c82a99d9115e03ece74454e4f2ebd40625051ccb2",
+   "kind": "copied run logs",
+   "why_private": "read-only copy of Codex Rubric R1 run logs from the cluster (Codex's data; meta files name cluster paths)"
+  },
+  {
+   "path": "local_phase2_2026-12-13/cache/r1logs/r1_A3_meta.txt",
+   "bytes": 882,
+   "sha256": "eac823174d5115c1b768387c85190daa5cca6edb669a8fa10856313ef6e26f59",
+   "kind": "copied run logs",
+   "why_private": "read-only copy of Codex Rubric R1 run logs from the cluster (Codex's data; meta files name cluster paths)"
+  },
+  {
+   "path": "local_phase2_2026-12-13/cache/r1logs/r1_A6.jsonl",
+   "bytes": 217297,
+   "sha256": "bc1e2de2986238709101e28e82bd73c62e132defe9ddf378dd1285bf4211c647",
+   "kind": "copied run logs",
+   "why_private": "read-only copy of Codex Rubric R1 run logs from the cluster (Codex's data; meta files name cluster paths)"
+  },
+  {
+   "path": "local_phase2_2026-12-13/cache/r1logs/r1_A6_meta.txt",
+   "bytes": 1038,
+   "sha256": "d4739d54386b931a6649a47ee8b12f4fc8a0cd9258478c8bebfc16a51b73b96e",
+   "kind": "copied run logs",
+   "why_private": "read-only copy of Codex Rubric R1 run logs from the cluster (Codex's data; meta files name cluster paths)"
+  },
+  {
+   "path": "codex_independent_audit/advanced_2026-12-12/cluster_development_and_rollouts.json",
+   "bytes": 3528671,
+   "sha256": "110bcbd7b24533e613f34b313076670d12e95c373e2c5bdd3714773de8a1acfb",
+   "kind": "external input (not ours)",
+   "why_private": "Codex audit input (contains cluster paths); used by p0_posnorm / tests"
+  },
+  {
+   "path": "codex_independent_audit/takeover_2026-12-12/development_ids.json",
+   "bytes": 5443,
+   "sha256": "c0ce943c8130ee73151ecd016340a00129e78eee769128a9884f66631b963522",
+   "kind": "external input (not ours)",
+   "why_private": "development split ids"
+  },
+  {
+   "path": "gcca_experiment/data/manifests/prompts/gradient_eval.json",
+   "bytes": 97916,
+   "sha256": "fa2c6eafa2cfabb5dd08617da515aa1da3b0ae4fda2db2416d8cd240d2d007f9",
+   "kind": "external input (not ours)",
+   "why_private": "training-time validation split ids"
+  },
+  {
+   "path": "codex_independent_audit/local_audio_checks_2026-12-12/intact_offset_pairs.jsonl",
+   "bytes": 904409,
+   "sha256": "2b7986e185507b00fe69a924c38256b2c8f5416703c38b828adddd30ba57d30d",
+   "kind": "external input (not ours)",
+   "used_by": "overnight e3_reward_correction.py, e6_reliability_a8.py",
+   "why_private": "Codex / dataset input; contains run data or split ids"
+  },
+  {
+   "path": "codex_independent_audit/takeover_2026-12-12/quality1280/A3/scores.json",
+   "bytes": 41463,
+   "sha256": "51571e95f1172e6db48cf4a04af981412ec5722c4d98480eb385e71919cdbf43",
+   "kind": "external input (not ours)",
+   "used_by": "overnight e10_budget_compare.py",
+   "why_private": "Codex / dataset input; contains run data or split ids"
+  },
+  {
+   "path": "codex_independent_audit/takeover_2026-12-12/quality1280/A6/scores.json",
+   "bytes": 41481,
+   "sha256": "300cf3323493df144d7aa8c0a62c534829740beb36544329e23725112863ad7b",
+   "kind": "external input (not ours)",
+   "used_by": "overnight e10_budget_compare.py",
+   "why_private": "Codex / dataset input; contains run data or split ids"
+  },
+  {
+   "path": "codex_independent_audit/takeover_2026-12-12/quality1280/validation2560/A3/scores.json",
+   "bytes": 41440,
+   "sha256": "bb991199b0fae64f535e7308f99c1bc41db4699eeaae1f38a7e66cfb8fffce2c",
+   "kind": "external input (not ours)",
+   "used_by": "overnight e10_budget_compare.py",
+   "why_private": "Codex / dataset input; contains run data or split ids"
+  },
+  {
+   "path": "codex_independent_audit/takeover_2026-12-12/quality1280/validation2560/A6/scores.json",
+   "bytes": 41472,
+   "sha256": "ad6cb57496e0db214b2a10008c7ff3df9cb8e95ce341a906f25880e2cb898ee9",
+   "kind": "external input (not ours)",
+   "used_by": "overnight e10_budget_compare.py",
+   "why_private": "Codex / dataset input; contains run data or split ids"
+  },
+  {
+   "path": "codex_independent_audit/takeover_2026-12-12/rubric320/A3/train_log.jsonl",
+   "bytes": 263945,
+   "sha256": "2ff162606f1bc7a68456ceef52557e57c2630150b38167eb36cb187345c333c7",
+   "kind": "external input (not ours)",
+   "used_by": "phase2 r2_offline.py",
+   "why_private": "Codex / dataset input; contains run data or split ids"
+  },
+  {
+   "path": "codex_independent_audit/takeover_2026-12-12/rubric320/A6/train_log.jsonl",
+   "bytes": 221931,
+   "sha256": "4675ead2d186e106667222a6b42b3663ef617f33efd3cfbcba82dbf49a80c556",
+   "kind": "external input (not ours)",
+   "used_by": "phase2 r2_offline.py",
+   "why_private": "Codex / dataset input; contains run data or split ids"
+  },
+  {
+   "path": "codex_independent_audit/takeover_2026-12-12/sunday_live_0408/lower_A3/train_log.jsonl",
+   "bytes": 222165,
+   "sha256": "b138630c9f63d0199613c0abaec524177a7e54db41de97ea9de09fbc91054efc",
+   "kind": "external input (not ours)",
+   "used_by": "phase2 r2_offline.py",
+   "why_private": "Codex / dataset input; contains run data or split ids"
+  },
+  {
+   "path": "codex_independent_audit/takeover_2026-12-12/sunday_live_0408/lower_A6/train_log.jsonl",
+   "bytes": 222913,
+   "sha256": "69a00ddba36210dd8cb0090215bbcc3bd6e411511724cac0b45c5109feb1fadb",
+   "kind": "external input (not ours)",
+   "used_by": "phase2 r2_offline.py",
+   "why_private": "Codex / dataset input; contains run data or split ids"
+  },
+  {
+   "path": "gcca_experiment/data/manifests/musiccaps_all.csv",
+   "bytes": 2986976,
+   "sha256": "229d5a64b4eb904061e7fcefc1fec23cdcda02a76cd8cc850272e9230add50b7",
+   "kind": "external input (not ours)",
+   "used_by": "overnight common.py captions (used by e1/e2 and phase2 c2.py)",
+   "why_private": "Codex / dataset input; contains run data or split ids"
+  }
+ ],
+ "directories": [
+  {
+   "path": "codex_independent_audit/takeover_2026-12-12/audiobox_local",
+   "files": 457,
+   "bytes": 1660251234,
+   "tree_digest_sha256": "237960050801771f6da485f66b390667fba1eb27e1a1cac0a4a3786241995622",
+   "digest_method": "sha256 over sorted 'relpath<TAB>size' lines (listing digest, not content hash; audio is not hashed byte-by-byte)",
+   "used_by": "phase2 c2.py (m2_muq_analysis, r1_rm_transforms): milestone audio + Audiobox scores",
+   "why_private": "generated audio (never published)"
+  },
+  {
+   "path": "TemporalDiffusionNFT/results/laptop_regen",
+   "files": 652,
+   "bytes": 1844204096,
+   "tree_digest_sha256": "27525192a51738a3e19f345a261c3c89e0b857067a8caaf5e3309543f7c6f025",
+   "digest_method": "sha256 over sorted 'relpath<TAB>size' lines (listing digest, not content hash; audio is not hashed byte-by-byte)",
+   "used_by": "overnight e1_rm_stress.py, e2_muq_quality.py: development regen audio",
+   "why_private": "generated audio (never published)"
+  }
+ ],
+ "model_weights_not_published": [
+  {
+   "what": "gcca RewardScorer head",
+   "path": "gcca_experiment/outputs/checkpoints/rm/rm_head.pt",
+   "sha256_pinned_in_code": "cd81ecea103bab88f10d3e153bb6407dca6125f50696178e676dbc0399ecb2a2"
+  },
+  {
+   "what": "MuQ-MuLan-large (Hugging Face OpenMuQ/MuQ-MuLan-large)",
+   "snapshot": "2e01c796b71dca71b45251384c04cd7b237c9020",
+   "path": "<HOME>/.cache/huggingface/hub (public model; downloaded with the user's authorization)"
+  }
+ ]
+}

@@ -1,0 +1,352 @@
+{
+ "note": "Claude local Phase II ledger; offline replay / proxy metrics / synthetic are labelled per entry",
+ "entries": [
+  {
+   "id": "PIPE",
+   "kind": "engineering",
+   "status": "done",
+   "summary": "PID/create_time runner with timeout, heartbeat, completion marker, adopt-or-rerun after runner interruption, GPU lock deferral",
+   "tests": "runner/test_runner.py ALL PASSED (results/runner_tests.txt)",
+   "recorded": "2026-12-13 10:54:23"
+  },
+  {
+   "id": "M1",
+   "kind": "proxy-metric compute",
+   "status": "done",
+   "summary": "MuQ-MuLan embeddings for 536 clips (regen2560 320 + Codex 216), real 10-s windows {0,7,8,10,14,20}, orig + LUFS-16",
+   "resources": "0.94 s/clip, peak 3.7 GiB, <=66 C",
+   "files": [
+    "cache/muq_audio.npz",
+    "cache/muq_text.npz",
+    "results/tokenizer_provenance.json"
+   ],
+   "recorded": "2026-12-13 10:54:23"
+  },
+  {
+   "id": "M2",
+   "kind": "proxy-metric analysis",
+   "status": "done",
+   "label": "MuQ is a model proxy, not human quality",
+   "key": {
+    "regen2560_pooled_A6_minus_A3_full": [
+     -0.0354,
+     -0.06,
+     -0.012
+    ],
+    "tail": [
+     -0.0525,
+     -0.082,
+     -0.024
+    ],
+    "s42_full": [
+     -0.0448,
+     -0.078,
+     -0.014
+    ],
+    "s45_full": [
+     -0.026,
+     -0.062,
+     0.01
+    ],
+    "A6_perm_minus_A3_s45": [
+     -0.0031,
+     -0.01,
+     0.004
+    ],
+    "R0_1280": [
+     -0.008,
+     -0.028,
+     0.014
+    ],
+    "s50_switch_minus_A6": [
+     -0.0011,
+     -0.017,
+     0.017
+    ],
+    "R2": [
+     -0.0048,
+     -0.04,
+     0.032
+    ],
+    "R2lowLR": [
+     -0.029,
+     -0.067,
+     0.006
+    ],
+    "vocal_s42": [
+     -0.0771,
+     -0.12,
+     -0.037
+    ]
+   },
+   "agreement": "MuQ~RM per clip rho -0.04 (2560); MuQ~CLAP s50 +0.34; MuQ~Audiobox CE +0.18, PQ +0.12",
+   "files": [
+    "results/m2_muq_analysis.json",
+    "logs/m2.txt"
+   ],
+   "recorded": "2026-12-13 10:54:23"
+  },
+  {
+   "id": "P0",
+   "kind": "offline credit replay (not training)",
+   "status": "done",
+   "key": {
+    "tail_frac_early_A6": 0.5,
+    "tail_frac_early_PN_repo": 0.332,
+    "tail_frac_early_PNstable": 0.362,
+    "dir_disagree_PN_repo": 0.04,
+    "dir_disagree_PNstable": 0.022,
+    "E4_saturation_claim": "scale artifact: at matched RMS 0.0225 -> 0.0163",
+    "PN_raw_row_violation_xRMS": 0.45,
+    "repo_PN_partial_mask_col_violation": "39-520 (latent; R0 full masks unaffected)"
+   },
+   "patch": "patches/credit_position_shape.py/.diff (normalization='position_shape'), git apply --check OK, not applied",
+   "tests": "patches/test_position_shape.py 9/9 PASSED",
+   "files": [
+    "results/p0_posnorm.json",
+    "results/p0_table_compact.txt",
+    "math/P0_position_normalization.md"
+   ],
+   "recorded": "2026-12-13 10:54:23"
+  },
+  {
+   "id": "T1",
+   "kind": "offline replay",
+   "status": "done",
+   "key": {
+    "loso_selected_all_folds": "alpha .9, warmup 40, k 2, persist 25, dev&gap0.3",
+    "heldout_A6_in_window": "10/10 (static 9/10)",
+    "mean_abs_lead_minus_100": [
+     43.6,
+     54.8
+    ],
+    "heldout_controls_fired": "8/16, none before u400",
+    "E9_rule_controls_fired": "10/16"
+   },
+   "patch": "patches/drift_trigger_monitor.py (log-only)",
+   "tests": "patches/test_drift_trigger_monitor.py PASSED: equals offline rule on 33 runs; resume exact",
+   "files": [
+    "results/t1_trigger_cv.json",
+    "results/test_drift_trigger_monitor.txt"
+   ],
+   "recorded": "2026-12-13 10:54:23"
+  },
+  {
+   "id": "L1",
+   "kind": "code review (read-only)",
+   "status": "done",
+   "target": "TNFT c015f9d lambda_schedule (HEAD 9ad3b1f)",
+   "key": {
+    "off_by_one": "zero-based, correct",
+    "resume_fork_rng_optimizer_oldpolicy_sourcehash_R2": "correct as designed; AdamW moments not reset at a switch (design choice)",
+    "minor_finding": "first knot >= run budget accepted and silently never acts; suggest validating knots[0][0] < updates"
+   },
+   "tests": "patches/check_lambda_schedule_knots.py ALL PASSED incl. 2000 random-schedule property checks",
+   "recorded": "2026-12-13 10:54:23"
+  },
+  {
+   "id": "R1-math",
+   "kind": "proof + numeric",
+   "status": "done",
+   "summary": "per-position constant offsets leave every repo credit method unchanged (Prop R1); tail x0.25 changes weights by 0.25-0.60",
+   "tests": "results/r1_offset_invariance.txt ALL PASSED (368 groups, max diff 2.9e-15)",
+   "recorded": "2026-12-13 11:22:07"
+  },
+  {
+   "id": "PATCH-RTW",
+   "kind": "patch",
+   "status": "done",
+   "summary": "reward_time_weights (tail weight / smooth) applied after aggregate(); absent -> identity",
+   "files": [
+    "patches/reward_time_weights.py",
+    "patches/reward_time_weights.diff"
+   ],
+   "tests": "patches/test_reward_time_weights.py 7/7 PASSED; git apply --check OK on TNFT working tree (not applied)",
+   "recorded": "2026-12-13 11:22:07"
+  },
+  {
+   "id": "R1",
+   "kind": "model-proxy (RM) on new purposeful transforms",
+   "status": "done",
+   "folds": "calib = regen2560 s42/s45 base/A3/A6 x20 (used for 24-s cut); valid = Codex 216 milestone clips (new prompts)",
+   "n_scores": 3360,
+   "key_valid": {
+    "fade27_whole": [
+     -0.001,
+     -0.005,
+     0.003
+    ],
+    "cut27_whole": [
+     -0.181,
+     -0.2,
+     -0.161
+    ],
+    "end24_silence_whole": [
+     -0.412,
+     -0.435,
+     -0.389
+    ],
+    "pink_fill_tail6": [
+     0.119,
+     0.034,
+     0.205
+    ],
+    "hum_fill_tail6": [
+     0.493,
+     0.436,
+     0.548
+    ],
+    "white_snr20_whole": [
+     0.142,
+     0.123,
+     0.163
+    ],
+    "rho_end_level_vs_tailgap": 0.847
+   },
+   "aggregators_valid": {
+    "mean30_expl_dz": 0.144,
+    "tailw0.25_expl_dz": 0.054,
+    "tailw0.25_defect_dz": -0.138,
+    "mean30_defect_dz": -0.406
+   },
+   "audiobox_PQ_spearman_calib": {
+    "mean30": 0.444,
+    "tailw0.25": 0.504
+   },
+   "arm_diff_valid_SD": {
+    "R0_1280_A6-A3": {
+     "mean30": 0.17,
+     "tailw0.25": 0.09,
+     "tailw0": 0.06
+    },
+    "s50_A6-A3": {
+     "mean30": 0.22,
+     "tailw0.25": 0.08
+    },
+    "s50_switch-A6": {
+     "mean30": -0.19,
+     "tailw0.25": -0.06
+    }
+   },
+   "files": [
+    "results/r1_rm_transforms.jsonl",
+    "results/r1_analysis.json",
+    "logs/r1_analysis.txt",
+    "cache/muq_transforms.npz",
+    "scripts/m3_muq_transforms.py"
+   ],
+   "recorded": "2026-12-13 11:22:07",
+   "negative_results": {
+    "energy_conditioned_correction": "no effect on level-matched fills (valid exploit 0.739 unchanged); content-blind",
+    "muq_tail_ensemble": "gamma=8 (grid edge) on calib; valid expl_dz +0.144->+0.190 worse, defect_dz -0.406->-0.051 lost, natural -0.034 worse"
+   }
+  },
+  {
+   "id": "S1",
+   "kind": "SYNTHETIC small-MLP training (not ACE-Step)",
+   "status": "done",
+   "runs": 576,
+   "key": {
+    "A6-A3_body@100": "+0.28..+0.37 (all settings)",
+    "tail_bias_exploit_A6_vs_A3": "no significant difference",
+    "credit_variants_PN_A8_gate_bodyw": "no significant effect on exploitation (6 seeds, CI +-0.17..0.30: underpowered, not equivalence)",
+    "calib70_reward_correction_tail": "+0.17 [+0.04,+0.31] / +0.33 [+0.08,+0.59] vs A3 (high/low coupling); vs fixed A6 mean +0.17 / +0.26 (no CI)",
+    "switch_or_anneal_to_0": "body gains lost within 40-100 updates",
+    "lambda_floor_0.25_0.5": "body gains fully kept",
+    "adamw_reset_at_switch": "faster loss, same end"
+   },
+   "files": [
+    "results/s1_synth_*.json",
+    "results/s1_analysis.json",
+    "logs/s1_analysis.txt"
+   ],
+   "recorded": "2026-12-13 11:22:07"
+  },
+  {
+   "id": "MATH",
+   "kind": "derivations + numeric checks (synthetic bandit MC)",
+   "status": "done locally; A12 MC running (jobs 867830, 867847)",
+   "props": {
+    "R1": "offset no-op, max diff 2.9e-15",
+    "L1": "T_eff=2.7 of 30; Sigma formula alignment at lambda=0 already 0.78 (body). RETRACTED: 'direct replay peaks at lambda~0.5' (same artifact on iid data; pooled Pearson with per-group sigma)",
+    "L2": "Adam V/V(1) sim 4.40/1.28/1.06/0.99 vs pred 1/rho 5.48/1.60/1.11/1.01 (lambda 0/.1/.25/.5); SGD U-shape",
+    "W1prime": "CORRECTED: w* = (S_b-4C)/(4(S_t+36B)-C) with body-tail cross term C; AR(1) phi=0.858 -> 0.178, with s2 demeaning correction 0.277 (first version omitted C -> 0.30, wrong); iid 0.035",
+    "T1": "u* = W(k/(p+1))^(1/p); discrete sums within 4% (no u>=W constraint); single power law (p=2.26 -> u~88) does NOT explain control firing at 452-599",
+    "R1_batch": "batch_credit_weights (Codex uncommitted working copy, read-only): offsets no-op for std group/batch_centered/batch_raw x clip/joint, max diff 1.4e-15; running std not covered"
+   },
+   "files": [
+    "math/MATH_PHASE2.md",
+    "scripts/math_phase2.py",
+    "logs/math_phase2.txt",
+    "results/math_phase2.json",
+    "scripts/w1_ar_correction.py",
+    "results/w1_ar.json",
+    "a12/"
+   ],
+   "recorded": "2026-12-13 11:31:09",
+   "verification": "independent verification agent: 0 severe, 3 medium, 7 minor, 1 style; all fixed or reworded (see FAILURE_LOG)"
+  },
+  {
+   "id": "R2",
+   "kind": "training-log analysis (not causal)",
+   "status": "done",
+   "key": {
+    "steps_per_320": "R1 80 vs R2 10",
+    "dev_per_step_R2lr_over_R1_at_step10": "7.6-10x",
+    "dev_at_160_samples_R1A6_over_R2lrA6": 23,
+    "growth_exponent_A6_minus_A3": "+0.6..+1.0 in R0/R1/R2/R2lr",
+    "extrapolated_R2lr_A6_abort_samples": "608-736 (fit biased late in backtest)",
+    "grad_clip_active": false,
+    "adam_v_lag_explains_superquadratic": false,
+    "note": "wording corrected: consistent with 8x fewer steps but not causal (LR, alpha, rank, kappa, ref coef all differ)"
+   },
+   "files": [
+    "results/r2_offline.json",
+    "logs/r2_offline.txt",
+    "logs/r2_extrapolation.txt",
+    "results/adam_scaling_check.json",
+    "math/R2_adam_drift.md",
+    "logs/s50_adam_proxy.txt"
+   ],
+   "data_access": "R1 train logs copied read-only via ssh to cache/r1logs (no job operations)",
+   "recorded": "2026-12-13 11:22:07"
+  },
+  {
+   "id": "A12-MC",
+   "kind": "SYNTHETIC bandit Monte Carlo on school CPU cluster (short partition)",
+   "status": "done",
+   "jobs": {
+    "smoke": 867828,
+    "L2b": 867830,
+    "L2prime": 867847
+   },
+   "tasks_completed": 264,
+   "key": {
+    "adam_ratio_V0_V1": {
+     "clip5": 4.42,
+     "noclip": 3.66,
+     "shared_K8": 4.6,
+     "pred_1_over_rho": 5.48
+    },
+    "adam_lambda_0.25": {
+     "clip5": 1.06,
+     "noclip": 1.0
+    },
+    "sgd_ratio_V0_V1": {
+     "clip5": 1.5,
+     "noclip": 0.31
+    },
+    "L2c": "local term D/sigma not self-normalized; E[1/s2]E[s2]=(G-1)/(G-3)=3 at G=4 (numeric 2.98); SGD no-clip V(1)/V(0)=3.2",
+    "counterexample": "clip does not explain Adam shortfall vs 1/rho (no-clip ratio even smaller)"
+   },
+   "files": [
+    "a12/",
+    "results/a12_l2.json",
+    "results/a12_l2_shared.json",
+    "results/a12_tables.md",
+    "a12/fetched/"
+   ],
+   "recorded": "2026-12-13 12:07:09"
+  }
+ ]
+}

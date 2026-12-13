@@ -1,0 +1,13 @@
+EXTRAPOLATION ONLY (in-sample log-log fits of logged reference deviation vs optimizer step); abort = mean of last W rounds > 0.05
+R2lr_A3 fit steps>=2: exponent 2.04; predicted abort step 42; samples 1344; observed last step 10
+R2lr_A3 fit steps>=4: exponent 2.69; predicted abort step 29; samples 928; observed last step 10
+R2lr_A3 fit steps>=6: exponent 2.78; predicted abort step 28; samples 896; observed last step 10
+R2lr_A6 fit steps>=2: exponent 2.63; predicted abort step 23; samples 736; observed last step 10
+R2lr_A6 fit steps>=4: exponent 3.27; predicted abort step 19; samples 608; observed last step 10
+R2lr_A6 fit steps>=6: exponent 3.37; predicted abort step 19; samples 608; observed last step 10
+R1_A3 fit steps>=2: exponent 1.16; predicted abort step None; samples None; observed last step 80
+R1_A3 fit steps>=4: exponent 1.22; predicted abort step None; samples None; observed last step 80
+R1_A3 fit steps>=6: exponent 1.23; predicted abort step None; samples None; observed last step 80
+R1_A6 fit steps>=2: exponent 2.18; predicted abort step 83; samples 332; observed last step 61
+R1_A6 fit steps>=4: exponent 2.47; predicted abort step 76; samples 304; observed last step 61
+R1_A6 fit steps>=6: exponent 2.70; predicted abort step 72; samples 288; observed last step 61

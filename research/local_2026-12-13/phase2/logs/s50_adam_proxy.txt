@@ -1,0 +1,6 @@
+OFFLINE PROXY from logged global gradient norms (not per-coordinate Adam state).
+switch run: lambda_local_applied None for rows 1-160 (parent copy), 0.0 for 160 rows
+switch    gn u161-320 0.0135  step-proxy |g|/rms_hist: u161-200 0.838 u201-320 0.798
+fixed_A6  gn u161-320 0.0204  step-proxy |g|/rms_hist: u161-200 1.257 u201-320 0.920
+fixed_A3  gn u161-320 0.0128  step-proxy |g|/rms_hist: u161-200 0.997 u201-320 0.983
+ratio of post-switch gn to pre-switch rms (switch run): 0.801
