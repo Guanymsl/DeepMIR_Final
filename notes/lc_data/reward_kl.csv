@@ -1,0 +1,45 @@
+group,run,train_kl_last5,clap_text_vs_base,rm_ab_vs_base
+"Standard DDPO, β = 0.04",B,0.0214,-0.0062,+0.0524
+"Standard DDPO, β = 0.04",B1,0.0235,-0.0051,+0.0434
+"Standard DDPO, β = 0.04",G1,0.0207,-0.0056,+0.0610
+"Standard DDPO, β = 0.04",G2,0.0201,-0.0025,+0.0381
+"Standard DDPO, β = 0.04",G3,0.0194,-0.0052,+0.0446
+"Standard DDPO, β = 0.04",G4,0.0195,-0.0038,+0.0809
+"Standard DDPO, β = 0.02",K02s0,0.0265,-0.0057,+0.0670
+"Standard DDPO, β = 0.02",K02s1,0.0319,-0.0066,+0.1170
+"Standard DDPO, β = 0.02",K02s2,0.0304,-0.0059,+0.0127
+"Standard DDPO, other β (seed 1)",K30,0.0123,-0.0023,+0.0153
+"Standard DDPO, other β (seed 1)",K10,0.0150,-0.0016,+0.0551
+"Standard DDPO, other β (seed 1)",K01,0.0392,-0.0103,+0.1219
+"Standard DDPO, longer training (120–180 ep)",BL,0.0169,-0.0097,+0.1524
+"Standard DDPO, longer training (120–180 ep)",L120,0.0195,-0.0079,+0.1169
+"Standard DDPO, longer training (120–180 ep)",L180,0.0200,-0.0059,+0.1910
+"Standard DDPO, longer training (120–180 ep)",G2L,0.0182,-0.0098,+0.1128
+Local credit (LCv2),LC0v2,0.0303,-0.0059,+0.0777
+Local credit (LCv2),LC1v2,0.0243,-0.0058,+0.1455
+Local credit (LCv2),LC2v2,0.0220,-0.0050,+0.1080
+Local credit (LCv2),LC3v2,0.0201,-0.0056,+0.0944
+Local credit (LCv2),LC4v2,0.0225,-0.0043,+0.1470
+"Local credit, longer training (120 ep)",LC0v2L,0.0239,-0.0061,+0.1820
+"Local credit, longer training (120 ep)",LC1v2L,0.0211,-0.0091,+0.2413
+"Local credit, longer training (120 ep)",LC2v2L,0.0181,-0.0076,+0.1836
+"Local credit, λ 0.5 / 2 (seed 2)",LAM05s2,0.0259,-0.0051,+0.0652
+"Local credit, λ 0.5 / 2 (seed 2)",LAM20s2,0.0274,-0.0053,+0.1193
+Within-clip centring only (CC),CC0,0.0395,-0.0075,+0.1102
+Within-clip centring only (CC),CC1,0.0356,-0.0050,+0.1226
+Within-clip centring only (CC),CC2,0.0263,+0.0003,+0.1050
+Within-clip centring only (CC),CC3,0.0210,+0.0006,+0.0727
+Within-clip centring only (CC),CC4,0.0267,-0.0010,+0.1083
+Time-misaligned credit (TP),TP0,0.0252,-0.0035,+0.0266
+Time-misaligned credit (TP),TP1,0.0256,-0.0038,+0.0469
+Time-misaligned credit (TP),TP2,0.0211,-0.0051,+0.0481
+Time-misaligned credit (TP),TP3,0.0185,-0.0045,+0.0325
+Time-misaligned credit (TP),TP4,0.0252,-0.0041,+0.0289
+Shuffled credit (SH),SH0,0.0233,-0.0053,+0.0339
+Shuffled credit (SH),SH1,0.0260,-0.0033,+0.0497
+Shuffled credit (SH),SH2,0.0208,-0.0055,+0.0344
+Window-mean reward (BC),BC0,0.0212,-0.0034,+0.0685
+Window-mean reward (BC),BC1,0.0222,-0.0012,+0.0696
+Window-mean reward (BC),BC2,0.0217,-0.0044,+0.0480
+Window-mean reward (BC),BC3,0.0228,-0.0046,+0.0521
+Window-mean reward (BC),BC4,0.0196,-0.0020,+0.0616

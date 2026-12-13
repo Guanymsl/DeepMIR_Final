@@ -1,0 +1,37 @@
+{
+  "duration": 30.0,
+  "group_size": 4,
+  "reward_resolution": 1,
+  "steps": 50,
+  "guidance": 1.0,
+  "shift": 1.0,
+  "seed": 42,
+  "updates": 40,
+  "learning_rate": 1e-05,
+  "weight_decay": 0.01,
+  "max_grad_norm": 1.0,
+  "nft_beta": 1.0,
+  "adv_clip": 5.0,
+  "reference_coefficient": 0.0001,
+  "old_decay_type": 1,
+  "train_timesteps_per_sample": 4,
+  "lambda_local": 1.0,
+  "credit_resolution_seconds": 1,
+  "lora": {
+    "r": 8,
+    "alpha": 8,
+    "dropout": 0.0,
+    "target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj"
+    ]
+  },
+  "reward_checkpoint_sha256": "cd81ecea103bab88f10d3e153bb6407dca6125f50696178e676dbc0399ecb2a2",
+  "reward_checkpoint": "outputs/checkpoints/rm/rm_head.pt",
+  "prompt_pool": "policy_train",
+  "instrumental": true,
+  "lyrics": "[Instrumental]",
+  "sampling_policy": "conditional_cfg_free"
+}
