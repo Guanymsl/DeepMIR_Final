@@ -127,7 +127,7 @@ subtitle: "2026-12-13,Claude;本機 RTX 4050 + CPU + A12 CPU(數學 Monte Carlo)
 
 ### 六、需要你決定或補資料
 
-- **資料切分確認**:本機用的里程碑音訊 id 都在 gradient_eval(訓練期驗證池)或 development_ids 內。依規則我沒有讀取最終確認集(final_eval_candidates 第 301–600 個),所以**沒有驗證** gradient_eval 與它不相交。請你確認。
+- **資料切分確認**:本機用的里程碑音訊 id 都在 gradient_eval(訓練期驗證池)或 development_ids 內。依規則我沒有讀取最終確認集(frozen_candidate_list 第 301–600 個),所以**沒有驗證** gradient_eval 與它不相交。請你確認。
 
 - 尾段權重的真人聽測:代理指標無法判斷「延續 vs 收尾」哪個較好。
 - 若要驗證 s50 switch 的保留是否衰退,需要 switch 臂在 1920 或 2560 的 checkpoint 音訊。本機不能自行用叢集生成。
@@ -149,7 +149,7 @@ subtitle: "2026-12-13,Claude;本機 RTX 4050 + CPU + A12 CPU(數學 Monte Carlo)
 
 > 狀態:完成(2026-12-13 12:10),已經過獨立驗收並修正。本檔只放 Phase II 的新證據;昨晚結果見 `../overnight_local_2026-12-13/`。
 > 標示規則:**[離線重播]** = 用既有 reward 矩陣重算 credit,不是訓練;**[代理指標]** = 模型評分(RM/MuQ/CLAP/Audiobox),不是真人品質;**[合成]** = 小網路合成實驗,不是 ACE-Step。
-> 未讀取 prompts 301–600(final_eval_candidates)。所有 Codex 音訊 id 都在 gradient_eval(訓練期驗證池)或 development_ids 內。
+> 未讀取 prompts 301–600(frozen_candidate_list)。所有 Codex 音訊 id 都在 gradient_eval(訓練期驗證池)或 development_ids 內。
 
 ### 0. 管線修復(第 1 節要求)
 

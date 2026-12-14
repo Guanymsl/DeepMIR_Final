@@ -114,7 +114,7 @@
 
 ## 六、需要你決定或補資料
 
-- **資料切分確認**:本機用的里程碑音訊 id 都在 gradient_eval(訓練期驗證池)或 development_ids 內。依規則我沒有讀取最終確認集(final_eval_candidates 第 301–600 個),所以**沒有驗證** gradient_eval 與它不相交。請你確認。
+- **資料切分確認**:本機用的里程碑音訊 id 都在 gradient_eval(訓練期驗證池)或 development_ids 內。依規則我沒有讀取最終確認集(frozen_candidate_list 第 301–600 個),所以**沒有驗證** gradient_eval 與它不相交。請你確認。
 
 - 尾段權重的真人聽測:代理指標無法判斷「延續 vs 收尾」哪個較好。
 - 若要驗證 s50 switch 的保留是否衰退,需要 switch 臂在 1920 或 2560 的 checkpoint 音訊。本機不能自行用叢集生成。

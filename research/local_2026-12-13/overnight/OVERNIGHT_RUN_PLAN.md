@@ -10,9 +10,9 @@ Executor: Claude (local laptop only; Codex had no tokens tonight, per user at ~2
 - No change to the formal branch, formal ledger, formal worker, `tnft/credit.py`, `train.py` or any
   running snapshot. `scripts/credit_ref.py` is a read-only copy of committed `tnft/credit.py` at
   TNFT HEAD 3a7abdf (`git show HEAD:tnft/credit.py`).
-- Final confirmation prompts (final_eval_candidates 301–600) were not read. All audio is the
+- Final confirmation prompts (frozen_candidate_list 301–600) were not read. All audio is the
   existing development regen subset (`laptop_regen`, s42/s45, 40 prompts each, from
-  final_eval_candidates[:300]).
+  frozen_candidate_list[:300]).
 - The RM was not modified. Reward corrections are offline aggregations of saved per-second scores.
 - No downloads or installs (Audiobox and CLAP are not available locally → MuQ-MuLan, already
   cached, is used as the independent text–audio model; existing cluster Audiobox scores are read).

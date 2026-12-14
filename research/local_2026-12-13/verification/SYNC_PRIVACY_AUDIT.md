@@ -8,7 +8,7 @@ Auditor: a separate agent with fresh context; it did not take part in building t
 - Every file to be committed (441), PDF text layer and metadata (no Author/XMP), the decompressed `.gz` (22.7 MB),
   PNG tEXt chunks: private paths, host names, accounts, IPs, team-member names (also romanized), e-mail, credential patterns,
   student-id patterns. 0 hits. The same scanner run on the unsanitized originals finds the expected private strings (positive control).
-- Raw clip ids, matched against three sources (the 64 pseudonymized ids, all 600 final_eval candidates, ~4.1k MusicCaps ids): 0 hits.
+- Raw clip ids, matched against three sources (the 64 pseudonymized ids, all 600 frozen candidate list, ~4.1k MusicCaps ids): 0 hits.
   600 caption prefixes: 0 hits. HMAC key string: 0 hits.
 - Split hygiene: final-set ∩ pseudonym map = 0; gradient_eval ∩ prompts 301–600 = 0; development_ids ∩ prompts 301–600 = 0.
 - Pseudonymization: applying the private map to the originals reproduces the public files byte for byte (4 files, 11,820

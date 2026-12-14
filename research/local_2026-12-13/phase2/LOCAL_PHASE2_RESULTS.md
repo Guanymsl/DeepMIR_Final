@@ -2,7 +2,7 @@
 
 > 狀態:完成(2026-12-13 12:10),已經過獨立驗收並修正。本檔只放 Phase II 的新證據;昨晚結果見 `../overnight_local_2026-12-13/`。
 > 標示規則:**[離線重播]** = 用既有 reward 矩陣重算 credit,不是訓練;**[代理指標]** = 模型評分(RM/MuQ/CLAP/Audiobox),不是真人品質;**[合成]** = 小網路合成實驗,不是 ACE-Step。
-> 未讀取 prompts 301–600(final_eval_candidates)。所有 Codex 音訊 id 都在 gradient_eval(訓練期驗證池)或 development_ids 內。
+> 未讀取 prompts 301–600(frozen_candidate_list)。所有 Codex 音訊 id 都在 gradient_eval(訓練期驗證池)或 development_ids 內。
 
 ## 0. 管線修復(第 1 節要求)
 

@@ -1,0 +1,9 @@
+[
+ {
+  "name": "p4gpu",
+  "kind": "gpu",
+  "cfg_file": "synth/p4_gpu.json",
+  "workers": 5,
+  "cache": "../local_phase3_2026-12-13/cache/synth_v1"
+ }
+]

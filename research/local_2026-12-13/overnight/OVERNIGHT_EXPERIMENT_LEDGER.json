@@ -30,7 +30,7 @@
       "question": "Which audio edits move the RM, and where in time?",
       "hypothesis": "Tail reward tracks loudness/ending rather than quality",
       "evidence": "R",
-      "source": "laptop_regen s42/s45 (development regen subset, final_eval_candidates[:300])",
+      "source": "laptop_regen s42/s45 (development regen subset, frozen_candidate_list[:300])",
       "config": "L: A3/A6/base x20 prompts; F: A6/base x20; N: A3/base x20; I: A3 x10; per seed",
       "seeds": "noise RNG [20261213, crc32(stem), family]",
       "command": "python scripts/e1_rm_stress.py --families LFNI --deadline-min 110",

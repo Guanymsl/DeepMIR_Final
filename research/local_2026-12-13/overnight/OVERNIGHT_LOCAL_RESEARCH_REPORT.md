@@ -186,7 +186,7 @@ body 峰值落在第 278–425 次更新(中位數 390),轉負在第 440–561 �
 
 | 項目 | 來源 / 指令 |
 |---|---|
-| 音訊 | `TemporalDiffusionNFT/results/laptop_regen/s42_30s, s45_30s`(開發集 final_eval_candidates[:300] 的 regen 子集) |
+| 音訊 | `TemporalDiffusionNFT/results/laptop_regen/s42_30s, s45_30s`(開發集 frozen_candidate_list[:300] 的 regen 子集) |
 | 訓練 log | 叢集上已完成的 budget-2560 `train_log.jsonl`,以 `ssh … python3 - < scripts/fetch_*_remote.py` 唯讀取得 → `results/all_*_budget2560.json` |
 | E1 | `python scripts/e1_rm_stress.py --families LFNI` → `analyze.py`、`fig_e1_tail.py` |
 | E2b / E3 | `python scripts/e2b_audiobox_views.py`、`python scripts/e3_reward_correction.py` |

@@ -21,7 +21,7 @@ CACHE.mkdir(exist_ok=True)
 AUD = B / "codex_independent_audit/takeover_2026-12-12/audiobox_local"
 DEV_IDS = set(json.loads((B / "codex_independent_audit/takeover_2026-12-12/development_ids.json").read_text(encoding="utf-8")))
 # Codex's 1280/320 milestone audio uses the training-time validation pool gradient_eval.json (240 ids),
-# a separate manifest from final_eval_candidates; all 24 ids used locally are in it (checked 10:31).
+# a separate manifest from frozen_candidate_list; all 24 ids used locally are in it (checked 10:31).
 VAL_IDS = {x["example_id"] for x in json.loads((B / "gcca_experiment/data/manifests/prompts/gradient_eval.json").read_text(encoding="utf-8"))}
 ALLOWED = DEV_IDS | VAL_IDS
 OWNER = "claude-phase2"

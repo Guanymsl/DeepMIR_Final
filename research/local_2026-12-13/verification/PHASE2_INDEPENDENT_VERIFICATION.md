@@ -117,13 +117,13 @@
 - PDF 的文字內容沒有解壓檢查。它由已檢查且乾淨的 _build/.tex 產生;圖檔沒有檢查。
 
 ## 6. 資料紀律
-- scripts/、patches/、a12/、runner/ 都沒有讀取 final_eval_candidates。「301」只出現在 assemble_report.py 的聲明字串;「600」只出現在更新次數。
+- scripts/、patches/、a12/、runner/ 都沒有讀取 frozen_candidate_list。「301」只出現在 assemble_report.py 的聲明字串;「600」只出現在更新次數。
 - c2.py:26 `ALLOWED = DEV_IDS | VAL_IDS`:
   - DEV_IDS 來自 codex_independent_audit/takeover_2026-12-12/development_ids.json;
   - VAL_IDS 來自 gcca_experiment/data/manifests/prompts/gradient_eval.json 的 example_id(240 個);
   - registry() 遇到 ALLOWED 以外的 id 會 raise。
 - 附註:overnight common.captions() 會讀整份 musiccaps_all.csv(超集合),只依 id 查詢。
-- 未驗證:gradient_eval 與 final_eval_candidates 第 301–600 個是否不相交(刻意沒有打開 final_eval_candidates)。
+- 未驗證:gradient_eval 與 frozen_candidate_list 第 301–600 個是否不相交(刻意沒有打開 frozen_candidate_list)。
 
 ## 7. 措辭
 - HANDOFF:21 / RESULTS:361:「主因是步數少 8 倍 / 主要是因為步數少,不是每步更穩」是因果宣稱。但 RESULTS:338、:356 自己聲明「非因果」,而且 LR、α、rank、κ、參考項都同時不同。同樣看 160 首,R2 低 LR A6 的偏移反而是 R1 A6 的 1/23,只呈現每步這一面是選擇性框架。
