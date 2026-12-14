@@ -68,3 +68,74 @@ The user authorized Claude-written launchers gated by an independent Claude-agen
   - The first launcher version was rejected: a module was hash-checked in one location but imported from another because of the search-path order. The fixed version imports only from the pinned snapshot, asserts it and records it.
 - **Tests:** controller test suites and the D1 unit test (run under the controller's real module search path) pass. Dry runs were made on a temporary copy of the live controller.
 - **Rollback:** each phase has a rollback script. Phase 4 rolls back before phase 3; each script sets HOLD and leaves it for a human.
+
+## Phase 5 (same day): D1-ext larger-sample diagnostic, and one incident
+- **Phase 5:** one plan item is added (plan.json only).
+  - The item is a D1-ext real-gradient diagnostic at A3@2560: up to 48 prompt groups, 30 min on an RTX 5070 Ti, charged to the existing 150-min diagnostic cap, so no new budget.
+  - Gram matrix: exact within each group, CountSketch across groups. Bias and error were validated against the exact Gram on the D1 files.
+  - The controller code (advance, gates, run_job) is unchanged.
+  - The launcher passed an independent Claude-agent review (ADOPT, all six checks PASS).
+  - The confirmatory predictions were pre-registered before any D1-ext data existed (`real_gradient_d1/D1X_PREREG.md`).
+- **Incident (caused by Claude):** a post-deploy check ran the controller from a temporary copy without stubbing the job-submission command, and that copy submitted one real job.
+  - The job failed immediately (0 s runtime) because the copy had already been deleted.
+  - No GPU time was used, nothing was written outside the copy, and the job does not appear in the controller's ledger, so no budget was charged.
+  - The job's log was lost with the copy; the scheduler's record of the job is kept.
+  - The next real controller tick behaved correctly.
+  - Rule adopted: check by reading the controller state after a real tick, or stub the submission command first.
+
+## Phase 6 (same day): same-LR A3/A6 long pairs on the RTX 5090
+- **Change:** two plan items, seeds 43 and 44. Each is an A3 + A6 pair at the standard rate 1e-5, 2560 samples per arm, milestones at 640/1280/1920 samples, on the RTX 5090. Reservation: 275 min per item. plan.json is the only file changed; advance, gates and run_job are unchanged.
+- **Why the 5090:** the placeholder long pairs were planned for the RTX 5070 Ti lanes. Measured NFT speed there (16 s/update) means one pair needs about 341 min of training, which does not fit a 320-min slot. On the 5090 (10.3 s/update) a pair fits in 275 min, on the same card type as the existing formal pairs.
+- **Learning rate:** the fairness protocol asks for both a same-LR and a per-method-best-LR comparison. A per-method selection by the protocol's own rule (320 + 640 updates per LR point) does not fit the approved budget, and the existing 160-update screens are exploratory. So these pairs are the same-LR comparison, and the tuned comparison remains open. The rate was fixed before the low-LR screen result existed.
+- **Review:** an independent Claude agent reviewed the launcher: ADOPT, all six checks PASS. One finding was fixed before deploy: the reservation was raised from 260 to 275 min because the time check had too little slack. Another finding was accepted as a fail-closed risk: on a much slower card the second arm would be refused, at the cost of the reservation.
+- **Checking:** done by reading the controller state after the next real tick, not by running a copy. Both items were accepted and wait only for the lane, behind the DDPO screens. The reserved evening job runs on a different node, so it is not affected; the courtesy rule would protect it otherwise.
+- **Budget:** 785 reserved + 200 (DDPO screens) + 550 = 1535 of 1650.
+- **Rollback:** a rollback script restores the previous plan.json and leaves HOLD set.
+
+## Phase 7 (same day): D1-ext at a second checkpoint (A6 after 2560 samples)
+- **Change:** one plan item, the D1-ext diagnostic at the archived seed-45 A6 checkpoint. 30 GPU-min on an RTX 5070 Ti, no parameter updates. plan.json is the only file changed.
+  - The launcher bundle is the phase-5 one plus only the registration of this checkpoint, and one extra test. The analysis core is byte-identical.
+- **Why:** the confirmatory D1-ext findings so far come from one checkpoint (A3 after 2560 samples). The predictions for the second checkpoint were registered before deployment and before any data (`real_gradient_d1/D1X_A6_PREREG.md`).
+- **Budget:** the diagnostic cap stays 150. Reserved: 110 + 30 = 140. An older 40-min diagnostic item is kept in the plan as a record and is now blocked by the cap. The fairness budget is not touched.
+- **Review:** an independent Claude agent reviewed the bundle and the plan change: ADOPT, all six checks PASS.
+  - Its main finding was about scheduling: the old item could have run first and blocked the new one. To avoid that, the deploy was timed so that the new item's node was free and the old item's node was busy.
+- **Checking:** done by reading the controller state after the next real tick. The new item was submitted, and the old one is held by the cap.
+- **Rollback:** a rollback script restores the previous plan.json and leaves HOLD set.
+
+## Phase 8 (same day, deployed 16:30 Taiwan time): R0-body factorial and D1b
+- **User approvals (about 16:10):**
+  - fairness cap 1650 -> 2130 (+480 GPU-min for the R0-body / BA-TNFT factorial);
+  - diagnostic cap 150 -> 195 (D1b);
+  - a conditional 300 GPU-min confirmatory budget, usable only if R0-body passes `rm_robustness/FACTORIAL_PREREG.md` section 5.
+- **Change:** plan.json only, with four items:
+  - factorial seed 46 (R0A6, RTX 5070 Ti, 210 min);
+  - factorial seed 42 (R0A3 + R0A6, RTX 5090, 270 min, after the long pairs);
+  - D1b at A3@2560 (30 min) and A6@2560 (25 min), each re-running D1-ext with the generated audio kept for evaluator-side scoring.
+  - The controller code (advance, gates, run_job) is unchanged.
+- **Reuse:** the factorial trains only the missing R0-body cells. The original-RM A3 / A6 cells are existing 2560-sample runs with the same seed and GPU model, verified against their configs and source hashes before launch.
+- **Review:** two independent Claude agents (not Codex), one per launcher. Both ADOPT, all six checks PASS, with 7 and 6 MINOR findings.
+  - The shared finding: the superseded, never-run 40-min diagnostic item could use the raised cap. Its review file was moved aside, not deleted, so it can no longer start.
+  - The analysis-plan findings were fixed in dated addenda before deployment and before any R0-body or D1b data existed (FACTORIAL_PREREG section 7, D1B_DESIGN 16:27 addendum).
+- **Checking:** done by reading the controller state after the next real tick (08:37 UTC):
+  - factorial seed 46 was submitted;
+  - factorial seed 42 and D1b-A3 wait for their lanes;
+  - D1b-A6 waits for free CPU / memory on its node;
+  - the old item reports "requires reviewed launcher".
+- **Budget:** fairness 985 + 550 (long pairs) + 480 = 2015 of 2130; diagnostic 140 + 55 = 195 of 195.
+- **Rollback:** a rollback script restores the previous plan.json, puts the old item's review back, and leaves HOLD set.
+
+## Phase 9 (same day, deployed 17:40 Taiwan time): T3 drift-matched A6
+- **User approval (about 17:00):** +260 GPU-min for the drift-matching experiment. The fairness cap goes 2130 -> 2390.
+- **Change:** plan.json only. One item runs on the RTX 5090 after the seed-42 factorial job: seed 42, 260 min. It trains two new A6 cells with the standard training code and then generates a four-arm paired panel. The two cells are:
+  - PDA6: a dual-controlled reference coefficient (constrained NFT);
+  - DMA6: lr 6.3e-6.
+  - The controller code (advance, gates, run_job) is unchanged.
+- **Review:**
+  - The first independent Claude review (not Codex) REJECTED the launcher on two design points: the DMA6 learning-rate derivation, and a missing lower bound on the PDA6 success window.
+  - Both were fixed and the analysis rules were tightened, all before any T3 data existed (`rm_robustness/update_scale/T3_PREREG.md` sections 7–9).
+  - The second review ADOPTED it with all six checks PASS.
+  - The rejected review is kept as a record and is not installed.
+- **Checking:** done by reading the controller state after the next real tick (09:47 UTC). The new item passed its review gate and is waiting for its lane. Nothing else changed.
+- **Budget:** fairness 2275 of 2390 planned.
+- **Rollback:** a rollback script restores the previous plan.json and leaves HOLD set.
+

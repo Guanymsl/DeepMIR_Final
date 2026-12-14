@@ -70,6 +70,63 @@ for _ in range(50):
     ok1 &= abs(l[0] - star(a, b, C, V)) < 1e-3
 print("block solver reduces to the scalar closed form (K=1):", "PASS" if ok1 else "FAIL")
 fails += [] if ok1 else ["block"]
-json.dump({"scalar_cases": 20000, "max_excess_over_grid": worst, "fails": len(fails)},
-          open(sys.argv[1] if len(sys.argv) > 1 else "rb4_check.json", "w"), indent=1)
 print("ALL PASS" if not fails else "FAIL")
+
+
+# ---------------------------------------------------------------------------------------------- RB4' (scale-free)
+# Identity: (S + lam L)/(1 + lam kappa) = S + t (L - kappa S), t = lam/(1 + lam kappa); and the normalised worst-case
+# risk equals RB4 applied to L_perp = L - kappa S with coefficient t (C' = C - kappa V0, V' = V - 2 kappa C + kappa^2 V0).
+okA = True
+for _ in range(300):
+    n, P = 400, 15
+    th = rng.normal(size=P); beta = rng.normal(size=P) * .3
+    kappa = rng.uniform(-3, 30)
+    dperp = rng.normal(size=P); dperp -= dperp @ (th + beta) / ((th + beta) @ (th + beta)) * (th + beta); dperp *= rng.uniform(0, 2)
+    eS = rng.normal(size=(n, P)); eL = .5 * eS + rng.normal(size=(n, P)) * rng.uniform(.2, 3)
+    Sx = th + beta + eS; Lx = kappa * (th + beta) + dperp + eL
+    lam = rng.uniform(0, 2)
+    if 1 + lam * kappa <= 0:
+        continue
+    t = lam / (1 + lam * kappa)
+    lhs = (Sx + lam * Lx) / (1 + lam * kappa); rhs = Sx + t * (Lx - kappa * Sx)
+    okA &= np.abs(lhs - rhs).max() < 1e-9
+    # moments (population form with the sample as the distribution)
+    cS, cL = Sx - Sx.mean(0), Lx - Lx.mean(0)
+    V0 = (cS ** 2).sum(1).mean(); C = (cS * cL).sum(1).mean(); V = (cL ** 2).sum(1).mean()
+    Cp, Vp = C - kappa * V0, V - 2 * kappa * C + kappa ** 2 * V0
+    var_direct = ((lhs - lhs.mean(0)) ** 2).sum(1).mean()
+    okA &= abs(var_direct - (V0 + 2 * t * Cp + t ** 2 * Vp)) < 1e-8 * max(1, var_direct)
+print("RB4' scale-free reduction identities:", "PASS" if okA else "FAIL")
+if not okA:
+    fails.append("rb4prime")
+
+
+# ---------------------------------------------------------------------------------------------- RB4'-SNR lemma
+# SNR(t) = (m + t^2 d) / (V0 + 2 t C' + t^2 V').  Claim: d = 0 -> argmax = t0 = -C'/V'; d > 0, C' != 0, V0 V' > C'^2 ->
+# argmax over R is the root of g(t) = d C' t^2 + (d V0 - m V') t - m C' with the sign of t0, and |t_s| > |t0|.
+okS, worstS = True, 0.0
+for _ in range(3000):
+    m, d = rng.uniform(.01, 2), rng.choice([0.0, rng.uniform(.001, 3)])
+    V0, Vp = rng.uniform(.1, 5), rng.uniform(.1, 5)
+    Cp = rng.uniform(-.99, .99) * (V0 * Vp) ** .5
+    t = np.linspace(-60, 60, 1_200_001)
+    snr = (m + t ** 2 * d) / (V0 + 2 * t * Cp + t ** 2 * Vp)
+    tg = t[np.argmax(snr)]
+    t0 = -Cp / Vp
+    if d == 0:
+        ts = t0
+    else:
+        roots = np.roots([d * Cp, d * V0 - m * Vp, -m * Cp]).real
+        ts = roots[np.sign(roots) == np.sign(t0)][0]
+        okS &= abs(ts) > abs(t0) - 1e-12
+    if abs(ts) < 50:            # grid covers it
+        worstS = max(worstS, abs(tg - ts))
+        okS &= abs(tg - ts) < 2e-4 + 1e-3 * abs(ts)
+print("RB4'-SNR lemma (3000 cases): max |grid - analytic| = %.2e" % worstS, "PASS" if okS else "FAIL")
+if not okS:
+    fails.append("rb4prime_snr")
+print("ALL PASS (incl. RB4')" if not fails else "FAIL")
+json.dump({"scalar_cases": 20000, "max_excess_over_grid": worst, "aligned_worst_case": bool(ok),
+           "block_solver_K1": bool(ok1), "rb4prime_identities_300_cases": bool(okA), "rb4prime_snr_lemma_3000_cases": bool(okS),
+           "fails": len(fails)},
+          open(sys.argv[1] if len(sys.argv) > 1 else "rb4_check.json", "w"), indent=1)

@@ -1,5 +1,9 @@
 {
  "scalar_cases": 20000,
  "max_excess_over_grid": 1.7763568394002505e-15,
+ "aligned_worst_case": true,
+ "block_solver_K1": true,
+ "rb4prime_identities_300_cases": true,
+ "rb4prime_snr_lemma_3000_cases": true,
  "fails": 0
 }

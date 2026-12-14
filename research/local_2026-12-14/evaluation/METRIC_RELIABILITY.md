@@ -1,6 +1,6 @@
 # METRIC_RELIABILITY(評估指標的統計可靠性,2026-12-14)
 
-**狀態:理論與合成驗證已完成;真實 embedding 的部分要等 1576 段抽取跑完才會填入(§9)。**
+**狀態:理論與合成驗證已完成;真實 embedding 的部分已填入 §9(2026-12-14 15:30)。**
 
 標示規則:
 - **[SYNTHETIC]** 是高斯 Monte Carlo(`eval_std/mc_reliability.py` → `results/mc_reliability.json`,`default_rng(1)`)。
@@ -186,11 +186,23 @@ MuQ-MuLan、CLAP、Audiobox 都以 10 s 左右的視窗訓練。30 s 音訊有�
 
 ## 9. 真實 embedding [REAL]
 
-尚未填入,要等抽取完成並跑 `eval_std/report.py`。預定內容:
-- noise floor:A0/A3/A6 的 s42 對 s45 FD、KID、同 prompt 距離;
-- FD-MERT 對 $n_c$ 的曲線,以及標準 FAD∞ 與 `FDinf_clips` 的對照;
-- 視窗效應;
-- 反事實敏感度(見 `results/COUNTERFACTUAL_SENSITIVITY.csv`)。
+資料：本機重生的 2560 樣本模型與 base,每個 seed 40 個 development prompt。方法比較見 `BENCHMARK_2560_RESULTS.md`。
+
+**Noise floor(同一個 base 模型、同樣 prompt、不同生成種子;真實 FD = 0):**
+- FD-MERT(第 12 層、frame pooling)= 4.49。FD∞ 的 fadtk 式外插(frame 重抽樣、對 1/n_frames)= 4.36,clip 層級外插 `FDinf_clips` = 3.10,clip bootstrap 偏差修正 `FDbc_clips` = 1.05。
+- 真實 FD 為 0,所以標準 frame 外插幾乎沒有去掉 40 首 clip 造成的偏差。這正是 R4(修正後)的預測:frame 重抽樣外插的截距約等於合併的 plug-in FD,即使 frame 獨立也去不掉 clip 數造成的偏差。clip 層級的修正比較接近 0,但仍是正的。這支持 §10 的規則：標準版照原定義報告，另外並列 clip 層級的修正版。
+- FD 對 clip 數 n_c 的曲線(5 次重抽樣平均 ± SD):10 首 15.2 ± 1.9、20 首 8.6 ± 0.4、30 首 5.6 ± 0.3、40 首 4.5。隨 n_c 遞減，形狀近似 a + b/n_c(用 10 與 40 首兩點估計 a ≈ 0.9;這只是粗估，與 `FDinf_clips` 的外插方法不同)。方向與 R4 的偏差理論一致。
+- KID(MuQ)= −3.9e−5,同 prompt 的 MuQ cosine 距離 = 0.410。
+- 跨訓練 seed(不是精確的 null):A3 的 FD 4.16、A6 的 FD 3.29。A6 低於 floor,因為它的輸出多樣性較低。
+
+**視窗效應(MuQ 全曲 vs 每 10 秒視窗;訓練 RM 每 10 秒):**
+- A6 − A3 的 MuQ 文字對齊:s42 為 −0.047 / −0.033 / −0.057,s45 為 +0.002 / −0.022 / −0.043。s42 三個視窗與 s45 後兩個視窗為負，所以 A6 的文字對齊下降不只在尾段;最後 10 秒最大。
+- A6 − A3 的訓練 RM:前兩個 10 秒是負的(−0.13 / −0.19、−0.17 / −0.18),最後 10 秒是正的(+0.21、+0.43)。
+- 兩個 placebo 的 MuQ 視窗差都接近 0(|差| ≤ 0.011)。訓練 RM 的視窗差則不是:最後 10 秒 B1 − A3 = −0.14、A6_perm − A3 = −0.20。
+- **多樣性分窗(`results/diversity_ci.json`,2026-12-14 15:35 加入):** A6 − A3 的跨 prompt 多樣性在三個視窗都顯著為負(0–10 秒 −0.151 / −0.141,10–20 秒 −0.203 / −0.170,20–30 秒 −0.149 / −0.115;置換 p 都是 0.0005);A0 與 placebo 都與 0 無法區分。所以多樣性下降不是只發生在結尾。
+- 全曲與分窗平均的 MuQ 結論相同，所以這組資料上「整段 vs 切窗」不影響方法排序。
+
+**反事實敏感度:** 見 `results/COUNTERFACTUAL_SENSITIVITY.csv`,摘要在 `BENCHMARK_2560_RESULTS.md` §3。
 
 ## 10. 報告規則摘要
 

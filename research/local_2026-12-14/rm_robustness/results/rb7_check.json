@@ -1,0 +1,54 @@
+{
+ "label": "THEORY check (exact algebra, random base rewards)",
+ "G": 4,
+ "T": 30,
+ "limits": {
+  "global_spike": 1.7320508075688772,
+  "global_other": -0.5773502691896258,
+  "local_spike": 50.22947341949744,
+  "local_spike_row_other_sec": -1.7320508075688772,
+  "local_other_rows_spike_sec": -16.74315780649915,
+  "local_other_rows_other_sec": 0.5773502691896258
+ },
+ "limit_scope": "limits of block means; a single element converges at the same O(1/delta) rate with a larger constant",
+ "rows": [
+  {
+   "delta": 10.0,
+   "max_rel_err_vs_limit": 0.4765719239750492,
+   "max_rel_err_per_element": 13.99754867165464,
+   "nonspike_global_spread": 1.066165027290105,
+   "predicted_spread_rate": 2.05162134734188
+  },
+  {
+   "delta": 100.0,
+   "max_rel_err_vs_limit": 0.07382281270659637,
+   "max_rel_err_per_element": 2.4818474517706512,
+   "nonspike_global_spread": 0.1898791561388915,
+   "predicted_spread_rate": 0.205162134734188
+  },
+  {
+   "delta": 1000.0,
+   "max_rel_err_vs_limit": 0.0076953901317727514,
+   "max_rel_err_per_element": 0.26585865323971936,
+   "nonspike_global_spread": 0.020356860868355753,
+   "predicted_spread_rate": 0.020516213473418803
+  },
+  {
+   "delta": 10000.0,
+   "max_rel_err_vs_limit": 0.0007725783398364245,
+   "max_rel_err_per_element": 0.02677070441009677,
+   "nonspike_global_spread": 0.002050021482061015,
+   "predicted_spread_rate": 0.0020516213473418805
+  },
+  {
+   "delta": 1000000.0,
+   "max_rel_err_vs_limit": 7.729112144845473e-06,
+   "max_rel_err_per_element": 0.00026791123602913294,
+   "nonspike_global_spread": 2.0516053417463098e-05,
+   "predicted_spread_rate": 2.05162134734188e-05
+  }
+ ],
+ "near_tie_example_max_abs_local": 9994.60623671169,
+ "near_tie_note": "2x2 +-1 pattern with tied clip totals: s is ~0 (only the 1e-4 guard), so |L| is huge; (T-1)sqrt(G-1) is the spike limit, not a bound",
+ "library_cross_check_max_abs_diff": 1.4210854715202004e-14
+}

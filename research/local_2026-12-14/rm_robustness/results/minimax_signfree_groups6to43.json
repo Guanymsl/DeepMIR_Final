@@ -1,0 +1,45 @@
+{
+ "label": "Analytic model, REAL-calibrated V; exact box-optimality certificate",
+ "cov_file": "reward_cov_d1x_groups6to43.json",
+ "grid": {
+  "diag_real": {
+   "configs": 243,
+   "fail": 0,
+   "min_rel_slack_per_constraint": 1.0
+  },
+  "full_real": {
+   "configs": 243,
+   "fail": 0,
+   "min_rel_slack_per_constraint": 0.19698720973871423
+  },
+  "HYP_tailbody_-0.1": {
+   "configs": 243,
+   "fail": 0,
+   "min_rel_slack_per_constraint": 0.8056559817854213
+  }
+ },
+ "r0_body": {
+  "diag_real": {
+   "max_rel_excess_risk_R0body_rho_tail_1.5": 0.0
+  },
+  "full_real": {
+   "max_rel_excess_risk_R0body_rho_tail_1.5": 0.00010365498126363448
+  },
+  "HYP_tailbody_-0.1": {
+   "max_rel_excess_risk_R0body_rho_tail_1.5": 0.00010365498126341244
+  }
+ },
+ "toy_counterexample": {
+  "w_box": [
+   0.5,
+   0.0
+  ],
+  "risk_box": 0.49999999999999994,
+  "certificate_slack": -0.4499999999999999,
+  "w_signfree_slsqp": [
+   0.9478,
+   -0.8955
+  ],
+  "risk_signfree_slsqp": 0.09701492537313475
+ }
+}

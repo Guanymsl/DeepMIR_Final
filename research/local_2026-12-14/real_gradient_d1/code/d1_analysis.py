@@ -105,17 +105,24 @@ def ustat(C):
     return float((C.sum() - np.trace(C)) / (n * (n - 1)))
 
 
+SIGNFLIP_EXACT_MAX, SIGNFLIP_B, SIGNFLIP_SEED = 16, 20000, 20261214
+
+
 def signflip_p(C):
-    """Exact sign-flip p-value for H0: E X = 0 (symmetric), statistic sum_{g != h} e_g e_h C_gh (one-sided, > 0)."""
+    """Sign-flip p-value for H0: E X = 0 (symmetric), statistic sum_{g != h} e_g e_h C_gh (one-sided, > 0).
+    Exact enumeration of the 2^(n-1) distinct sign patterns for n <= 16; otherwise Monte Carlo with B = 20000 fixed-seed
+    random patterns and the valid estimate (1 + #{stat >= obs}) / (1 + B)."""
     n = C.shape[0]
     off = C - np.diag(np.diag(C))
     obs = off.sum()
-    stats = []
-    for signs in itertools.product((1., -1.), repeat=n - 1):
-        e = np.array((1.,) + signs)
-        stats.append(e @ off @ e)
-    stats = np.array(stats)
-    return float((stats >= obs - 1e-12 * abs(obs)).mean())
+    tol = obs - 1e-12 * abs(obs)
+    if n <= SIGNFLIP_EXACT_MAX:
+        E = np.array([(1.,) + s for s in itertools.product((1., -1.), repeat=n - 1)])
+        stats = np.einsum("bi,ij,bj->b", E, off, E)
+        return float((stats >= tol).mean())
+    E = np.random.default_rng(SIGNFLIP_SEED).choice((-1., 1.), size=(SIGNFLIP_B, n))
+    stats = np.einsum("bi,ij,bj->b", E, off, E)
+    return float((1 + (stats >= tol).sum()) / (1 + SIGNFLIP_B))
 
 
 def metrics(S, X, T=None):
@@ -150,6 +157,25 @@ def cv_stats(S, X, L):
     star = -cov / e_ll
     return np.array([star, (2 * cov + e_ll) / mse0, (2 * star * cov + star ** 2 * e_ll) / mse0,
                      ustat(CLL) / e_ll, cov / math.sqrt(max(mse0, 1e-300) * e_ll)])
+
+
+def scale_free_stats(S, X, L):
+    """RB4' (rm_robustness/RB4_MINIMAX_CONTROL_VARIATE.md section 3).  E L = kappa E S + delta_perp; after step-size
+    normalisation A6 = S + t (L - kappa S), t = lam/(1 + lam kappa).  Returns [kappa, ||delta_perp||^2 / ||E S||^2,
+    C', V', t*(b=0), lam*(b=0), t*(a=0, b=||delta_perp||), lam*(a=0, b=||delta_perp||)] (plug-in, U-statistics)."""
+    CSS, CLL, CSL = cross(S, X, X), cross(S, L, L), cross(S, X, L)
+    mSS, mLL, mSL = ustat(CSS), ustat(CLL), ustat(CSL)
+    kappa = mSL / mSS
+    dperp2 = mLL - mSL ** 2 / mSS
+    V0 = float(np.mean(np.diag(CSS))) - mSS
+    V = float(np.mean(np.diag(CLL))) - mLL
+    C = float(np.mean(np.diag(CSL))) - mSL
+    Cp, Vp = C - kappa * V0, V - 2 * kappa * C + kappa ** 2 * V0
+    out = [kappa, dperp2 / mSS, Cp, Vp]
+    for b2 in (0., max(dperp2, 0.)):
+        t = -Cp / (Vp + b2)
+        out += [t, t / (1 - kappa * t) if 1 - kappa * t > 0 else float("inf")]   # inf = local-only limit (L/kappa)
+    return np.array(out)
 
 
 def jackknife(fn, n):
@@ -224,6 +250,16 @@ def analyse(data, body=24, kappa=4., huber=1.345):
         ("lambda_star", "rel_mse_change_lambda1", "rel_mse_change_lambda_star", "L_mean_share", "corr_S3centered_L"),
         cvf, cvse)}
 
+    sff, sfse = jackknife(lambda sub: scale_free_stats(S, [designs["A3"][g] for g in sub],
+                                                       [designs["L"][g] for g in sub]), n)
+    es_p = table["A3"]["mean_zero_signflip_p"]
+    sf_out = {"estimable": bool(es_p <= .05 and table["A3"]["mean_norm2_U"] > 0),
+              "rule": "kappa and lambda* are reported only if the A3 mean is clearly nonzero (sign-flip p <= .05); "
+                      "lambda* is 'clearly below 1' only if lambda*(b=0) + 2 SE < 1; inf = local-only limit"}
+    sf_out.update({k: {"value": float(a), "jackknife_se": float(b)} for k, a, b in zip(
+        ("kappa", "dperp2_over_ES2", "C_prime", "V_prime", "t_star_b0", "lambda_star_b0", "t_star_bperp",
+         "lambda_star_bperp"), sff, sfse)})
+
     # --- 3. block-wise local multipliers
     M = {b: [] for b in range(S.nb)}
     for g in range(n):
@@ -267,24 +303,38 @@ def analyse(data, body=24, kappa=4., huber=1.345):
         K = S.nb
         glob = Jm.sum() / K
         return np.array([np.trace(Jm), glob, np.trace(Jm) - glob, (np.trace(Jm) - glob) / glob if glob != 0 else np.nan,
-                         Jm[-1, -1], Jm[-1].sum() - Jm[-1, -1]])
+                         Jm[-1, -1], Jm[-1].sum() - Jm[-1, -1], Jm[-1].sum(),
+                         -(Jm[-1].sum() - Jm[-1, -1]) / Jm[-1, -1] if Jm[-1, -1] != 0 else np.nan])
     lf, lse = jackknife(loc, n)
     locality = {k: {"value": float(a), "jackknife_se": float(b)} for k, a, b in zip(
-        ("trace", "global_1J1_over_K", "Delta_local", "Delta_over_global", "tail_diag", "tail_offdiag_row"), lf, lse)}
+        ("trace", "global_1J1_over_K", "Delta_local", "Delta_over_global", "tail_diag", "tail_offdiag_row",
+         "tail_row_total", "tail_cancellation"), lf, lse)}   # cancellation = -offdiag / diag of the tail reward row
     locality["J_mean"] = J.mean(0).tolist()
     ck = str(data.get("checkpoint", ""))
     return {"checkpoint": ck.replace("\\", "/").rstrip("/").split("/")[-1], "groups": n,   # basename only "group_size": S.gs, "blocks": S.nb,
             "weight_reimplementation_max_abs_err": max(weight_err), "pooled_sigma": pooled,
             "group_sigma": sig, "block_approximation": approx, "estimators": table,
-            "control_variate": cv_out, "blockwise_lambda_star": {"value": lb.tolist(), "jackknife_se": lbse.tolist()},
+            "control_variate_fixed_scale_RB4a": cv_out, "scale_free_RB4prime": sf_out, "blockwise_lambda_star": {"value": lb.tolist(), "jackknife_se": lbse.tolist()},
             "rm_locality_along_A3": locality,
             "scope": "REAL gradients at one checkpoint; n = 6 prompt groups; descriptive; exact sign-flip tests"}
+
+
+def subset(data, keep):
+    """Restrict a loaded D1 file to the prompt groups in `keep` (sorted; renumbered 0..)."""
+    keep = sorted(keep)
+    new = {g: k for k, g in enumerate(keep)}
+    rows = [k for k, l in enumerate(data["labels"]) if l[0] in new]
+    out = dict(data)
+    out["labels"] = [(new[data["labels"][k][0]],) + tuple(data["labels"][k][1:]) for k in rows]
+    out["gram"] = np.asarray(data["gram"])[np.ix_(rows, rows)]
+    out["groups"] = [data["groups"][g] for g in keep]
+    return out
 
 
 def load(path):
     import torch
     d = torch.load(path, map_location="cpu", weights_only=False)
-    out = {k: d[k] for k in ("labels", "block_edges", "checkpoint", "lambda_local", "config") if k in d}
+    out = {k: d[k] for k in ("labels", "block_edges", "checkpoint", "lambda_local", "config", "gram_kind") if k in d}
     out["gram"] = d["gram"].double().numpy()
     out["groups"] = [{"r": g["r"].double().numpy(), "mask": g["mask"].bool().numpy(),
                       "wsec": {a: v.double().numpy() for a, v in g["wsec"].items()}} for g in d["groups"]]
@@ -292,12 +342,26 @@ def load(path):
 
 
 if __name__ == "__main__":
-    res = [analyse(load(p)) for p in sys.argv[2:]]
+    args, keep = sys.argv[2:], None
+    if "--groups" in args:          # --groups a:b  (prompt groups a..b-1 of every file; e.g. the D1-ext fresh groups)
+        i = args.index("--groups")
+        a, b = map(int, args[i + 1].split(":"))
+        keep, args = range(a, b), args[:i] + args[i + 2:]
+    res = []
+    for p in args:
+        d = load(p)
+        if keep is not None:
+            d = subset(d, [g for g in keep if g < len(d["groups"])])
+        r = analyse(d)
+        r["groups_used"] = [keep.start, min(keep.stop, len(load(p)["groups"]))] if keep is not None else "all"
+        r["gram_kind"] = d.get("gram_kind", "exact")
+        res.append(r)
     with open(sys.argv[1], "w", encoding="utf-8", newline="\n") as f:
         json.dump(res, f, indent=1, allow_nan=True)
     for r in res:
-        cv = r["control_variate"]
+        cv = r["scale_free_RB4prime"]
         print(r["checkpoint"], "weights err %.1e" % r["weight_reimplementation_max_abs_err"],
               "| L mean-zero p=%.3f" % r["estimators"]["L"]["mean_zero_signflip_p"],
-              "| lambda*=%.2f±%.2f" % (cv["lambda_star"]["value"], cv["lambda_star"]["jackknife_se"]),
+              "| kappa=%.1f lambda*(b=0)=%.2f±%.2f" % (cv["kappa"]["value"], cv["lambda_star_b0"]["value"],
+                                                        cv["lambda_star_b0"]["jackknife_se"]),
               "| Delta/global=%.2f" % r["rm_locality_along_A3"]["Delta_over_global"]["value"])

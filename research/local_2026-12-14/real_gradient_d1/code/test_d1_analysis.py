@@ -80,7 +80,12 @@ check("2 E||A3||^2 Gram vs direct", abs(res["estimators"]["A3"]["E_norm2"] - e2)
 check("2 ||E A3||^2_U Gram vs direct", abs(res["estimators"]["A3"]["mean_norm2_U"] - u) < 1e-8 * abs(e2))
 cov = np.mean([x @ l for x, l in zip(X, L)]) - sum(X[g] @ L[h] for g in range(6) for h in range(6) if g != h) / 30
 star = -cov / np.mean([l @ l for l in L])
-check("2 lambda* Gram vs direct", abs(res["control_variate"]["lambda_star"]["value"] - star) < 1e-8 * max(1, abs(star)))
+check("2 lambda* Gram vs direct", abs(res["control_variate_fixed_scale_RB4a"]["lambda_star"]["value"] - star)
+      < 1e-8 * max(1, abs(star)))
+uS = sum(X[g] @ X[h] for g in range(6) for h in range(6) if g != h) / 30
+uSL = sum(X[g] @ L[h] for g in range(6) for h in range(6) if g != h) / 30
+kap = uSL / uS
+check("2 RB4' kappa Gram vs direct", abs(res["scale_free_RB4prime"]["kappa"]["value"] - kap) < 1e-8 * max(1, abs(kap)))
 
 # 7. locality matrix directly
 Jd = np.zeros((6, 6, 6))
@@ -130,4 +135,30 @@ for _ in range(3000):
 est = da.cv_stats(F, Xs, Ls)
 check("6 cv_stats recovers the true control-variate coefficient", abs(est[0] - true) < .02,
       "%.3f vs %.3f" % (est[0], true))
+
+# --- added for D1-ext: Monte Carlo sign-flip (n > 16) and group subsets
+import d1_analysis as _da
+rngx = np.random.default_rng(7)
+Cnull = []
+for rep_ in range(200):
+    Y = rngx.normal(size=(20, 30))
+    Cnull.append(_da.signflip_p(Y @ Y.T))
+Cnull = np.array(Cnull)
+check("5 MC sign-flip p valid under H0 (n=20)", abs((Cnull <= .1).mean() - .1) < .06 and Cnull.min() > 0,
+      f"P(p<=.1)={(Cnull <= .1).mean():.3f}")
+Y = rngx.normal(size=(20, 30)) + .6
+check("5 MC sign-flip detects a mean (n=20)", _da.signflip_p(Y @ Y.T) < .01)
+Y = rngx.normal(size=(12, 30)) + .2
+C12 = Y @ Y.T
+off = C12 - np.diag(np.diag(C12))
+import itertools as _it
+ex = np.mean([np.array((1.,) + s_) @ off @ np.array((1.,) + s_) >= off.sum() - 1e-12 * abs(off.sum())
+              for s_ in _it.product((1., -1.), repeat=11)])
+check("5 exact branch equals brute force (n=12)", abs(_da.signflip_p(C12) - ex) < 1e-12)
+sub = _da.subset(data, [1, 3, 4])
+full_idx = [k for k, l in enumerate(data["labels"]) if l[0] in (1, 3, 4)]
+check("5 subset keeps the right Gram rows", np.array_equal(sub["gram"], np.asarray(data["gram"])[np.ix_(full_idx, full_idx)])
+      and [l[0] for l in sub["labels"]][:1] == [0] and len(sub["groups"]) == 3)
+r_sub = _da.analyse(sub)
+check("5 analyse runs on a subset", r_sub["groups"] == 3)
 print("ALL PASS" if not fails else f"{len(fails)} FAIL: {fails}")
