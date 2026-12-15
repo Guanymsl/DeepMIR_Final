@@ -60,8 +60,6 @@
   "rm_robustness/listening/sel_ids.txt",
   "rm_robustness/mqa/MQA_EVAL_PLAN.md",
   "rm_robustness/results/minimax_corr_stdout.txt",
-  "rm_robustness/TEMPORAL_PROFILE_RESULTS.md",
-  "rm_robustness/TEMPORAL_TRUST_REGION.md",
   "rm_robustness/ttr/private_logs/dm_lr_lane1_s46_DMA6/train_log.jsonl",
   "rm_robustness/ttr/private_logs/dm_pd_lane1_s46_PDA6/dual_reference.jsonl",
   "rm_robustness/ttr/private_logs/dm_pd_lane1_s46_PDA6/train_log.jsonl",

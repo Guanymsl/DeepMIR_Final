@@ -1,6 +1,6 @@
 # local_2026-12-14 FILE_INDEX
 
-459 files. SHA-256 of the committed bytes (text files LF).
+462 files. SHA-256 of the committed bytes (text files LF).
 
 | path | bytes | sha256 |
 |---|---:|---|
@@ -41,7 +41,7 @@
 | `fairness_panel/results/dev_panel_atlas.json` | 28522 | `c9f50ff505bdef59dd3c234aa8595e10de6efd968b43826bb153e6d69c46db60` |
 | `fairness_panel/results/meas_panel_atlas.json` | 17166 | `47e06b26944bb83aca34fbd20ea9071e9c6eb1c05eaf465c615c9565ebbd66d9` |
 | `fairness_panel/results/panel_quality.json` | 24107 | `5688390fc0284d716177154897d154ef57796191cb8205ccbdf87e1885a3abfd` |
-| `LOCAL_ONLY.json` | 4257 | `52437bb7844e23cebfa06441edc7575e0c2e7877605bd9986051f4db46e23cb0` |
+| `LOCAL_ONLY.json` | 4166 | `4763c50320000abdc352378902eb8c96e6d57ad8c04a38d0298b3d0ee135c947` |
 | `NEXT_ACTIONS.md` | 16554 | `1d1dcbaccb66e963470acc633471351231d6fd90c57dfdb19c192b4688aea968` |
 | `phase4/code/check_n2_w1.py` | 3328 | `acc6088749d59a2383a2126f67cba0a69d1cc2de561c9ab4d2df609de1345012` |
 | `phase4/code/mc_estimation.py` | 7415 | `430ab9a184bd51a20c36a55a84c0d6e6d070bf8364bf02c134ef09e028b39b47` |
@@ -443,9 +443,12 @@
 | `rm_robustness/review/RM_ROBUSTNESS_MATH_REVIEW.md` | 17328 | `129084ce0f89dacd99b73fb1390c1f16f0c6bf2b3fea4fb7d849dc7c589843e3` |
 | `rm_robustness/RM_ROBUSTNESS.md` | 24967 | `157562dfbc6fbe4fce9d3f83498595c890f2e9ab327e8c45e44f36e9f0dd367c` |
 | `rm_robustness/RM_ROBUSTNESS_v1_superseded.md` | 12455 | `fd4e04b7e2deef766db0139ab6d932da4238649b6165eff015c7214656e8ba39` |
+| `rm_robustness/TEMPORAL_PROFILE_RESULTS.md` | 9395 | `d82542411a2ab0e5eaae17be09df42b7aeaa918b08c1200de8b61a06e5982faa` |
+| `rm_robustness/TEMPORAL_TRUST_REGION.md` | 14911 | `4b5689146797c3a198c445f20e29a148d0ba9c3c91f640bf08db5695c8f6946b` |
 | `rm_robustness/ttr/ADAM_CONSTRAINT_DYNAMICS.md` | 8360 | `86fbb2043e0b10197f9a39def6c1de77142e3d6d45458fe04c50678de8d81edb` |
 | `rm_robustness/ttr/adam_constraint_dynamics.py` | 4855 | `5c4d8aa9d9dd54763d550d8946f914a68e23a03c01f8742cabe180daf32b49af` |
 | `rm_robustness/ttr/LIT_TTR.md` | 31832 | `a2f6a6013ab683665d3df34f0465ac223dc3523ad9ca81e901739616a76f4a94` |
+| `rm_robustness/ttr/TTR_INTERIM_LOGS_1430.md` | 3529 | `895b95e4ef6e7e36d3090fee675008b62f119f2cce398414aea749c72398d1f7` |
 | `rm_robustness/ttr/ttr_m2_analysis_v1_superseded.py` | 15837 | `14a46ac4ff8b43113463d65e2cd1c904eff6768984fa34b7fbb3debdc4ae01d6` |
 | `rm_robustness/ttr/TTR_M2_METHOD.md` | 14071 | `5b8d89108b2710213bb5c20888a5b391a8d28dff8c7a7a744b53f3160b9b7d3b` |
 | `rm_robustness/ttr/TTR_M2_PREREG.md` | 6770 | `aa0914267694eb17ef7ee996f9ecbdd67a5bb5f14655103283aaa95634160f0d` |
