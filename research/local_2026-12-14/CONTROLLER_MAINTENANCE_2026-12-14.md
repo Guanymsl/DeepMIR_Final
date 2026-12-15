@@ -139,3 +139,43 @@ The user authorized Claude-written launchers gated by an independent Claude-agen
 - **Budget:** fairness 2275 of 2390 planned.
 - **Rollback:** a rollback script restores the previous plan.json and leaves HOLD set.
 
+## Phase 10 (same day, deployed 18:14 Taiwan time): seed-46 replications on the idle RTX 5070 Ti
+- **User instruction (about 17:50):** fill the idle lab GPUs. It came with an external review that asked for a second T3 training seed and a complete seed-46 R0-body 2x2. The fairness cap goes 2390 -> 3055.
+- **Change:** plan.json only. Three seed-46 items on the RTX 5070 Ti lane:
+  - T3 PDA6 (dual-controlled reference coefficient, target = the seed-46 A3 control's final drift 7.7e-4);
+  - T3 DMA6 (lr 4.9e-6);
+  - the missing R0A3 cell of the seed-46 factorial.
+  - Each job trains one cell and generates a paired panel with the archived seed-46 A3/A6 controls.
+  - The controller code (advance, gates, run_job) is unchanged.
+- **Review:**
+  - An independent Claude review (not Codex) ADOPTED both launchers with all six checks PASS.
+  - Its minor analysis points were added to the pre-registrations before any seed-46 T3 or R0A3 data existed (`rm_robustness/update_scale/T3_PREREG.md` section 10; `rm_robustness/FACTORIAL_PREREG.md` section 7.10).
+  - Before the review, a separate fairness audit corrected the launcher docstrings about which code version trained the reused controls. No code changed.
+- **Checking:** done by reading the controller state after the next real tick (10:17 UTC). All three items passed their review gates and are waiting for their lane.
+- **Budget:** fairness 2940 of 3055 planned.
+- **Rollback:** a rollback script restores the previous plan.json and leaves HOLD set.
+
+## Phase 11 (same day, deployed 18:34 Taiwan time): zero-update measurement job
+- **Why:** the external review of the 17:35 report asked for two things:
+  - a true-A0 common benchmark;
+  - a reference-deviation panel on fixed common states, so that different methods' rollout distributions do not confound the comparison.
+  - The user's instruction to fill the idle GPUs covers it. The fairness cap goes 3055 -> 3165.
+- **Change:** plan.json only. One item runs on the RTX 5070 Ti lane before the seed-46 T3 jobs. It trains nothing. It runs:
+  - two paired development panels (seeds 46 and 42) with arms A3, A6 and A0. A0 is the untrained model: every LoRA B is set to zero, so the LoRA update is exactly zero;
+  - the fixed-state reference deviation of 67–68 archived checkpoints on 128 common states. The states come from untrained-model rollouts, with fixed timesteps and noise.
+  - The controller code (advance, gates, run_job) is unchanged.
+- **Review:** an independent Claude review (not Codex) ADOPTED it with all six checks PASS. Its two major points concerned the analysis plan; both were fixed before any data existed (`rm_robustness/MEASUREMENT_PREREG.md` section 7).
+- **Checking:** done by reading the controller state after the next real tick (10:37 UTC). The item passed its review gate and is waiting for its lane, ahead of the three phase-10 items.
+- **Budget:** fairness 3050 of 3165 planned.
+- **Rollback:** a rollback script restores the previous plan.json and leaves HOLD set.
+
+
+**Phase 11 outcome (added 20:50 Taiwan time):** the measurement job passed after about 16 minutes (planned slot 110). Results: `rm_robustness/MEASUREMENT_RESULTS.md`. The fixed-state comparison of A6 and A3 has 19 paired seeds, not the 20 written earlier: the launcher's run list lacks one seed's A3 run.
+
+## Phase 12 (same day, deployed 20:42 Taiwan time): placement only
+- **Why:** one RTX 5070 Ti lane was idle for the night while the other had three seed-46 jobs queued in series.
+- **Change:** plan.json only. The already-reviewed drift-matched DMA6 seed-46 job moves from the first to the second RTX 5070 Ti lane. Budget, launchers, reviews and controller code are unchanged. The job id keeps its old "lane1" label.
+- **Pre-registration:** T3 requires only the card type; the move is recorded in `rm_robustness/update_scale/T3_PREREG.md` section 12 before any T3 data existed.
+- **Review:** an independent Claude review (not Codex): ADOPT WITH FIXES, no major finding; the fixes (expected-hash file, pre-registration note, speed check, header wording, extra pins) were applied before deployment.
+- **Checking:** the next real tick (12:47 UTC) submitted the job on the second lane; the other two lanes' jobs were unchanged; all three GPUs are in use.
+- **Rollback:** a rollback script restores the previous plan.json and leaves HOLD set.

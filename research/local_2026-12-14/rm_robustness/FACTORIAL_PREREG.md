@@ -202,3 +202,51 @@
   - 只輸出 `fact_s42` 一個 seed,A0 參考組沒有被當成 seed;
   - 五個對比的配對比例都是 1.0,交互作用與 RB8 都能計算，驗收輸入齊全;
   - 這些數字只是測試，不是 factorial 結果。
+
+### 7.9 seed 46 補成完整四格(17:58;在任何 factorial 面板資料存在之前)
+- **確認(外部審查第 3 點):** seed 46 的 job `fact_r0_a6_*_s46` 只訓練 R0A6,面板只有三臂(A3、A6、R0A6),所以 seed 46 **不能**估計交互作用 I。
+  - §5 / §7 原本就只在 seed 42 計算 H5b。seed 46 只是 R0A6 對 A6 / A3 對比的第二個 seed,不得當作完整交互作用的第二個 seed。
+- **補做:** 新增 `fact_r0_a3_lane1_s46`(R0A3,seed 46,RTX 5070 Ti,對照與 seed-46 job 相同)。
+  - bundle 是 `fairness_r0body_factorial_v2`,manifest sha256 `b04f3e8ce5dac9646b934b4842472b01ee471ee99b93f84bee0ac44271b78a00`:
+    - `r0body_train.py` 與 v1 逐位元相同，只改登記項目;
+    - 面板 A3、A6、R0A3;
+    - 叢集 CPU 測試全過。
+  - 使用者指示把空著的 GPU 用滿，所以排在 5070 Ti lane 1 的 T3 seed-46 兩個 job 之後，預估 12/15 早上完成。
+- **分析:**
+  - fact_s46 的 A3、A6、R0A6 取自第一個 job 的面板;R0A3 取自新 job,用相同的生成種子配對。
+  - 第二個 job 也會重新生成 A3、A6。拿它們和第一個 job 比對每首的 RM 與 Audiobox,報告同一 GPU 重跑的差異(決定性檢查)。
+  - 固定雜湊的 v3 分析程式不改;R0A3 加入後，程式會自動為 seed 46 計算 I。
+- **不改驗收:**
+  - §5 的驗收規則與門檻不變;
+  - seed 46 的 I 只是次要、描述性的結果，不進入 12/15 約 10:00 的驗收判定(R0A3_s46 很可能在那之後才完成);
+  - 兩個 seed 的 I 分別報告，不做合併門檻。
+- **更正(18:01):** 說明文字依獨立公平性稽核改正(只改 docstring,程式未變):
+  - `fairness_r0body_factorial_v2` 的 manifest 改為 `dae7feb06cd081993a731c9f6a191622f87e04339170b93236389b2c3c0fff64`,重跑測試全部通過;
+  - 原 v1 launcher 說明「89da0524e3a9 訓練了 seed-46 對照與 seed-42 A6 對照」是誇大的:A3 s46 與 A6 s42 的前 160 次更新用的是較早的版本。差異只在流程與 log,見 `update_scale/T3_PREREG.md` §11。
+
+### 7.10 §7.9 的分析修正(18:14;依 phase-10 獨立審查;在任何 factorial 面板資料存在之前)
+- **面板標籤不可重複:** 凍結的 v3 分析遇到同一 (set, arm) 的重複列時，會靜默覆蓋。
+  - 因此第二個 job(`fact_r0_a3_lane1_s46`)重新生成的 A3 / A6 列，在 manifest 裡用另一個 set 標籤 `fact_s46_job2`,不可用 `fact_s46`。
+  - 主分析的 `fact_s46` set 只含第一個 job 的 A3 / A6 / R0A6,加上第二個 job 的 R0A3(§7.9)。
+  - 執行前用腳本檢查 manifest 沒有重複的 (set, arm, example)。
+- **交互作用的兩種算法都報告:**
+  - 跨 job(§7.9 原定):I = (R0A6 − A6)_job1 − (R0A3 − A3_job1)。
+  - 同 job:I_within = (R0A6 − A6)_job1 − (R0A3 − A3)_job2。每個差都在同一個 job 的面板內計算，可抵消 5070 Ti 在 job 之間的評估非決定性。
+  - 兩者正負號不同時，seed-46 交互作用記為「不確定」。
+  - 兩者都只是描述性結果，不進 10:00 驗收。
+- **seed 46 的 F6 / F9:**
+  - 凍結腳本會自動算出 seed-46 的 F6(R0A3 − A3 的 PQ)與 F9(R0A3 / A3 的偏離比)。
+  - 它們只是描述性結果，不改變 §7 的驗收(驗收仍只看預先登記的 seed 與條件)。
+  - F6 用同 job 的 A3_job2;F9 用第二個 job 的 R0A3 訓練紀錄與 seed-46 A3 對照紀錄(訓練紀錄不受評估非決定性影響)。
+
+
+### 7.11 seed 46 四格分析的執行紀錄(2026-12-15 12:47;寫在執行前)
+- **揭露:** 執行前已讀過叢集 CPU 評估摘要。該摘要有 R0A3_s46 的跨 job 對比，沒有 §7.10 的 I / I_within。
+- **主分析:** 鎖定的 `factorial_analysis.py` v3(`9d53c660…`,未改)。
+  - manifest:job 1 的 fact_s46(A3 / A6 / R0A6);job 2 的 R0A3 改標為 fact_s46;job 2 的 A3 / A6 標為 fact_s46_job2;A0 參照 fact_ref_s46。
+  - 執行前已檢查沒有重複的 (set, arm, example)。
+- **§7.9 / §7.10 的補充計算(凍結腳本不算):** `factorial_analysis/fact_s46_within.py`,sha256 `c5e492dce14dcca44267498b956538577ce52d1db0e001a9e9bf0ab84ed16e3b`,只 import 鎖定 v3 的函式。
+  - 計算 job 間決定性、I_within 與 F6_within。
+- **判讀規則:** 照 §7.10。
+  - I 與 I_within 正負號不同 → seed-46 交互作用記為「不確定」。
+  - 全部是描述性結果，不進入 §5 驗收。

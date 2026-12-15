@@ -111,3 +111,32 @@
 7. **文字一致(M6):**
    - launch.py 註解「audio stays on the lab cluster」指的是正式存放位置。
    - 評分時會暫時複製到本機 CPU 暫存，算完刪除;不公開、不進 git。
+
+## 2026-12-14 20:22 鎖定(D1b 兩個 job PASS 之後、任何評估器分數存在之前)
+- **再現性門檻(16:27 增補第 1 項)已通過**(只用梯度檔與 RM 獎勵，不含評估器):
+  - A3_2560:44 / 44 組共同，組內 Gram 相對 Frobenius 誤差最大 0.0027(中位數 0.00047),RM 每秒獎勵最大絕對差 0.0;
+  - A6_2560:34 組(job 時限內完成 34 / 48 組)全部與 D1-ext 共同，最大 0.0077(中位數 0.0016),RM 差 0.0。
+  - 結果檔 `results/d1b_repro_A3.json`、`results/d1b_repro_A6.json`。
+- **分析程式鎖定(SHA256):**
+  - `code/d1b_repro.py` c470e8c202c5ec538e4e65cc96c5d46452d1bc49620dc95a35707ac7eeed6f24(再現性檢查與精簡匯出，已執行)
+  - `code/d1b_window_scores.py` c21b2e8416b227448a596f78cb9c8ecfe24a2b9c06a670e83b901b4c5aeee983(每 5 秒視窗 Audiobox CE/CU/PC/PQ 與 MuQ-MuLan 文字相似度、全長 MuQ 嵌入；本機 CPU,與既有面板同一抽取元件)
+  - `code/d1b_jq.py` d7f3ad4a9142eb68f99cabec07d7b4c7b37abde68a411dc17bc722a4e6e4048b(J^q、H-loc 可估性、尾段列、cosine、無梯度參考量、判讀表、多樣性)
+  - 依賴 `code/d1_analysis.py` 58fe31d4e722989d1487078aac00bd4923945ba232a2043ec4b5e005912f24a9(未修改)
+- **實作細節(寫在此處，避免事後選擇):**
+  - prompt 內標準化 = 對該組 4 個樣本 × 6 個視窗的分數一起 z-score;RM 也一樣標準化後當 J^u(未標準化版本 RM_raw 另列，作為與 D1-ext 的一致性對照)。
+  - 判讀表的「PQ 尾段耦合」用標準化 PQ 的尾段列總和；cosine 用標準化 RM 與標準化 PQ 的組平均尾段列。
+  - 標準化 RM − PQ 尾段差 = 各組 (z_RM 尾段視窗平均 − z_PQ 尾段視窗平均) 的組平均，組 jackknife SE。
+  - prompt 間距離 = 每個共同 prompt 的樣本到其他共同 prompt 樣本的平均距離，再對 prompt 平均；bootstrap 重抽 prompt。
+- **程式正確性測試(合成分數，不是評估器分數):** 令合成 PQ = RM 視窗平均時，J^PQ 與 J^RM 最大差 < 2e-10、cosine = 1、比值差 ≈ 0;RM_raw 的 J 與 `d1_analysis.py` 的 J_mean 相對差 4e-16,A3_2560 的 RM_raw global z = 2.25(與 D1-ext 記錄一致)。
+- 若獨立審查在評估器分數分析前發現程式錯誤，修正與新雜湊會記在下一節，並保留本版。
+
+## 2026-12-14 20:36 增補(回應 D1b 分析程式獨立審查；評估器分數仍在抽取中，尚未做任何分析)
+- 獨立審查:`reviews/INDEPENDENT_REVIEW_D1B_ANALYSIS.md`(sha256 b5dc05e3…,reviewer = Claude-independent),**ADOPT**,0 個 MAJOR、11 個 MINOR,不影響任何數字或讀法。鎖定的程式不修改，雜湊同 20:22。
+- **m7(H-loc 的符號規則):** 只有當 global(J^u) > 0 且 global(J^q) > 0(且兩者 |z| > 2)時，才把比值差當成局部性比較來解讀;若任一 global 顯著為負，記為「符號不一致」,只分開報告 Δ 與 global,不解讀成「RM 比較局部」或相反。
+- **m10a(manifest 來源):**
+  - 建立程式 `code/d1b_manifest_builder.sh`(sha256 dc4a46bb…,在叢集讀每個 clip 自己的 JSON sidecar:group、sample、每秒獎勵 `r` 都取自 sidecar,不是從 Gram 檔複製;caption 取自 reference_gradient prompt 檔的同一 example;prompt_key = example id 的 sha1 前 12 碼)。
+  - 私有 manifest(含 caption,不公開)的 sha256 = 855cd04eb8c7d8042464040e2b253a6e9af34539d26e831de1a0ac3f935fbed5;312 列(A3_2560 176、A6_2560 136)。
+  - 因此 d1b_jq 的「sidecar 獎勵 = Gram 檔獎勵」檢查確實驗證了 clip 與梯度向量的對應。
+- **m10b:** `results/d1b_repro_*.json` 是 d1b_repro.py 原始輸出刪掉兩個結構清單欄位(`group_keys`、`file_keys`,只列檔案鍵名)後的版本;判定欄位與數值未改。
+- **m6:** A6_2560 的判讀字串只是描述，預測與否證只適用於 A3_2560。
+- **m8 / m9(記錄):** prompt 間距離的 bootstrap 是近似(每個 prompt 的值不隨重抽重算;此項沒有預測方向)。MuQ-MuLan 對 5 秒輸入會把視窗重複成 10 秒(muq 0.1.0 行為),只影響描述性的 MuQ 文字相似度。
