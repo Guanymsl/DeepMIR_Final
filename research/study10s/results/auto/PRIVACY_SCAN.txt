@@ -1,3 +1,3 @@
-patterns checked: 19 (public list in export_bundle10s.py + site-specific list)
+patterns checked: 19 (public + site-specific list)
 hits: 0
 

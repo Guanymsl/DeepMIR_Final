@@ -22,7 +22,7 @@
    - 詳見 `results/track_a/U160_RESULTS.md`、`docs/NEGATIVE_RESULTS.md`。
 2. **DDPO(A1,lr 6e-4)u160 的 M3 增益不轉移到其他指標。**
    - M3 +0.085,但 PQ −0.14、CU −0.26、CLAP −0.020、MuQ −0.029。
-   - 標 OVEROPT_SUSPECT,這是警告，不是停止條件，所以依原規則繼續。正式訓練到 u640 正在跑，面板與評估由 controller 自動接續。
+   - 標 OVEROPT_SUSPECT,這是警告，不是停止條件，所以依原規則繼續。正式訓練跑到第 349 次更新時被訓練器的數值檢查(rollout/recompute parity,0.0128 > 1e-2)中止，屬工程失敗，不是停止規則;重跑經審查後部署。
 3. **兩種 RL 在 u160 都沒有在獨立指標上帶來明確改善。**
    - A3 的 Audiobox CE / CU 上升，但和低通同時出現，要靠盲聽分辨。
    - 相對地,A0 + M3 Best-of-16 讓 PQ +0.59、CE +1.14、CU +0.57。

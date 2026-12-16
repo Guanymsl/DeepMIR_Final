@@ -24,6 +24,7 @@
 | A1 篩選時訓練 reward 下降 | lr 6e-4:前 20 次更新平均 −1.077,最後 20 次 −1.353;篩選面板 ΔM3 卻是 +0.099。只記錄，尚未解釋 | results/auto/BENCHMARK_10S_AUTO.md |
 | 兩個臂的 lr 都選在網格邊緣 | A3 選 1e-4、A1 選 6e-4,都是網格最大值。依公平比較規格只報告，不擴大網格 | 同上 |
 | Phase 21 梯度庫 FAIL | gradbank_v1_A / B 被 controller 的通用驗收判 FAIL:沒有交出要求的 checkpoint / trajectory / pairing 格式。資料是否可用尚未檢查 | EXPERIMENT_MATRIX.md |
+| **A1 正式訓練在 u349 中止(工程)** | DDPO 的 rollout/recompute parity 檢查(上限 1e-2)在 per-element 差 0.0128 時中止;篩選時這個差就常到 6–8e-3,上限太緊。原 FAIL 結果保留;重跑以工程偏離記錄 | results/track_a/U160_RESULTS.md |
 | 第一次 M3 smoke 與 A3 u160 評估 FAIL(工程) | launcher 沒寫 `trainer_pin_ok`(phase22b 修正);audiobox_aesthetics 在 HF 離線變數設定前就 import,MuQ 載入失敗(phase22c 修正)。重跑都 PASS | PHASE22_PIPELINE.md |
 
 ## 非時間延伸研究

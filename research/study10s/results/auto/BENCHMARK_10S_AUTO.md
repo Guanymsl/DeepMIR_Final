@@ -1,16 +1,16 @@
 # BENCHMARK_10S_AUTO — Track A (10-s instrumental, reward = M3 (gate NOT_ACCEPTED; licence fields pending))
 
-Generated 2026-12-16T09:41:21Z by `code/export_bundle10s.py` from controller outcomes. Do not edit by hand.
+Generated 2026-12-16T09:44:09Z by `code/export_bundle10s.py` from controller outcomes. Do not edit by hand.
 
 Paired mean difference vs A0 (ACE-Step, same prompts and seeds) [95% CI], d_z. 20 prompts × 16 clips per side; one training seed (42).
 
 | Method | upd | Status | M3 | CLAP | MQA | PQ | CE | CU | PC | MuQ | Div. ratio | bw30 (Hz) | bw30<4k share | train GPU-h |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ACE-Step A0 (absolute means) | 0 | Completed | -0.758 | +0.247 | not run | +7.672 | +6.396 | +7.637 | +4.378 | +0.166 | 1.00 | +5406 | 0.519 | 0 |
+| ACE-Step A0 (absolute means) | 0 | Completed | -0.758 | 0.247 | not run | 7.672 | 6.396 | 7.637 | 4.378 | 0.166 | 1.00 | 5406 | 0.519 | 0 |
 | Standard DiffusionNFT (A3) | 160 | Completed | +0.613 [+0.510, +0.729], 2.41 | -0.004 [-0.030, +0.021], -0.06 | not run | +0.092 [+0.014, +0.177], 0.48 | +0.427 [+0.307, +0.558], 1.46 | +0.258 [+0.174, +0.351], 1.25 | -0.140 [-0.226, -0.048], -0.66 | -0.005 [-0.030, +0.019], -0.09 | 0.82 | -1799 [-2131, -1474], -2.31 | 0.728 | 0.42 |
 | Standard DiffusionNFT (A3) | 640 | Stopped by rule (A3 u160 DEGENERATE; SCREEN_GUARD_PREREG N2) | — | — | — | — | — | — | — | — | — | — | — | — |
 | Standard DDPO (A1) | 160 | Completed | +0.085 [+0.013, +0.169], 0.47 | -0.020 [-0.036, -0.005], -0.55 | not run | -0.136 [-0.226, -0.043], -0.63 | -0.089 [-0.191, +0.012], -0.37 | -0.256 [-0.348, -0.166], -1.20 | -0.057 [-0.121, -0.002], -0.40 | -0.029 [-0.048, -0.011], -0.68 | 1.00 | -41.821 [-252, +144], -0.09 | 0.487 | 0.50 |
-| Standard DDPO (A1) | 640 | Pending | — | — | — | — | — | — | — | — | — | — | — | — |
+| Standard DDPO (A1) | 640 | Failed (formal training) | — | — | — | — | — | — | — | — | — | — | — | — |
 
 Flags (REWARD_HACKING_MONITOR_PREREG):
 
@@ -47,7 +47,7 @@ Flags (REWARD_HACKING_MONITOR_PREREG):
 | t22_screen_a1_lr6em4 | Completed | 1992 |
 | t22_panel_a1_u160 | Completed | 564 |
 | t22_eval_a1_u160 | Completed | 125 |
-| t22_formal_a1 | Running | — |
+| t22_formal_a1 | Failed | 2226 |
 | t22_panel_a1_u640 | Pending | — |
 | t22_eval_a1_u640 | Pending | — |
 

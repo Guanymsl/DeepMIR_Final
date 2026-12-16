@@ -16,7 +16,7 @@
 ## 主表：方法 × 模型
 | Method | ACE-Step | NFT | DDPO |
 |---|---|---|---|
-| Standard | **Completed**(A0) | **u160:Completed;u640:Stopped by rule**(u160 DEGENERATE,N2) | **u160:Completed;u640:Running**(正式訓練，之後的 u640 面板與評估由 controller 自動接續) |
+| Standard | **Completed**(A0) | **u160:Completed;u640:Stopped by rule**(u160 DEGENERATE,N2) | **u160:Completed;u640:Failed**(工程：parity 檢查在 u349 中止);重跑 Pending |
 | Group Size | N/A | Pending | Pending |
 | Shrinkage Advantage | N/A | Pending | Pending |
 | Best-of-N | **N ≤ 16:Completed**;N = 32:Pending(phase22d) | u160 候選池:Pending(phase22d) | u160 / u640 候選池:Pending(phase22d) |

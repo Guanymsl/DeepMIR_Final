@@ -1,6 +1,6 @@
 # STATUS:10 秒研究(Track A)與 seed-46 結果(2026-12-16 晚更新)
 
-**一句話：**Track A 的 LR 篩選與 u160 評估已完成。NFT(A3,lr 1e-4)的 M3 增益很大(+0.61),但頻寬明顯下降，觸發預先登記的 DEGENERATE,依原規則 **Stopped by rule**(u640 不跑)。DDPO(A1,lr 6e-4)M3 小幅上升(+0.085)但 PQ / CU / CLAP / MuQ 下降，標 OVEROPT_SUSPECT,依原規則繼續;**正式訓練到 u640 正在 RTX 5070 Ti 上跑**,面板與評估會自動接續。DEGENERATE 的絕對門檻有校準缺陷(A0 本身 51.9% 片段低於 4 kHz),已列入負面結果;規則不改。M3 關卡仍是 NOT_ACCEPTED,所有結果標「M3 (gate NOT_ACCEPTED; licence fields pending)」。最新數字一律看 `results/auto/BENCHMARK_10S_AUTO.md`(由 controller 結果自動產生);接手看 `TAKEOVER_RUNBOOK.md`。
+**一句話：**Track A 的 LR 篩選與 u160 評估已完成。NFT(A3,lr 1e-4)的 M3 增益很大(+0.61),但頻寬明顯下降，觸發預先登記的 DEGENERATE,依原規則 **Stopped by rule**(u640 不跑)。DDPO(A1,lr 6e-4)M3 小幅上升(+0.085)但 PQ / CU / CLAP / MuQ 下降，標 OVEROPT_SUSPECT,依原規則繼續;**正式訓練到 u640 在第 349 次更新被訓練器的數值檢查(rollout/recompute parity)中止，屬工程失敗**;重跑經審查後部署。DEGENERATE 的絕對門檻有校準缺陷(A0 本身 51.9% 片段低於 4 kHz),已列入負面結果;規則不改。M3 關卡仍是 NOT_ACCEPTED,所有結果標「M3 (gate NOT_ACCEPTED; licence fields pending)」。最新數字一律看 `results/auto/BENCHMARK_10S_AUTO.md`(由 controller 結果自動產生);接手看 `TAKEOVER_RUNBOOK.md`。
 
 ## 已完成
 | 項目 | 結果 | 位置 |
@@ -29,7 +29,7 @@
 ## 進行中
 | 項目 | 狀態 |
 |---|---|
-| **A1(DDPO)正式訓練 u160 → u640** | 2026-12-16 約 17:07(+08)開始，在 RTX 5070 Ti 上;之後 controller 自動跑 u640 面板與評估。A3 的 u640 三個項目 Stopped by rule |
+| **A1(DDPO)正式訓練 u160 → u640** | **Failed(工程)**:DDPO 訓練器內建的 rollout/recompute parity 檢查在第 349 次更新中止(per-element 差 0.0128,上限 1e-2);u640 沒有產生。重跑 `t22_formal_a1_r2` 經獨立審查後部署(Pending)。A3 的 u640 三個項目 Stopped by rule |
 | **phase22d:BoN 擴池到 N = 32(RTX 5090)** | 候選版建置中，獨立審查通過才部署;A0、A3 u160、A1 u160、A1 u640 各加 k = 16..31 |
 | 30 秒 Track B(Temporal) | 繼續在 RTX 5090 上跑,與 Track A 分開 |
 | resume 測試(Phase 20c) | 新測試改成從同一中途狀態續跑;v2 smoke PASS(`PHASE22_PIPELINE.md` §4) |

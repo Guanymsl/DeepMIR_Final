@@ -1,5 +1,5 @@
 {
- "generated_utc": "2026-12-16T09:41:21Z",
+ "generated_utc": "2026-12-16T09:44:09Z",
  "label": "M3 (gate NOT_ACCEPTED; licence fields pending)",
  "a0_absolute_mean": {
   "m3": -0.7581325973500498,
@@ -355,7 +355,7 @@
    "method": "Standard DDPO (A1)",
    "arm": "A1",
    "update": 640,
-   "status": "Pending"
+   "status": "Failed (formal training)"
   }
  ],
  "checkpoints": [
@@ -526,8 +526,8 @@
   },
   {
    "item": "t22_formal_a1",
-   "status": "Running",
-   "elapsed_seconds": null
+   "status": "Failed",
+   "elapsed_seconds": 2225.5
   },
   {
    "item": "t22_panel_a1_u640",

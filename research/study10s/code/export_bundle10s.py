@@ -162,6 +162,12 @@ def build(ctrl, root, out, extra=None):
         for row in rows:
             if row["status"] is None and item == "t22_eval_%s_u%d" % (row["arm"].lower(), row["update"]):
                 row["status"] = st
+    st_of = {x["item"]: x["status"] for x in status}
+    for row in rows:
+        if row["status"] == "Pending" and row["update"] == 640:
+            fs = st_of.get("t22_formal_%s" % row["arm"].lower())
+            if fs in ("Running", "Failed"):
+                row["status"] = "%s (formal training)" % fs
 
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     data = {"generated_utc": now, "label": LABEL, "a0_absolute_mean": a0, "lr_selection": sel, "rows": rows,
@@ -172,13 +178,14 @@ def build(ctrl, root, out, extra=None):
                       "MQAScore omitted in Phase 22 by pre-registration (N6); run separately if needed",
                       "CLAP and M3 share a CLAP encoder: CLAP is not fully independent evidence"]}
 
-    os.makedirs(out + ".tmp", exist_ok=True)
     tmp = out + ".tmp"
+    shutil.rmtree(tmp, ignore_errors=True)
+    os.makedirs(tmp)
     with open(os.path.join(tmp, "benchmark_10s.json"), "w", encoding="utf-8") as f:
         json.dump(data, f, indent=1, ensure_ascii=False)
 
     buf = io.StringIO()
-    w = csv.writer(buf)
+    w = csv.writer(buf, lineterminator="\n")
     w.writerow(["method", "update", "status"] + ["d_" + m for m in METRICS] + ["diversity_ratio", "bw30_below_4khz_share", "DEGENERATE", "OVEROPT_SUSPECT"])
     for r in rows:
         d = r.get("delta_vs_a0", {})
@@ -195,7 +202,8 @@ def build(ctrl, root, out, extra=None):
          "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     sh = (a0 or {}).get("bw30_below_4khz_share")
     a0row = "| ACE-Step A0 (absolute means) | 0 | Completed | %s | %s | not run | %s | %s | %s | %s | %s | 1.00 | %s | %s | 0 |" % (tuple(
-        fmt((a0 or {}).get(m)) for m in ("m3", "clap", "pq", "ce", "cu", "pc", "muq", "bw30")) + ("%.3f" % sh if sh is not None else "—",))
+        ("%.3f" % (a0 or {})[m] if abs((a0 or {}).get(m) or 0) < 100 else "%.0f" % a0[m]) if (a0 or {}).get(m) is not None else "—"
+        for m in ("m3", "clap", "pq", "ce", "cu", "pc", "muq", "bw30")) + ("%.3f" % sh if sh is not None else "—",))
     L.append(a0row)
     gh = {c["model"]: c.get("gpu_hours") for c in ckpts}
     for r in rows:
@@ -246,14 +254,16 @@ def build(ctrl, root, out, extra=None):
     # privacy scan over every file in the bundle
     hits = []
     pats = patterns(extra)
+    site = bool(extra or os.environ.get("EXTRA_PATTERNS_FILE"))
     for fn in sorted(os.listdir(tmp)):
         txt = open(os.path.join(tmp, fn), encoding="utf-8").read()
         for pat in pats:
             for m in re.finditer(pat, txt, flags=re.I):
                 hits.append("%s: %r" % (fn, m.group(0)))
     open(os.path.join(tmp, "PRIVACY_SCAN.txt"), "w", encoding="utf-8").write(
-        "patterns checked: %d (public list in export_bundle10s.py + site-specific list)\nhits: %d\n%s\n" % (
-            len(pats), len(hits), "\n".join(hits)))
+        "patterns checked: %d (%s)\nhits: %d\n%s\n" % (
+            len(pats), "public + site-specific list" if site else "PUBLIC LIST ONLY - site-specific list NOT used",
+            len(hits), "\n".join(hits)))
     sums = []
     for fn in sorted(os.listdir(tmp)):
         sums.append("%s  %s" % (hashlib.sha256(open(os.path.join(tmp, fn), "rb").read()).hexdigest(), fn))

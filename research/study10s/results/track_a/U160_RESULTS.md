@@ -66,6 +66,11 @@ The table above is the evidence for the flags below.
   - The other directions agree. A3's paired bw30 change is −1799 Hz (CI excludes 0, d_z −2.31), and its centroid and rolloff drop just as clearly. Every reasonable relative criterion we checked points the same way as the original stop.
 - **Any further NFT training needs a new experiment ID and a new, separately reviewed protocol, marked post-hoc / exploratory.** That covers continuation, a bandwidth-penalty ablation, or a lower learning rate. The design is in `docs/NFT_MONITOR_V2_DESIGN.md`. No such run has been launched. A research lead must approve its scope.
 - **DDPO (A1) continues under the original rules.** OVEROPT_SUSPECT is a warning, not a stop. The formal run to u640 started automatically. No post-hoc stop conditions were added.
+- **Update (2026-12-16 ~17:44 +08): the A1 formal run failed at update 349.** The trainer's built-in rollout/recompute parity check raised: the per-element log-prob gap was 0.0128, above its 1e-2 limit. This is an engineering failure, not a stop rule. No u640 checkpoint exists.
+  - The gap is heavy-tailed sampling noise. The three A1 screens reached 6–8e-3, with their maxima at the same updates (27, 53, 114) across learning rates.
+  - The PPO update uses the recomputed log-probs, so the gap never enters the gradient.
+  - Training reward was still rising: window mean −0.52 over u320–348, against −1.35 at the end of the screen.
+  - A retry (`t22_formal_a1_r2`, same seed, forked again from u160) records gaps in (1e-2, 5e-2] instead of aborting. It is recorded as an engineering deviation and goes through independent review before deployment.
 - **A1 screening training reward fell (−1.077 → −1.353, first vs last 20 updates) at lr 6e-4.** Its dev-screen ΔM3 was still +0.099. This is reported as observed, not explained.
 - **Budget comparison.** NFT u160 vs DDPO u160 is the equal-budget comparison: both are 160 updates, G = 4, on the same GPU type (RTX 5070 Ti). DDPO u640 has 4× the updates. It must not be compared with NFT u160 to claim one algorithm is better without stating the different budgets and the stop rule.
 

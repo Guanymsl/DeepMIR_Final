@@ -31,14 +31,14 @@
 - Track B 的 GPU 項目全部完成。
 
 **執行中**
-- A1 正式訓練：從 u160 fork 到 u640,在 RTX 5070 Ti 上。
-- controller 會自動接續 u640 面板(320 首)與評估。
+- 目前沒有 GPU 工作在跑。A1 正式訓練的重跑與 phase22d 等審查後部署。
 
 **Stopped by rule**
 - A3 的 u640(正式訓練、面板、評估)。
 - 原因:A3 u160 觸發預先登記的 DEGENERATE(見 D)。
 
 **Failed**
+- A1 正式訓練(`t22_formal_a1`):在第 349 次更新被 DDPO 的 rollout/recompute parity 檢查中止(0.0128 > 1e-2)。這個差在三個篩選 run 中常到 6–8e-3,最大值出現在相同的更新(27、53、114),是取樣造成的數值雜訊。更新本身用的是重算的 log-prob。
 - Phase 21 梯度庫(gradbank_v1_A / B):產物格式不符 controller 驗收。
 - 已修好並重跑 PASS 的工程失敗：第一次 M3 smoke、第一次 A3 u160 評估。
 
@@ -60,7 +60,7 @@
 ## C. 接下來要做的事(依優先順序)
 | # | 做什麼 | 輸入 / 程式 | 前置條件 | 預期輸出與成功條件 | 失敗時 | 硬體 |
 |---|---|---|---|---|---|---|
-| 1 | 監看 A1 正式訓練 → u640 面板 → u640 評估(自動) | controller 自動跑，不用動手。查看方式見 F | 無 | `$CTRL/results/t22_eval_a1_u640.json` 的 state = PASS;`results/auto/` 下一次產生時會出現 DDPO u640 那一列 | 讀 `reason`。工程錯誤只能以新的 retry 項目、經審查部署補跑;**不得手動重跑已完成的項目** | RTX 5070 Ti |
+| 1 | A1 正式訓練重跑 `t22_formal_a1_r2` → u640 面板 → u640 評估 | phase22d 內含重跑項目(parity 差在 1e-2–5e-2 之間改為記錄，不中止;記為工程偏離) | 獨立審查 ADOPT、部署 | `$CTRL/results/t22_eval_a1_u640.json` 的 state = PASS;`results/auto/` 下一次產生時會出現 DDPO u640 那一列 | 讀 `reason`。工程錯誤只能以新的 retry 項目、經審查部署補跑;**不得手動重跑已完成的項目** | RTX 5070 Ti |
 | 2 | 部署 / 確認 phase22d(BoN 擴池，RTX 5090) | 候選版在擁有者本機的 `controller_maintenance_2026-12-14/phase22d_candidate/`;部署指令見私人版 | 獨立審查 ADOPT | `t22_bon*` 項目 PASS;每臂 640 首逐首分數 | 依候選版的 rollback | RTX 5090 |
 | 3 | BoN 離線分析(N = 1..32,所有臂) | phase22d 附的分析程式(延伸 `math/bon/apply_prereg_m3.py`) | 2 完成 | 每臂 N = 1..32 的選曲期望、CI、winner's curse、成本表;依 `PREREG_P22D_BON.md` 判讀 | 只用 CPU,可以重跑 | CPU |
 | 4 | 發布最新數字 | `BUNDLE_SRC=<私人版給的路徑> bash research/study10s/code/publish_bundle.sh` | 能登入叢集，能 push 研究分支 | `results/auto/` 更新;印出 `AUTOMATIC PUSH VERIFIED (remote == local)` | 會在衝突或隱私掃描命中時停下，不會 force push | 本機 |
@@ -153,7 +153,7 @@
 ## G. 責任歸屬
 | 類別 | 項目 |
 |---|---|
-| 不需要新負責人，自動完成 | A1 正式訓練 → u640 面板 → 評估;每小時重建 `public_bundle`;phase22d(部署後) |
+| 不需要新負責人，自動完成 | (phase22d 部署後)A1 正式訓練重跑 → u640 面板 → 評估;每小時重建 `public_bundle`;phase22d(部署後) |
 | 需要組員補資訊 | M3 授權兩欄位(M3 作者);老師指定的三項指標 |
 | 需要新的工程修改 | 梯度庫修復;七項研究的 controller 項目;10 秒 MQAScore 項目;盲聽頁面 |
 | 需要研究決策 | 探索性 NFT 的範圍(§C-9);新版監測規則是否採用;是否加訓練種子 |
