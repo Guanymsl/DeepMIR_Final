@@ -1,0 +1,37 @@
+{
+ "version": "study10s_instrumental_splits_v2_public",
+ "duration_s": 10,
+ "filter": "instrumental_filter_v2",
+ "filter_sha256_deployed": "f9a83b7caf35ddf456b05a747ac3c52d3e83038860d6a2a1fdf34b7df134a3e6",
+ "note_public_filter_copy": "The public copy of instrumental_filter.py replaces the frozen holdout filename with the placeholder frozen_candidate_list, so its sha256 differs from the deployed file.",
+ "rule": "dev_panel_instr = first 20 non-voice prompts of gradient_eval in seed_for('weekend_validation', id) order; dev_screen_instr = remaining non-voice gradient_eval; train_instr = non-voice policy_train (original order)",
+ "counts": {
+  "dev_panel_instr": 20,
+  "dev_screen_instr": 78,
+  "train_instr": 1314,
+  "gradient_eval_total": 240,
+  "policy_train_total": 2663
+ },
+ "sha256_ids_ordered": {
+  "dev_panel_instr": "054ff506e154c39a7052ddf87aa618c730dcee70903f0c12eec28a2fc8512a16",
+  "dev_screen_instr": "a41683cc915bb474a95646833c601c9bac516d4799bfec6b2ec611805542d196",
+  "train_instr": "0999dc1c8184a83f65a98f4c5ec16e1786c296d024acd0ba102e432c2acfdea3"
+ },
+ "sha256_ids_sorted_set": {
+  "dev_panel_instr": "9e560d8a908267865bcc88c21905ca00dd258c5c8f2bd2f3e900078f59799095",
+  "dev_screen_instr": "6a6e9c021c457a5f665b9b54336c809108f1290da1aadeb8abe6ee7d935e58bd"
+ },
+ "train_instr_file_sha256_lf": "5b66cee2fbe2e53200f999a55d41dd42155b122b6c2ba10d706a3b5002bace22",
+ "changes_vs_v1_counts": {
+  "dev_panel_instr_unchanged": true,
+  "dev_screen_removed": 2,
+  "train_removed_n": 21
+ },
+ "seed_rule": "seed_for(\"study10s\", example_id, k); panel k=0; Best-of-N pool k=0..15",
+ "final_test": {
+  "source": "frozen_candidate_list items 301-600",
+  "status": "frozen, unopened",
+  "rule": "apply the frozen filter version recorded in INSTRUMENTAL_COMPLIANCE.md; keep all items judged non-voice, original order, no cap, no refill"
+ },
+ "superseded": "study10s_splits_v1 (train 2663 / dev_panel 20 / dev_screen 220, included vocal prompts) and instrumental splits v1 (train 1335 / dev_screen 80)"
+}

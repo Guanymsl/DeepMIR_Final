@@ -3,9 +3,10 @@
 固定 ACE-Step 上的 diffusion RL(DiffusionNFT / DDPO 與時間 credit)。本檔彙整到 2026-12-15 下午為止的全部自動指標 benchmark。
 
 - **資料截止:** 叢集評估結果檔最後寫入 2026-12-14(UTC);controller ledger 讀取於 2026-12-15 06:07 UTC。PD3A6 / M23A6(TTR pair)與 seed-46 DDPO 的結果檔在讀取時不存在，全部標為 Pending。
-- **全部是 REAL GPU 生成與評估。** 沒有玩具模型數字。每個數字的來源列在 §9 與 `evidence/SOURCES.md`;機器可讀版本在 `evidence/`。
+- **2026-12-15 晚間增補(約 22:40 起;23:40 依獨立審查修正):** F46 表補上 PD3A6、M23A6(TTR pair,`ttr3_m2_lane1_s46` 面板)與 A1 DDPO s46(`fair_ddpo_s46_lane1` 面板)的實測值。A3 / A0 用同一支程式在新面板上重算，與原表逐值相同(錨點 wav 24/24 逐位元一致)。新列的 MuQ 多樣性 CI 為 B = 4000 的 prompt bootstrap(*);CLAP 多樣性與 FD 尚未用原表的嵌入重算，標為 Pending。預先登記的判讀見 `../study10s/track_b_s46/TTR_PAIR_RESULTS.md` 與 `../study10s/track_b_s46/DDPO_S46_RESULTS.md`:M2 依規則 1 只作描述;R0A6 對 DDPO 未偵測到差異(ΔPQ −0.14 [−0.29, +0.02]),「R0A6 勝過 DDPO」不成立(第一步 PQ 未偵測到 R0A6 較佳;CE 顯著較差是第二個理由)。
+- **全部是 REAL GPU 生成與評估。** 沒有玩具模型數字。每個數字的來源列在 §9 與 `evidence/SOURCES.md`;機器可讀版本在 `evidence/`。**例外:**晚間增補的三臂(PD3A6、M23A6、A1 DDPO s46)與 MQAScore 不在 `evidence/per_clip_anonymised.csv` 裡。該檔的 prompt 匿名 salt 沒有保存，新臂無法用同一個 salt 加入。這幾項的來源是 `../study10s/track_b_s46/` 的鎖定分析輸出(`m2_pair_out.json`、`ddpo_s46_out.json`)與 §3.8 所列的 MQA 檔;新臂的逐首匿名匯出標為 Pending。
 - **Pending** = 正在跑、已排程或在等 GPU;**N/A** = 沒有量測或不適用。
-- 本檔的主表數字由 `evidence/per_clip_anonymised.csv` 重算(配對 bootstrap、sign-flip、Holm);與 12/15 晚間報告和 meeting 簡報逐項核對過，差異見 §8。
+- 本檔原有 23 臂的主表數字由 `evidence/per_clip_anonymised.csv` 重算(配對 bootstrap、sign-flip、Holm);與 12/15 晚間報告和 meeting 簡報逐項核對過，差異見 §8。晚間增補的數字來源見上一條。
 
 ## 0. 讀法(先看)
 1. **每個 seed 家族 / 評估面板一張主表，不跨家族比較或排名絕對數字。** 不同家族的生成種子不同(F46 與 F42 的 24 個 prompt 相同，但生成種子不同),而且卡型不同(F46 = RTX 5070 Ti;F42 混合，見 §2)。
@@ -21,7 +22,7 @@
 | MuQ 文字 | MuQ-MuLan-large:caption 與整段音訊 embedding 的 cosine | 叢集 CPU |
 | **CLAP-s**(sidecar) | `laion/clap-htsat-unfused`(transformers,固定 revision),生成當下的 float 波形重取樣到 48 kHz mono,[10 s, 20 s) 一個窗，原始 caption | 生成 job 內(GPU) |
 | **CLAP-m**(`CLAP_center10s_music`) | `laion_clap` HTSAT-base 音樂版 `music_audioset_epoch_15_esc_90.14.pt`(fadtk 的 clap-laion-music),讀存檔 16-bit WAV,[10 s, 20 s) 一個窗 | 叢集 CPU |
-| MQAScore | 沿用 HW3 程式(tag 抽取 + 音樂問答)。評估 job 尚未執行 | **Pending** |
+| MQAScore | HW3 協定(`mqascore_hw3_protocol`,protocol sha256 bd016f4c…):從 caption 抽 tag,用 Music Flamingo(固定 snapshot,15 檔 sha256 已驗)對每個 tag 問答打分;表中為預設 5 個屬性(genre、instrument、mood_theme、vocal、context)的平均。評估 job `mqa_eval_lane2_r2`(job 1501)PASS,RTX 5070 Ti(4 層 offload 到 CPU),360 首去重後評分，每首 2.86 s,重跑最大差 0。**MQAScore 對比沒有預先登記，只作描述** | 叢集 GPU(lane 2) |
 | MuQ-Eval | 本機與叢集都找不到任何結果 | **N/A** |
 | RM 全段 / 主體 / 尾段 | 訓練用 AIME RM 的逐秒 reward r_1..r_30:全段 = 30 秒平均，主體 = 0–24 s 平均，尾段 = 24–30 s(最後 6 秒)平均。全段 = 0.8·主體 + 0.2·尾段 | 面板 sidecar 的 `r` |
 | 取消淡出比例 | last1_rel_db > −10 dB 的比例;last1_rel_db = 最後 1 秒 RMS 位準 − 主體 [5, 25) s 位準 | 叢集 CPU(signal) |
@@ -41,16 +42,16 @@
 
 | 臂 | 說明 | PQ | CE | CU | PC | MuQ 文字 | CLAP-s | CLAP-m | MQAScore | MuQ-Eval |
 |---|---|---|---|---|---|---|---|---|---|---|
-| A0 | ACE-Step base(LoRA B = 0,未訓練) | 7.604 | 6.968 | 7.641 | 5.368 | 0.197 | 0.465 | 0.237 | Pending | N/A |
-| A3 | DiffusionNFT,原 credit,lr 1e−5,2560 samples | 7.612 | 7.117 | 7.714 | 5.479 | 0.204 | 0.456 | 0.199 | Pending | N/A |
-| A6 | NFT + 時間 credit(double-centred),lr 1e−5,2560 | 7.134 | 6.227 | 6.847 | 5.852 | 0.093 | 0.417 | 0.175 | Pending | N/A |
-| R0A3 | A3 + R0-body(訓練時尾段 6 s reward 換成主體平均) | 7.652 | 6.980 | 7.684 | 5.272 | 0.205 | 0.465 | 0.222 | Pending | N/A |
-| R0A6 | A6 + R0-body | 7.698 | 7.057 | 7.770 | 5.249 | 0.189 | 0.446 | 0.197 | Pending | N/A |
-| PDA6 | A6 + 全域 dual 約束(controller v2;偏離匹配失敗 0.32ε) | 7.600 | 7.059 | 7.681 | 5.466 | 0.188 | 0.467 | 0.221 | Pending | N/A |
-| DMA6 | A6 + 降 lr 4.9e−6(偏離匹配 1.02ε) | 7.531 | 7.086 | 7.636 | 5.592 | 0.180 | 0.460 | 0.208 | Pending | N/A |
-| PD3A6 | A6 + 全域懲罰(controller v3,TTR pair)(ttr3_pd_lane2_s46 執行中(ledger ATTEMPT)) | Pending | Pending | Pending | Pending | Pending | Pending | Pending | Pending | N/A |
-| M23A6 | A6 + M2 時間形狀懲罰(controller v3,TTR pair)(ttr3_m2_lane1_s46 執行中(ledger ATTEMPT)) | Pending | Pending | Pending | Pending | Pending | Pending | Pending | Pending | N/A |
-| A1 DDPO(s46) | DDPO lr 3e−4,640 updates,同設定換 seed(launcher 審查中,尚未進 ledger) | Pending | Pending | Pending | Pending | Pending | Pending | Pending | Pending | N/A |
+| A0 | ACE-Step base(LoRA B = 0,未訓練) | 7.604 | 6.968 | 7.641 | 5.368 | 0.197 | 0.465 | 0.237 | 0.498 | N/A |
+| A3 | DiffusionNFT,原 credit,lr 1e−5,2560 samples | 7.612 | 7.117 | 7.714 | 5.479 | 0.204 | 0.456 | 0.199 | 0.518 | N/A |
+| A6 | NFT + 時間 credit(double-centred),lr 1e−5,2560 | 7.134 | 6.227 | 6.847 | 5.852 | 0.093 | 0.417 | 0.175 | 0.454 | N/A |
+| R0A3 | A3 + R0-body(訓練時尾段 6 s reward 換成主體平均) | 7.652 | 6.980 | 7.684 | 5.272 | 0.205 | 0.465 | 0.222 | 0.492 | N/A |
+| R0A6 | A6 + R0-body | 7.698 | 7.057 | 7.770 | 5.249 | 0.189 | 0.446 | 0.197 | 0.486 | N/A |
+| PDA6 | A6 + 全域 dual 約束(controller v2;偏離匹配失敗 0.32ε) | 7.600 | 7.059 | 7.681 | 5.466 | 0.188 | 0.467 | 0.221 | 0.502 | N/A |
+| DMA6 | A6 + 降 lr 4.9e−6(偏離匹配 1.02ε) | 7.531 | 7.086 | 7.636 | 5.592 | 0.180 | 0.460 | 0.208 | 0.530 | N/A |
+| PD3A6 | A6 + 全域懲罰(controller v3,TTR pair;`ttr3_pd_lane2_s46` PASS) | 7.592 | 7.153 | 7.699 | 5.568 | 0.193 | 0.464 | 0.215 | 0.533 | N/A |
+| M23A6 | A6 + M2 時間形狀懲罰(controller v3,TTR pair;`ttr3_m2_lane1_s46` PASS) | 7.579 | 7.062 | 7.665 | 5.444 | 0.183 | 0.461 | 0.215 | 0.508 | N/A |
+| A1 DDPO(s46) | DDPO lr 3e−4,640 updates,seed 46(`fair_ddpo_s46_lane1` PASS) | 7.834 | 7.304 | 7.733 | 5.190 | 0.166 | 0.477 | 0.190 | 0.483 | N/A |
 
 **(b) RM 與結尾行為(平均,n = 24)**
 
@@ -63,9 +64,9 @@
 | R0A6 | +0.174 | +0.453 | −0.940 | 0.00 | 1.73 | −44.1 |
 | PDA6 | −0.114 | +0.111 | −1.013 | 0.00 | 1.21 | −41.8 |
 | DMA6 | +0.029 | +0.192 | −0.624 | 0.12 | 0.89 | −38.6 |
-| PD3A6 | Pending | Pending | Pending | Pending | Pending | Pending |
-| M23A6 | Pending | Pending | Pending | Pending | Pending | Pending |
-| A1 DDPO(s46) | Pending | Pending | Pending | Pending | Pending | Pending |
+| PD3A6 | +0.048 | +0.209 | −0.597 | 0.12 | 0.85 | −38.5 |
+| M23A6 | +0.056 | +0.250 | −0.720 | 0.00 | 1.02 | −40.9 |
+| A1 DDPO(s46) | +0.026 | +0.238 | −0.823 | 0.00 | 1.21 | −43.0 |
 
 **(c) 分布與多樣性(FD 不是標準 FAD;n = 24 首 / 臂)**
 
@@ -78,9 +79,9 @@
 | R0A6 | 7.63 | 28.03 | 0.62 | 0.448 [0.382, 0.514] | 0.390 [0.347, 0.432] |
 | PDA6 | 5.93 | 24.35 | 0.56 | 0.453 [0.398, 0.511] | 0.468 [0.423, 0.515] |
 | DMA6 | 6.17 | 24.36 | 0.55 | 0.454 [0.396, 0.514] | 0.458 [0.409, 0.509] |
-| PD3A6 | Pending | Pending | Pending | Pending | Pending |
-| M23A6 | Pending | Pending | Pending | Pending | Pending |
-| A1 DDPO(s46) | Pending | Pending | Pending | Pending | Pending |
+| PD3A6 | Pending(FD 未重算) | Pending | Pending | 0.441 [0.380, 0.505]* | Pending(CLAP 多樣性未用原表嵌入重算;見文件開頭的晚間增補) |
+| M23A6 | Pending(FD 未重算) | Pending | Pending | 0.457 [0.399, 0.519]* | Pending(CLAP 多樣性未用原表嵌入重算;見文件開頭的晚間增補) |
+| A1 DDPO(s46) | Pending(FD 未重算) | Pending | Pending | 0.406 [0.345, 0.472]* | Pending(CLAP 多樣性未用原表嵌入重算;見文件開頭的晚間增補) |
 
 **(d) 參考偏離與訓練成本**
 
@@ -91,12 +92,13 @@
 | A6 | 6.52e−3 | 0.737 | 8.28e−3 | RTX 5070 Ti | 640 | 2560 | 176.6 | N/A(封存 run,早於 ledger) |
 | R0A3 | N/A(未量測) | N/A(未量測) | N/A(未記錄) | RTX 5070 Ti | 640 | 2560 | 174.6 | 215(`fact_r0_a3_lane1_s46`) |
 | R0A6 | 1.32e−3 | 0.130 | 1.06e−3 | RTX 5070 Ti | 640 | 2560 | 174.3 | 210(`fact_r0_a6_*_s46`) |
-| PDA6 | N/A(未量測) | N/A(未量測) | 2.45e−4 | RTX 5070 Ti | 640 | 2560 | 174.6 | 225(`dm_pd_lane1_s46`) |
-| DMA6 | N/A(未量測) | N/A(未量測) | 7.83e−4 | RTX 5070 Ti | 640 | 2560 | 173.0 | 225(`dm_lr_lane1_s46`) |
-| PD3A6 | Pending | Pending | Pending | Pending | Pending | Pending | Pending | 260(`ttr3_pd_lane2_s46`,ATTEMPT) |
-| M23A6 | Pending | Pending | Pending | Pending | Pending | Pending | Pending | 260(`ttr3_m2_lane1_s46`,ATTEMPT) |
-| A1 DDPO(s46) | Pending | Pending | Pending | Pending | Pending | Pending | Pending | Pending(規劃 230,見晚間報告預算表) |
+| PDA6 | 2.29e−4(TTR 固定狀態) | 0.484 | 2.45e−4 | RTX 5070 Ti | 640 | 2560 | 174.6 | 225(`dm_pd_lane1_s46`) |
+| DMA6 | 7.66e−4(TTR 固定狀態) | 0.579 | 7.83e−4 | RTX 5070 Ti | 640 | 2560 | 173.0 | 225(`dm_lr_lane1_s46`) |
+| PD3A6 | 8.58e−4(TTR 固定狀態) | 0.613 | 9.36e−4 | RTX 5070 Ti | 640 | 2560 | 168.5(更新時間總和) | 260(`ttr3_pd_lane2_s46`,PASS) |
+| M23A6 | 5.59e−4(TTR 固定狀態) | 0.382 | 5.72e−4 | RTX 5070 Ti | 640 | 2560 | 170.1(更新時間總和) | 260(`ttr3_m2_lane1_s46`,PASS) |
+| A1 DDPO(s46) | N/A(DDPO 沒有 velocity 偏離;用 transition-KL) | N/A | N/A | RTX 5070 Ti | 640 | 2560 | Pending(訓練 summary 未讀取) | 230(`fair_ddpo_s46_lane1`,PASS) |
 
+- 「TTR 固定狀態」= TTR pair job(`ttr3_m2_lane1_s46`)內同一組 128 個固定狀態的量測(`m2_pair_out.json`,2026-12-15 補記);A3 / A6 在同一量測中為 8.03e−4 / 6.52e−3,與 MEASUREMENT 值一致。
 - D_logged final-20 = 訓練紀錄最後 20 次更新的 reference 偏差平均;「N/A(未記錄)」= `fixdev_analysis.json` 與 T3_S46_RESULTS 都沒有這個 checkpoint 的值。G / T5「N/A(未量測)」= 不在零更新固定狀態量測內。
 - ledger 分鐘是每個 job 的預約 / 計費值：R0A3 / R0A6 / PDA6 / DMA6 的 job 各含一臂訓練與一個評估面板(含 A3 / A6 再生成);`meas_a0_fixdev_lane1`(110)同時涵蓋 F46 與 F42 的 A0 面板和固定狀態量測，實際用時約 16 分鐘(MEASUREMENT_RESULTS)。規劃分鐘(270 / 260 / 230)取自 12/15 晚間報告的預算表。
 - 訓練 wall-clock 取自 checkpoint 所屬 run 的 summary.json(elapsed_seconds;各 run 的訓練紀錄都從第 1 次更新開始)。封存的 A3 / A6 run 早於 controller ledger。
@@ -109,20 +111,20 @@
 
 | 臂 | 說明 | PQ | CE | CU | PC | MuQ 文字 | CLAP-s | CLAP-m | MQAScore | MuQ-Eval |
 |---|---|---|---|---|---|---|---|---|---|---|
-| A0 | ACE-Step base(LoRA B = 0,未訓練) | 7.481 | 6.828 | 7.391 | 5.350 | 0.212 | 0.490 | 0.266 | Pending | N/A |
-| A3 | DiffusionNFT,原 credit,lr 1e−5,2560 samples | 7.383 | 7.086 | 7.464 | 5.532 | 0.229 | 0.500 | 0.264 | Pending | N/A |
-| A6 | NFT + 時間 credit(double-centred),lr 1e−5,2560 | 7.261 | 6.725 | 7.068 | 5.989 | 0.146 | 0.453 | 0.213 | Pending | N/A |
-| A3(5090 再生成) | 與 A3 同一 checkpoint,在 RTX 5090 重新生成(5090 臂的同卡參照) | 7.377 | 7.082 | 7.448 | 5.529 | 0.220 | 0.497 | 0.258 | Pending | N/A |
-| A1 DDPO lr3e−4 @2560 | A1 DDPO,fair-tuned lr 3e−4,2560 | 7.658 | 7.225 | 7.649 | 5.608 | 0.227 | 0.496 | 0.246 | Pending | N/A |
-| A1 DDPO lr1e−4 @1280 | A1 DDPO,LR screen lr 1e−4,1280 | 7.517 | 6.914 | 7.481 | 5.291 | 0.210 | 0.483 | 0.271 | Pending | N/A |
-| A1 DDPO lr6e−4 @1280 | A1 DDPO,LR screen lr 6e−4,1280 | 7.718 | 7.178 | 7.634 | 5.513 | 0.177 | 0.470 | 0.229 | Pending | N/A |
-| A3 @1280 | A3 run 第 320 次更新的 milestone(1280 samples) | 7.392 | 6.862 | 7.371 | 5.454 | 0.218 | 0.493 | 0.263 | Pending | N/A |
-| A3 lr4e−5 @640 | A3,LR screen lr 4e−5,640 | 7.449 | 7.007 | 7.516 | 5.534 | 0.227 | 0.489 | 0.267 | Pending | N/A |
-| A6 lr4e−5 @640 | A6,LR screen lr 4e−5,640 | 7.116 | 6.441 | 6.856 | 6.022 | 0.128 | 0.460 | 0.205 | Pending | N/A |
-| A3 lr2.5e−6 @640 | A3,LR screen lr 2.5e−6,640 | 7.496 | 6.838 | 7.407 | 5.353 | 0.216 | 0.493 | 0.271 | Pending | N/A |
-| A6 lr2.5e−6 @640 | A6,LR screen lr 2.5e−6,640 | 7.492 | 6.836 | 7.400 | 5.351 | 0.214 | 0.493 | 0.274 | Pending | N/A |
-| R0A6(s42) | factorial seed 42(正式驗收需要)(等 RTX 5090) | Pending | Pending | Pending | Pending | Pending | Pending | Pending | Pending | N/A |
-| R0A3(s42) | factorial seed 42(等 RTX 5090) | Pending | Pending | Pending | Pending | Pending | Pending | Pending | Pending | N/A |
+| A0 | ACE-Step base(LoRA B = 0,未訓練) | 7.481 | 6.828 | 7.391 | 5.350 | 0.212 | 0.490 | 0.266 | 0.506 | N/A |
+| A3 | DiffusionNFT,原 credit,lr 1e−5,2560 samples | 7.383 | 7.086 | 7.464 | 5.532 | 0.229 | 0.500 | 0.264 | 0.545 | N/A |
+| A6 | NFT + 時間 credit(double-centred),lr 1e−5,2560 | 7.261 | 6.725 | 7.068 | 5.989 | 0.146 | 0.453 | 0.213 | 0.495 | N/A |
+| A3(5090 再生成) | 與 A3 同一 checkpoint,在 RTX 5090 重新生成(5090 臂的同卡參照) | 7.377 | 7.082 | 7.448 | 5.529 | 0.220 | 0.497 | 0.258 | 0.544 | N/A |
+| A1 DDPO lr3e−4 @2560 | A1 DDPO,fair-tuned lr 3e−4,2560 | 7.658 | 7.225 | 7.649 | 5.608 | 0.227 | 0.496 | 0.246 | 0.519 | N/A |
+| A1 DDPO lr1e−4 @1280 | A1 DDPO,LR screen lr 1e−4,1280 | 7.517 | 6.914 | 7.481 | 5.291 | 0.210 | 0.483 | 0.271 | 未排入 | N/A |
+| A1 DDPO lr6e−4 @1280 | A1 DDPO,LR screen lr 6e−4,1280 | 7.718 | 7.178 | 7.634 | 5.513 | 0.177 | 0.470 | 0.229 | 未排入 | N/A |
+| A3 @1280 | A3 run 第 320 次更新的 milestone(1280 samples) | 7.392 | 6.862 | 7.371 | 5.454 | 0.218 | 0.493 | 0.263 | 未排入 | N/A |
+| A3 lr4e−5 @640 | A3,LR screen lr 4e−5,640 | 7.449 | 7.007 | 7.516 | 5.534 | 0.227 | 0.489 | 0.267 | 未排入 | N/A |
+| A6 lr4e−5 @640 | A6,LR screen lr 4e−5,640 | 7.116 | 6.441 | 6.856 | 6.022 | 0.128 | 0.460 | 0.205 | 未排入 | N/A |
+| A3 lr2.5e−6 @640 | A3,LR screen lr 2.5e−6,640 | 7.496 | 6.838 | 7.407 | 5.353 | 0.216 | 0.493 | 0.271 | 未排入 | N/A |
+| A6 lr2.5e−6 @640 | A6,LR screen lr 2.5e−6,640 | 7.492 | 6.836 | 7.400 | 5.351 | 0.214 | 0.493 | 0.274 | 未排入 | N/A |
+| R0A6(s42) | factorial seed 42(正式驗收需要)(等 RTX 5090) | Pending | Pending | Pending | Pending | Pending | Pending | Pending | 未排入 | N/A |
+| R0A3(s42) | factorial seed 42(等 RTX 5090) | Pending | Pending | Pending | Pending | Pending | Pending | Pending | 未排入 | N/A |
 | DMA6(s42) | T3 seed 42(等 RTX 5090,讓位) | Pending | Pending | Pending | Pending | Pending | Pending | Pending | Pending | N/A |
 | PDA6(s42) | T3 seed 42(等 RTX 5090,讓位) | Pending | Pending | Pending | Pending | Pending | Pending | Pending | Pending | N/A |
 
@@ -199,8 +201,8 @@
 
 | 臂 | 說明 | PQ | CE | CU | PC | MuQ 文字 | CLAP-s | CLAP-m | MQAScore | MuQ-Eval |
 |---|---|---|---|---|---|---|---|---|---|---|
-| A3 | DiffusionNFT,原 credit,lr 1e−5,2560 samples | 7.716 | 7.212 | 7.791 | 5.349 | 0.189 | 0.488 | 0.220 | Pending | N/A |
-| A6 | NFT + 時間 credit(double-centred),lr 1e−5,2560 | 7.418 | 6.787 | 7.203 | 5.913 | 0.136 | 0.457 | 0.200 | Pending | N/A |
+| A3 | DiffusionNFT,原 credit,lr 1e−5,2560 samples | 7.716 | 7.212 | 7.791 | 5.349 | 0.189 | 0.488 | 0.220 | 未排入 | N/A |
+| A6 | NFT + 時間 credit(double-centred),lr 1e−5,2560 | 7.418 | 6.787 | 7.203 | 5.913 | 0.136 | 0.457 | 0.200 | 未排入 | N/A |
 
 **(b) RM 與結尾行為(平均,n = 24)**
 
@@ -232,8 +234,8 @@
 
 | 臂 | 說明 | PQ | CE | CU | PC | MuQ 文字 | CLAP-s | CLAP-m | MQAScore | MuQ-Eval |
 |---|---|---|---|---|---|---|---|---|---|---|
-| A3 | DiffusionNFT,原 credit,lr 1e−5,2560 samples | 7.538 | 7.081 | 7.623 | 5.425 | 0.156 | 0.472 | 0.206 | Pending | N/A |
-| A6 | NFT + 時間 credit(double-centred),lr 1e−5,2560 | 7.362 | 6.923 | 7.280 | 5.969 | 0.105 | 0.430 | 0.190 | Pending | N/A |
+| A3 | DiffusionNFT,原 credit,lr 1e−5,2560 samples | 7.538 | 7.081 | 7.623 | 5.425 | 0.156 | 0.472 | 0.206 | 未排入 | N/A |
+| A6 | NFT + 時間 credit(double-centred),lr 1e−5,2560 | 7.362 | 6.923 | 7.280 | 5.969 | 0.105 | 0.430 | 0.190 | 未排入 | N/A |
 
 **(b) RM 與結尾行為(平均,n = 24)**
 
@@ -425,12 +427,38 @@
 
 - n = 24 首 / 臂時 FD 有明顯正偏差;只在同一家族、同一 n 內比較。叢集彙整檔的 bootstrap CI 也偏高(列在 `evidence/benchmark_main.csv` 之外的原始彙整檔),本表只列點估計。
 
+### 3.8 MQAScore 配對對比(F46;描述性，沒有預先登記)
+
+- 設定:24 個 prompt,以 example id 配對;prompt bootstrap B = 10000,seed 20261215。
+- MQAScore 沒有預先登記的檢定或多重比較校正，所以下表只作描述，不作為任何登記假設的判定。
+
+| 對比 | ΔMQAScore [95% CI] |
+|---|---|
+| A3 − A0 | +0.020 [−0.007, +0.045] |
+| A6 − A0 | −0.044 [−0.113, +0.031] |
+| A6 − A3 | −0.064 [−0.128, +0.005] |
+| A1 DDPO − A0 | −0.015 [−0.093, +0.073] |
+| A1 DDPO − A3 | −0.035 [−0.109, +0.047] |
+| R0A6 − A1 DDPO | +0.003 [−0.065, +0.068] |
+| R0A6 − A6 | +0.032 [−0.019, +0.087] |
+| PDA6 − A6 | +0.048 [−0.020, +0.111] |
+| DMA6 − A6 | **+0.076 [+0.015, +0.136]** |
+| PD3A6 − A6 | **+0.079 [+0.003, +0.150]** |
+| M23A6 − A6 | +0.054 [−0.016, +0.117] |
+| PD3A6 − A3 | +0.015 [−0.007, +0.038] |
+| R0A3 − A3 | −0.026 [−0.053, +0.001] |
+
+- **A6 的 genre 子分數最低**:A6 0.211,A3 0.562,A0 0.519。其他 s46 臂都在 0.55–0.60。
+- MQAScore 也沒有看到 A1 DDPO 在 Audiobox PQ / CE 上的優勢。
+- 13 個未校正的 CI 中，有兩個不含 0,所以要預期有偽陽性。
+- 來源：叢集 job 1501 的 `results/mqa_eval_lane2_r2.json` 與各臂 `mqa_<arm>.json` 的 per_clip `official_default_mean`(臂平均與 per_clip 平均逐臂相符)。
+
 ## 4. 主表的讀法(描述性;單一訓練 seed;自動指標)
 1. **A6(時間 credit)在 F46 傷品質指標:** 相對 A0,PQ −0.470 [−0.764, −0.137](Holm p = 0.281),CU −0.795 [−1.129, −0.424](Holm p = 0.019),MuQ −0.104 [−0.155, −0.052](Holm p = 0.021);取消淡出 0.88。PQ 撐不過相對 A0 的 Holm,但相對 A3 的 PQ −0.477 [−0.705, −0.238](Holm p = 0.030)。
 2. **A6 的問題在其他三個家族重現:** A6 − A3 的 PQ 在 F42 / F43 / F44 為 −0.122 / −0.298 / −0.176;跨 4 個家族的 DerSimonian–Laird random-effects 統合為 −0.269 [−0.434, −0.105],τ = 0.112(`rm_robustness_2026-12-14/benchmark/a12_meta_out.json`,本檔沒有重算)。
 3. **R0-body 修正 A6:** R0A6 − A6 的 PQ +0.564 [+0.286, +0.818];交互作用 I(PQ)= +0.523 [+0.296, +0.749]。R0A6 相對 A0:PQ +0.094 [−0.037, +0.236](Holm p = 1.000)(CI 含 0),RM +0.412 [+0.343, +0.483](Holm p = 0.002),取消淡出 0。
 4. **公平調參 DDPO(F42)是最強的 baseline:** 相對 A0,CE +0.397 [+0.186, +0.668](Holm p = 0.006),PQ +0.176 [+0.040, +0.322](Holm p = 0.367);相對同卡 A3,PQ +0.281 [+0.147, +0.434](Holm p = 0.009)。
-5. **R0A6 與 DDPO 不能由本檔比較:** 兩者在不同家族。seed 46 的 DDPO(同面板)仍是 Pending。
+5. **R0A6 與 DDPO:**原本不同家族、不能比較;seed 46 同面板 DDPO(`fair_ddpo_s46_lane1`)已完成。預先登記結果:ΔPQ(R0A6 − A1)= −0.136 [−0.285, +0.017],未偵測到差異，所以「R0A6 勝過 DDPO」不成立(詳見 `../study10s/track_b_s46/DDPO_S46_RESULTS.md`)。
 6. **T3(降 lr 匹配偏離):** DMA6 − A3 的 PQ −0.081 [−0.127, −0.036](Holm p = 0.047);依預先登記門檻判為「不確定」(T3_S46_RESULTS)。Holm p 接近 0.05,而且相對 A3 的 Holm 族是事後定義，不改變登記判讀。
 7. **兩個 CLAP 在 F46 的 A3 上分歧:** CLAP-s −0.009 [−0.025, +0.008](Holm p = 1.000),CLAP-m −0.038 [−0.061, −0.018]。兩個都列出，不挑。
 8. **RM 增益集中在尾段:** F46 的 A3 / A6 相對 A0 的 RM 尾段增益是 +0.78 / +1.40,主體只有 +0.21 / −0.09;R0A6 把增益移回主體(主體 +0.39、尾段 +0.51)。
@@ -532,13 +560,13 @@
 ## 6. Pending 與 N/A 清單
 | 項目 | 狀態 | 影響的表 |
 |---|---|---|
-| PD3A6、M23A6(TTR pair,seed 46) | 執行中(ledger 各 260 分鐘,ATTEMPT);讀取時沒有結果檔 | §2.1 全部 |
-| A1 DDPO seed 46(同面板 DDPO) | launcher 審查中，規劃 230 分鐘 | §2.1;R0A6 vs DDPO |
+| PD3A6、M23A6(TTR pair,seed 46) | 已完成(兩個 TTR job PASS);F46 表已填。CLAP 多樣性與 FD 尚未用原表的嵌入重算 | §2.1(c) 的 CLAP 多樣性 / FD 欄 |
+| A1 DDPO seed 46(同面板 DDPO) | 已完成(`fair_ddpo_s46_lane1` PASS);F46 表已填;A1 的訓練 wall-clock 未整理 | §2.1(d) 的 A1 訓練時間 |
 | factorial seed 42(R0A6、R0A3) | 等 RTX 5090(另一位使用者的長 job);正式驗收需要 | §2.2 |
 | T3 seed 42(DMA6、PDA6) | 等 RTX 5090,讓位給 DDPO 與 factorial | §2.2 |
-| MQAScore | 評估 job 打包 / 審查中 | 所有主表的 MQAScore 欄 |
+| MQAScore | 已完成(job 1501 PASS);F43 / F44 long pair 與 LR screen milestone 沒有排入評估 | F46 / F42 表已填;其餘標「未排入」 |
 | MuQ-Eval | 找不到任何結果 | N/A |
-| 固定狀態 G / T5:R0A3、PDA6、DMA6、F43 / F44 的 long pair | 未量測(需要另一個零更新量測 job) | N/A |
+| 固定狀態 G / T5:R0A3、F43 / F44 的 long pair、A1 | 未量測(需要另一個零更新量測 job)。PDA6、DMA6、PD3A6、M23A6 已由 TTR 量測填入 §2.1(d) | N/A |
 | 人工盲聽 | 素材已備好，沒有資料 | — |
 | KL-PaSST | 缺合法 reference,暫停(晚間報告 §8) | — |
 
@@ -577,4 +605,9 @@
 - 預先登記:`rm_robustness_2026-12-14/FACTORIAL_PREREG.md` §3–§5、`update_scale/T3_PREREG.md` §3。
 - 對照的既有報告:`reports_2026-12-14/MEETING_BRIEF_2026-12-15.md`、`EVENING_REPORT_2026-12-15_v2_1500.tex`、`rm_robustness_2026-12-14/FACTORIAL_RESULTS_S46_FULL.md`、`MEASUREMENT_RESULTS.md`、`TEMPORAL_PROFILE_RESULTS.md`、`benchmark/` 內的 JSON。
 - §5:各小節標明的報告檔。完整對照表見 `evidence/SOURCES.md`。
+- 晚間增補(F46 的 PD3A6 / M23A6 / A1、§2.1(d)、§3.8):`../study10s/track_b_s46/` 內的鎖定分析輸出與報告:
+  - `m2_pair_out.json`(TTR pair,含 G / T5 / D_final20);
+  - `ddpo_s46_out.json`;
+  - `TTR_PAIR_RESULTS.md`、`DDPO_S46_RESULTS.md`;
+  - MQAScore:叢集 job 1501 的 `mqa_eval_lane2_r2.json` 與各臂 `mqa_<arm>.json`,匿名逐首值在 `../study10s/track_b_s46/mqa_s46_perclip_anon.json`(只含 index,沒有 id)。
 

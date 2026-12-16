@@ -1,0 +1,23 @@
+{
+ "_note": "SYNTHETIC MockRM - fields filled only so that the harness can be exercised end to end.",
+ "source": "synthetic (rm/reward_adapter.py MockRM)",
+ "code_repository_commit": "local, no commit",
+ "format": "no weights",
+ "weights_files": "none",
+ "weights_sha256": "none",
+ "licence_weights": "n/a (synthetic)",
+ "licence_backbone": "n/a (synthetic)",
+ "licence_training_data": "n/a (synthetic)",
+ "training_data": "none",
+ "preference_type": "none",
+ "overlap_with_aime_test": false,
+ "overlap_with_study_prompts": "none",
+ "input_sample_rate": 16000,
+ "input_channels": "mono",
+ "input_duration_s": 10,
+ "loudness_normalisation": false,
+ "prompt_conditioned": false,
+ "output_semantics": "rms mode: -((rms_dB+20)/10)^2; seeded_random mode: N(0,1) keyed by audio hash",
+ "higher_is_better": true,
+ "evaluator_version": "study10s_reward_adapter_v1 MockRM"
+}

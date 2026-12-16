@@ -1,0 +1,40 @@
+# NEGATIVE_RESULTS:負面結果、撤回的說法與已知問題
+
+記錄不成立的假設、沒有重現的觀察、工程失敗與撤回的說法。
+
+## Track A(10 秒)
+| 項目 | 內容 | 位置 |
+|---|---|---|
+| BoN 的 P2 預測帶 | 器樂 10 題與 20 題的舊 RM R16 都低於預先登記的預測帶(20 題 R16 = 1.47 [1.34, 1.62]),上尾較輕。原 v1 面板(含人聲 prompt)時是「帶內」 | math/bon/REAL_POOL_OLDRM_EXPLORATORY.md §5–§6 |
+| 舊 RM 選擇不轉移到文字對齊 | Best-of-16 對 CLAP-m −0.008 [−0.036, +0.020]、MuQ +0.019 [−0.039, +0.076] | 同上 |
+| 撤回:「被選中的片段結尾較安靜」 | 10 題時 −3.2 dB,20 題時 +1.0 dB(n.s.),沒有重現 | 同上 §6 |
+| 撤回:10 秒 MQAScore 用 480 首 | 計畫中的 480 首含 160 首已排除的要求人聲 prompt;更正為 320 首器樂池(MQA_POOL_AUDIT.md);10 秒 MQA 尚未執行 |
+| 人聲自動檢查的靈敏度低 | 在 5% 誤報率下，召回率 PaSST 0.38、CLAP 0.27,兩者合併 0.50。「沒有偵測到人聲」不代表沒有人聲 | INSTRUMENTAL_COMPLIANCE.md §3 |
+| filter v1 漏抓 | narration、duet、hymn、nursery rhyme、出聲數數、crowd;v2 已修正，影響 dev_screen(80 → 78)與 train(1335 → 1314) | INSTRUMENTAL_COMPLIANCE.md §5 |
+| filter v2 已知弱點 | 審查者自編 38 句中錯 22 句(否定範圍跨子句、漏詞、hum 規則);對 train / dev 判定沒有影響;最終集開啟前要做 v3 | 同上 §6 |
+| 撤回:filter「13 + 17 個測試案例通過」 | 這些測試沒有存檔，無法重驗;現在有 33 句的測試檔 | 同上 §2 |
+| screen_rules v1 有 fail-open 路徑 | 缺 guard 時判合格、NaN delta 可能被選中、截斷的 run 判合格、缺欄位時旗標不觸發;v2 / v2.1 在任何篩選資料出現前修正 | train/TRAINING_PREP.md v2 修訂 |
+| 10 秒每次更新的時間估計偏低 | TRAINING_PREP 估 6.5 s,但光生成 4 首就要約 5.9 s(4 × 1.484 s);要以 G-bench 實測為準 | research_ext/study1 |
+| larger_clap_music 權重壞掉 | 改用 larger_clap_general,另列 | eval/ |
+
+## 非時間延伸研究
+| 研究 | 負面或不確定的結果 |
+|---|---|
+| Study 1 | 用梯度範數擬合 G*,只得到 G* ≥ 5 的下界，證據不足 [INCONCLUSIVE];不能宣稱正式 RL 的最佳 G |
+| Study 2 | G = 4 時 EB / limma 類 shrinkage 相對現行估計器的 ESS 只有 1.08–1.18;G ≥ 16 時差距 < 3%;±5 advantage clamp 在 G ≤ 26 時數學上不可能觸發 |
+| Study 4 | 在舊 RM 的異質度下，即使 oracle Neyman 配置也只多 ≤ 4%;所有可行的 adaptive 規則都不優於固定 G [NEGATIVE]。依 pilot 決定配置會產生梯度偏誤(0.70 / 1.30 倍),去偏要損失約 24% 的效率 |
+| Study 5 | 舊 RM 的 MC-dropout 不確定性，組內變異只有分數組內變異的 0.017 倍;k ≤ 5 的 LCB 完全不改變 best-of-16 的選擇;用跨評估器分歧當懲罰，反而讓 PQ 下降 0.34;遇到共享誤差、重尾誤差或 σ 隨品質上升時，懲罰無效或有害 |
+| Study 6 | 用 30 秒訓練 log 重播 v3 控制器：活躍期持續振盪(c 在 0.067–4.53 之間);PD3A6 / M23A6 結尾 20 步的 1.22ε 對 0.74ε 只是振盪中某個相位的快照(活躍期平均 1.16ε 對 1.21ε),C2 失敗可能是快照造成的 [HYPOTHESIS];閉環 log 無法辨識 plant 增益;加比例項的好處只在很小的增益範圍內成立 |
+| Study 7 | 器樂 prompt 的分群結構很弱(silhouette 約 0.18);舊 RM 下用一組 G = 4 估計 prompt 難度的信度是 0(ICC −0.024),難度型與學習進度型取樣器會被雜訊驅動;easy-first 與 curriculum 有正回饋崩塌(模擬中 96.7% 的更新落在可被 hack 的那一群);T = 0.5 時有效樣本只剩約 5% |
+| 估計器實資料 | 匯出的 log 包含 fork 續訓的 run,run 層級的 CI 可能偏樂觀，尚未去重 |
+| Studies 1–7 的資料範圍 | 第一輪實資料只用了 10 題器樂 prompt 與 filter v1(train_instr 1335);20 題 / v2 重跑進行中，結果會另列，不覆蓋舊數字 |
+
+## Track B(30 秒,seed 46;單一 seed,24 個 prompt)
+| 項目 | 內容 |
+|---|---|
+| 「R0A6 勝過 DDPO」不成立 | ΔPQ −0.136 [−0.285, +0.017],未偵測到差異;CE −0.247 [−0.446, −0.062] 顯著較差 |
+| DDPO 的代價 | DDPO 提高 Audiobox PQ / CE,但 MuQ 文字相似度、CLAP HW3 與 MuQ 多樣性下降 |
+| R0A6 的文字對齊也有下降 | CLAP HW3 −0.041(相對 A0),CLAP-s 比 DDPO 低 0.030 |
+| MQAScore 看不到 DDPO 的優勢 | A1 − A0 −0.015 [−0.093, +0.073](描述性，沒有預先登記) |
+| A6 的 genre 子分數最低 | 0.21,其他臂 0.52–0.60 |
+| 工程失敗 | 第一次 MQA 評估(job 1498)FAIL,r2 修正後 PASS;DDPO 跨 job 錨點檢查因 per-clip 檔沒有 wav_sha256 而回傳 0 對，改用 wav 雜湊直接比對 |

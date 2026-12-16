@@ -1,22 +1,29 @@
 # 10 秒研究計畫(2026-12-15 meeting 後)
 
-**狀態(2026-12-15 17:10):**
+**狀態(2026-12-15 18:20):**
 - 計畫、prompt 切分、10 秒生成程式已完成(本機)。
-- Baseline 面板等叢集恢復連線後生成。實驗室叢集 SSH 從約 16:10 起連不上。
+- Baseline 面板等叢集恢復連線後生成。實驗室叢集從約 16:10 起連不上。
 - 新版 RM 尚未交付。
 - 老師指定的三項必測指標名稱待確認。
 
-## 1. 方向調整
-- **正式長度:** 生成與訓練一律改為 10 秒。
-- **暫停的延伸研究:** Temporal Credit、A6、R0A6、M2 / 時間信任域等。
-  - 所有 30 秒成果、checkpoint、log 原地保留，不刪除、不覆蓋。
-  - 本研究另開目錄 `study10s_2026-12-15/`(公開版放 `research/study10s/`)。
+## 1. 方向調整(12/15 meeting;同日修正為雙軌)
+- **Track A(本目錄)= 10 秒正式期末專題：**A0 / A3 / A1 / Best-of-N。生成與訓練一律 10 秒。Temporal Credit 不納入本專題的主要模型比較。
+- **Track B = 30 秒 Temporal DiffusionNFT 延伸研究：不暫停，完整收尾。**順序如下:
+  1. M2 驗收(PD3A6 / M23A6);
+  2. seed 46 DDPO;
+  3. MQAScore;
+  4. seed 42 R0-body factorial;
+  5. 依預先登記規則決定 M2 是否加第二個 seed;
+  6. 逐項判斷被擋住的項目是否還有獨立價值。
+
+  兩軌使用各自的紀錄、RM、benchmark 與結論，不混用。
+- **資源優先權:**新 RM 到達前,Track B 可使用合法閒置資源;新 RM 到達後,Track A 優先。
 - **不變的規則:**
   - 單一 controller;
-  - 既有預算上限;
+  - 獨立審查;
+  - 預算上限 3765 GPU-min;
   - 最終保留集(frozen_candidate_list 第 301–600 個)凍結;
-  - 不租卡;
-  - 新 launcher 需獨立審查。
+  - 不租卡。
 
 ## 2. 實驗組別
 
@@ -70,6 +77,8 @@
 
 ## 5. 評估
 - **老師指定三項必測指標：待確認名稱。** 確認前不省略、不替換。
+  - 12/15 查找結果(eval agent):課程文件與團隊紀錄都沒有明寫期末專題的三項指標。唯一寫「必做三項」的是 HW3 規格 slide 4:FAD、CLAP、KL(must do),MQAScore 為 optional;slide 6 指定 av-benchmark(FD-VGG、KL-passt、CLAP),CLAP 用 music_audioset_epoch_15_esc_90.14.pt。
+  - 目前最可能的候選:FD-VGGish、KL-PaSST、CLAP(HW3 music checkpoint)。這只是旁證，仍標「待確認」;三項都會計算，所以確認前後都不缺。
 - 既有客觀評估器全部照跑，不改定義:
   - Audiobox PQ / CE / CU / PC;
   - LAION CLAP;
@@ -100,10 +109,9 @@
 | BoN 候選池 20 × 16 = 320 首 × 10 秒 | 約 30–45 | 在剩餘 125 內 |
 | A3 / A1 學習率篩選與正式訓練 | 待新 RM 後估算 | **需另行授權** |
 
-尚未開始的 30 秒 temporal 項目(例如 factorial s42),會在 controller 中改為 HOLD:
-- 它們預約的分鐘數保留、不擅自退還，也不擅自挪用;
-- 是否把這些分鐘數改撥給 10 秒研究，由使用者決定。
-- 已在跑的 job 讓它跑完，以保存結果。
+- Track B 的既有項目照原計畫進行，不改為 HOLD(原 Phase 17 的全面 HOLD 已撤回，改為 Phase 17b)。
+- 只有和已完成工作重複的項目，才會在逐項審查後擋下，並寫明理由。
+- 若兩軌合計超出 3765,會整合成一次授權請求。
 
 ## 8. 待決事項
 - 老師的三項必測指標名稱。

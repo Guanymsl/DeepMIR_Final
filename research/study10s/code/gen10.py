@@ -21,8 +21,16 @@ Phase 17 fixes (2026-12-15):
   * dev splits are verified against the pinned study10s_splits_v1 id hashes before generating.
   * A0 checks that the reference LoRA has every lora_B == 0 (A0 is then the untrained base model).
   * --require-gpu NAME refuses any other card; argument checks no longer use assert (removed under python -O).
+
+Phase 17b additions (2026-12-15, generation-only acceptance in the controller):
+  * every per-clip row is also its manifest entry: wav_sha256, prompt_sha256 (sha256 of the UTF-8 caption), seed, gpu,
+    config_sha256, model_version (config / tnft / CLAP / gen10 identities) and generation_seconds;
+  * context.json also records sample_rate and seed_salt ("study10s": seed = seed_for(seed_salt, example_id, k));
+  * --repro N re-generates k = 0 of the first N prompts with the loaded model and compares them with the stored WAVs
+    (max |diff| on float audio, tolerance REPRO_TOL = 1e-3, the stored PCM16 quantisation included); writes repro.json
+    and fails if the tolerance is exceeded.  A passing repro.json for the same prompts is reused on resume.
 """
-import argparse, hashlib, json, math, os, sys
+import argparse, hashlib, json, math, os, sys, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -32,6 +40,55 @@ from splits10 import FROZEN, build, gen_seed  # noqa: E402
 
 DURATION = 10
 STUDY_DIR = "study10s"
+SAMPLE_RATE = 48000
+SEED_SALT = "study10s"
+REPRO_TOL = 1e-3
+CLAP_ID = ("laion/clap-htsat-unfused", "8fa0f1c6d0433df6e97c127f64b2a1d6c0dcda8a")
+
+
+def sha256_file(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def prompt_sha256(caption):
+    return hashlib.sha256(caption.encode("utf-8")).hexdigest()
+
+
+def read_pcm16(path):
+    """(frames, channels) float64 in [-1, 1) from a PCM16 WAV (stdlib wave + numpy; what gen10 writes)."""
+    import wave as wavemod
+    import numpy
+    with wavemod.open(str(path), "rb") as w:
+        if w.getsampwidth() != 2:
+            raise ValueError(f"{path}: not PCM16")
+        ch, raw = w.getnchannels(), w.readframes(w.getnframes())
+    return numpy.frombuffer(raw, dtype="<i2").astype(numpy.float64).reshape(-1, ch) / 32768.0
+
+
+def repro_diff(regenerated, stored_path):
+    """max |regenerated - stored| with regenerated = (channels, samples) float audio, clipped to [-1, 1] as PCM16 is."""
+    import numpy
+    new = numpy.clip(numpy.asarray(regenerated, dtype=numpy.float64).T, -1.0, 1.0)
+    old = read_pcm16(stored_path)
+    if new.shape != old.shape:
+        return float("inf")
+    return float(numpy.abs(new - old).max())
+
+
+def repro_record(out, idents, diffs, gpu, seconds):
+    worst = max(diffs.values()) if diffs else float("inf")
+    return {"prompts": list(idents), "k": 0, "tol": REPRO_TOL, "per_prompt": diffs,
+            "max_abs_diff": worst if math.isfinite(worst) else None,
+            "pass": bool(diffs) and math.isfinite(worst) and worst <= REPRO_TOL, "gpu": gpu, "seconds": round(seconds, 1),
+            "note": "stored audio is PCM16; the difference includes its quantisation (<= ~3e-5)"}
+
+
+def repro_done(out, idents):
+    path = out / "repro.json"
+    if not path.is_file():
+        return False
+    r = json.loads(path.read_text(encoding="utf-8"))
+    return r.get("pass") is True and r.get("prompts") == list(idents) and r.get("tol") == REPRO_TOL
 
 
 def forbid_frozen():
@@ -105,11 +162,12 @@ def parse(argv=None):
     ap.add_argument("--max-prompts", type=int, default=0)
     ap.add_argument("--out", required=True)
     ap.add_argument("--require-gpu", default="", help="refuse unless torch.cuda.get_device_name(0) equals this")
+    ap.add_argument("--repro", type=int, default=0, help="re-generate k=0 of the first N prompts and compare (A0 only)")
     a = ap.parse_args(argv)
     if (a.arm == "A0") != (not a.state):
         ap.error("A0 uses the reference model; other arms need --state")
-    if not 1 <= a.k <= 16 or a.max_prompts < 0 or not a.arm.replace("_", "").isalnum():
-        ap.error("bad --k / --max-prompts / --arm")
+    if not 1 <= a.k <= 16 or a.max_prompts < 0 or not a.arm.replace("_", "").isalnum() or not 0 <= a.repro <= 20:
+        ap.error("bad --k / --max-prompts / --arm / --repro")
     return a
 
 
@@ -132,7 +190,12 @@ def main(argv=None):
     prompts = build(GCCA, verify=True)[a.split][: a.max_prompts or None]
     out.mkdir(parents=True, exist_ok=True)
     ctx = {"duration": DURATION, "gpu": gpu, "config_sha256": hashlib.sha256(cfg_path.read_bytes()).hexdigest(),
-           "split": a.split, "state_sha256": hashlib.sha256(Path(a.state).read_bytes()).hexdigest() if a.state else None}
+           "split": a.split, "state_sha256": hashlib.sha256(Path(a.state).read_bytes()).hexdigest() if a.state else None,
+           "sample_rate": SAMPLE_RATE, "seed_salt": SEED_SALT}
+    model_version = {"config_sha256": ctx["config_sha256"], "clap": "@".join(CLAP_ID), "gen10_sha256": sha256_file(__file__),
+                     "tnft_sha256": {f: sha256_file(TNFT / f) for f in ("tnft/runtime.py", "tnft/generator.py",
+                                                                        "tnft/reward.py")},
+                     "acestep_checkpoints_dir": os.environ.get("ACESTEP_CHECKPOINTS_DIR")}
     meta = out / "context.json"
     if meta.is_file():
         old = json.loads(meta.read_text())
@@ -141,7 +204,10 @@ def main(argv=None):
     else:
         json_write(meta, ctx)
     todo = {p["example_id"]: [k for k in range(a.k) if existing_row(out, p["example_id"], k) is None] for p in prompts}
-    if any(todo.values()):
+    repro_ids = [p["example_id"] for p in prompts[: a.repro]]
+    if a.repro and a.arm != "A0":
+        raise SystemExit("--repro is defined for the A0 panel only")
+    if any(todo.values()) or (a.repro and not repro_done(out, repro_ids)):
         gen = NFTGenerator(cfg); reward = AIMEAdapter(cfg)
         if a.state:
             st = torch.load(a.state, map_location="cpu", weights_only=False); gen.assign(st["current"]); del st
@@ -150,7 +216,7 @@ def main(argv=None):
                     not any("lora_B" in n for n in gen.reference_state):
                 raise RuntimeError("reference LoRA is not the untrained model (some lora_B != 0)")
             gen.assign(gen.reference_state)
-        clap = ClapScorer("laion/clap-htsat-unfused", "8fa0f1c6d0433df6e97c127f64b2a1d6c0dcda8a")
+        clap = ClapScorer(*CLAP_ID)
         for p in prompts:
             ident = p["example_id"]
             if not todo[ident]:
@@ -158,18 +224,36 @@ def main(argv=None):
             text = clap.text([p["caption"]])[0]
             for k in todo[ident]:
                 s = gen_seed(ident, k)
+                t0 = time.time()
                 _, _, tracks = gen.sample(p["caption"], [s], old=False)
                 wave, sr = tracks[0]
-                if sr != 48000 or wave.shape[-1] != sr * DURATION:
+                if sr != SAMPLE_RATE or wave.shape[-1] != sr * DURATION:
                     raise ValueError(f"wrong length/rate for {ident} k{k}: {tuple(wave.shape)} {sr}")
+                seconds = time.time() - t0
                 m = audio_metrics(wave, sr, DURATION, reward, clap, text)
                 m.pop("audio_embedding", None)
                 wav = out / f"{ident}_k{k}.wav"; tmp = wav.with_suffix(".tmp.wav")
                 sf.write(tmp, wave.T.numpy(), sr, subtype="PCM_16"); tmp.replace(wav)
                 row = {"arm": a.arm, "example_id": ident, "k": k, "seed": s, "duration": DURATION, "gpu": gpu,
+                       "wav_sha256": sha256_file(wav), "prompt_sha256": prompt_sha256(p["caption"]),
+                       "config_sha256": ctx["config_sha256"], "model_version": model_version,
+                       "generation_seconds": round(seconds, 3),
                        "oldRM_mean": m.pop("R"), "oldRM_per_second": m.pop("r"), **m}
                 json_write(out / f"{ident}_k{k}.json", row)
             print(f"{a.arm} {ident} done ({len(todo[ident])} clips)", flush=True)
+        if a.repro and not repro_done(out, repro_ids):
+            t0, diffs = time.time(), {}
+            for p in prompts[: a.repro]:
+                ident = p["example_id"]
+                if existing_row(out, ident, 0) is None:
+                    raise RuntimeError(f"repro needs the stored k=0 clip of {ident}")
+                _, _, tracks = gen.sample(p["caption"], [gen_seed(ident, 0)], old=False)
+                diffs[ident] = repro_diff(tracks[0][0].numpy(), out / f"{ident}_k0.wav")
+            rec = repro_record(out, repro_ids, diffs, gpu, time.time() - t0)
+            json_write(out / "repro.json", rec)
+            print(f"repro k=0 x{len(diffs)}: max |diff| {rec['max_abs_diff']} (tol {REPRO_TOL})", flush=True)
+            if not rec["pass"]:
+                raise RuntimeError(f"reproducibility re-generation exceeds {REPRO_TOL}: {diffs}")
     clips = sum(existing_row(out, p["example_id"], k) is not None for p in prompts for k in range(a.k))
     if clips != len(prompts) * a.k:
         raise RuntimeError(f"only {clips} of {len(prompts) * a.k} clips present")
