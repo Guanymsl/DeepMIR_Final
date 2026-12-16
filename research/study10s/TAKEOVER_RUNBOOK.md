@@ -30,9 +30,10 @@
 - G-bench(group size 的生成成本)。
 - Track B 的 GPU 項目全部完成。
 
-**執行中**
-- RTX 5070 Ti:A1 正式訓練重跑 `t22_formal_a1_r2`(2026-12-16 18:57 +08 開始，上限 150 分鐘),之後自動跑 u640 面板與評估。
-- RTX 5090:phase22d 的 8 個 Best-of-N 項目依序執行(A0、A3 u160、A1 u160 的生成與評分;A1 u640 要等正式重跑通過)。
+**Phase 22d 已完成(2026-12-16 21:56 +08)**
+- RTX 5070 Ti:A1 正式訓練重跑 `t22_formal_a1_r2` PASS(u640),u640 面板與評估 PASS。
+- RTX 5090:Best-of-N 四個模型的生成與評分全部 PASS。A1 u640 的生成第一次因啟動順序錯誤失敗(原紀錄保留),phase 22e(獨立審查 ADOPT,21:11 +08 部署)以 `t22bon_gen_a1_u640_r2` / `t22bon_score_a1_u640_r2` 重試 PASS。
+- 結果:`results/PHASE22D_RESULTS.md`。
 
 **Stopped by rule**
 - A3 的 u640(正式訓練、面板、評估)。

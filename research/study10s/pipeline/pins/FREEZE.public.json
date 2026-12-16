@@ -1,0 +1,74 @@
+{
+ "frozen_at": "2026-12-16T01:58:18",
+ "adapter_info": {
+  "name": "team_m3_robust_rm",
+  "version": "robust_rm_087c9469_M3_adapter_r2",
+  "label": "MAIN",
+  "adapter_version": "study10s_reward_adapter_v1",
+  "weights_path": "<site path of M3_best.pt; ignored by the pin check>",
+  "weights_sha256": "07e44165321f00bb3d8dfe221d4ee342739929268a2a42504bde9294c9a070aa",
+  "preprocess": {
+   "target_sr": 48000,
+   "channels": "stereo",
+   "loudness_norm": false,
+   "target_lufs": null,
+   "duration_s": 10.0,
+   "crop_pad": "official_first_30s",
+   "tolerance_samples": 1
+  },
+  "prompt_conditioned": true,
+  "higher_is_better": true,
+  "determinism": {
+   "scope": "per score() call; previous RNG states and backend flags are restored afterwards",
+   "seed": 0,
+   "torch.use_deterministic_algorithms": "True (warn_only) inside the scope",
+   "cudnn.deterministic": true,
+   "cudnn.benchmark": false,
+   "tf32": false,
+   "CUBLAS_WORKSPACE_CONFIG": "not set by the adapter (process-wide; set it in standalone validation only)"
+  },
+  "main_line_allowed": true,
+  "repo_commit": "087c9469983385c6066f32139e672bbfa43f5a62",
+  "device": "cuda",
+  "official_protocol": {
+   "version": 3,
+   "clap": "fae3e9c087f2909c28a09dc31c8dfcdacbc42ba44c70e972b58c1bd1caf6dedd",
+   "mert": "0c03774d821a6ad972cb48220b128a10ebea2c790116bd0fd35e5a013f8017f6",
+   "mert_source": {
+    "configuration_MERT.py": "ae0ec2bab8f59c724ba9878a7c20b67210189536ea62d34a56775968e9decb03",
+    "modeling_MERT.py": "6c3ee73cef6f0c30ef494f88d96f891fa6925ffe663fa391b512f4b57abecc6c"
+   },
+   "upstream": "9dd8ea3e4a72f358ce311a6a856194ca6932c89e",
+   "roberta": "e2da8e2f811d1448a5b465c236feacd80ffbac7b",
+   "clap_package": "1.1.7",
+   "torch": "2.8.0+cu128",
+   "transformers": "4.51.3",
+   "sample_rates": "mono mean; CLAP source->16k->48k per training script; MERT source->24k",
+   "pooling": "MERT last hidden layer temporal mean; no heterogeneous-length padding",
+   "clip_limit_seconds": 30.0,
+   "clap_crop": "seeded official rand_trunc; same crop across transforms",
+   "clap_input": "float tensor (official feature extraction); no int16 quantization",
+   "mert_dtype": "float32 with CUDA fp16 autocast"
+  },
+  "architecture": "TuneJury MLP 2048->1024->512->256->128->1 (dropout 0.5, eval mode)",
+  "features": "CLAP audio 512 (music_audioset_epoch_15_esc_90.14.pt) | MERT-v1-330M last layer mean 1024 | CLAP text 512",
+  "output_semantics": "whole-clip scalar, higher is better",
+  "team_adapter_revision": 2,
+  "microbatch": 1,
+  "length_rule": "official: first 30 s kept, no padding (score.score_audio / read_wave)"
+ },
+ "weights_sha256": "07e44165321f00bb3d8dfe221d4ee342739929268a2a42504bde9294c9a070aa",
+ "evaluator_version": {
+  "rm_validation.py": "482c7721752d7d6bf7b2630037bf4a3f33f04fbcd243173c684c3a982836a032",
+  "reward_adapter.py": "278d71783b1b4abd1f9169cacde108fd13196539feee0714d50f3b13936c368c",
+  "adapter_version": "study10s_reward_adapter_v1"
+ },
+ "fields_sha256": "cea6973b90473acf8df1294cf80ae46b3ce4c87e69d08fba46d91a0694ac3eaf",
+ "validation_summary_sha256": "533d3c3ef1a9afffa5aeff437763346df886d215b17ba5d82d2352eb7eb9247e",
+ "deployed_evaluator_version": {
+  "rm_validation.py": "482c7721752d7d6bf7b2630037bf4a3f33f04fbcd243173c684c3a982836a032",
+  "reward_adapter.py": "bf62b1336d4a94b750dce30a5618ed9c7d5ea97fc8bb636e75c186d05d1d46ed",
+  "adapter_version": "study10s_reward_adapter_v1"
+ },
+ "note": "Public copy of the deployed FREEZE.json: evaluator_version holds the sha256 of the committed (LF) public files; deployed_evaluator_version holds the hashes of the lab's deployed (path-bearing) copies; weights_path is a site value. weights_sha256 and every other adapter_info field are the deployed values."
+}

@@ -1,5 +1,5 @@
 {
- "generated_utc": "2026-12-16T10:59:40Z",
+ "generated_utc": "2026-12-16T13:23:04Z",
  "label": "M3 (gate NOT_ACCEPTED; licence fields pending)",
  "a0_absolute_mean": {
   "m3": -0.7581325973500498,
@@ -355,7 +355,130 @@
    "method": "Standard DDPO (A1)",
    "arm": "A1",
    "update": 640,
-   "status": "Running (formal training, retry)"
+   "status": "Completed",
+   "eval_job": "t22_eval_a1_u640",
+   "delta_vs_a0": {
+    "m3": {
+     "mean": 0.6799007231893484,
+     "ci": [
+      0.5252828404844332,
+      0.8501649703169823
+     ],
+     "dz": 1.822881989893904
+    },
+    "clap": {
+     "mean": -0.039342586761718694,
+     "ci": [
+      -0.06426541841124803,
+      -0.016244870931754148
+     ],
+     "dz": -0.703348745532235
+    },
+    "pq": {
+     "mean": 0.32399234995245935,
+     "ci": [
+      0.18334689464420081,
+      0.48461036875843977
+     ],
+     "dz": 0.926179297855481
+    },
+    "ce": {
+     "mean": 0.6447227455675602,
+     "ci": [
+      0.43205379029735924,
+      0.8741138473525644
+     ],
+     "dz": 1.2555237467400875
+    },
+    "cu": {
+     "mean": 0.4674841657280922,
+     "ci": [
+      0.32064658200368285,
+      0.636957461386919
+     ],
+     "dz": 1.2733073656490261
+    },
+    "pc": {
+     "mean": 0.40153860710561273,
+     "ci": [
+      0.24985072334297004,
+      0.5544486522022634
+     ],
+     "dz": 1.1323489295303477
+    },
+    "muq": {
+     "mean": -0.06896125202110852,
+     "ci": [
+      -0.09120266329144214,
+      -0.0453329583512641
+     ],
+     "dz": -1.2869376806274542
+    },
+    "centroid": {
+     "mean": -94.78507040280019,
+     "ci": [
+      -225.1980535463055,
+      31.9016864413851
+     ],
+     "dz": -0.31509777438629366
+    },
+    "rolloff85": {
+     "mean": -124.97448645882363,
+     "ci": [
+      -392.7802054926945,
+      147.22804342289308
+     ],
+     "dz": -0.1975872016673313
+    },
+    "hf_ratio": {
+     "mean": -0.013082134460960492,
+     "ci": [
+      -0.020798253681347946,
+      -0.006753052642219728
+     ],
+     "dz": -0.8030689931922069
+    },
+    "bw30": {
+     "mean": 173.4375,
+     "ci": [
+      -116.8212890625,
+      477.10327148437494
+     ],
+     "dz": 0.24730232566974658
+    }
+   },
+   "arm_mean": {
+    "m3": -0.0782318741607014,
+    "clap": 0.2081138503027175,
+    "pq": 7.996355894207954,
+    "ce": 7.040405927598476,
+    "cu": 8.10409118682146,
+    "pc": 4.77961367815733,
+    "muq": 0.09681029722341919,
+    "centroid": 1959.9674175134576,
+    "rolloff85": 3898.0533057033986,
+    "hf_ratio": 0.013863305117963073,
+    "bw30": 5579.296875
+   },
+   "diversity_ratio": 0.8475464033609966,
+   "bw30_below_4khz_share": 0.396875,
+   "flags": {
+    "REWARD_RISES": true,
+    "OVEROPT_SUSPECT": true,
+    "DEGENERATE": false
+   },
+   "overopt_conditions": {
+    "1_clap": true,
+    "2_pq_or_ce": false,
+    "3_bandwidth": true,
+    "4_diversity": false
+   },
+   "n": {
+    "prompts": 20,
+    "k": 16,
+    "clips_per_side": 320
+   },
+   "mqascore": "omitted (SCREEN_GUARD_PREREG N6)"
   }
  ],
  "checkpoints": [
@@ -415,6 +538,50 @@
    "generated_samples": 640,
    "gpu": "NVIDIA GeForce RTX 5070 Ti",
    "gpu_hours": 0.5035957316557567,
+   "complete": true,
+   "config": {
+    "arm": "A1",
+    "method_expected": "ddpo",
+    "learning_rate": 0.0006,
+    "group_size": 4,
+    "lora": {
+     "alpha": 8,
+     "dropout": 0.0,
+     "r": 8,
+     "target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj"
+     ]
+    },
+    "duration": 10.0,
+    "instrumental": true,
+    "prompt_pool": "study10s_train_instr_v2",
+    "reference_coefficient": 0.0001,
+    "ddpo_kl_beta": 0.04,
+    "ddpo_clip": 0.0001,
+    "nft_beta": 1.0,
+    "max_grad_norm": 1.0
+   },
+   "reward": {
+    "name": "team_m3_robust_rm",
+    "adapter_version": "study10s_reward_adapter_v1",
+    "label": "M3 (gate NOT_ACCEPTED; licence fields pending)"
+   }
+  },
+  {
+   "model": "Standard DDPO (A1) u640",
+   "checkpoint_rel": "study10s/track_a/t22_formal_a1_r2/tree/results/s10_A1_lr6e-4_s42_u640/milestones/update_0640.pt",
+   "checkpoint_sha256": "de0c544a29e99620a3d9647ce6ad53f1182b840191db4f8379c1771fc32a9025",
+   "source_job": "t22_formal_a1_r2",
+   "base_model": "ACE-Step 1.5 (frozen; LoRA only)",
+   "training_seed": 42,
+   "location": "lab cluster private storage of the run owner (see TAKEOVER_RUNBOOK §E)",
+   "updates": 640,
+   "generated_samples": 2560,
+   "gpu": "NVIDIA GeForce RTX 5070 Ti",
+   "gpu_hours": 2.063981532918082,
    "complete": true,
    "config": {
     "arm": "A1",
@@ -531,56 +698,66 @@
   },
   {
    "item": "t22_formal_a1_r2",
-   "status": "Running",
-   "elapsed_seconds": null
+   "status": "Completed",
+   "elapsed_seconds": 5640.3
   },
   {
    "item": "t22_panel_a1_u640",
-   "status": "Pending",
-   "elapsed_seconds": null
+   "status": "Completed",
+   "elapsed_seconds": 576.4
   },
   {
    "item": "t22_eval_a1_u640",
+   "status": "Completed",
+   "elapsed_seconds": 128.3
+  },
+  {
+   "item": "t22bon_gen_a0",
+   "status": "Completed",
+   "elapsed_seconds": 525.4
+  },
+  {
+   "item": "t22bon_gen_a3_u160",
+   "status": "Completed",
+   "elapsed_seconds": 525.8
+  },
+  {
+   "item": "t22bon_gen_a1_u160",
+   "status": "Completed",
+   "elapsed_seconds": 523.4
+  },
+  {
+   "item": "t22bon_score_a0",
+   "status": "Completed",
+   "elapsed_seconds": 112.0
+  },
+  {
+   "item": "t22bon_score_a3_u160",
+   "status": "Completed",
+   "elapsed_seconds": 107.5
+  },
+  {
+   "item": "t22bon_score_a1_u160",
+   "status": "Completed",
+   "elapsed_seconds": 106.2
+  },
+  {
+   "item": "t22bon_gen_a1_u640",
+   "status": "Failed",
+   "elapsed_seconds": 0.2
+  },
+  {
+   "item": "t22bon_score_a1_u640",
    "status": "Pending",
    "elapsed_seconds": null
   },
   {
-   "item": "t22bon_gen_a0",
+   "item": "t22bon_gen_a1_u640_r2",
    "status": "Running",
    "elapsed_seconds": null
   },
   {
-   "item": "t22bon_gen_a3_u160",
-   "status": "Pending",
-   "elapsed_seconds": null
-  },
-  {
-   "item": "t22bon_gen_a1_u160",
-   "status": "Pending",
-   "elapsed_seconds": null
-  },
-  {
-   "item": "t22bon_score_a0",
-   "status": "Pending",
-   "elapsed_seconds": null
-  },
-  {
-   "item": "t22bon_score_a3_u160",
-   "status": "Pending",
-   "elapsed_seconds": null
-  },
-  {
-   "item": "t22bon_score_a1_u160",
-   "status": "Pending",
-   "elapsed_seconds": null
-  },
-  {
-   "item": "t22bon_gen_a1_u640",
-   "status": "Pending",
-   "elapsed_seconds": null
-  },
-  {
-   "item": "t22bon_score_a1_u640",
+   "item": "t22bon_score_a1_u640_r2",
    "status": "Pending",
    "elapsed_seconds": null
   }

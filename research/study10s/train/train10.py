@@ -55,7 +55,8 @@ INSTR_FILTER_SHA256_PUBLIC = "e4361ae38e236dd2cadc5c0ea3103add54d57a88c9b7c87ee0
 TRAIN_INSTR_FILE_SHA256 = "5b66cee2fbe2e53200f999a55d41dd42155b122b6c2ba10d706a3b5002bace22"   # derived JSON (captions included)
 CONFIGS = {"A3": HERE / "configs/nft_10s.json", "A1": HERE / "configs/ddpo_10s.json"}
 METHOD = {"A3": "standard", "A1": "ddpo"}
-DEFAULT_TNFT = Path(os.environ.get("TNFT_ROOT", STUDY.parent / "TemporalDiffusionNFT"))
+DEFAULT_TNFT = Path(os.environ.get("TNFT_ROOT") or (STUDY.parents[1] / "temporal_nft" if (STUDY.parents[1] / "temporal_nft").is_dir()
+                                                  else STUDY.parent / "TemporalDiffusionNFT"))   # public repo: temporal_nft/
 # sha256 of the trainer files reviewed for this study (local TemporalDiffusionNFT, VERSION.json d26670d, 2026-12-15).
 REVIEWED_SOURCES = {
     "scripts/train.py": "e1c611b19bc9c96729a68bbd52492919678f4098321bda448e095ed84c428af3",

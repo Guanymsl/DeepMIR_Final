@@ -1,0 +1,2 @@
+# configs/standard_nft.json is pinned by sha256 in train10.py / gen10.py / pipeline (the deployed bytes have CRLF line endings): store it byte-exact
+configs/standard_nft.json -text

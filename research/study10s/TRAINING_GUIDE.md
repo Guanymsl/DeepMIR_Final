@@ -1,6 +1,8 @@
 # TRAINING_GUIDE:10 秒 A3(DiffusionNFT)/ A1(DDPO)訓練
 
-**現況:還沒有任何正式的 10 秒 checkpoint。**正式訓練要等主線 RM 通過驗收並凍結(M3 目前 NOT_ACCEPTED,見 `M3_VALIDATION.md`)。真模型的 GPU smoke(Phase 20)在 resume 一致性這一項 FAIL,原因已查明，修正版測試還在做(見 `STATUS.md`)。下面是程式已經備妥的流程。
+> **不用 controller 重跑:**完整的指令表(A0、A3 / A1 訓練與續訓、面板、評分、評估、BoN)在 [STANDALONE.md](STANDALONE.md),環境與權重清單在 [env/](env/README.md)。`TNFT_ROOT` 預設就是 repo 的 `temporal_nft/`(已與審查過的訓練器逐位元相同,`train10.py` 會驗證)。
+
+**現況(2026-12-16):**已有 10 秒 checkpoint:A3 NFT u160(依規則停止)、A1 DDPO u160,以及 A1 DDPO u640(正式重跑 PASS)。清單、sha256 與取得方式見 [MODEL_CHECKPOINTS.md](MODEL_CHECKPOINTS.md),結果見 `results/track_a/`。訓練 reward 是 M3,其 gate 仍是 NOT_ACCEPTED(授權欄位待補，見 `M3_VALIDATION.md`),所以結果都標「M3 (gate NOT_ACCEPTED)」。下面是流程。
 
 ## 1. 設定(固定)
 - ACE-Step 1.5 base 固定，只訓練 LoRA(r 8、alpha 8、dropout 0,q / k / v / o)。

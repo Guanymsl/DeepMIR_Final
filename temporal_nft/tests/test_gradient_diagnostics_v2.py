@@ -267,3 +267,13 @@ def test_body_tail_edges_match_five_second_blocks():
     with pytest.raises(ValueError):
         gd.group_gradients(Mock(trained=True).policy(), *data(), cfg(), ARMS, ("loc:A6",), 5, "test",
                            log=lambda *a: None, block_edges=[0, 24])
+
+
+def test_matched_a6_strength_arms_share_rewards_and_match_the_fixed_controls():
+    arms = ("A3", "A6", "A6@0", "A6@0.25", "A6@0.5")
+    result = run(Mock(trained=True), arms=arms, targets=())
+    for strength in (0., .25, .5, 1.):
+        arm = f"A6@{strength:g}" if strength < 1 else "A6"
+        observed = gd.arm_gradient(result, arm)
+        expected = direct(Mock(trained=True), "A3" if not strength else "A6", lam=strength)
+        torch.testing.assert_close(observed, expected, rtol=1e-5, atol=1e-7*float(expected.norm()))

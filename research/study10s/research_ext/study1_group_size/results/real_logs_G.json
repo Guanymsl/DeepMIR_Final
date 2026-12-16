@@ -1,0 +1,934 @@
+{
+ "script": "real_logs_G.py",
+ "label": "REAL-DATA old RM 30-s logs (timing/VRAM/gradient norm) + 10-s pool timing",
+ "timing_30s": {
+  "2": {
+   "lane": 0,
+   "n_updates_G": 80,
+   "n_updates_G4": 40,
+   "median_T_G": 5.3536217212677,
+   "median_T_4": 9.804598808288574,
+   "ratio_TG_T4": 0.5460316965485499,
+   "ratio_G_over_4": 0.5,
+   "c1_s_per_clip": 2.225488543510437,
+   "c0_s_per_update": 0.9026446342468262,
+   "per_clip_G": 2.67681086063385,
+   "per_clip_4": 2.4511497020721436
+  },
+  "8": {
+   "lane": 1,
+   "n_updates_G": 20,
+   "n_updates_G4": 40,
+   "median_T_G": 31.97307288646698,
+   "median_T_4": 15.89157509803772,
+   "ratio_TG_T4": 2.011951155830676,
+   "ratio_G_over_4": 2.0,
+   "c1_s_per_clip": 4.020374447107315,
+   "c0_s_per_update": -0.18992269039154053,
+   "per_clip_G": 3.9966341108083725,
+   "per_clip_4": 3.97289377450943
+  },
+  "16": {
+   "lane": 2,
+   "n_updates_G": 10,
+   "n_updates_G4": 40,
+   "median_T_G": 63.08858013153076,
+   "median_T_4": 15.732011675834656,
+   "ratio_TG_T4": 4.010204253054218,
+   "ratio_G_over_4": 4.0,
+   "c1_s_per_clip": 3.946380704641342,
+   "c0_s_per_update": -0.05351114273071289,
+   "per_clip_G": 3.9430362582206726,
+   "per_clip_4": 3.933002918958664
+  },
+  "G4_screen_lane_medians": {
+   "0": [
+    9.779678583145142,
+    10.815760970115662
+   ],
+   "1": [
+    15.89157509803772,
+    16.6683452129364
+   ],
+   "2": [
+    15.687844514846802,
+    15.793258905410767
+   ]
+  },
+  "all_G4_median_seconds": {
+   "ddpo": 11.777465343475342,
+   "nft": 15.702296257019045,
+   "n_ddpo": 1381,
+   "n_nft": 73519
+  }
+ },
+ "vram_30s": {
+  "2": {
+   "median": 8.661822319030762,
+   "max": 8.661870002746582,
+   "n": 80,
+   "path": "B=1"
+  },
+  "4": {
+   "median": 8.625828266143799,
+   "max": 8.717336177825928,
+   "n": 74900,
+   "path": "B=1"
+  },
+  "8": {
+   "median": 8.603514194488525,
+   "max": 8.603514194488525,
+   "n": 20,
+   "path": "B=1"
+  },
+  "16": {
+   "median": 8.6025071144104,
+   "max": 8.6025071144104,
+   "n": 10,
+   "path": "B=1"
+  },
+  "32": {
+   "median": 8.907872200012207,
+   "max": 8.907872200012207,
+   "n": 42,
+   "path": "B=8 x G=4 batch rounds"
+  }
+ },
+ "gradnorm_30s": {
+  "G": [
+   2,
+   4,
+   8,
+   16
+  ],
+  "n_updates": {
+   "2": 80,
+   "4": 120,
+   "8": 20,
+   "16": 10
+  },
+  "mean_sq_norm": {
+   "2": 0.0006122593649112136,
+   "4": 0.00012341223711157334,
+   "8": 0.00012426040233904075,
+   "16": 4.19978938506123e-05
+  },
+  "median_norm": {
+   "2": 0.01778676640242335,
+   "4": 0.0090108248405158,
+   "8": 0.00859349220991125,
+   "16": 0.00621481845155355
+  },
+  "fit_A": 8.18369007329841e-06,
+  "fit_C": 0.000542277592879874,
+  "A_ci95": [
+   -1.020096081786828e-05,
+   2.7982804586144834e-05
+  ],
+  "C_ci95": [
+   0.00038670775130677414,
+   0.0006977217971782142
+  ],
+  "A_over_C_upper": 0.05160236187804946,
+  "norm_ratio_G2_over_G16_obs": 3.8181585846686077,
+  "norm_ratio_pred_pure_noise": 2.8284271247461903,
+  "snr_per_update_upper": {
+   "2": 0.03285108387243342,
+   "4": 0.13140433548973363,
+   "8": 0.33639509885371804,
+   "16": 0.7486779168255054
+  },
+  "noise_scale_C_over_A_lower": 19.378957931485274,
+  "gstar_fixed_rollouts_lower_bound": 7
+ },
+ "gradnorm_30s_robust_median": {
+  "G": [
+   2,
+   4,
+   8,
+   16
+  ],
+  "n_updates": {
+   "2": 80,
+   "4": 120,
+   "8": 20,
+   "16": 10
+  },
+  "mean_sq_norm": {
+   "2": 0.0003163749830183422,
+   "4": 8.119870456157285e-05,
+   "8": 7.387298702718402e-05,
+   "16": 3.862847053625969e-05
+  },
+  "median_norm": {
+   "2": 0.01778676640242335,
+   "4": 0.0090108248405158,
+   "8": 0.00859349220991125,
+   "16": 0.00621481845155355
+  },
+  "fit_A": 2.125614044904105e-05,
+  "fit_C": 0.00030216604906847864,
+  "A_ci95": [
+   4.4264356984377875e-06,
+   3.587367454308204e-05
+  ],
+  "C_ci95": [
+   0.00020750310347924432,
+   0.00039293524094639025
+  ],
+  "A_over_C_upper": 0.11872172487171827,
+  "norm_ratio_G2_over_G16_obs": 3.8181585846686077,
+  "norm_ratio_pred_pure_noise": 2.8284271247461903,
+  "snr_per_update_upper": {
+   "2": 0.07558059746291992,
+   "4": 0.30232238985167964,
+   "8": 0.7739453180202998,
+   "16": 1.7224857627437071
+  },
+  "noise_scale_C_over_A_lower": 8.423058215171018,
+  "gstar_fixed_rollouts_lower_bound": 5
+ },
+ "adv_bounds_30s": {
+  "2": {
+   "max_abs_a": 0.9998802542686462,
+   "samuelson": 1.0,
+   "n": 160
+  },
+  "8": {
+   "max_abs_a": 2.569234609603882,
+   "samuelson": 2.6457513110645907,
+   "n": 160
+  },
+  "16": {
+   "max_abs_a": 2.434818983078003,
+   "samuelson": 3.872983346207417,
+   "n": 160
+  }
+ },
+ "gen_timing_10s": {
+  "n_clips": 320,
+  "mean": 1.484165625,
+  "sd": 0.02925416787683669,
+  "min": 1.457,
+  "max": 1.811,
+  "median": 1.481,
+  "gpu": [
+   "NVIDIA GeForce RTX 5070 Ti"
+  ],
+  "duration_s": [
+   10
+  ],
+  "note": "base model (A0), sequential single-seed generation, 50 steps; LoRA/DDPO-trajectory overhead not measured"
+ },
+ "cost_model_10s_EXTRAPOLATED": {
+  "low": {
+   "t_gen": 1.484165625,
+   "t_other": 0.5,
+   "c0": 0.0,
+   "B1_N640": [
+    {
+     "G": 2,
+     "B": 1,
+     "fixed_rollouts": {
+      "updates": 320.0,
+      "prompts_covered": 320.0,
+      "gpu_min": 21.16443333333333
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 21.16443333333333,
+      "updates": 320.0,
+      "rollouts": 640.0,
+      "prompts_covered": 320.0
+     }
+    },
+    {
+     "G": 4,
+     "B": 1,
+     "fixed_rollouts": {
+      "updates": 160.0,
+      "prompts_covered": 160.0,
+      "gpu_min": 21.16443333333333
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 21.16443333333333,
+      "updates": 160.0,
+      "rollouts": 640.0,
+      "prompts_covered": 160.0
+     }
+    },
+    {
+     "G": 8,
+     "B": 1,
+     "fixed_rollouts": {
+      "updates": 80.0,
+      "prompts_covered": 80.0,
+      "gpu_min": 21.16443333333333
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 21.16443333333333,
+      "updates": 80.0,
+      "rollouts": 640.0,
+      "prompts_covered": 80.0
+     }
+    },
+    {
+     "G": 16,
+     "B": 1,
+     "fixed_rollouts": {
+      "updates": 40.0,
+      "prompts_covered": 40.0,
+      "gpu_min": 21.16443333333333
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 21.16443333333333,
+      "updates": 40.0,
+      "rollouts": 640.0,
+      "prompts_covered": 40.0
+     }
+    },
+    {
+     "G": 32,
+     "B": 1,
+     "fixed_rollouts": {
+      "updates": 20.0,
+      "prompts_covered": 20.0,
+      "gpu_min": 21.16443333333333
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 21.16443333333333,
+      "updates": 20.0,
+      "rollouts": 640.0,
+      "prompts_covered": 20.0
+     }
+    }
+   ],
+   "B1_N2560": [
+    {
+     "G": 2,
+     "B": 1,
+     "fixed_rollouts": {
+      "updates": 1280.0,
+      "prompts_covered": 1280.0,
+      "gpu_min": 84.65773333333333
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 84.65773333333333,
+      "updates": 1280.0,
+      "rollouts": 2560.0,
+      "prompts_covered": 1280.0
+     }
+    },
+    {
+     "G": 4,
+     "B": 1,
+     "fixed_rollouts": {
+      "updates": 640.0,
+      "prompts_covered": 640.0,
+      "gpu_min": 84.65773333333333
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 84.65773333333333,
+      "updates": 640.0,
+      "rollouts": 2560.0,
+      "prompts_covered": 640.0
+     }
+    },
+    {
+     "G": 8,
+     "B": 1,
+     "fixed_rollouts": {
+      "updates": 320.0,
+      "prompts_covered": 320.0,
+      "gpu_min": 84.65773333333333
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 84.65773333333333,
+      "updates": 320.0,
+      "rollouts": 2560.0,
+      "prompts_covered": 320.0
+     }
+    },
+    {
+     "G": 16,
+     "B": 1,
+     "fixed_rollouts": {
+      "updates": 160.0,
+      "prompts_covered": 160.0,
+      "gpu_min": 84.65773333333333
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 84.65773333333333,
+      "updates": 160.0,
+      "rollouts": 2560.0,
+      "prompts_covered": 160.0
+     }
+    },
+    {
+     "G": 32,
+     "B": 1,
+     "fixed_rollouts": {
+      "updates": 80.0,
+      "prompts_covered": 80.0,
+      "gpu_min": 84.65773333333333
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 84.65773333333333,
+      "updates": 80.0,
+      "rollouts": 2560.0,
+      "prompts_covered": 80.0
+     }
+    }
+   ],
+   "fixedN32_N2560": [
+    {
+     "G": 2,
+     "B": 16,
+     "fixed_rollouts": {
+      "updates": 80.0,
+      "prompts_covered": 1280.0,
+      "gpu_min": 84.65773333333333
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 84.65773333333333,
+      "updates": 80.0,
+      "rollouts": 2560.0,
+      "prompts_covered": 1280.0
+     }
+    },
+    {
+     "G": 4,
+     "B": 8,
+     "fixed_rollouts": {
+      "updates": 80.0,
+      "prompts_covered": 640.0,
+      "gpu_min": 84.65773333333333
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 84.65773333333333,
+      "updates": 80.0,
+      "rollouts": 2560.0,
+      "prompts_covered": 640.0
+     }
+    },
+    {
+     "G": 8,
+     "B": 4,
+     "fixed_rollouts": {
+      "updates": 80.0,
+      "prompts_covered": 320.0,
+      "gpu_min": 84.65773333333333
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 84.65773333333333,
+      "updates": 80.0,
+      "rollouts": 2560.0,
+      "prompts_covered": 320.0
+     }
+    },
+    {
+     "G": 16,
+     "B": 2,
+     "fixed_rollouts": {
+      "updates": 80.0,
+      "prompts_covered": 160.0,
+      "gpu_min": 84.65773333333333
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 84.65773333333333,
+      "updates": 80.0,
+      "rollouts": 2560.0,
+      "prompts_covered": 160.0
+     }
+    },
+    {
+     "G": 32,
+     "B": 1,
+     "fixed_rollouts": {
+      "updates": 80.0,
+      "prompts_covered": 80.0,
+      "gpu_min": 84.65773333333333
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 84.65773333333333,
+      "updates": 80.0,
+      "rollouts": 2560.0,
+      "prompts_covered": 80.0
+     }
+    }
+   ]
+  },
+  "mid": {
+   "t_gen": 1.484165625,
+   "t_other": 1.5,
+   "c0": 0.5,
+   "B1_N640": [
+    {
+     "G": 2,
+     "B": 1,
+     "fixed_rollouts": {
+      "updates": 320.0,
+      "prompts_covered": 320.0,
+      "gpu_min": 34.497766666666664
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 33.164433333333335,
+      "updates": 307.63204961094095,
+      "rollouts": 615.2640992218819,
+      "prompts_covered": 307.63204961094095
+     }
+    },
+    {
+     "G": 4,
+     "B": 1,
+     "fixed_rollouts": {
+      "updates": 160.0,
+      "prompts_covered": 160.0,
+      "gpu_min": 33.164433333333335
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 33.164433333333335,
+      "updates": 160.0,
+      "rollouts": 640.0,
+      "prompts_covered": 160.0
+     }
+    },
+    {
+     "G": 8,
+     "B": 1,
+     "fixed_rollouts": {
+      "updates": 80.0,
+      "prompts_covered": 80.0,
+      "gpu_min": 32.497766666666664
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 33.164433333333335,
+      "updates": 81.64113841669119,
+      "rollouts": 653.1291073335295,
+      "prompts_covered": 81.64113841669119
+     }
+    },
+    {
+     "G": 16,
+     "B": 1,
+     "fixed_rollouts": {
+      "updates": 40.0,
+      "prompts_covered": 40.0,
+      "gpu_min": 32.164433333333335
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 33.164433333333335,
+      "updates": 41.2436096599453,
+      "rollouts": 659.8977545591248,
+      "prompts_covered": 41.2436096599453
+     }
+    },
+    {
+     "G": 32,
+     "B": 1,
+     "fixed_rollouts": {
+      "updates": 20.0,
+      "prompts_covered": 20.0,
+      "gpu_min": 31.997766666666667
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 33.164433333333335,
+      "updates": 20.729217559975538,
+      "rollouts": 663.3349619192172,
+      "prompts_covered": 20.729217559975538
+     }
+    }
+   ],
+   "B1_N2560": [
+    {
+     "G": 2,
+     "B": 1,
+     "fixed_rollouts": {
+      "updates": 1280.0,
+      "prompts_covered": 1280.0,
+      "gpu_min": 137.99106666666665
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 132.65773333333334,
+      "updates": 1230.5281984437638,
+      "rollouts": 2461.0563968875276,
+      "prompts_covered": 1230.5281984437638
+     }
+    },
+    {
+     "G": 4,
+     "B": 1,
+     "fixed_rollouts": {
+      "updates": 640.0,
+      "prompts_covered": 640.0,
+      "gpu_min": 132.65773333333334
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 132.65773333333334,
+      "updates": 640.0,
+      "rollouts": 2560.0,
+      "prompts_covered": 640.0
+     }
+    },
+    {
+     "G": 8,
+     "B": 1,
+     "fixed_rollouts": {
+      "updates": 320.0,
+      "prompts_covered": 320.0,
+      "gpu_min": 129.99106666666665
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 132.65773333333334,
+      "updates": 326.56455366676477,
+      "rollouts": 2612.516429334118,
+      "prompts_covered": 326.56455366676477
+     }
+    },
+    {
+     "G": 16,
+     "B": 1,
+     "fixed_rollouts": {
+      "updates": 160.0,
+      "prompts_covered": 160.0,
+      "gpu_min": 128.65773333333334
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 132.65773333333334,
+      "updates": 164.9744386397812,
+      "rollouts": 2639.591018236499,
+      "prompts_covered": 164.9744386397812
+     }
+    },
+    {
+     "G": 32,
+     "B": 1,
+     "fixed_rollouts": {
+      "updates": 80.0,
+      "prompts_covered": 80.0,
+      "gpu_min": 127.99106666666667
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 132.65773333333334,
+      "updates": 82.91687023990215,
+      "rollouts": 2653.339847676869,
+      "prompts_covered": 82.91687023990215
+     }
+    }
+   ],
+   "fixedN32_N2560": [
+    {
+     "G": 2,
+     "B": 16,
+     "fixed_rollouts": {
+      "updates": 80.0,
+      "prompts_covered": 1280.0,
+      "gpu_min": 127.99106666666667
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 127.65773333333333,
+      "updates": 79.79165212572127,
+      "rollouts": 2553.3328680230807,
+      "prompts_covered": 1276.6664340115403
+     }
+    },
+    {
+     "G": 4,
+     "B": 8,
+     "fixed_rollouts": {
+      "updates": 80.0,
+      "prompts_covered": 640.0,
+      "gpu_min": 127.99106666666667
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 127.99106666666667,
+      "updates": 80.0,
+      "rollouts": 2560.0,
+      "prompts_covered": 640.0
+     }
+    },
+    {
+     "G": 8,
+     "B": 4,
+     "fixed_rollouts": {
+      "updates": 80.0,
+      "prompts_covered": 320.0,
+      "gpu_min": 127.99106666666667
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 128.65773333333334,
+      "updates": 80.41669574855744,
+      "rollouts": 2573.334263953838,
+      "prompts_covered": 321.6667829942298
+     }
+    },
+    {
+     "G": 16,
+     "B": 2,
+     "fixed_rollouts": {
+      "updates": 80.0,
+      "prompts_covered": 160.0,
+      "gpu_min": 127.99106666666667
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 129.99106666666665,
+      "updates": 81.25008724567235,
+      "rollouts": 2600.002791861515,
+      "prompts_covered": 162.5001744913447
+     }
+    },
+    {
+     "G": 32,
+     "B": 1,
+     "fixed_rollouts": {
+      "updates": 80.0,
+      "prompts_covered": 80.0,
+      "gpu_min": 127.99106666666667
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 132.65773333333334,
+      "updates": 82.91687023990215,
+      "rollouts": 2653.339847676869,
+      "prompts_covered": 82.91687023990215
+     }
+    }
+   ]
+  },
+  "high": {
+   "t_gen": 1.484165625,
+   "t_other": 3.0,
+   "c0": 0.9,
+   "B1_N640": [
+    {
+     "G": 2,
+     "B": 1,
+     "fixed_rollouts": {
+      "updates": 320.0,
+      "prompts_covered": 320.0,
+      "gpu_min": 52.631099999999996
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 50.2311,
+      "updates": 305.4078672115916,
+      "rollouts": 610.8157344231832,
+      "prompts_covered": 305.4078672115916
+     }
+    },
+    {
+     "G": 4,
+     "B": 1,
+     "fixed_rollouts": {
+      "updates": 160.0,
+      "prompts_covered": 160.0,
+      "gpu_min": 50.2311
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 50.2311,
+      "updates": 160.0,
+      "rollouts": 640.0,
+      "prompts_covered": 160.0
+     }
+    },
+    {
+     "G": 8,
+     "B": 1,
+     "fixed_rollouts": {
+      "updates": 80.0,
+      "prompts_covered": 80.0,
+      "gpu_min": 49.0311
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 50.2311,
+      "updates": 81.95794098031658,
+      "rollouts": 655.6635278425326,
+      "prompts_covered": 81.95794098031658
+     }
+    },
+    {
+     "G": 16,
+     "B": 1,
+     "fixed_rollouts": {
+      "updates": 40.0,
+      "prompts_covered": 40.0,
+      "gpu_min": 48.43110000000001
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 50.2311,
+      "updates": 41.48664804227035,
+      "rollouts": 663.7863686763257,
+      "prompts_covered": 41.48664804227035
+     }
+    },
+    {
+     "G": 32,
+     "B": 1,
+     "fixed_rollouts": {
+      "updates": 20.0,
+      "prompts_covered": 20.0,
+      "gpu_min": 48.131099999999996
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 50.2311,
+      "updates": 20.87261666573172,
+      "rollouts": 667.923733303415,
+      "prompts_covered": 20.87261666573172
+     }
+    }
+   ],
+   "B1_N2560": [
+    {
+     "G": 2,
+     "B": 1,
+     "fixed_rollouts": {
+      "updates": 1280.0,
+      "prompts_covered": 1280.0,
+      "gpu_min": 210.52439999999999
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 200.9244,
+      "updates": 1221.6314688463665,
+      "rollouts": 2443.262937692733,
+      "prompts_covered": 1221.6314688463665
+     }
+    },
+    {
+     "G": 4,
+     "B": 1,
+     "fixed_rollouts": {
+      "updates": 640.0,
+      "prompts_covered": 640.0,
+      "gpu_min": 200.9244
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 200.9244,
+      "updates": 640.0,
+      "rollouts": 2560.0,
+      "prompts_covered": 640.0
+     }
+    },
+    {
+     "G": 8,
+     "B": 1,
+     "fixed_rollouts": {
+      "updates": 320.0,
+      "prompts_covered": 320.0,
+      "gpu_min": 196.1244
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 200.9244,
+      "updates": 327.8317639212663,
+      "rollouts": 2622.6541113701305,
+      "prompts_covered": 327.8317639212663
+     }
+    },
+    {
+     "G": 16,
+     "B": 1,
+     "fixed_rollouts": {
+      "updates": 160.0,
+      "prompts_covered": 160.0,
+      "gpu_min": 193.72440000000003
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 200.9244,
+      "updates": 165.9465921690814,
+      "rollouts": 2655.1454747053026,
+      "prompts_covered": 165.9465921690814
+     }
+    },
+    {
+     "G": 32,
+     "B": 1,
+     "fixed_rollouts": {
+      "updates": 80.0,
+      "prompts_covered": 80.0,
+      "gpu_min": 192.52439999999999
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 200.9244,
+      "updates": 83.49046666292688,
+      "rollouts": 2671.69493321366,
+      "prompts_covered": 83.49046666292688
+     }
+    }
+   ],
+   "fixedN32_N2560": [
+    {
+     "G": 2,
+     "B": 16,
+     "fixed_rollouts": {
+      "updates": 80.0,
+      "prompts_covered": 1280.0,
+      "gpu_min": 192.52439999999999
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 191.9244,
+      "updates": 79.75068095264807,
+      "rollouts": 2552.021790484738,
+      "prompts_covered": 1276.010895242369
+     }
+    },
+    {
+     "G": 4,
+     "B": 8,
+     "fixed_rollouts": {
+      "updates": 80.0,
+      "prompts_covered": 640.0,
+      "gpu_min": 192.52439999999999
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 192.52439999999999,
+      "updates": 80.0,
+      "rollouts": 2560.0,
+      "prompts_covered": 640.0
+     }
+    },
+    {
+     "G": 8,
+     "B": 4,
+     "fixed_rollouts": {
+      "updates": 80.0,
+      "prompts_covered": 320.0,
+      "gpu_min": 192.52439999999999
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 193.72440000000003,
+      "updates": 80.49863809470385,
+      "rollouts": 2575.956419030523,
+      "prompts_covered": 321.9945523788154
+     }
+    },
+    {
+     "G": 16,
+     "B": 2,
+     "fixed_rollouts": {
+      "updates": 80.0,
+      "prompts_covered": 160.0,
+      "gpu_min": 192.52439999999999
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 196.1244,
+      "updates": 81.49591428411152,
+      "rollouts": 2607.8692570915687,
+      "prompts_covered": 162.99182856822304
+     }
+    },
+    {
+     "G": 32,
+     "B": 1,
+     "fixed_rollouts": {
+      "updates": 80.0,
+      "prompts_covered": 80.0,
+      "gpu_min": 192.52439999999999
+     },
+     "fixed_gpu_min": {
+      "gpu_min": 200.9244,
+      "updates": 83.49046666292688,
+      "rollouts": 2671.69493321366,
+      "prompts_covered": 83.49046666292688
+     }
+    }
+   ]
+  }
+ },
+ "seconds": 1.0535669326782227
+}

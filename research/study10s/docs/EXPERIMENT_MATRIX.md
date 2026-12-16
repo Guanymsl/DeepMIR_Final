@@ -16,10 +16,10 @@
 ## 主表：方法 × 模型
 | Method | ACE-Step | NFT | DDPO |
 |---|---|---|---|
-| Standard | **Completed**(A0) | **u160:Completed;u640:Stopped by rule**(u160 DEGENERATE,N2) | **u160:Completed;u640:Failed**(工程：parity 檢查在 u349 中止);重跑 Running |
+| Standard | **Completed**(A0) | **u160:Completed;u640:Stopped by rule**(u160 DEGENERATE,N2) | **u160:Completed;u640:Completed**(第一次在 u349 工程中止，重跑 PASS) |
 | Group Size | N/A | Pending | Pending |
 | Shrinkage Advantage | N/A | Pending | Pending |
-| Best-of-N | **N ≤ 16:Completed**;N = 32:Running(phase22d) | u160 候選池:Running(phase22d) | u160 / u640 候選池:Running(phase22d) |
+| Best-of-N | **N ≤ 32:Completed**(phase22d) | u160 候選池:Completed | u160 / u640 候選池:Completed(u640 經 phase 22e 重試) |
 | Adaptive Group Size | N/A | Pending | Pending |
 | Reward Uncertainty | 選曲：Pending | Pending | Pending |
 | Adaptive Reference Constraint | N/A | Pending | Pending |
@@ -41,13 +41,13 @@
 |---|---|---|---|---|---|---|
 | 1 | Group size G = 2…32 | Completed(第一輪) | 舊 RM:Completed;M3:Pending | Failed(Phase 21) | Pending | **Completed**(G-bench,見下) |
 | 2 | Shrinkage advantage 與其他估計器 | Completed | 舊 RM:Completed(建議維持現行估計器);M3:Pending | Failed | Pending | N/A |
-| 3 | Best-of-N | Completed(order statistics、預先登記預測) | M3 選曲 N ≤ 16:Completed(見下) | N/A | N/A | N = 32 與 NFT / DDPO 候選池:Running(phase22d) |
+| 3 | Best-of-N | Completed(order statistics、預先登記預測) | M3 選曲 N ≤ 16:Completed(見下) | N/A | N/A | N = 32 與 NFT / DDPO 候選池:Completed(`results/PHASE22D_RESULTS.md`) |
 | 4 | Adaptive group size | Completed(結論：維持固定 G,NEGATIVE) | 舊 RM 離線:Completed | Failed | Pending | Pending |
 | 5 | Reward uncertainty(MC dropout,BatchNorm 凍結) | Completed(第一輪) | Pending | Failed | Pending | Pending |
 | 6 | Adaptive reference constraint(只做全域) | Completed(第一輪) | 30 秒舊 log:Completed;10 秒 M3:Pending | N/A | Pending | N/A |
 | 7 | Prompt sampling | Completed(第一輪) | 離線:Completed;splits v2 重跑:Pending | N/A | Pending | N/A |
 
-**G-bench(Study 1 的推論成本，RTX 5070 Ti,依序生成)**
+**G-bench(Study 1 的推論成本，RTX 5070 Ti,依序生成;來源：控制器 G-bench 項目的 outcome 紀錄，只在叢集，原始計時資料未放進 repo)**
 - 每首 1.51–1.52 s,G = 2…32 都一樣。
 - 峰值記憶體 6.53 GiB。
 - G = 32 一組要 48.7 s。成本對 G 線性，沒有批次收益。

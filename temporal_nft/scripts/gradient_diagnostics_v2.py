@@ -56,9 +56,19 @@ TAG = "gradient_v2"
 def arm_weights(r, mask, mass, arm, cfg, seed, strength=None):
     base, suffix, replicate = arm.partition("@")
     if suffix:
-        if base != "A6_perm" or not replicate.isdigit() or int(replicate) < 1:
-            raise ValueError(f"Invalid matched permutation arm: {arm}")
-        seed = seed_for(TAG, seed, int(replicate))
+        if base == "A6":
+            if strength is not None:
+                raise ValueError("Specify the matched A6 strength once")
+            try:
+                strength = float(replicate)
+            except ValueError as exc:
+                raise ValueError(f"Invalid matched A6 strength: {arm}") from exc
+            if not math.isfinite(strength) or not 0 <= strength <= 1:
+                raise ValueError(f"Invalid matched A6 strength: {arm}")
+        elif base == "A6_perm" and replicate.isdigit() and int(replicate) >= 1:
+            seed = seed_for(TAG, seed, int(replicate))
+        else:
+            raise ValueError(f"Invalid matched arm: {arm}")
     method, placebo, mapping = ARMS["A6" if base == "M" else base]
     w, stats = credit_weights(r, mask, mass, method=method,
                               strength=cfg["lambda_local"] if strength is None else strength,

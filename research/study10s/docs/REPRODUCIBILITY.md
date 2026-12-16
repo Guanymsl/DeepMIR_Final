@@ -1,5 +1,7 @@
 # REPRODUCIBILITY:如何重現 10 秒研究的數字
 
+> **重跑入口:**[STANDALONE.md](../STANDALONE.md)(不需要遠端 controller 的完整指令)、[env/README.md](../env/README.md)(環境、模型雜湊、資料切分重建)。下面的「公開與不公開」仍然有效:沒有音訊、權重、prompt 文字或 id。
+
 ## 公開與不公開
 | 公開 | 不公開(原因) |
 |---|---|

@@ -10,7 +10,7 @@ Interface (every implementation):
 * Inference is deterministic: models are put in eval(), every module is checked to be out of training mode,
   seeds are fixed before each call and torch deterministic flags are set where possible.
 * Labels: MAIN (allowed as the main-line training/selection RM), REFERENCE_ONLY (old AIME-MERT RM; never the
-  main line), SYNTHETIC (MockRM; tests and smoke runs only), STUB (TeamRM placeholder; cannot be built).
+  main line), SYNTHETIC (MockRM; tests and smoke runs only), STUB (base-class default; never a usable RM).
 
 Implementations:
     OldAIMEMertRM  wraps TemporalDiffusionNFT tnft.reward.AIMEAdapter (frozen MERT-v1-330M + classmate MLP head,
@@ -449,8 +449,8 @@ class TeamRM(RewardAdapter):
         A 10.0-s clip is passed through unchanged under both rules.
       * microbatch = 1 (was: the whole score() batch in one official encode call): each clip goes through its own
         official encode/head call, as in score.score_audio, so a clip's score no longer depends on the other
-        clips in the batch (rev 1 differed by up to 6.6e-4 between batch and single scoring under CUDA fp16
-        autocast). A rev-2 score equals the rev-1 score of the same clip scored alone (batch size 1).
+        clips in the batch (rev 1 differed by up to 1.3e-3 between batch-8 and single scoring on the 320-clip pool
+        under CUDA fp16 autocast; 6.6e-4 in the gate's 8-clip compat check). A rev-2 score equals the rev-1 score of the same clip scored alone (batch size 1).
       revision 1 behaviour: TeamRM(crop_pad="reject", microbatch=0)."""
     name = "team_m3_robust_rm"
     version = f"robust_rm_{M3_COMMIT[:8]}_M3_adapter_r2"
@@ -559,25 +559,33 @@ class TeamRMSubprocess(RewardAdapter):
 
     * Audio [B, C, T] float32 + sample rate + prompts go to the server unchanged; ALL preprocessing and scoring
       happen there with the M3-env code, so scores equal the in-process M3-env TeamRM bit for bit.
-    * Fails loudly: server start-up failure, death (EOF / broken pipe), a timeout or a scoring error raise
-      RuntimeError; after a failure every later call raises too. No value is ever made up.
+    * Fails loudly: server start-up failure, death (EOF / broken pipe), a timeout, a protocol error or an
+      interruption mid-call (any exception, incl. KeyboardInterrupt) raise and mark the client unusable: every later
+      call raises too and the server is killed. A scoring error reported by a live, in-sync server (e.g. NaN input)
+      raises for that call only. No value is ever made up. Calls are serialised by a lock.
     * Lifetime: the server exits on stdin EOF (this process closed the pipe or died), on close() (atexit), and via
-      PR_SET_PDEATHSIG / a parent watchdog if this process is killed. Build the client in the main thread
-      (PDEATHSIG fires when the creating thread exits).
-    * The server env drops PYTHONPATH (no training-env packages leak into the M3 venv) and
+      PR_SET_PDEATHSIG / a parent watchdog (<= 5 s) if this process is killed, also when a forked child still holds
+      the pipe. Build the client in the main thread (PDEATHSIG fires when the creating thread exits).
+    * The server env drops PYTHONPATH/PYTHONHOME (no training-env packages leak into the M3 venv),
+      LD_PRELOAD/LD_LIBRARY_PATH/VIRTUAL_ENV/CONDA_PREFIX (no training-env native libraries), TF32 overrides and
       CUBLAS_WORKSPACE_CONFIG (the reference M3 scores were made without it).
     Environment: TEAM_RM_SERVER_PYTHON (default DEFAULT_M3_PYTHON), ROBUST_RM_REPO (required),
     TEAM_RM_SERVER_PATH_PREFIX (prepended to PATH for the server, e.g. a dir with the `git` shim on nodes without
     git: TeamRM records the Robust_RM commit with `git rev-parse HEAD`)."""
     name = TeamRM.name
+    version = TeamRM.version
     label = "MAIN"
     prompt_conditioned = True
+    SERVER_ENV_DROP = ("PYTHONPATH", "PYTHONHOME", "CUBLAS_WORKSPACE_CONFIG", "LD_PRELOAD", "LD_LIBRARY_PATH",
+                       "VIRTUAL_ENV", "CONDA_PREFIX", "NVIDIA_TF32_OVERRIDE", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE")
+    MAX_HEADER_BYTES = 1 << 24
 
     def __init__(self, device: str = "cuda", repo=None, server_python=None, microbatch: int = 1,
                  crop_pad: str = "official_first_30s", path_prefix=None, startup_timeout_s: float = 1800.0,
                  call_timeout_s: float = 1800.0):
         import atexit
         import subprocess
+        import threading
         repo = repo or os.environ.get("ROBUST_RM_REPO")
         if not repo:
             raise FileNotFoundError("ROBUST_RM_REPO is not set (Robust_RM checkout for the scoring server)")
@@ -585,7 +593,7 @@ class TeamRMSubprocess(RewardAdapter):
         if not Path(py).is_file():
             raise FileNotFoundError(f"M3 server interpreter not found: {py}")
         env = dict(os.environ)
-        for k in ("PYTHONPATH", "PYTHONHOME", "CUBLAS_WORKSPACE_CONFIG"):
+        for k in self.SERVER_ENV_DROP:
             env.pop(k, None)
         env.update(PYTHONNOUSERSITE="1", PYTHONDONTWRITEBYTECODE="1", PYTHONUNBUFFERED="1", ROBUST_RM_REPO=str(repo))
         prefix = path_prefix or os.environ.get("TEAM_RM_SERVER_PATH_PREFIX")
@@ -596,29 +604,40 @@ class TeamRMSubprocess(RewardAdapter):
         self.call_timeout_s = call_timeout_s
         self._broken = None
         self._rid = 0
+        self._lock = threading.Lock()
         self.proc = subprocess.Popen(self.server_cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=None,
                                      env=env, cwd=str(HERE), bufsize=0, close_fds=True)
         atexit.register(self.close)
-        hdr, _ = self._recv(startup_timeout_s, "start-up")
-        if hdr.get("type") != "ready":
-            self._fail(f"M3 scoring server failed to start: {hdr.get('error')}\n{hdr.get('traceback', '')}")
-        si = hdr["info"]
-        mine = weights_sha256(Path(__file__))
-        problems = [m for m, ok in (
-            (f"weights sha256 {si.get('weights_sha256')}", si.get("weights_sha256") == M3_SHA256),
-            (f"team adapter revision {si.get('team_adapter_revision')}", si.get("team_adapter_revision") == TEAM_ADAPTER_REVISION),
-            (f"version {si.get('version')}", si.get("version") == TeamRM.version),
-            ("server reward_adapter.py differs from the client's", si["server"]["reward_adapter_sha256"] == mine),
-        ) if not ok]
-        if problems:
-            self._fail("M3 scoring server mismatch: " + "; ".join(problems))
-        self.server_info = si
-        self.server_runtime = hdr.get("runtime", {})        # pid, GPU: volatile, deliberately not in info()
-        super().__init__(PreprocessConfig(**si["preprocess"]), weights_path=None, seed=int(si["determinism"]["seed"]))
-        self.version = si["version"]
-        self.weights_path = si["weights_path"]
-        self._sha = si["weights_sha256"]
-        self.microbatch = si.get("microbatch")
+        os.set_blocking(self.proc.stdin.fileno(), False)    # writes honour the call deadline (poll + partial writes)
+        try:
+            hdr, _ = self._recv(startup_timeout_s, "start-up")
+            if hdr.get("type") != "ready":
+                self._fail(f"M3 scoring server failed to start: {hdr.get('error')}\n{hdr.get('traceback', '')}")
+            si = hdr["info"]
+            mine = weights_sha256(Path(__file__))
+            problems = [m for m, ok in (
+                (f"weights sha256 {si.get('weights_sha256')}", si.get("weights_sha256") == M3_SHA256),
+                (f"team adapter revision {si.get('team_adapter_revision')}", si.get("team_adapter_revision") == TEAM_ADAPTER_REVISION),
+                (f"version {si.get('version')}", si.get("version") == TeamRM.version),
+                ("server reward_adapter.py differs from the client's",
+                 (si.get("server") or {}).get("reward_adapter_sha256") == mine),
+            ) if not ok]
+            if problems:
+                self._fail("M3 scoring server mismatch: " + "; ".join(problems))
+            self.server_info = si
+            self.server_runtime = hdr.get("runtime", {})    # pid, GPU: volatile, deliberately not in info()
+            super().__init__(PreprocessConfig(**si["preprocess"]), weights_path=None, seed=int(si["determinism"]["seed"]))
+            self.version = si["version"]
+            self.weights_path = si["weights_path"]
+            self._sha = si["weights_sha256"]
+            self.microbatch = si.get("microbatch")
+        except BaseException as e:  # noqa: BLE001 - never leave a half-started server behind
+            if not self._broken:
+                self._broken = f"start-up: {type(e).__name__}: {e}"
+                self._terminate()
+            if isinstance(e, Exception) and not isinstance(e, RuntimeError):
+                raise RuntimeError(f"M3 scoring server failed to start: {type(e).__name__}: {e}") from e
+            raise
 
     # ---- transport
     def _fail(self, msg: str):
@@ -635,48 +654,74 @@ class TeamRMSubprocess(RewardAdapter):
         self._fail(f"M3 scoring server died during {what} (exit code {rc}); its stderr is in this job's log. "
                    "No score was returned.")
 
-    def _write_all(self, data: bytes, what: str):
+    def _wait_fd(self, fd: int, events: int, deadline: float, what: str, timeout_s: float):
+        import select
+        p = select.poll()                                  # poll, not select: works for fds >= 1024
+        p.register(fd, events | select.POLLERR | select.POLLHUP)
+        left = deadline - time.monotonic()
+        if left <= 0 or not p.poll(max(1, int(left * 1000))):
+            self._fail(f"M3 scoring server timed out during {what} (> {timeout_s} s); server killed")
+
+    def _write_all(self, data: bytes, deadline: float, what: str, timeout_s: float):
+        import select
         fd, view = self.proc.stdin.fileno(), memoryview(data)
         try:
             while view:
-                view = view[os.write(fd, view):]
-        except (BrokenPipeError, OSError):
+                self._wait_fd(fd, select.POLLOUT, deadline, what, timeout_s)
+                try:
+                    view = view[os.write(fd, view[:1 << 20]):]
+                except BlockingIOError:
+                    continue
+        except OSError:                                    # BrokenPipeError etc.: the server is gone
             self._dead(what)
 
-    def _read_exact(self, n: int, deadline: float, what: str) -> bytes:
+    def _read_exact(self, n: int, deadline: float, what: str, timeout_s: float) -> bytes:
         import select
         fd, buf = self.proc.stdout.fileno(), bytearray()
         while len(buf) < n:
-            left = deadline - time.monotonic()
-            if left <= 0 or not select.select([fd], [], [], left)[0]:
-                self._fail(f"M3 scoring server timed out during {what} (> {self.call_timeout_s} s); server killed")
+            self._wait_fd(fd, select.POLLIN, deadline, what, timeout_s)
             chunk = os.read(fd, min(n - len(buf), 1 << 22))
             if not chunk:
                 self._dead(what)
             buf += chunk
         return bytes(buf)
 
-    def _recv(self, timeout_s: float, what: str):
+    def _recv(self, timeout_s: float, what: str, deadline: float | None = None):
         import struct
-        deadline = time.monotonic() + timeout_s
-        hn = struct.unpack("<Q", self._read_exact(8, deadline, what))[0]
-        hdr = json.loads(self._read_exact(hn, deadline, what).decode("utf-8"))
-        n = int(hdr.get("payload_bytes", 0))
-        return hdr, (self._read_exact(n, deadline, what) if n else b"")
+        deadline = deadline if deadline is not None else time.monotonic() + timeout_s
+        hn = struct.unpack("<Q", self._read_exact(8, deadline, what, timeout_s))[0]
+        if not 0 < hn <= self.MAX_HEADER_BYTES:
+            self._fail(f"M3 scoring server protocol desync during {what}: header length {hn} (did something write "
+                       "to the server's stdout?)")
+        try:
+            hdr = json.loads(self._read_exact(hn, deadline, what, timeout_s).decode("utf-8"))
+            n = int(hdr.get("payload_bytes", 0))
+        except (ValueError, AttributeError) as e:
+            self._fail(f"M3 scoring server protocol desync during {what}: {type(e).__name__}: {e}")
+        return hdr, (self._read_exact(n, deadline, what, timeout_s) if n else b"")
 
     def _call(self, hdr: dict, payload: bytes = b""):
         import struct
-        if self._broken:
-            raise RuntimeError(f"M3 scoring server is unusable: {self._broken}")
-        if self.proc.poll() is not None:
-            self._dead(hdr.get("op", "call"))
-        self._rid += 1
-        h = json.dumps(dict(hdr, id=self._rid, payload_bytes=len(payload))).encode("utf-8")
-        self._write_all(struct.pack("<Q", len(h)) + h + payload, hdr.get("op", "call"))
-        rep, data = self._recv(self.call_timeout_s, hdr.get("op", "call"))
-        if rep.get("id") != self._rid:
-            self._fail(f"M3 scoring server protocol error: reply id {rep.get('id')} != {self._rid}")
-        if not rep.get("ok"):
+        op = hdr.get("op", "call")
+        with self._lock:
+            if self._broken:
+                raise RuntimeError(f"M3 scoring server is unusable: {self._broken}")
+            try:
+                if self.proc.poll() is not None:
+                    self._dead(op)
+                self._rid += 1
+                deadline = time.monotonic() + self.call_timeout_s
+                h = json.dumps(dict(hdr, id=self._rid, payload_bytes=len(payload))).encode("utf-8")
+                self._write_all(struct.pack("<Q", len(h)) + h + payload, deadline, op, self.call_timeout_s)
+                rep, data = self._recv(self.call_timeout_s, op, deadline)
+                if rep.get("id") != self._rid:
+                    self._fail(f"M3 scoring server protocol error: reply id {rep.get('id')} != {self._rid}")
+            except BaseException as e:  # noqa: BLE001 - incl. KeyboardInterrupt: the pipe may be mid-frame
+                if not self._broken:
+                    self._broken = f"interrupted during {op}: {type(e).__name__}: {e}"
+                    self._terminate()
+                raise
+        if not rep.get("ok"):                              # complete reply from a live server: stream still in sync
             raise RuntimeError(f"M3 scoring server error: {rep.get('error')}\n{rep.get('traceback', '')}")
         return rep, data
 
@@ -696,9 +741,9 @@ class TeamRMSubprocess(RewardAdapter):
         rep, data = self._call({"op": "score", "shape": list(x.shape), "sample_rate": int(sample_rate),
                                 "prompts": [str(p) for p in prompts], "strict": bool(strict)},
                                x.astype("<f4", copy=False).tobytes())
+        if len(data) != 8 * len(x) or rep.get("n") != len(x):
+            self._fail(f"M3 scoring server returned {len(data)} bytes / n={rep.get('n')} for {len(x)} clips")
         s = np.frombuffer(data, dtype="<f8").astype(np.float64)
-        if s.shape != (len(x),) or rep.get("n") != len(x):
-            self._fail(f"M3 scoring server returned {s.shape} scores for {len(x)} clips")
         self.last_reports = rep.get("reports", [])
         return s
 

@@ -86,5 +86,49 @@
    "adapter_version": "study10s_reward_adapter_v1",
    "label": "M3 (gate NOT_ACCEPTED; licence fields pending)"
   }
+ },
+ {
+  "model": "Standard DDPO (A1) u640",
+  "checkpoint_rel": "study10s/track_a/t22_formal_a1_r2/tree/results/s10_A1_lr6e-4_s42_u640/milestones/update_0640.pt",
+  "checkpoint_sha256": "de0c544a29e99620a3d9647ce6ad53f1182b840191db4f8379c1771fc32a9025",
+  "source_job": "t22_formal_a1_r2",
+  "base_model": "ACE-Step 1.5 (frozen; LoRA only)",
+  "training_seed": 42,
+  "location": "lab cluster private storage of the run owner (see TAKEOVER_RUNBOOK §E)",
+  "updates": 640,
+  "generated_samples": 2560,
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "gpu_hours": 2.063981532918082,
+  "complete": true,
+  "config": {
+   "arm": "A1",
+   "method_expected": "ddpo",
+   "learning_rate": 0.0006,
+   "group_size": 4,
+   "lora": {
+    "alpha": 8,
+    "dropout": 0.0,
+    "r": 8,
+    "target_modules": [
+     "q_proj",
+     "k_proj",
+     "v_proj",
+     "o_proj"
+    ]
+   },
+   "duration": 10.0,
+   "instrumental": true,
+   "prompt_pool": "study10s_train_instr_v2",
+   "reference_coefficient": 0.0001,
+   "ddpo_kl_beta": 0.04,
+   "ddpo_clip": 0.0001,
+   "nft_beta": 1.0,
+   "max_grad_norm": 1.0
+  },
+  "reward": {
+   "name": "team_m3_robust_rm",
+   "adapter_version": "study10s_reward_adapter_v1",
+   "label": "M3 (gate NOT_ACCEPTED; licence fields pending)"
+  }
  }
 ]

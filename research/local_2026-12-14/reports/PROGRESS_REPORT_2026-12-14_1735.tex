@@ -1,0 +1,212 @@
+\documentclass[10.5pt,a4paper]{article}
+\usepackage[margin=19mm]{geometry}
+\usepackage{fontspec,xeCJK,xcolor,booktabs,tabularx,amsmath,amssymb,hyperref,enumitem}
+\setmainfont{Arial}
+\setCJKmainfont{Microsoft JhengHei}
+\definecolor{ink}{HTML}{132B39}
+\definecolor{accent}{HTML}{126E75}
+\definecolor{muted}{HTML}{536975}
+\definecolor{bad}{HTML}{A23B2A}
+\hypersetup{hidelinks}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\aboverulesep}{2pt}
+\setlength{\belowrulesep}{2pt}
+\renewcommand{\arraystretch}{1.15}
+\setlist{nosep,leftmargin=1.4em}
+\newcommand{\heading}[1]{\par\vspace{7pt}{\large\bfseries\color{accent}#1}\par\vspace{1pt}}
+\newcommand{\sub}[1]{\par\vspace{3pt}{\bfseries #1}\par}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\begin{document}
+\color{ink}
+{\small\color{muted}研究進度報告 \hfill 2026 年 12 月 14 日 17:35（台灣時間）｜給使用者與外部分析者}
+
+{\LARGE\bfseries 固定 ACE-Step 下的 Diffusion RL\par}
+{\Large\bfseries R0-body factorial、T3 位移匹配與公平 baseline 進度\par}
+
+\heading{結論先講}
+\begin{enumerate}
+\item \textbf{排查結果：正常，沒有阻塞。}唯一的 controller 正常運作，穩定性守門 0.05 未動，1450 的 20:00 BeginTime 保留。今天所有完成的 job 都通過穩定性驗收（最差 20 次更新窗 0.0127 $\le$ 0.05）。
+\item \textbf{目前獨立品質最好的是 DDPO（A1），不是我們的 Temporal NFT（A6）。}A6 把 RM 增益集中在最後 6 秒，PQ、CU 與多樣性下降。
+\item \textbf{同 lr 不等於同更新量：}A6 最後的參考偏離量是 A3 的 10.8 倍 [8.9, 12.9]（17 個配對 seed）。「A6 只是更新過度」目前不能排除。
+\item \textbf{你核准的 T3（260 GPU-min）}已完成設計、預先登記與 launcher。第一輪獨立審查\textcolor{bad}{退回}（2 個設計問題，程式本身沒問題），修正版已送回重審。重審通過後部署，預計 12/15 上午在 5090 上執行。
+\item \textbf{R0-body factorial} 的 seed 46 正在 5070 Ti 上訓練（16:37 開始），約 20:10 完成；seed 42 約 12/15 02:20–06:50。驗收判定約 12/15 10:00。分析程式已在資料出現前固定雜湊（v3）。
+\item \textbf{今天沒有新增 GPU 預算以外的事需要你決定。}叢集磁碟 98\% 的清理仍待你決定（我不會自行刪除）。
+\end{enumerate}
+
+\heading{1. 現在在跑什麼、何時有結果（GPU，唯一的 controller）}
+{\small
+\begin{tabularx}{\textwidth}{@{}l l Y l@{}}
+\toprule
+卡 & 項目 & 內容 & 預計（台灣時間）\\
+\midrule
+RTX 5090 & 公平 baseline 長配對 s43 & A3 / A6 長訓練配對（slot 275） & 17:07 – 約 21:45（執行中）\\
+RTX 5090 & 長配對 s44 & 同上 & 約 21:45 – 02:20\\
+RTX 5090 & \textbf{factorial s42} & R0A3 + R0A6 新訓練（各 640 次更新）+ 四臂面板（slot 270） & 約 02:20 – 06:50\\
+RTX 5090 & \textbf{T3 位移匹配}（待重審） & PDA6 + DMA6（各 640 次更新）+ 四臂面板（slot 260） & 約 06:50 – 11:10\\
+RTX 5070 Ti & \textbf{factorial s46} & R0A6（640 次更新）+ 三臂面板（slot 210） & 16:37 – 約 20:10（執行中）\\
+RTX 5070 Ti & D1b A3 & A3@2560 真實梯度 + 每 prompt 4 首音訊（slot 30） & 約 20:10 – 20:50\\
+RTX 5070 Ti（另一台） & D1b A6 & A6@2560（slot 25） & 視該機器空檔（1450 優先）\\
+\bottomrule
+\end{tabularx}}
+
+CPU（本機）：factorial s46 面板評分約 20:15 – 21:15（Audiobox 4 軸、MuQ、RM 主體 / 尾段、取消淡出、多樣性、偏離比）；D1b 音訊評分過夜；s42 面板評分與 R0-body 驗收 12/15 約 08:00 – 10:00；T3 面板評分 12/15 約 11:10 – 13:00。
+
+\heading{2. 真實實驗結果（全部 REAL；玩具模型另列於第 5 節）}
+\sub{A. 兩個 seed、40 個 prompt 的 benchmark（相對未訓練 A0）}
+\begin{itemize}
+\item A3：RM +0.29 / +0.20，PQ +0.17 / +0.13，CE、CU 也上升。
+\item A6：RM 相近（+0.26 / +0.23），但增益集中在最後 6 秒（+1.18 / +1.41）；PQ −0.25 / −0.25，CU −0.54 / −0.37，MuQ 文字對齊下降，跨 prompt 多樣性下降約 30\%。時間置換 placebo 像 A3。
+\end{itemize}
+
+\sub{B. seed 42 面板（24 個 prompt，相對接近 base 的 A1 smoke；單一 seed）}
+{\small
+\begin{tabularx}{\textwidth}{@{}l c Y c@{}}
+\toprule
+方法 & RM & PQ（95\% CI） & 多樣性\\
+\midrule
+A1（DDPO，lr 3e-4） & +0.19 & +0.18 [+0.04, +0.32] & 無可偵測變化\\
+A3（NFT） & +0.26 & −0.10 [−0.30, +0.08] & —\\
+A6（Temporal NFT） & +0.32 & −0.22 [−0.40, −0.03] & −0.148\\
+\bottomrule
+\end{tabularx}}
+
+待解：A3 的 PQ 在 benchmark 為正、在面板為負。兩者的參考臂與 prompt 集都不同；方法間的配對差不受影響。要解決需在面板 prompt 上評估真正的 A0。
+
+\sub{C. 更新尺度（\texttt{update\_scale/UPDATE\_SCALE.md}）}
+記 $D$ 為控制器守門量 \texttt{reference\_deviation}（目前策略與參考策略的速度場在 rollout 狀態上的均方差，不是 KL，量測下限約 $1.7\times10^{-4}$）。17 個配對 seed、2560 樣本、lr $10^{-5}$：
+\[
+\frac{\overline D_{\text{final-20}}(\text{A6})}{\overline D_{\text{final-20}}(\text{A3})}=10.8\ [8.9,\,12.9],\qquad
+\frac{\|g\|(\text{A6})}{\|g\|(\text{A3})}=2.08,\qquad
+\frac{\overline D(\text{A6\_perm})}{\overline D(\text{A3})}=0.55 .
+\]
+NFT 各點的點估計呈「偏離越大、PQ 越低」，但 A3 從未到達 A6 的偏離區間，無法區分「更新過度」（H-over）與「方向有害」（H-dir）。這就是 T3 的動機。
+
+\sub{D. R1 / R2：真實梯度與真實 rollout 的離線分析（\texttt{mo\_offline/}）}
+\begin{itemize}
+\item \textbf{MGDA（多目標最小範數方向）：}A3@2560 不可估（U 統計 Gram 非正半定）；A6@2560 對 global-credit 區塊目標退化（區塊梯度相關 0.99，$\cos(\text{MGDA},\text{平均})=0.995\pm0.012$）。只測了兩個訓練後期的 checkpoint，初期未測；暫時降級。
+\item \textbf{尾段占比（17–20 個 seed）：}前 160 次更新，最後 6 秒（時間質量 20\%）貢獻組內 $R$ 排序變異的 28\%，尾段–主體組內相關 0.26。A6 在最後 160 次降到 0.18、相關升到 0.64；A3 與 placebo 幾乎不變。
+\item \textbf{R2 穩健 soft-min 聚合：負面。}原始 RM 下尾段每秒獎勵最低，soft-min 把尾段有效權重從 0.20 推到 0.30–0.98。依事先規則降級。
+\end{itemize}
+
+\sub{E. D1 / D1-ext（真實 ACE-Step 梯度）}
+RM 尾段耦合在 A3@2560（$+0.0019\pm0.0008$）與 A6@2560（$+0.0071\pm0.0015$）都為正，符合「尾段偏向」，但不是證明；D1b 改用評估器端的耦合來檢驗。
+
+\sub{F. LR 篩選（seed 42，160 次更新）}
+lr $4\times10^{-5}$：A3 PQ −0.03、A6 −0.37；lr $2.5\times10^{-6}$：所有差 $<0.02$。DDPO lr $10^{-4}$ 篩選 PASS（最差窗 0.0005），獨立指標尚未評分。
+
+\heading{3. T3 位移匹配實驗（你 17:00 核准；預先登記 \texttt{update\_scale/T3\_PREREG.md}）}
+\textbf{關鍵觀察：}NFT 訓練目標本來就含參考正則，
+\[
+\mathcal L(\theta)=\mathcal L_{\text{policy}}(\theta)+c\cdot D(\theta),\qquad
+D=\frac{1}{FC}\sum_{f,c}\big(v_\theta-v_{\text{ref}}\big)^2 ,
+\]
+正式設定 $c=10^{-4}$，相對 $\mathcal L_{\text{policy}}$ 幾乎沒作用。所以不需新損失項，只要讓 $c$ 依約束 $\mathbb E[D]\le\varepsilon$ 自動調整。
+
+\textbf{控制器 \texttt{dual\_reference\_v2}（對數空間的 dual ascent，修訂 2 加入 anti-windup）：}每次更新後
+\[
+\hat D_t=\tfrac{1}{10}\textstyle\sum_{s=t-9}^{t}D_s,\quad
+e_t=\operatorname{clip}\!\big(\hat D_t/\varepsilon-1,\,-0.2,\,0.2\big),\quad
+e_t\leftarrow0\ \text{若}\ \mathbb 1[\hat D_t>\varepsilon]\ne\mathbb 1[D_t>\varepsilon],
+\]
+\[
+c_{t+1}=\operatorname{clip}\!\big(c_t\,e^{k e_t},\,c_{\min},\,c_{\max}\big),\quad
+k=1,\ c_{\text{init}}=c_{\min}=10^{-4},\ c_{\max}=10^{4},\ \varepsilon=1.5\times10^{-3}.
+\]
+偏離低於 $\varepsilon$ 時 $c$ 停在正式值，前段訓練與 A6 相同。同類方法：Ziegler et al.\ 2019 的 adaptive KL controller、RCPO（Tessler et al.\ 2019）、PID Lagrangian（Stooke et al.\ 2020）、Safe RLHF（Dai et al.\ 2024）、Moskovitz et al.\ 2024。我們不宣稱控制器本身是新的。
+
+{\small
+\begin{tabularx}{\textwidth}{@{}l Y Y@{}}
+\toprule
+臂 & 設定 & 目的\\
+\midrule
+A3、A6（重用對照） & seed 42、lr $10^{-5}$；final-20 偏離 $1.54\times10^{-3}$ / $8.57\times10^{-3}$ & 目標值 / 未匹配的 A6\\
+\textbf{PDA6}（新） & A6、lr $10^{-5}$、$c$ 由上式控制 & 約束式 NFT\\
+\textbf{DMA6}（新） & A6、lr $6.3\times10^{-6}$（修訂 2） & 以步長匹配\\
+\bottomrule
+\end{tabularx}}
+
+\textbf{DMA6 的 lr 依據：}seed 42 的 A6 對照在 lr $10^{-5}$ 下，20 次更新窗平均在第 389 次更新首次達到 $\varepsilon$（lr$\times$步數 $=3.9\times10^{-3}$）；同 seed 的 lr $4\times10^{-5}$ 篩選在第 105 次達到（$4.2\times10^{-3}$）。所以取 $6.3\times10^{-6}\times630\approx4.0\times10^{-3}$。
+
+\textbf{判讀（事先寫定）：}匹配成功 = final-20 偏離在 $[0.5\varepsilon,\,2\varepsilon]$；每個對比都報告偏離比 $X/\text{A3}$，在 $[0.5,2]$ 之外標為「偏離混淆」。令 $\Delta=\text{PQ}(X)-\text{PQ}(\text{A3})$：
+\begin{itemize}
+\item $\Delta\ge-0.05$ 且 CI 下界 $>-0.15$ → 支持 H-over（問題是更新量）；
+\item $\Delta<-0.10$ 且 CI 上界 $<0$ → 支持 H-dir（方向有害）；其餘不確定；
+\item 兩格讀法不同 → 不確定；「約束式 NFT 是可報告的改良」另外要求 PDA6 的\textbf{主體（0–24 秒）}RM 增益 $>$ A3。
+\end{itemize}
+\textbf{檢定力（事先揭露）：}24 個 prompt 的 PQ 差 CI 半寬約 0.2，最可能的結果是「不確定」。T3 一定能回答的是：約束能否把 A6 的偏離壓到 A3 水準、壓下後 RM（尤其主體）增益還剩多少、取消淡出比例是否下降。
+
+\textbf{審查狀態：}第一輪獨立 Claude 審查 REJECT（math=FAIL，其餘 PASS）。M1：DMA6 原本的 lr $5\times10^{-6}$ 用了 20 個 seed 的平均軌跡，seed 42 自己的軌跡會讓它約一半機率匹配失敗；M2：PDA6 的成功區間沒有下限，壓過頭也會被讀成支持 H-over。另外 11 個 MINOR（anti-windup、兩格不一致的規則、檔案固定、參數縮寫等）。全部修正，叢集 CPU 測試 45 項全過，時間需求 255.1 / 260 分鐘，已送回重審。
+
+\heading{4. R0-body factorial（BA-TNFT 的前置檢驗）}
+R0-body：在 credit assignment 之前，把每個樣本第 24–29 秒的每秒獎勵換成該樣本 0–23 秒的平均（等時間質量）：
+\[
+\tilde r_{i,t}=\begin{cases} r_{i,t}, & t<24\\[2pt] \frac{1}{24}\sum_{s<24} r_{i,s}, & t\ge 24\end{cases}
+\quad\Rightarrow\quad \tfrac{1}{30}\textstyle\sum_t\tilde r_{i,t}=\tfrac{1}{24}\sum_{s<24}r_{i,s}.
+\]
+A6 的尾段局部 credit 因此恰為 0，RM 本身不動。設計：\{原始, R0-body\} $\times$ \{A3, A6\}，原始格重用已封存的 2560 樣本 run。主要判準見 FACTORIAL\_PREREG §5（PQ、多樣性、穩定性）；次要：取消淡出（\texttt{last1\_rel\_db} $>-10$）、交互作用 $I=[X(\text{R0A6})-X(\text{R0A3})]-[X(\text{A6})-X(\text{A3})]$、偏離比 F8 / F9。
+
+\textbf{分析程式固定：}資料出現前已三次固定雜湊（v1 → v2 → v3）。v2 修正了取消淡出的定義（改回既有定義）並改成缺資料即停止；v3 修正 A0 參考組被當成 seed 的錯誤，以及 R\_mean 檢查（R\_mean 與 global advantage 都在 credit\_weights 內由轉換後的獎勵計算，所以可以從紀錄判斷轉換是否生效）。寫這些規則時沒有看過任何 R0-body 輸出。
+
+\heading{5. 玩具模型（SYNTHETIC，與真實結果分開）}
+E5（預先登記，24 次執行全部完成）：依 $\rho_{\text{tail}}$ 切換 R0-body 的選擇規則，P1–P3 都成立，但差異只有 0.01–0.03、3 個 seed、無 CI；而且玩具的偏差只放在尾段，R0 格依構造與偏差強度無關。\textbf{機制預測 E5-M 不成立：}R0 在 bias 0 與 1 提高了尾段音量變化，在 bias 3 則降低（0.68 → 0.63）。一個可能（未檢驗）的讀法是 R0 拿掉尾段的獎勵訊號後尾段失去約束；真實 factorial 要特別看結尾指標。
+
+\heading{6. 驗收與獨立審查紀錄（今天）}
+{\small
+\begin{tabularx}{\textwidth}{@{}l l Y@{}}
+\toprule
+對象 & 結果 & 備註\\
+\midrule
+D1b launcher & ADOPT（7 MINOR） & 已部署（phase 8，16:30）\\
+R0-body factorial launcher & ADOPT（6 MINOR） & 已部署（phase 8）\\
+T3 launcher 第一輪 & \textcolor{bad}{REJECT}（2 MAJOR、11 MINOR） & 修訂 2 送重審中\\
+公開前審查第 3 – 6 輪 & 皆 PASS WITH MINOR，隱私 0 命中 & 每輪的 MINOR 都已修；第 6 輪的修正尚待推送\\
+\bottomrule
+\end{tabularx}}
+
+\heading{7. 預算（GPU 分鐘）}
+{\small
+\begin{tabularx}{\textwidth}{@{}l c c Y@{}}
+\toprule
+預算 & 上限 & 已預留 / 計畫 & 備註\\
+\midrule
+fairness & 2390（2130 + T3 的 260） & 約 2275 & 含長配對 550、factorial 480、T3 260\\
+diagnostic & 195 & 195 & 含 D1b 55\\
+確認性（條件式） & 300 & 0 & 只在 R0-body 通過驗收時使用\\
+\bottomrule
+\end{tabularx}}
+
+\heading{8. 決策點}
+\begin{itemize}
+\item 12/14 約 21:15：factorial s46 初步讀數（只描述；驗收需兩個 seed）。
+\item 12/15 約 10:00：R0-body 是否通過（FACTORIAL\_PREREG §5 + §7）。通過 → 預先登記確認性實驗（300 GPU-min）；不通過 → 保留負面結果、不加 seed、依 R1 / R2 / T3 改選方向。
+\item 12/15 約 13:00：T3 讀數（H-over / H-dir / 不確定；PDA6 的約束是否有效）。
+\item 組員新 RM 完成時：跨 RM 評估（先評估、不先集成）。
+\end{itemize}
+
+\heading{9. 沒有驗證的 / 限制}
+\begin{itemize}
+\item 所有品質判斷都是自動指標（Audiobox、MuQ、RM），沒有人工聽測。
+\item 面板只有 24 個 prompt、每 prompt 一首；方法間差異的 CI 寬。
+\item benchmark 與面板對 A3 的不一致尚未解決（需在面板 prompt 上評估 A0）。
+\item T3 只有一個 seed；PDA6 的 $c$ 若暫時衝高，會殘留在 AdamW 的二階動差，可能造成偏離不足（審查指出的機制，未在模型上模擬）。
+\item factorial 與 T3 的對照 run 由較早的 run 接續訓練而來，新格從頭訓練；A3 s42 對照用不同版本的 train.py。
+\item 叢集 5090 根檔案系統 98\% 滿；清理由你決定。
+\end{itemize}
+
+\heading{10. 檔案索引（研究資料夾內）}
+{\small
+\begin{tabularx}{\textwidth}{@{}l Y@{}}
+\toprule
+檔案 & 內容\\
+\midrule
+\texttt{rm\_robustness/update\_scale/T3\_PREREG.md} & T3 預先登記（含修訂 2、檢定力）\\
+\texttt{rm\_robustness/update\_scale/UPDATE\_SCALE.md} & 更新尺度分析\\
+\texttt{rm\_robustness/FACTORIAL\_PREREG.md} & factorial 預先登記（§7.6 – §7.8 固定分析程式）\\
+\texttt{rm\_robustness/mo\_offline/R1\_RESULTS.md} & MGDA、尾段占比、R2\\
+\texttt{rm\_robustness/E5\_BA\_PREREG.md} & E5 玩具結果\\
+\texttt{fairness\_panel/DEV\_PANEL\_ATLAS.md} & 面板結果\\
+\texttt{reports/EXPERIMENT\_PLAN\_AND\_TIMELINE.md} & 16:33 版時程（本報告第 1 節為更新版）\\
+\bottomrule
+\end{tabularx}}
+\end{document}

@@ -1,5 +1,7 @@
 # EVALUATION_GUIDE:10 秒客觀評估
 
+> **不用 controller 重跑:**評估與配對統計的完整指令在 [STANDALONE.md](STANDALONE.md) 第 6 節;評估環境(Audiobox、MuQ、CLAP)與權重取得方式在 [env/](env/README.md)。`eval10.py` 的 `TNFT_ROOT` 預設是 repo 的 `temporal_nft/`(訊號指標 `eval_extension_signal.py` 已收進該資料夾),`mean_pairwise_cos_dist` 已內嵌,不再需要私有的 eval_std。
+
 **現況:**評估套件已在 A0 的 320 首器樂候選池(20 題 × k 0–15)上跑過;正式 A0 Baseline 是其中 k = 0 的 20 首(`docs/BENCHMARK_10S.md` 表 (b))。A3 / A1 / 正式 Best-of-N 還沒有可評估的音檔。
 
 ## 1. 指標

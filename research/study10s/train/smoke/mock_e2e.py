@@ -13,7 +13,7 @@ the real model also needs ~8.6 GiB at 30 s, more than the 6 GB laptop GPU):
     whose loudness depends on the latent, scored by MockRM('rms') through TrainRewardBridge.
 Checks: A3 4 updates uninterrupted == 2 + resume 2 (bit-identical logs); credit off (temporal_weight_sd 0,
 local_advantage_rms 0, 10 constant bins); A1 3 updates (parity, lambda 0, KL in reference_deviation); A1 abort
-guard fires with a tiny threshold. GPU: acquires B/LAPTOP_GPU_LOCK.json via local_eval_2026-12-14/eval_std/core.py.
+guard fires with a tiny threshold. GPU (any CUDA device, < 200 MiB): the lab-internal GPU lock is only used when eval_std/core.py exists (default); pass --no-lock otherwise.
 usage: python mock_e2e.py [--no-lock]
 """
 from __future__ import annotations
@@ -33,8 +33,8 @@ HERE = Path(__file__).resolve().parent
 TRAIN = HERE.parent
 STUDY = TRAIN.parent
 BASE = STUDY.parent
-SRC = BASE / "TemporalDiffusionNFT"
-os.environ.setdefault("GCCA_ROOT", str(BASE / "gcca_experiment"))
+SRC = Path(os.environ.get("TNFT_ROOT") or (STUDY.parents[1] / "temporal_nft" if (STUDY.parents[1] / "temporal_nft").is_dir() else BASE / "TemporalDiffusionNFT"))   # public repo: temporal_nft/
+os.environ.setdefault("GCCA_ROOT", str(BASE / "gcca_experiment"))   # public use: export GCCA_ROOT first
 sys.path.insert(0, str(TRAIN))
 sys.path.insert(0, str(STUDY / "rm"))
 

@@ -1,6 +1,6 @@
 # STATUS:10 秒研究(Track A)與 seed-46 結果(2026-12-16 晚更新)
 
-**一句話：**Track A 的 LR 篩選與 u160 評估已完成。NFT(A3,lr 1e-4)的 M3 增益很大(+0.61),但頻寬明顯下降，觸發預先登記的 DEGENERATE,依原規則 **Stopped by rule**(u640 不跑)。DDPO(A1,lr 6e-4)M3 小幅上升(+0.085)但 PQ / CU / CLAP / MuQ 下降，標 OVEROPT_SUSPECT,依原規則繼續;**正式訓練到 u640 在第 349 次更新被訓練器的數值檢查(rollout/recompute parity)中止，屬工程失敗**;重跑已部署並執行中。DEGENERATE 的絕對門檻有校準缺陷(A0 本身 51.9% 片段低於 4 kHz),已列入負面結果;規則不改。M3 關卡仍是 NOT_ACCEPTED,所有結果標「M3 (gate NOT_ACCEPTED; licence fields pending)」。最新數字一律看 `results/auto/BENCHMARK_10S_AUTO.md`(由 controller 結果自動產生);接手看 `TAKEOVER_RUNBOOK.md`。
+**一句話：**Track A 的 LR 篩選與 u160 評估已完成。NFT(A3,lr 1e-4)的 M3 增益很大(+0.61),但頻寬明顯下降，觸發預先登記的 DEGENERATE,依原規則 **Stopped by rule**(u640 不跑)。DDPO(A1,lr 6e-4)M3 小幅上升(+0.085)但 PQ / CU / CLAP / MuQ 下降，標 OVEROPT_SUSPECT,依原規則繼續;正式訓練第一次在第 349 次更新被數值檢查(rollout/recompute parity)中止(工程失敗，紀錄保留);經審查的重跑 **u640 PASS**:M3 +0.680、PQ +0.324、CE +0.645,但 CLAP −0.039、MuQ −0.069、多樣性 0.85(放寬的 parity 容忍一次都沒用到)。**Best-of-N(N = 1…32,四個模型)Completed**:A0 Best-of-32 在 M3 / CE / CLAP 仍勝過 DDPO u640 單次生成。詳見 `results/PHASE22D_RESULTS.md`。DEGENERATE 的絕對門檻有校準缺陷(A0 本身 51.9% 片段低於 4 kHz),已列入負面結果;規則不改。M3 關卡仍是 NOT_ACCEPTED,所有結果標「M3 (gate NOT_ACCEPTED; licence fields pending)」。最新數字一律看 `results/auto/BENCHMARK_10S_AUTO.md`(由 controller 結果自動產生);接手看 `TAKEOVER_RUNBOOK.md`。
 
 ## 已完成
 | 項目 | 結果 | 位置 |
@@ -29,12 +29,12 @@
 ## 進行中
 | 項目 | 狀態 |
 |---|---|
-| **A1(DDPO)正式訓練 u160 → u640** | **Failed(工程)**:DDPO 訓練器內建的 rollout/recompute parity 檢查在第 349 次更新中止(per-element 差 0.0128,上限 1e-2);u640 沒有產生。重跑 `t22_formal_a1_r2` 已經獨立審查(ADOPT)部署，2026-12-16 18:57(+08)起在 RTX 5070 Ti 上執行(Running)。A3 的 u640 三個項目 Stopped by rule |
-| **phase22d:BoN 擴池到 N = 32(RTX 5090)** | **Running**:獨立審查 ADOPT,2026-12-16 18:51(+08)部署，預先登記 `docs/PREREG_P22D_BON.md`;A0、A3 u160、A1 u160、A1 u640 各加 k = 16..31 |
+| **A1(DDPO)正式訓練 u160 → u640** | **Completed**(重跑):第一次在第 349 次更新因 parity 0.0128 > 1e-2 中止(Failed,紀錄保留);重跑 `t22_formal_a1_r2`(獨立審查 ADOPT)PASS,逐次 parity 最大 5.5e-3,放寬的容忍範圍 0 次使用。u640 面板與評估 PASS。A3 的 u640 三個項目 Stopped by rule | `results/track_a/A1_U160_U640.md`、`results/PHASE22D_RESULTS.md` §1 |
+| **phase22d:BoN 擴池到 N = 32(RTX 5090)** | **Completed**:A0、A3 u160、A1 u160、A1 u640 各 32 首 × 20 題，全部 M3 評分與分析完成。A1 u640 的生成項目第一次因啟動順序錯誤在 0.2 秒失敗(紀錄保留),phase 22e 重試(獨立審查 ADOPT)PASS | `results/bon/BON_RESULTS.md`、`results/PHASE22D_RESULTS.md` §2–5 |
 | 30 秒 Track B(Temporal) | 繼續在 RTX 5090 上跑,與 Track A 分開 |
 | resume 測試(Phase 20c) | 新測試改成從同一中途狀態續跑;v2 smoke PASS(`PHASE22_PIPELINE.md` §4) |
 | 梯度庫(Phase 21) | **Failed**:gradbank_v1_A / B 產物格式不符 controller 驗收;資料是否可用待查(`TAKEOVER_RUNBOOK.md` §C-7) |
-| Studies 1–7 | 第一輪完成;20 題 / splits v2 重跑中。含 prompt 層級統計,要先做隱私整理,**本次沒有公開** |
+| Studies 1–7 | 第一輪完成並公開(隱私整理後，prompt 改匿名編號):`research_ext/`;剩餘工作的做法與指令:`docs/STUDIES_REMAINING_WORK.md` |
 
 ## M3 整合(新,`M3_INTEGRATION.md`)
 - adapter revision 2:逐首 encode、對齊官方長度規則;320 首池上與 revision 1 逐位元相同。

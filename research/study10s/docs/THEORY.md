@@ -46,6 +46,22 @@
 | 兩個實作目標函數的逐行轉寫，以及 AdamW 下的有效步長 | [推導] | DDPO_VS_NFT.md(獨立檢查 PASS) |
 | 公平比較必須對齊的量(rollout 數、lr 各自篩選、GPU 秒數),以及不能直接比較的量(KL 對 velocity MSE) | 規格 | FAIR_COMPARISON_SPEC.md |
 
+## 七個延伸研究的索引(research_ext/)
+
+推導、證明、模擬程式、離線分析程式、結果 CSV/JSON 都在 `research/study10s/research_ext/`(總索引與隱私處理說明見 `research_ext/README.md`)。每個 Study 的 `RECORD.md` 含研究問題、文獻、推導與證明、結果與否定結果;`PREDICTIONS_PREREG.md` 是先於實驗的預測。尚未做的部分(含需要 M3 的第 10–11 節)與實作方法見 `STUDIES_REMAINING_WORK.md`。
+
+| Study | 主題 | 位置 |
+|---|---|---|
+| 1 | group size G | `research_ext/study1_group_size/` |
+| 2 | shrinkage / advantage 估計(G 任意) | `research_ext/study2_shrinkage_advantage/` |
+| 3 | Best-of-N | `research_ext/study3_best_of_n/`(索引)→ 實體在 `math/bon/` |
+| 4 | adaptive group size | `research_ext/study4_adaptive_group_size/` |
+| 5 | reward 不確定性 | `research_ext/study5_reward_uncertainty/` |
+| 6 | 自適應參考約束 | `research_ext/study6_adaptive_reference_constraint/` |
+| 7 | prompt 取樣 | `research_ext/study7_prompt_sampling/` |
+
+上表各節的「研究問題 → 檔案」對應:Group advantage 見 Study 2 與 `math/estimators/`;G 與配置見 Study 1、4;不確定性、參考約束、prompt 取樣見 Study 5、6、7。各 Study 的實資料數字來源(舊 RM 30 秒 log、或 10 秒 instrumental A0 池)在各自 RECORD 內逐項標註,不是 M3 正式訓練結果。
+
 ## 共同限制
 - 實資料部分全部用舊 RM(30 秒 log 或 10 秒候選池),只作探索;正式驗證需要新版 RM。
 - 第一輪實資料只用了 10 題器樂 prompt 與 filter v1,20 題 / splits v2 重跑進行中。

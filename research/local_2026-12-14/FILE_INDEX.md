@@ -466,3 +466,17 @@
 | `rm_robustness/update_scale/update_scale_extra.py` | 1179 | `e5690edf4009d146bc6b14d119db8028cc9ff3b7b505a32a742de4de6aae1a84` |
 | `rm_robustness/update_scale/update_scale_logs.json` | 49376 | `f6ef04ac53684f1dce5a1daab263127289c7e464732be374a9aae80a5083d900` |
 | `rm_robustness/update_scale/update_scale_logs.py` | 4246 | `747ad52399c42beb31be7fc5301856a7f7b3528f79564f1e6fefa96e5a786d04` |
+
+## 2026-12-16 增補(全部為 30 秒 Track B / 舊 AIME RM 時期的文件，與 10 秒 M3 結果分開)
+
+| 路徑 | 內容 |
+|---|---|
+| `reports/` | 12/14–12/15 的進度報告(md、tex、pdf)、`ANALYST_INDEX.md`、`TEMPORAL_DEVIATION_REPORT`；已去除本機路徑，交接用的 lane/job 狀態表(`HANDOVER_2026-12-15_0005.md`)不公開 |
+| `real_gradient_d1/reviews/INDEPENDENT_REVIEW_D1B_ANALYSIS.md` | D1b 分析的獨立審查 |
+| `evaluation/HW3_REUSE_PLAN.md`、`evaluation/review/INDEPENDENT_EVAL_REVIEW_2026-12-14.md` | 評估標準重用計畫與獨立審查 |
+| `phase4/PRIOR_INDEX.md`、`phase4/review/U1PRIME_MATH_CHECK_2026-12-14.md` | Phase IV 先行研究索引與 U1′ 數學檢查 |
+| `rm_robustness/FACTORIAL_RESULTS_S46_JOB1.md`、`rm_robustness/results/minimax_corr_stdout.txt` | 因子實驗 job 1 結果、minimax 相關輸出 |
+| `rm_robustness/eval_cluster/` | CPU 面板評估程式與每個 job 的彙總 JSON(`results/`，只有彙總，沒有逐首資料) |
+| `rm_robustness/ttr/dual_reference_PDA6_s46.jsonl` | PDA6 控制器逐步紀錄(無 prompt id) |
+
+未公開(本機保留):逐首 JSON / manifest(含 prompt id)、`ttr/private_logs` 訓練 log(含 id)、音訊、特徵快取 npz、控制器部署檔。

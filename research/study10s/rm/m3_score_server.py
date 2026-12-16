@@ -132,9 +132,12 @@ def main(argv=None) -> int:
     # info() must be stable across jobs / nodes / resumes (train10 compares it on --resume): no pid, GPU id here.
     info["server"] = {"protocol": PROTOCOL, "python": sys.executable, "server_sha256": sha256_file(__file__),
                       "reward_adapter_sha256": sha256_file(ra.__file__), "numpy": np.__version__,
-                      "torch": torch.__version__}
+                      "torch": torch.__version__, "torch_cuda": torch.version.cuda,
+                      "cudnn": torch.backends.cudnn.version()}
     runtime = {"pid": os.getpid(), "cuda_visible_devices": os.environ.get("CUDA_VISIBLE_DEVICES"), "gpu": dev,
-               "cublas_workspace_config": os.environ.get("CUBLAS_WORKSPACE_CONFIG")}
+               "cublas_workspace_config": os.environ.get("CUBLAS_WORKSPACE_CONFIG"),
+               "ld_library_path": os.environ.get("LD_LIBRARY_PATH"),
+               "env_sha256": hashlib.sha256(json.dumps(sorted(os.environ.items())).encode()).hexdigest()}
     send(proto_out, {"type": "ready", "protocol": PROTOCOL, "info": info, "runtime": runtime})
     while True:
         hdr, payload = recv(proto_in)

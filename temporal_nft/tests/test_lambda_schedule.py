@@ -35,6 +35,28 @@ def test_malformed_knots_fail_before_training(knots):
         train.parse_lambda_schedule({"lambda_local": 1., "lambda_schedule": spec("step", knots)})
 
 
+@pytest.mark.parametrize("knot", [640, 700])
+def test_first_knot_must_be_reached_by_the_zero_based_run(knot):
+    cfg = {"lambda_local": 1., "updates": 640, "lambda_schedule": spec("step", [[knot, .25]])}
+    with pytest.raises(ValueError, match="before the run update budget"):
+        train.parse_lambda_schedule(cfg)
+    cfg["lambda_schedule"] = spec("step", [[639, .25]])
+    assert train.lambda_at_update(1., train.parse_lambda_schedule(cfg), 639) == .25
+
+
+def test_phase_two_floor_and_fork_use_cumulative_optimizer_updates():
+    cfg = {"lambda_local": 1., "updates": 640, "group_size": 4}
+    candidate = {**cfg, "lambda_schedule": spec("linear", [[260, 1.], [340, .25]])}
+    schedule = train.parse_lambda_schedule(candidate)
+    assert [train.lambda_at_update(1., schedule, u) for u in (160, 260, 300, 320, 340, 639)] == [
+        1., 1., .625, .4375, .25, .25,
+    ]
+    assert train.future_lambda_fork(cfg, candidate, 160, "double_centered")
+    assert not train.future_lambda_fork(cfg, candidate, 320, "double_centered")
+    assert not train.future_lambda_fork(cfg, {**candidate, "lambda_local": .25,
+                                    "lambda_schedule": spec("step", [[260, .25]])}, 160, "double_centered")
+
+
 def test_fork_changes_only_future_schedule_after_verified_trainer_revision():
     cfg = {"lambda_local": 1., "seed": 42}
     old = {"source_hashes": {"scripts/train.py": train.FIXED_LAMBDA_TRAINER_SHA, "tnft/credit.py": "same"},

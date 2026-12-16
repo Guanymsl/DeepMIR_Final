@@ -75,3 +75,7 @@ The table above is the evidence for the flags below.
 - **Budget comparison.** NFT u160 vs DDPO u160 is the equal-budget comparison: both are 160 updates, G = 4, on the same GPU type (RTX 5070 Ti). DDPO u640 has 4× the updates. It must not be compared with NFT u160 to claim one algorithm is better without stating the different budgets and the stop rule.
 
 Machine-generated numbers for all of the above: `results/auto/BENCHMARK_10S_AUTO.md` and `results/auto/benchmark_10s.json`. These are regenerated from controller outcomes.
+
+## Update 2026-12-16 22:00 +08: A1 u640 and Best-of-N completed
+
+The retry `t22_formal_a1_r2` PASSED at u640. Its per-update parity gap never exceeded the original 1e-2 limit (max 5.5e-3), so the relaxed tolerance was never used. u640 vs A0: M3 +0.680 [+0.525, +0.850], PQ +0.324, CE +0.645, CLAP −0.039, MuQ −0.069, diversity ratio 0.848. The Best-of-N study (N = 1…32, four models) is complete. See `results/PHASE22D_RESULTS.md` (zh-TW), `results/track_a/A1_U160_U640.md` and `results/bon/BON_RESULTS.md`.

@@ -1,0 +1,14 @@
+{
+  "note": "versions of the environments the Track A jobs ran in (recorded from the environments themselves; no paths)",
+  "trainer": {"python": "3.12.3", "torch": "2.10.0+cu128", "torchaudio": "2.10.0+cu128", "cuda_runtime": "12.8", "cudnn": "9.10.02",
+              "transformers": "4.57.6", "peft": "0.18.1", "diffusers": "0.37.1", "accelerate": "1.12.0", "numpy": "2.3.5", "scipy": "1.17.0",
+              "soundfile": "0.13.1", "librosa": "1.0.1", "safetensors": "0.7.0", "huggingface_hub": "0.36.0", "tokenizers": "0.22.2",
+              "ace_step": "1.5.0 (checkout, commit ca1e85fe9430179831e6bc6be790c332190a3866)"},
+  "m3": {"python": "3.11.18", "torch": "2.8.0 (CUDA 12.8)", "cudnn": "9.10.02", "transformers": "4.51.3", "laion_clap": "1.1.7",
+         "numpy": "1.26.4", "scipy": "1.15.3", "peft": "0.15.2", "muq": "0.1.0", "soundfile": "0.14.0", "librosa": "0.11.0",
+         "robust_rm_commit": "087c9469983385c6066f32139e672bbfa43f5a62"},
+  "eval": {"python": "3.12.3", "torch": "2.10.0+cu128", "audiobox_aesthetics": "0.0.4", "transformers": "4.57.6", "numpy": "2.3.5"},
+  "gpu_driver_family": "NVIDIA open kernel module 595.xx (CUDA 12.8 wheels need a driver that supports CUDA 12.8)",
+  "gpus_used": {"RTX 5070 Ti (16 GB)": "Track A training, k = 0..15 panels", "RTX 5090 (32 GB)": "Best-of-N k = 16..31, 30-s Track B"},
+  "determinism_note": "paired comparisons use one GPU model per prompt: the same seed gives a different trajectory on a 5070 Ti and a 5090"
+}

@@ -38,9 +38,11 @@ import soundfile as sf
 EVAL = Path(__file__).resolve().parent
 STUDY = EVAL.parent
 B = Path(os.environ.get("STUDY10S_BASE", STUDY.parent))
-EVAL_STD = B / "local_eval_2026-12-14" / "eval_std"
+EVAL_STD = Path(os.environ.get("EVAL_STD_ROOT") or (STUDY.parent / "local_2026-12-14" / "evaluation" / "eval_std"
+                                                     if (STUDY.parent / "local_2026-12-14" / "evaluation" / "eval_std").is_dir()
+                                                     else B / "local_eval_2026-12-14" / "eval_std"))   # public repo: research/local_2026-12-14/evaluation/eval_std
 GCCA = B / "gcca_experiment"
-TNFT = B / "TemporalDiffusionNFT"
+TNFT = Path(os.environ.get("TNFT_ROOT") or (STUDY.parents[1] / "temporal_nft" if (STUDY.parents[1] / "temporal_nft").is_dir() else B / "TemporalDiffusionNFT"))   # public repo: temporal_nft/
 WEIGHTS = EVAL / "weights"
 MUSICCAPS_ZIP = Path(os.environ.get("STUDY10S_MUSICCAPS_ZIP", B / "HW3" / "musiccaps-1.zip"))
 MUSICCAPS_ZIP_SHA = "06784ceb9c5da1df9c4a03cb45a4f9d3e111038d70dd98206400bf1d73a241cc"  # gcca eval.yaml archive pin
@@ -261,9 +263,13 @@ class MusicCapsRef:
 
 # ------------------------------------------------------------------ set-level metrics
 def mean_pairwise_cos_dist(E):
-    _path(EVAL_STD)
-    from metrics import mean_pairwise_cos_dist as f  # eval_std definition, unchanged
-    return f(E)
+    """1 - mean off-diagonal cosine similarity.  Same formula as eval_std's metrics.mean_pairwise_cos_dist (inlined in the
+    public copy so that this file does not need the private eval_std package)."""
+    E = np.asarray(E, np.float64)
+    E = E / np.linalg.norm(E, axis=1, keepdims=True)
+    C = E @ E.T
+    n = len(E)
+    return float(1 - (C.sum() - n) / (n * (n - 1)))
 
 
 def diversity(keys, emb):

@@ -1,0 +1,96 @@
+{
+ "mode": "subprocess",
+ "client_python": "<cluster>/gcca/.venv/bin/python",
+ "client_versions": {
+  "torch": "2.10.0+cu128",
+  "numpy": "2.3.5"
+ },
+ "tests": {
+  "F4_same_gpu": {
+   "client_gpu_uuid": "2ee636bc-7b0b-c22e-66a6-3a3482df9255",
+   "server_gpu": {
+    "name": "NVIDIA GeForce RTX 5070 Ti",
+    "uuid": "2ee636bc-7b0b-c22e-66a6-3a3482df9255",
+    "total_mb": 15841.75
+   },
+   "cuda_visible_devices": [
+    "0",
+    "0"
+   ],
+   "pass": true
+  },
+  "F1_scoring_error": {
+   "raised": true,
+   "message": "M3 scoring server error: ValueError: audio contains NaN/Inf",
+   "server_alive_after": true,
+   "pass": true
+  },
+  "F5_clean_close": {
+   "exit_code": 0,
+   "pass": true
+  },
+  "F2_server_killed": {
+   "messages": [
+    "M3 scoring server died during score (exit code -9); its stderr is in this job's log. No score was returned.",
+    "M3 scoring server is unusable: M3 scoring server died during score (exit code -9); its stderr is in this job's log. No score was returned."
+   ],
+   "pass": true
+  },
+  "F3_parent_killed": {
+   "server_alive_before": true,
+   "server_gone": true,
+   "seconds_to_exit": 0.0,
+   "pass": true
+  },
+  "F3b_parent_killed_pipe_held": {
+   "server_alive_before": true,
+   "server_gone": true,
+   "seconds_to_exit": 0.0,
+   "pipe_holder_alive_during_test": true,
+   "pass": true
+  },
+  "F6_call_timeout": {
+   "messages": [
+    "M3 scoring server timed out during score (> 0.01 s); server killed",
+    "M3 scoring server is unusable: M3 scoring server timed out during score (> 0.01 s); server killed"
+   ],
+   "server_gone": true,
+   "pass": true
+  }
+ },
+ "startup_s": 9.266814646311104,
+ "server": {
+  "protocol": 1,
+  "python": "<cluster>/robust_rm_m3/venv/bin/python",
+  "server_sha256": "2394643075491e5bdc6dfe3b08dfdc74bafbd05e469cd14a0dc114508b106eea",
+  "reward_adapter_sha256": "bf62b1336d4a94b750dce30a5618ed9c7d5ea97fc8bb636e75c186d05d1d46ed",
+  "numpy": "1.26.4",
+  "torch": "2.8.0+cu128",
+  "torch_cuda": "12.8",
+  "cudnn": 91002,
+  "pid": 1463280,
+  "cuda_visible_devices": "0",
+  "gpu": {
+   "name": "NVIDIA GeForce RTX 5070 Ti",
+   "uuid": "2ee636bc-7b0b-c22e-66a6-3a3482df9255",
+   "total_mb": 15841.75
+  },
+  "cublas_workspace_config": null,
+  "ld_library_path": null,
+  "env_sha256": "7122e2d284737ad38c44c0c3afda85d9de8296fa7d66bb397b3b30820de88c8f"
+ },
+ "info_version": "robust_rm_087c9469_M3_adapter_r2",
+ "info_stable_across_servers": true,
+ "seconds_per_clip_b8": 0.04266232019290328,
+ "n": 320,
+ "finite": true,
+ "max_abs_vs_csv_r1_b8": 0.0012782254421996875,
+ "mean_abs_vs_csv_r1_b8": 0.0002345904080519352,
+ "tolerance": 0.005,
+ "within_tolerance": true,
+ "max_abs_vs_m3env_r2": 0.0,
+ "bitwise_equal_m3env_r2": true,
+ "n_not_bitwise_equal_m3env_r2": 0,
+ "batch1_equals_batch8_first16": true,
+ "status": "PASS"
+}
