@@ -1,0 +1,90 @@
+[
+ {
+  "model": "Standard DiffusionNFT (A3) u160",
+  "checkpoint_rel": "study10s/track_a/t22_screen_a3_lr1em4/tree/results/s10_A3_lr1e-4_s42/milestones/update_0160.pt",
+  "checkpoint_sha256": "53a84918bf17afae9e0425f081f9fd186f6cdaf5a468eebfc8771a4164538d0a",
+  "source_job": "t22_screen_a3_lr1em4",
+  "base_model": "ACE-Step 1.5 (frozen; LoRA only)",
+  "training_seed": 42,
+  "location": "lab cluster private storage of the run owner (see TAKEOVER_RUNBOOK §E)",
+  "updates": 160,
+  "generated_samples": 640,
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "gpu_hours": 0.42225324352582294,
+  "complete": true,
+  "config": {
+   "arm": "A3",
+   "method_expected": "standard",
+   "learning_rate": 0.0001,
+   "group_size": 4,
+   "lora": {
+    "alpha": 8,
+    "dropout": 0.0,
+    "r": 8,
+    "target_modules": [
+     "q_proj",
+     "k_proj",
+     "v_proj",
+     "o_proj"
+    ]
+   },
+   "duration": 10.0,
+   "instrumental": true,
+   "prompt_pool": "study10s_train_instr_v2",
+   "reference_coefficient": 0.0001,
+   "ddpo_kl_beta": null,
+   "ddpo_clip": null,
+   "nft_beta": 1.0,
+   "max_grad_norm": 1.0
+  },
+  "reward": {
+   "name": "team_m3_robust_rm",
+   "adapter_version": "study10s_reward_adapter_v1",
+   "label": "M3 (gate NOT_ACCEPTED; licence fields pending)"
+  }
+ },
+ {
+  "model": "Standard DDPO (A1) u160",
+  "checkpoint_rel": "study10s/track_a/t22_screen_a1_lr6em4/tree/results/s10_A1_lr6e-4_s42/milestones/update_0160.pt",
+  "checkpoint_sha256": "e57d4f7c43041d6c43c3e36b5df00ea237a1596f99d100c3317e82bb1a6d174a",
+  "source_job": "t22_screen_a1_lr6em4",
+  "base_model": "ACE-Step 1.5 (frozen; LoRA only)",
+  "training_seed": 42,
+  "location": "lab cluster private storage of the run owner (see TAKEOVER_RUNBOOK §E)",
+  "updates": 160,
+  "generated_samples": 640,
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "gpu_hours": 0.5035957316557567,
+  "complete": true,
+  "config": {
+   "arm": "A1",
+   "method_expected": "ddpo",
+   "learning_rate": 0.0006,
+   "group_size": 4,
+   "lora": {
+    "alpha": 8,
+    "dropout": 0.0,
+    "r": 8,
+    "target_modules": [
+     "q_proj",
+     "k_proj",
+     "v_proj",
+     "o_proj"
+    ]
+   },
+   "duration": 10.0,
+   "instrumental": true,
+   "prompt_pool": "study10s_train_instr_v2",
+   "reference_coefficient": 0.0001,
+   "ddpo_kl_beta": 0.04,
+   "ddpo_clip": 0.0001,
+   "nft_beta": 1.0,
+   "max_grad_norm": 1.0
+  },
+  "reward": {
+   "name": "team_m3_robust_rm",
+   "adapter_version": "study10s_reward_adapter_v1",
+   "label": "M3 (gate NOT_ACCEPTED; licence fields pending)"
+  }
+ }
+]

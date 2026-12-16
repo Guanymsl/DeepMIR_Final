@@ -1,4 +1,4 @@
-# BENCHMARK_10S:10 秒正式專題(Track A)自動指標表(2026-12-15 23:46 更新)
+# BENCHMARK_10S:10 秒正式專題(Track A)自動指標表(2026-12-16 晚更新)
 
 **狀態:只有 A0(ACE-Step 1.5 base,未訓練)有實測值。A3(DiffusionNFT)、A1(DDPO)與正式 Best-of-N 需要組員的新版 RM,全部標 Pending。本表不得與 30 秒 Temporal 研究(Track B)的數字混用。**
 
@@ -38,13 +38,20 @@
 
 - 10 題時的數值(PQ 7.455 等)保留在 INSTRUMENTAL_COMPLIANCE.md 的紀錄中;正式 Baseline 以本表 20 題為準。
 
-## (c) 正式比較(全部 Pending)
-| 臂 | 說明 | 狀態 |
-|---|---|---|
-| A0 | ACE-Step base | 器樂面板 20 題完成(表 b) |
-| A3 | Standard DiffusionNFT,新版 RM,lr 由預先寫好的篩選規則決定 | Pending:需要新版 RM |
-| A1 | DDPO,新版 RM,lr 由篩選規則決定 | Pending:需要新版 RM |
-| BoN-N(N = 1, 2, 4, 8, 16) | 從共用候選池以新版 RM 選擇;N = 1 = A0 k = 0 | Pending:需要新版 RM(候選池 20 題 × 16 首已生成) |
+## (c) 正式比較(自動產生的表)
+正式比較的數字不再手抄，一律以 `../results/auto/BENCHMARK_10S_AUTO.md` 為準。那張表是叢集上每小時由 `code/export_bundle10s.py` 從 controller 結果重建的,`benchmark_10s.json` 與 `benchmark_10s.csv` 是同一份資料的機器可讀版本。2026-12-16 晚的狀態:
+
+| 列 | 狀態 |
+|---|---|
+| ACE-Step A0 | Completed |
+| NFT u160(A3,lr 1e-4) | Completed:M3 +0.613,bw30 −1799 Hz,DEGENERATE |
+| NFT u640 | **Stopped by rule**(預先登記 N2);不填任何推測值 |
+| DDPO u160(A1,lr 6e-4) | Completed:M3 +0.085,PQ −0.136,CU −0.256,OVEROPT_SUSPECT |
+| DDPO u640 | Running |
+| 「NFT / DDPO + 七項方法」各列 | Pending(`EXPERIMENT_MATRIX.md`) |
+| MQA 欄 | 尚未執行(Phase 22 依預先登記 N6 不跑;之後另開獨立評估) |
+
+Best-of-N 表(N = 1..32 × ACE-Step / NFT u160 / DDPO u160 / DDPO u640)會在 phase22d 完成後產生，目前只有 A0 的 N ≤ 16(見 `EXPERIMENT_MATRIX.md`)。
 
 ## (d) Best-of-N 候選池的探索性分析(舊 RM 當選擇器，不是正式結果)
 在 20 題器樂 prompt × 16 首上(math/bon/REAL_POOL_OLDRM_EXPLORATORY.md §6):

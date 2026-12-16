@@ -1,11 +1,46 @@
-# TEAM_HANDOFF:給組員的交接(10 秒研究，2026-12-16 下午更新)
+# TEAM_HANDOFF:給組員的交接(10 秒研究，2026-12-16 晚更新)
+
+## READY FOR TEAM COLLABORATION
+- **Repository:**https://github.com/Guanymsl/DeepMIR_Final
+- **分支:**`claude/local-research-20261213`
+- **PR:**https://github.com/Guanymsl/DeepMIR_Final/pull/2(draft;不要 merge,除非全組同意)
+- **Commit:**以分支 HEAD 為準(`git log -1`);本段寫成時的前一版是 f084491。
+- **接手手冊:**`TAKEOVER_RUNBOOK.md`(A–G 節：概要、現況、下一步指令、已知問題、重現、故障處理、責任歸屬)。
+- **最新數字:**`results/auto/BENCHMARK_10S_AUTO.md`、`results/auto/benchmark_10s.json`、`results/auto/CHECKPOINT_MANIFEST.md`。這些檔案在叢集上每小時自動重建，用 `code/publish_bundle.sh` 一個指令發布。**自動 push:MANUAL PUSH REQUIRED**(叢集沒有、也不應放 GitHub 憑證)。
+- **交接階段:**
+  - Stage 1 協作：READY。
+  - Stage 2 研究交接：NOT READY,只差團隊可讀的模型 / 音檔存放處。
+  - Stage 3 執行控制權：NOT READY,需要新負責人自己的叢集權限。
+  - 各階段細節見 runbook。
 
 **先講結論:**
-1. M3 已整合進訓練環境(子行程傳輸,與官方環境逐位元相同),Phase 22 的 Track A 正式管線已上線,**LR 篩選 2026-12-16 約 05:05Z 開始在兩張 5070 Ti 上跑。目前沒有任何訓練結果、沒有 10 秒 checkpoint。**(`PHASE22_PIPELINE.md`、`M3_INTEGRATION.md`)
-2. M3 的預先登記關卡 v1、v2 都是 **NOT_ACCEPTED**:`2_compat10` 已修到 PASS;`1_fields` 還缺兩個授權欄位;ranking 0.696 與 hacking 為 WARN;M3 幾乎不看文字、會獎勵 4–6 kHz 低通。
-3. 因為使用者指示不等一般工程批准,正式訓練依書面授權(`docs/M3_TRAINING_WAIVER_2026-12-16.md`)用 M3 進行;所有結果都標 "M3 (gate NOT_ACCEPTED; licence fields pending)",reward-hacking 監測規則已在任何訓練結果之前寫定。
-4. 10 秒 A0 Baseline 與 Best-of-N 候選池已有實測結果,可直接引用(`docs/BENCHMARK_10S.md`)。
-5. 30 秒 seed-46 的 DDPO 公平基準:「R0A6 勝過 DDPO」不成立(`track_b_s46/`)。
+1. **NFT(A3,lr 1e-4)u160 被預先登記的 DEGENERATE 規則停止，正式 u640 不跑。**
+   - M3 +0.613 [+0.510, +0.729],但頻譜明顯下移：bw30 −1.8 kHz,d_z −2.31。這和 M3 會獎勵低通的驗收發現一致。
+   - 原始規則與結果不改。
+   - 規則本身的絕對門檻有校準缺陷:A0 本身就有 51.9% 的片段低於 4 kHz。
+   - 當天提出的相對規則(share 差 > 0.20)一樣會停止 A3(+0.209),先前說可依此繼續是錯的，已撤回。
+   - 詳見 `results/track_a/U160_RESULTS.md`、`docs/NEGATIVE_RESULTS.md`。
+2. **DDPO(A1,lr 6e-4)u160 的 M3 增益不轉移到其他指標。**
+   - M3 +0.085,但 PQ −0.14、CU −0.26、CLAP −0.020、MuQ −0.029。
+   - 標 OVEROPT_SUSPECT,這是警告，不是停止條件，所以依原規則繼續。正式訓練到 u640 正在跑，面板與評估由 controller 自動接續。
+3. **兩種 RL 在 u160 都沒有在獨立指標上帶來明確改善。**
+   - A3 的 Audiobox CE / CU 上升，但和低通同時出現，要靠盲聽分辨。
+   - 相對地,A0 + M3 Best-of-16 讓 PQ +0.59、CE +1.14、CU +0.57。
+   - 「Best-of-N 有效、RL 退化」是目前最重要的研究問題。
+4. M3 關卡仍是 **NOT_ACCEPTED**,所有結果都帶這個標記。waiver 不等於第三方授權。
+5. **不能直接比較的組合:**
+   - NFT u160 對 DDPO u160 才是同預算比較;
+   - DDPO u640 是 4 倍預算;
+   - 10 秒與 30 秒的結論不混用。
+
+## 組員現在就能開始的事(不需要停任何 GPU 工作)
+- 報告與簡報：用 `results/auto/` 與 `results/track_a/U160_RESULTS.md` 的數字;理論在 `docs/THEORY.md`。
+- 文獻查證：七項研究(`docs/EXPERIMENT_MATRIX.md`)。
+- 數學研究：`math/`。
+- 客觀評估與 benchmark 解讀:`EVALUATION_GUIDE.md`。
+- 盲聽準備：設計評分表與統計;音檔取得方式見 runbook §E。
+- 讀程式、找 bug:`train/`、`eval/`、`rm/`、`code/`。
+- 請用自己的分支工作，不要修改正在運作的 controller。
 
 ## 需要 M3 作者(Robust_RM)提供的事
 請看 `docs/TEAMMATE_REQUEST_M3.md`,要點:
@@ -15,7 +50,9 @@
 | 訓練資料各來源的授權(MusicPrefs 卡片沒寫授權、SongEval 資料未查) | `licence_training_data` | 我們不會自行捏造 |
 | (選擇性)TuneJury 預訓練是否含 AIME 測試對或 MusicCaps caption 當 prompt | 澄清 `5_ranking` 的汙染疑慮與 prompt 重疊缺口 | 我們已查 M3 自己的 prompt:0 筆重疊 |
 
-若回覆顯示授權不允許我們的用途,受影響的訓練與結果撤回並記錄。另外還需要使用者確認老師指定的三項必測指標(目前推測 FD-VGGish、KL-PaSST、CLAP HW3)。
+若回覆顯示授權不允許我們的用途,受影響的訓練與結果撤回並記錄。另外還需要確認老師指定的三項必測指標(目前推測 FD-VGGish、KL-PaSST、CLAP HW3)。
+
+**模型與音檔存放處(需要團隊決定):**u160 checkpoint 已複製到擁有者叢集空間裡的交接資料夾，附 SHA256SUMS。但該空間只有擁有者帳號能讀，需要團隊指定一個可共享、符合授權的位置(例如團隊雲端硬碟或私人 HF repo)。授權確認前不公開。
 
 ## 現在就能用的東西
 - **A0 Baseline 數字:**`docs/BENCHMARK_10S.md` 表 (b);逐首匿名數據 `results/A0_instr20_perclip_anonymised.csv`。
@@ -27,6 +64,8 @@
 - **訓練:**`TRAINING_GUIDE.md`(需要 TemporalDiffusionNFT、gcca_experiment、ACE-Step 權重)。
 - **理論:**`docs/THEORY.md`(BoN、advantage 估計器、DDPO 對 NFT)。
 - **負面結果與撤回的說法:**`docs/NEGATIVE_RESULTS.md`。
+- **實驗狀態矩陣:**`docs/EXPERIMENT_MATRIX.md`(七項研究 × NFT / DDPO / ACE-Step,逐格標狀態)。
+- **新版 NFT 監測與探索性實驗設計(未執行):**`docs/NFT_MONITOR_V2_DESIGN.md`。
 
 ## 注意事項
 - 10 秒(Track A)與 30 秒(Track B)的數字不能混用;排名只在同一張卡、同一個 seed 內比較。

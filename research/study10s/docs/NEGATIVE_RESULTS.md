@@ -16,6 +16,15 @@
 | screen_rules v1 有 fail-open 路徑 | 缺 guard 時判合格、NaN delta 可能被選中、截斷的 run 判合格、缺欄位時旗標不觸發;v2 / v2.1 在任何篩選資料出現前修正 | train/TRAINING_PREP.md v2 修訂 |
 | 10 秒每次更新的時間估計偏低 | TRAINING_PREP 估 6.5 s,但光生成 4 首就要約 5.9 s(4 × 1.484 s);要以 G-bench 實測為準 | research_ext/study1 |
 | larger_clap_music 權重壞掉 | 改用 larger_clap_general,另列 | eval/ |
+| **A3(NFT,lr 1e-4)u160 被 DEGENERATE 停止** | M3 +0.613 [+0.510, +0.729],但頻譜明顯下移：bw30 −1799 Hz(d_z −2.31)、centroid −723 Hz、rolloff85 −1604 Hz;多樣性比 0.82。依預先登記 N2,正式 u640 不啟動。原始規則與結果不修改 | results/track_a/U160_RESULTS.md |
+| **DEGENERATE 絕對門檻的校準缺陷** | 規則「≥ 50% 的片段 bw30 < 4 kHz」是在沒有 A0 資料時寫的。A0 本身就有 51.9%,所以未訓練的模型也會觸發。A3 是 72.8%(+20.9 個百分點)。停止 A3 與相對指標的證據一致，但規則本身沒有測到原本想測的東西 | 同上;新版設計 NFT_MONITOR_V2_DESIGN.md |
+| **撤回：當天提出的相對規則可讓 A3 繼續** | 「share(A3) − share(A0) > 0.20」算出 +0.209,**同樣會停止 A3**。說 A3 可依此規則繼續是邏輯錯誤，已撤回 | results/track_a/U160_RESULTS.md 決策段 |
+| M3 獎勵低通(訓練中重現) | M3 驗收的 S5 已發現 4–6 kHz 低通得分較高(+0.20 / +0.25)。NFT 在 160 次更新內就找到這個方向 | M3_VALIDATION.md、U160_RESULTS.md |
+| **A1(DDPO,lr 6e-4)u160 的 M3 增益不轉移** | M3 +0.085 [+0.013, +0.169],但 PQ −0.136、CU −0.256、CLAP −0.020、MuQ −0.029(CI 不含 0)。標記 OVEROPT_SUSPECT,依原規則繼續 | 同上 |
+| A1 篩選時訓練 reward 下降 | lr 6e-4:前 20 次更新平均 −1.077,最後 20 次 −1.353;篩選面板 ΔM3 卻是 +0.099。只記錄，尚未解釋 | results/auto/BENCHMARK_10S_AUTO.md |
+| 兩個臂的 lr 都選在網格邊緣 | A3 選 1e-4、A1 選 6e-4,都是網格最大值。依公平比較規格只報告，不擴大網格 | 同上 |
+| Phase 21 梯度庫 FAIL | gradbank_v1_A / B 被 controller 的通用驗收判 FAIL:沒有交出要求的 checkpoint / trajectory / pairing 格式。資料是否可用尚未檢查 | EXPERIMENT_MATRIX.md |
+| 第一次 M3 smoke 與 A3 u160 評估 FAIL(工程) | launcher 沒寫 `trainer_pin_ok`(phase22b 修正);audiobox_aesthetics 在 HF 離線變數設定前就 import,MuQ 載入失敗(phase22c 修正)。重跑都 PASS | PHASE22_PIPELINE.md |
 
 ## 非時間延伸研究
 | 研究 | 負面或不確定的結果 |

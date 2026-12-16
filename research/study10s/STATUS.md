@@ -1,6 +1,6 @@
-# STATUS:10 秒研究(Track A)與 seed-46 結果(2026-12-16 下午更新)
+# STATUS:10 秒研究(Track A)與 seed-46 結果(2026-12-16 晚更新)
 
-**一句話：**M3 已整合進訓練環境(子行程傳輸,與官方環境逐位元相同),Phase 22 正式管線 2026-12-16 03:57Z 上線並已跑到 LR 篩選。**目前沒有任何訓練結果、沒有任何 10 秒 checkpoint。**M3 的預先登記關卡仍是 NOT_ACCEPTED(v1 與 v2),正式訓練依使用者的書面授權進行(`docs/M3_TRAINING_WAIVER_2026-12-16.md`),所有結果都標「M3 (gate NOT_ACCEPTED; licence fields pending)」。所有數字都是實測;還沒做的標 Pending。
+**一句話：**Track A 的 LR 篩選與 u160 評估已完成。NFT(A3,lr 1e-4)的 M3 增益很大(+0.61),但頻寬明顯下降，觸發預先登記的 DEGENERATE,依原規則 **Stopped by rule**(u640 不跑)。DDPO(A1,lr 6e-4)M3 小幅上升(+0.085)但 PQ / CU / CLAP / MuQ 下降，標 OVEROPT_SUSPECT,依原規則繼續;**正式訓練到 u640 正在 RTX 5070 Ti 上跑**,面板與評估會自動接續。DEGENERATE 的絕對門檻有校準缺陷(A0 本身 51.9% 片段低於 4 kHz),已列入負面結果;規則不改。M3 關卡仍是 NOT_ACCEPTED,所有結果標「M3 (gate NOT_ACCEPTED; licence fields pending)」。最新數字一律看 `results/auto/BENCHMARK_10S_AUTO.md`(由 controller 結果自動產生);接手看 `TAKEOVER_RUNBOOK.md`。
 
 ## 已完成
 | 項目 | 結果 | 位置 |
@@ -19,17 +19,21 @@
 | G = 4 advantage 估計器研究 | 結論：維持現行估計器;EB-running 的梯度 ESS +23.1% [22.6, 23.7],但換算成每次更新的進度最多約 +11%,要約 40 對以上的 seed 才量得到 | `math/estimators/RECOMMENDATION.md` |
 | Best-of-N 理論與預先登記預測 | 獨立檢查 PASS | `math/bon/` |
 | MQAScore 音樂池稽核 | 10 秒正式 MQA 只能用 320 首器樂池 | `docs/MQA_POOL_AUDIT.md` |
+| **LR 篩選(78 題)** | A3:1e-5 / 4e-5 / 1e-4 → ΔM3 +0.009 / +0.116 / +0.572,選 1e-4;A1:1e-4 / 3e-4 / 6e-4 → −0.007 / −0.013 / +0.099,選 6e-4;都在網格邊緣，所有 guard 通過 | `results/auto/BENCHMARK_10S_AUTO.md` |
+| **u160 開發面板評估(20 題 × 16 首，配對 A0)** | A3:M3 +0.613 [+0.510, +0.729]、bw30 −1799 Hz、CE +0.43、CU +0.26 → DEGENERATE,Stopped by rule;A1:M3 +0.085 [+0.013, +0.169]、PQ −0.14、CU −0.26、CLAP −0.020、MuQ −0.029 → OVEROPT_SUSPECT,繼續 | `results/track_a/U160_RESULTS.md` |
+| **u160 checkpoint 清單** | A3 / A1 各一個(sha256、設定、訓練預算) | `results/auto/CHECKPOINT_MANIFEST.md` |
+| G-bench(G = 2…32,RTX 5070 Ti) | 每首 1.51–1.52 s,與 G 無關;峰值 6.53 GiB;依序生成，成本對 G 線性 | `docs/EXPERIMENT_MATRIX.md` |
 | Track B seed 46:DDPO 公平基準 | 「R0A6 勝過 DDPO」不成立(ΔPQ −0.136 [−0.285, +0.017]);CE −0.247 [−0.446, −0.062] | `track_b_s46/DDPO_S46_RESULTS.md` |
 | Track B seed 46:MQAScore(描述性) | 13 個對比中 2 個 CI 不含 0(DMA6 − A6、PD3A6 − A6);沒有看到 DDPO 的優勢 | `track_b_s46/mqa_s46_paired.txt`、`../milestone/BENCHMARK.md` §3.8 |
 
 ## 進行中
 | 項目 | 狀態 |
 |---|---|
-| **Phase 22 Track A 正式管線**(`PHASE22_PIPELINE.md`) | 03:57Z 部署。前兩個 M3 smoke 只因 launcher 的一個 bug FAIL(`trainer_pin_ok` 沒寫出);phase 22b 修好,04:48Z 部署,重跑的 smoke PASS。**兩張 RTX 5070 Ti 的 LR 篩選約 05:05Z 開始跑**(A3:1e-5 / 4e-5 / 1e-4;A1:1e-4 / 3e-4 / 6e-4),還沒有任何分數或 checkpoint。之後依序:選 lr、u160 面板與評估、fork 到 640、u640 面板與評估 |
+| **A1(DDPO)正式訓練 u160 → u640** | 2026-12-16 約 17:07(+08)開始，在 RTX 5070 Ti 上;之後 controller 自動跑 u640 面板與評估。A3 的 u640 三個項目 Stopped by rule |
+| **phase22d:BoN 擴池到 N = 32(RTX 5090)** | 候選版建置中，獨立審查通過才部署;A0、A3 u160、A1 u160、A1 u640 各加 k = 16..31 |
 | 30 秒 Track B(Temporal) | 繼續在 RTX 5090 上跑,與 Track A 分開 |
 | resume 測試(Phase 20c) | 新測試改成從同一中途狀態續跑;v2 smoke PASS(`PHASE22_PIPELINE.md` §4) |
-| G = 2…32 生成時間與 VRAM(G-bench) | bundle 已建,CPU 測試 82/82 通過;本機沒有 GPU 結果 |
-| 梯度庫(Phase 21) | 打包 / 審查中;依使用者最終指示不阻塞 Phase 22 |
+| 梯度庫(Phase 21) | **Failed**:gradbank_v1_A / B 產物格式不符 controller 驗收;資料是否可用待查(`TAKEOVER_RUNBOOK.md` §C-7) |
 | Studies 1–7 | 第一輪完成;20 題 / splits v2 重跑中。含 prompt 層級統計,要先做隱私整理,**本次沒有公開** |
 
 ## M3 整合(新,`M3_INTEGRATION.md`)
@@ -40,8 +44,9 @@
 
 ## Pending / 卡住的
 - **M3 作者回覆兩項授權欄位**(權重授權、訓練資料授權)。若回覆顯示授權不允許此用途,受影響的訓練與結果撤回並記錄。
-- **A3 / A1 正式 checkpoint 與正式 Best-of-N:**LR 篩選進行中;結果出來前沒有 checkpoint。
-- 10 秒 MQAScore(320 首器樂池)、A0 在 dev_screen_instr 78 題上的參照面板(Phase 22 內已含 k = 0 的 A0 篩選參照)、BoN 擴池到 N = 32:待打包(`docs/RESOURCE_BUDGET.md`);Phase 22 刻意不含 MQAScore。
+- **NFT 後續:**原始 A3 不恢復;探索性實驗與新版監測規則的設計在 `docs/NFT_MONITOR_V2_DESIGN.md`,需研究負責人批准。
+- **盲聽、10 秒 MQAScore、七項研究的 GPU 訓練:**Pending(`docs/EXPERIMENT_MATRIX.md`)。
+- 10 秒 MQAScore(320 首器樂池)、A0 在 dev_screen_instr 78 題上的參照面板(Phase 22 內已含 k = 0 的 A0 篩選參照):待打包(`docs/RESOURCE_BUDGET.md`);BoN 擴池到 N = 32 由 phase22d 處理;Phase 22 刻意不含 MQAScore。
 - 老師指定的三項必測指標:尚未確認(候選:FD-VGGish、KL-PaSST、CLAP HW3)。
 - 最終集開啟前要先完成 instrumental_filter_v3(對現有 train / dev 判定沒有影響)。
 
@@ -62,14 +67,14 @@
 - `train/test_train_prep.py` 有一個過時的斷言已更新:M3 到貨前 `TeamRM` 是 stub(`NotImplementedError`);現在沒有 Robust_RM checkout 時會是 `FileNotFoundError`,有 checkout 但沒有 `--rm-freeze` 時是 `SystemExit`。三種情況都代表「不會用未驗收的 RM 訓練」。
 
 ## 資源
-- 使用者已取消 GPU 分鐘上限(ledger 繼續記帳，只用於報告);controller 期限延到 2026-12-18 10:00(+08),由 Phase 20 部署時寫入(`docs/RESOURCE_BUDGET.md`)。
+- 使用者已取消 GPU 分鐘上限(ledger 繼續記帳，只用於報告);controller 期限目前是 2026-12-18 10:00(+08);phase22d 部署時延到 2026-12-20 06:00(+08),以 `results/auto/` 與私人版 runbook 為準。
 - 所有 GPU 工作經過單一 controller 排程，新項目都要獨立審查。
 
 ## 數字來源
 本文件的數字分別出自:`docs/BENCHMARK_10S.md`、`docs/INSTRUMENTAL_COMPLIANCE.md`、`M3_VALIDATION.md`(來源見該檔)、`math/bon/bon_m3_primary_instr20.json`、`math/estimators/RECOMMENDATION.md`、`track_b_s46/`。Phase 20 smoke 的數字出自本機 controller 紀錄 `controller_maintenance_2026-12-14/phase20c_candidate/DESIGN_P20C_RESUME_TEST.md`;G-bench 出自 `controller_maintenance_2026-12-14/phase20b_candidate/BUNDLE_NOTES.md`(controller 檔案含叢集資訊，不公開)。
 
 ## 最新 commit
-本次公開的 commit sha 以 `git log -1` 為準(上一次公開:9ef00db)。
+本次公開的 commit sha 以 `git log -1` 為準(上一次公開:f084491)。
 
 ## 組員現在可以用的
 - A0 baseline 數字與 BoN 候選池(`docs/BENCHMARK_10S.md`);評估套件(`EVALUATION_GUIDE.md`);RM 介面與驗收(`RM_INTEGRATION.md`、`M3_INTEGRATION.md`)。

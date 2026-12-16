@@ -2,11 +2,13 @@
 
 依 12/15 meeting 結論，期末專題的正式生成與訓練改為 10 秒、只用純器樂 prompt(Track A)。正式組別:A0 Baseline、A3 標準 DiffusionNFT、A1 DDPO、Best-of-N(N = 1–16)。30 秒 Temporal DiffusionNFT 延伸研究(Track B)另行收尾，紀錄與結論不混用，成果在 `../local_2026-12-14/`、`../milestone/` 與本目錄的 `track_b_s46/`。
 
-**現況(2026-12-16):**A0 Baseline 與 BoN 候選池已有實測值;團隊 RM(M3)驗收判 NOT_ACCEPTED;**還沒有任何正式的 10 秒 checkpoint**。細節見 `STATUS.md`。
+**現況(2026-12-16 晚):**LR 篩選與 u160 評估完成。NFT u160 被預先登記的 DEGENERATE 規則停止;DDPO 正式訓練到 u640 進行中。最新數字在 `results/auto/`,接手看 `TAKEOVER_RUNBOOK.md`。細節見 `STATUS.md`。
 
 ## 先讀
 | 檔案 | 內容 |
 |---|---|
+| `TAKEOVER_RUNBOOK.md` | 接手手冊：現況、下一步指令、故障處理、責任歸屬 |
+| `results/auto/` | 由 controller 結果自動產生的 benchmark 與 checkpoint 清單 |
 | `STATUS.md` | 已完成 / 進行中 / 被擋住的項目，以及本次重跑的測試 |
 | `TEAM_HANDOFF.md` | 給組員：現在能用什麼、需要組員提供什麼 |
 | `M3_VALIDATION.md` | M3 驗收結果與 NOT_ACCEPTED 的原因 |
