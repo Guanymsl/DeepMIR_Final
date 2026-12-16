@@ -224,16 +224,18 @@ Other protections:
 4. Loop, seeds, checkpoints, validation, guards and logging are new (`train.py`). The tnft `scripts/train.py` is not
    used.
 
-## 9. Not yet verified (open)
+## 9. Status after the formal run (2026-12-16) and open points
 
-- **`acestep-v15-base` is not on the cluster yet.** Only sft and turbo checkpoints are present there. The download
-  (Hugging Face `ACE-Step/acestep-v15-base`) needs the owner's permission. `build_policy` stops with a clear error
-  until the file is present.
-- **The learning rates (A1 6e-4, A3 1e-4) were selected on `acestep-v15-sft`** (Phase 22), not on Base. They are
+- **Resolved: Base weights.** `acestep-v15-base` was downloaded from Hugging Face `ACE-Step/acestep-v15-base` at commit
+  `e432212fec32b8965a14ffa57ae653438d6abd14` (MIT). `model.safetensors` has sha256 `4177f600…`, verified against the
+  hub's LFS hash and again at load time.
+- **Resolved: GPU validation.** The GPU smoke runs passed: generation, and training after the freeze fix of
+  `algorithms/policy.py`. Before that fix, 675 VAE / text-encoder parameters still had `requires_grad`. Both formal
+  runs completed 200 rounds (`results/final_report.md`):
+  - DDPO replay gap per element: max 3.3e-3, 0 events above 1e-2.
+  - Peak trainer VRAM: 7.1 GB on an RTX 5070 Ti.
+- **Open: learning rates.** A1 6e-4 and A3 1e-4 were selected on `acestep-v15-sft` (Phase 22), not on Base. They are
   kept fixed as the spec requires.
-- **No GPU run of this code yet.** Only the CPU mock tests have run: a fake 64-channel DiT through the real
-  GCCA/tnft code. Real VRAM, RSS, seconds per round, replay gaps on Base, and M3 throughput come from the two smoke
-  jobs.
 - **M3 licence gate: NOT_ACCEPTED.** The licence fields of the Robust_RM repo and weights are unconfirmed. This is
   recorded in `reward.info()` and is not resolved here.
 - **The test suite checks** that DDPO equals the reviewed `train_group` and that NFT uses the reviewed `nft_loss`.
