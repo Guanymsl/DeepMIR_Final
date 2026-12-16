@@ -1,6 +1,6 @@
-# STATUS:10 秒研究(Track A)與 seed-46 結果(2026-12-16 上午)
+# STATUS:10 秒研究(Track A)與 seed-46 結果(2026-12-16 下午更新)
 
-**一句話：**不依賴主線 RM 的工作大多已完成;團隊 RM(M3)已到並驗收，但關卡判 NOT_ACCEPTED,所以**還沒有任何正式的 10 秒 checkpoint**,A3 / A1 正式訓練與正式 Best-of-N 都還沒開始。所有數字都是實測;還沒做的標 Pending。
+**一句話：**M3 已整合進訓練環境(子行程傳輸,與官方環境逐位元相同),Phase 22 正式管線 2026-12-16 03:57Z 上線並已跑到 LR 篩選。**目前沒有任何訓練結果、沒有任何 10 秒 checkpoint。**M3 的預先登記關卡仍是 NOT_ACCEPTED(v1 與 v2),正式訓練依使用者的書面授權進行(`docs/M3_TRAINING_WAIVER_2026-12-16.md`),所有結果都標「M3 (gate NOT_ACCEPTED; licence fields pending)」。所有數字都是實測;還沒做的標 Pending。
 
 ## 已完成
 | 項目 | 結果 | 位置 |
@@ -9,7 +9,7 @@
 | 10 秒 A0 Baseline(20 題器樂,k = 0) | PQ 7.510、CE 6.378、CU 7.597、PC 4.436、CLAP unfused 0.434、CLAP HW3 0.261、MuQ 0.178、KL-PaSST 1.448 / 5.157 | `docs/BENCHMARK_10S.md` (b) |
 | BoN 候選池(20 題 × 16 首) | 已生成並評估。舊 RM 選擇器(探索):Best-of-16 讓 PQ +0.48 [+0.27, +0.70]、CE +0.88 [+0.50, +1.20],CLAP-m 與 MuQ 不顯著 | `docs/BENCHMARK_10S.md` (d)、`math/bon/` |
 | 生成音檔人聲檢查 | 320 首中 PaSST 0 首、CLAP 14 首(4.4%,約等於誤報率);沒有刪除或重生成 | `docs/INSTRUMENTAL_COMPLIANCE.md` §3 |
-| M3 驗收(只打分) | **NOT_ACCEPTED**:`1_fields`、`2_compat10` FAIL;ranking / hacking WARN;M3 幾乎不看文字(S3)、會獎勵 4–6 kHz 低通(S5) | `M3_VALIDATION.md` |
+| M3 驗收(只打分,adapter revision 1) | **NOT_ACCEPTED**(v2 結果見 `M3_INTEGRATION.md`,仍 NOT_ACCEPTED):`1_fields`、`2_compat10` FAIL;ranking / hacking WARN;M3 幾乎不看文字(S3)、會獎勵 4–6 kHz 低通(S5) | `M3_VALIDATION.md` |
 | M3 當 BoN 選擇器(預先登記主要臂) | R(N) = 0.56 / 0.97 / 1.28 / 1.54(N = 2 / 4 / 8 / 16),R16 在預測帶內 | `math/bon/bon_m3_primary_instr20.json` |
 | Reward-hacking 監測規則 | 在任何 M3 訓練結果出現前寫定(文字對齊、Audiobox、頻寬、多樣性) | `docs/REWARD_HACKING_MONITOR_PREREG.md` |
 | 評估器 robustness battery | Audiobox 可反駁雜訊與 1 秒循環 exploit,但 PQ / CU 會獎勵截斷;MuQ 不能當 reward-hacking 反證 | `robustness/EVALUATOR_ROBUSTNESS.md` |
@@ -25,20 +25,27 @@
 ## 進行中
 | 項目 | 狀態 |
 |---|---|
-| **真模型 GPU smoke(controller Phase 20,A3 與 A1 各一個 job)** | **兩個 job 都 FAIL,唯一失敗的是 `resume_parity`;其他 17 項 arm 檢查都通過。**原因已查明：取樣(no-grad forward)逐位元決定，但 backward(以及 A1 的 grad-mode forward)每次執行不完全相同，AdamW 再把接近 0 的梯度差放大成 O(lr) 的步長差。所以兩個獨立、未中斷的 run 在第 4 次更新就已經差到整個移動量的大小(A3:u8 最大差 3.30e−4,移動量 3.18e−4;第 1 次更新只有 `gradient_norm` 不同,0.0113974 對 0.0113940)。原本「差異 ≤ 移動量 1%」的規則對任何兩個獨立 run 都不可能通過，這個 FAIL 不代表 resume 有 bug。**修正版測試(Phase 20c)**改成從同一個中途狀態續跑，並檢查 rollout 欄位逐位元相同、梯度範數相對差 ≤ 1e−2、AdamW step 正確延續、參數差不超過重跑雜訊;正在實作與審查，尚未部署 |
-| G = 2…32 生成時間與 VRAM(G-bench) | bundle 已建，CPU 測試 82/82 通過;本機沒有 GPU 結果 |
-| 梯度庫(estimator × G × reward 不確定性的真實模型梯度) | controller Phase 21 打包 / 審查中 |
-| M3 adapter revision 2(長度規則對齊官方、逐首 encode、子行程打分) | 開發中;本機還沒有它的關卡結果(`RM_INTEGRATION.md`) |
-| Studies 1–7(group size、shrinkage、adaptive G、reward 不確定性、參考約束、prompt 取樣) | 第一輪完成;20 題 / splits v2 重跑中。這批檔案含 prompt 層級的統計，要先做隱私整理，**本次沒有公開** |
+| **Phase 22 Track A 正式管線**(`PHASE22_PIPELINE.md`) | 03:57Z 部署。前兩個 M3 smoke 只因 launcher 的一個 bug FAIL(`trainer_pin_ok` 沒寫出);phase 22b 修好,04:48Z 部署,重跑的 smoke PASS。**兩張 RTX 5070 Ti 的 LR 篩選約 05:05Z 開始跑**(A3:1e-5 / 4e-5 / 1e-4;A1:1e-4 / 3e-4 / 6e-4),還沒有任何分數或 checkpoint。之後依序:選 lr、u160 面板與評估、fork 到 640、u640 面板與評估 |
+| 30 秒 Track B(Temporal) | 繼續在 RTX 5090 上跑,與 Track A 分開 |
+| resume 測試(Phase 20c) | 新測試改成從同一中途狀態續跑;v2 smoke PASS(`PHASE22_PIPELINE.md` §4) |
+| G = 2…32 生成時間與 VRAM(G-bench) | bundle 已建,CPU 測試 82/82 通過;本機沒有 GPU 結果 |
+| 梯度庫(Phase 21) | 打包 / 審查中;依使用者最終指示不阻塞 Phase 22 |
+| Studies 1–7 | 第一輪完成;20 題 / splits v2 重跑中。含 prompt 層級統計,要先做隱私整理,**本次沒有公開** |
 
-## Pending(被擋住的)
-- **A3 / A1 的 lr 篩選與正式訓練、正式 Best-of-N:**需要主線 RM 通過驗收並凍結。M3 的處理方式需要使用者決定(`M3_VALIDATION.md`)。**目前沒有任何正式的 10 秒 checkpoint。**
-- 10 秒 MQAScore(320 首器樂池)、A0 在 dev_screen_instr 78 題上的參照面板、BoN 擴池到 N = 32:待打包(`docs/RESOURCE_BUDGET.md`)。
-- 老師指定的三項必測指標：尚未確認(候選:FD-VGGish、KL-PaSST、CLAP HW3,三項都已實作)。
-- 最終集開啟前要先完成 instrumental_filter_v3(審查者自編 38 句中 v2 錯 22 句;對現有 train / dev 判定沒有影響)。
-- 30 秒 Track B 剩下的 seed-42 項目在等 RTX 5090。
+## M3 整合(新,`M3_INTEGRATION.md`)
+- adapter revision 2:逐首 encode、對齊官方長度規則;320 首池上與 revision 1 逐位元相同。
+- 訓練環境走子行程:與 M3 環境的 revision 2 逐位元相同(320/320,最大差 0.0);overlay 路線過了 5e-3 容忍度(最大 3.07e-3)但不逐位元,不採用。
+- 關卡 v1 → v2:`2_compat10` FAIL → PASS(原因是批次不變性,不是長度拒絕);`1_fields` 仍 FAIL(缺 `licence_weights`、`licence_training_data`,只有 M3 作者能補,見 `docs/TEAMMATE_REQUEST_M3.md`);ranking 0.696 WARN、hacking WARN。**判定 NOT_ACCEPTED。**
+- 沒做:TuneJury 預訓練 prompt 的重疊比對;真正的 `train10.py` 訓練結果(只有 smoke)。
 
-## 本次公開時重跑的單元測試(CPU,公開版程式)
+## Pending / 卡住的
+- **M3 作者回覆兩項授權欄位**(權重授權、訓練資料授權)。若回覆顯示授權不允許此用途,受影響的訓練與結果撤回並記錄。
+- **A3 / A1 正式 checkpoint 與正式 Best-of-N:**LR 篩選進行中;結果出來前沒有 checkpoint。
+- 10 秒 MQAScore(320 首器樂池)、A0 在 dev_screen_instr 78 題上的參照面板(Phase 22 內已含 k = 0 的 A0 篩選參照)、BoN 擴池到 N = 32:待打包(`docs/RESOURCE_BUDGET.md`);Phase 22 刻意不含 MQAScore。
+- 老師指定的三項必測指標:尚未確認(候選:FD-VGGish、KL-PaSST、CLAP HW3)。
+- 最終集開啟前要先完成 instrumental_filter_v3(對現有 train / dev 判定沒有影響)。
+
+## 單元測試(上一次公開 9ef00db 時重跑;本次只新增文件,沒有改程式,未重跑)
 **132 passed、2 skipped、0 failed**(2026-12-16 上午，在本 commit 的公開版檔案上執行;每個檔案各自一個 Python 行程，不寫 bytecode)。
 
 | 測試檔 | 結果 |
@@ -60,3 +67,11 @@
 
 ## 數字來源
 本文件的數字分別出自:`docs/BENCHMARK_10S.md`、`docs/INSTRUMENTAL_COMPLIANCE.md`、`M3_VALIDATION.md`(來源見該檔)、`math/bon/bon_m3_primary_instr20.json`、`math/estimators/RECOMMENDATION.md`、`track_b_s46/`。Phase 20 smoke 的數字出自本機 controller 紀錄 `controller_maintenance_2026-12-14/phase20c_candidate/DESIGN_P20C_RESUME_TEST.md`;G-bench 出自 `controller_maintenance_2026-12-14/phase20b_candidate/BUNDLE_NOTES.md`(controller 檔案含叢集資訊，不公開)。
+
+## 最新 commit
+本次公開的 commit sha 以 `git log -1` 為準(上一次公開:9ef00db)。
+
+## 組員現在可以用的
+- A0 baseline 數字與 BoN 候選池(`docs/BENCHMARK_10S.md`);評估套件(`EVALUATION_GUIDE.md`);RM 介面與驗收(`RM_INTEGRATION.md`、`M3_INTEGRATION.md`)。
+- 預先登記:`docs/PREREG_P22_TRACK_A.md`、`docs/SCREEN_GUARD_PREREG_2026-12-16.md`、`docs/REWARD_HACKING_MONITOR_PREREG.md`。
+- 給 M3 作者的問題清單:`docs/TEAMMATE_REQUEST_M3.md`;欄位證據:`docs/M3_FIELDS_EVIDENCE.md`。

@@ -1,6 +1,6 @@
 # study10s FILE_INDEX
 
-125 files. SHA-256 of the committed bytes (text files LF).
+132 files. SHA-256 of the committed bytes (text files LF).
 
 | path | bytes | sha256 |
 |---|---:|---|
@@ -30,7 +30,7 @@
 | `eval/test_eval10.py` | 8519 | `8bf3c1e9f95310fa85f797d16ac188a4db306d86f163891121c5b824749ae6dc` |
 | `eval/vocal_check.py` | 8766 | `37cb5503e11b066fa786aa1a5bdc9e61ed41498baaaa3ace82bfeb6ac2549a54` |
 | `EVALUATION_GUIDE.md` | 3835 | `d4dd70dd7eb5d0a4a0d19e1361480903f5fe951580ae48fa78e9e767d2045aea` |
-| `M3_VALIDATION.md` | 4289 | `89dc9670d6bf1c2e39c572aa78488af7364c7dbc5874b39c8a278dde603eb590` |
+| `M3_VALIDATION.md` | 4597 | `a514f955fe3f404e269922e6bdbcc3e36b53fc21b39bd8bedc1c406a966bc95c` |
 | `math/bon/apply_prereg_m3.py` | 7660 | `ce2a3cfbc83e9f1eb6a9572ccdb6261e5cd244133f3bce396dd3c768be839dc7` |
 | `math/bon/apply_prereg_oldrm.py` | 7187 | `71874aadba4af0c2770379b062e09bd5f42ae0d391bfad85f58bf14810db4558` |
 | `math/bon/bon_m3_primary_instr20.json` | 18215 | `b8fb384d73ec71ec152ba137a708008e974550733b9ad14a405f8d3ce3d66ec5` |
@@ -103,8 +103,8 @@
 | `robustness/run_battery.py` | 38136 | `79bb717d26af6279fc4dbc096d9af37d11a7f26c36a309af214d41a1376b220f` |
 | `robustness/test_battery.py` | 14787 | `d805ac99aa26acdb49e9a67f6305d0cb7d1ac6c39f1d896661fc2726121a0c03` |
 | `SPLITS_MANIFEST_public.json` | 592 | `cd461236398dabb213ca78e79b419f4ac6ea9233c9103b0de6237a1514df27e5` |
-| `STATUS.md` | 7393 | `898d159bcc42a57a8165d71db721be87b8c2bb0fd79d4f60a9c446e1f18dfb65` |
-| `TEAM_HANDOFF.md` | 3169 | `26c7cf4ca02fecc18febf73311d8927fc430974cf5c873ef0bc2173a94aa6b84` |
+| `STATUS.md` | 8352 | `79f0a6c933eeac50688f04fb0e303c83489c37412cb1965025f23925b210c1db` |
+| `TEAM_HANDOFF.md` | 4020 | `ddfbcaea3a4a84d3c58085573ea6b5f90fc67721471697a9fee7f6a2a6a1dc4a` |
 | `track_b_s46/crossjob_and_logs.txt` | 5547 | `79577f531ffa9c3e40968adf30e93420cc0919b855ee26886049ba3411bfd00e` |
 | `track_b_s46/ddpo_s46_crossjob.py` | 3834 | `2839d92bd28decac11315247582e627322a09d034fd789aedf134151346818cb` |
 | `track_b_s46/ddpo_s46_out.json` | 10657 | `10e55ecb1e074ee333ec6d667585286ca81ad2aadcf637bbfc4de779b16ff789` |
@@ -129,3 +129,10 @@
 | `train/train10.py` | 19390 | `34f5ba57166715aa7fcb349f2e0cddbe64bd3cfb7ef92fd3e17bb555093705ef` |
 | `train/TRAINING_PREP.md` | 16196 | `bf79607dd44b2213a0d7bab88d769d1efa2fa783724eead4d30acff1c2b4bc78` |
 | `TRAINING_GUIDE.md` | 4618 | `028fc2d25f78aa95cd00b628b4877f602c26a81452f5446b08b8e96a89045188` |
+| `M3_INTEGRATION.md` | 7759 | `093b38b88b3ad48159c6418b4bcb0103caa8c21c680094dd332cf59cbd3ed700` |
+| `PHASE22_PIPELINE.md` | 5902 | `4ceff09c7b52f80174b10cb17b58fbea7dba4e1727202c9014b37838154e889b` |
+| `docs/M3_FIELDS_EVIDENCE.md` | 6821 | `dedd0222338411b8710512dc48ba02511e269ac934c01f8f3207f1e5b75f19c9` |
+| `docs/TEAMMATE_REQUEST_M3.md` | 1927 | `85836dc4a90c2093a65d12fee6275ae60d7603e1e897e8f80d0b205e43ba19a5` |
+| `docs/M3_TRAINING_WAIVER_2026-12-16.md` | 2620 | `1df8b6df51ea8290eb2cb62d6e652aa9c82781ebc96451face5c7edf6cba5ac8` |
+| `docs/SCREEN_GUARD_PREREG_2026-12-16.md` | 3314 | `3c6548b10315ca15224d63766153c01155fa037d163c459cbc13509c5e47c532` |
+| `docs/PREREG_P22_TRACK_A.md` | 10014 | `ddd4fae0ea7721692bc58218d12e06fbe3dc7b17604d390ff3becca34761c33c` |

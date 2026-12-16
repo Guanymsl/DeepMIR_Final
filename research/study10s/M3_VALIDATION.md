@@ -1,5 +1,7 @@
 # M3_VALIDATION:團隊 RM(Robust_RM M3)的驗收結果(2026-12-16)
 
+> **更新(2026-12-16 下午):**本文件是 adapter revision 1 的驗收。`2_compat10` 的 FAIL 原因後來查明是批次不變性,不是長度拒絕;revision 2 修好後 gate_v2 的 `2_compat10` 為 PASS,但整體仍是 NOT_ACCEPTED(`1_fields` 缺兩個授權欄位)。細節見 `M3_INTEGRATION.md`。
+
 **結論:預先登記的驗收關卡判定為 NOT_ACCEPTED。**所以還沒有用 M3 做任何正式訓練或正式 Best-of-N。
 - 不通過的兩項：`1_fields`(文件欄位缺漏)與 `2_compat10`(adapter 只接受剛好 10.0 秒的輸入)。
 - 兩項都不需要改模型就能補上，但另有實質問題:M3 幾乎不看文字，而且會獎勵輕度低通濾波。這需要使用者決定。
