@@ -165,9 +165,11 @@ def build(ctrl, root, out, extra=None):
     st_of = {x["item"]: x["status"] for x in status}
     for row in rows:
         if row["status"] == "Pending" and row["update"] == 640:
-            fs = st_of.get("t22_formal_%s" % row["arm"].lower())
-            if fs in ("Running", "Failed"):
-                row["status"] = "%s (formal training)" % fs
+            base = "t22_formal_%s" % row["arm"].lower()
+            tries = [st_of[k] for k in st_of if k == base or re.fullmatch(re.escape(base) + r"_r\d+", k)]
+            fs = "Running" if "Running" in tries else ("Failed" if tries and all(t == "Failed" for t in tries) else None)
+            if fs:
+                row["status"] = "%s (formal training%s)" % (fs, ", retry" if len(tries) > 1 and fs == "Running" else "")
 
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     data = {"generated_utc": now, "label": LABEL, "a0_absolute_mean": a0, "lr_selection": sel, "rows": rows,

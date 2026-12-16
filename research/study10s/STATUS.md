@@ -1,6 +1,6 @@
 # STATUS:10 秒研究(Track A)與 seed-46 結果(2026-12-16 晚更新)
 
-**一句話：**Track A 的 LR 篩選與 u160 評估已完成。NFT(A3,lr 1e-4)的 M3 增益很大(+0.61),但頻寬明顯下降，觸發預先登記的 DEGENERATE,依原規則 **Stopped by rule**(u640 不跑)。DDPO(A1,lr 6e-4)M3 小幅上升(+0.085)但 PQ / CU / CLAP / MuQ 下降，標 OVEROPT_SUSPECT,依原規則繼續;**正式訓練到 u640 在第 349 次更新被訓練器的數值檢查(rollout/recompute parity)中止，屬工程失敗**;重跑經審查後部署。DEGENERATE 的絕對門檻有校準缺陷(A0 本身 51.9% 片段低於 4 kHz),已列入負面結果;規則不改。M3 關卡仍是 NOT_ACCEPTED,所有結果標「M3 (gate NOT_ACCEPTED; licence fields pending)」。最新數字一律看 `results/auto/BENCHMARK_10S_AUTO.md`(由 controller 結果自動產生);接手看 `TAKEOVER_RUNBOOK.md`。
+**一句話：**Track A 的 LR 篩選與 u160 評估已完成。NFT(A3,lr 1e-4)的 M3 增益很大(+0.61),但頻寬明顯下降，觸發預先登記的 DEGENERATE,依原規則 **Stopped by rule**(u640 不跑)。DDPO(A1,lr 6e-4)M3 小幅上升(+0.085)但 PQ / CU / CLAP / MuQ 下降，標 OVEROPT_SUSPECT,依原規則繼續;**正式訓練到 u640 在第 349 次更新被訓練器的數值檢查(rollout/recompute parity)中止，屬工程失敗**;重跑已部署並執行中。DEGENERATE 的絕對門檻有校準缺陷(A0 本身 51.9% 片段低於 4 kHz),已列入負面結果;規則不改。M3 關卡仍是 NOT_ACCEPTED,所有結果標「M3 (gate NOT_ACCEPTED; licence fields pending)」。最新數字一律看 `results/auto/BENCHMARK_10S_AUTO.md`(由 controller 結果自動產生);接手看 `TAKEOVER_RUNBOOK.md`。
 
 ## 已完成
 | 項目 | 結果 | 位置 |
@@ -29,8 +29,8 @@
 ## 進行中
 | 項目 | 狀態 |
 |---|---|
-| **A1(DDPO)正式訓練 u160 → u640** | **Failed(工程)**:DDPO 訓練器內建的 rollout/recompute parity 檢查在第 349 次更新中止(per-element 差 0.0128,上限 1e-2);u640 沒有產生。重跑 `t22_formal_a1_r2` 經獨立審查後部署(Pending)。A3 的 u640 三個項目 Stopped by rule |
-| **phase22d:BoN 擴池到 N = 32(RTX 5090)** | 候選版建置中，獨立審查通過才部署;A0、A3 u160、A1 u160、A1 u640 各加 k = 16..31 |
+| **A1(DDPO)正式訓練 u160 → u640** | **Failed(工程)**:DDPO 訓練器內建的 rollout/recompute parity 檢查在第 349 次更新中止(per-element 差 0.0128,上限 1e-2);u640 沒有產生。重跑 `t22_formal_a1_r2` 已經獨立審查(ADOPT)部署，2026-12-16 18:57(+08)起在 RTX 5070 Ti 上執行(Running)。A3 的 u640 三個項目 Stopped by rule |
+| **phase22d:BoN 擴池到 N = 32(RTX 5090)** | **Running**:獨立審查 ADOPT,2026-12-16 18:51(+08)部署，預先登記 `docs/PREREG_P22D_BON.md`;A0、A3 u160、A1 u160、A1 u640 各加 k = 16..31 |
 | 30 秒 Track B(Temporal) | 繼續在 RTX 5090 上跑,與 Track A 分開 |
 | resume 測試(Phase 20c) | 新測試改成從同一中途狀態續跑;v2 smoke PASS(`PHASE22_PIPELINE.md` §4) |
 | 梯度庫(Phase 21) | **Failed**:gradbank_v1_A / B 產物格式不符 controller 驗收;資料是否可用待查(`TAKEOVER_RUNBOOK.md` §C-7) |
@@ -67,7 +67,7 @@
 - `train/test_train_prep.py` 有一個過時的斷言已更新:M3 到貨前 `TeamRM` 是 stub(`NotImplementedError`);現在沒有 Robust_RM checkout 時會是 `FileNotFoundError`,有 checkout 但沒有 `--rm-freeze` 時是 `SystemExit`。三種情況都代表「不會用未驗收的 RM 訓練」。
 
 ## 資源
-- 使用者已取消 GPU 分鐘上限(ledger 繼續記帳，只用於報告);controller 期限目前是 2026-12-18 10:00(+08);phase22d 部署時延到 2026-12-20 06:00(+08),以 `results/auto/` 與私人版 runbook 為準。
+- 使用者已取消 GPU 分鐘上限(ledger 繼續記帳，只用於報告);controller 期限已延到 **2026-12-20 06:00(+08)**(phase22d)。所有項目都有結果、或期限到了且沒有工作在跑時,controller 會自動建立 DONE 並永久停止;之後要跑新項目需經審查的部署並手動重新啟用。
 - 所有 GPU 工作經過單一 controller 排程，新項目都要獨立審查。
 
 ## 數字來源

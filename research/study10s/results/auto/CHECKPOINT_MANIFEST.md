@@ -1,4 +1,4 @@
-# CHECKPOINT_MANIFEST — Track A (auto-generated 2026-12-16T09:44:09Z)
+# CHECKPOINT_MANIFEST — Track A (auto-generated 2026-12-16T10:59:40Z)
 
 Weights are NOT in git. They sit in the run owner's private lab storage; see TAKEOVER_RUNBOOK §E for access.
 

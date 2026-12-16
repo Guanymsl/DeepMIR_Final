@@ -47,7 +47,7 @@
 | NFT u160(A3,lr 1e-4) | Completed:M3 +0.613,bw30 −1799 Hz,DEGENERATE |
 | NFT u640 | **Stopped by rule**(預先登記 N2);不填任何推測值 |
 | DDPO u160(A1,lr 6e-4) | Completed:M3 +0.085,PQ −0.136,CU −0.256,OVEROPT_SUSPECT |
-| DDPO u640 | **Failed(工程)**:DDPO 訓練器內建的 rollout/recompute parity 檢查在第 349 次更新中止(per-element 差 0.0128,上限 1e-2);u640 沒有產生。重跑 `t22_formal_a1_r2` 經獨立審查後部署(Pending) |
+| DDPO u640 | **Failed(工程)**:DDPO 訓練器內建的 rollout/recompute parity 檢查在第 349 次更新中止(per-element 差 0.0128,上限 1e-2);u640 沒有產生。重跑 `t22_formal_a1_r2` 已經獨立審查(ADOPT)部署，2026-12-16 18:57(+08)起在 RTX 5070 Ti 上執行(Running) |
 | 「NFT / DDPO + 七項方法」各列 | Pending(`EXPERIMENT_MATRIX.md`) |
 | MQA 欄 | 尚未執行(Phase 22 依預先登記 N6 不跑;之後另開獨立評估) |
 

@@ -1,5 +1,5 @@
 {
- "generated_utc": "2026-12-16T09:44:09Z",
+ "generated_utc": "2026-12-16T10:59:40Z",
  "label": "M3 (gate NOT_ACCEPTED; licence fields pending)",
  "a0_absolute_mean": {
   "m3": -0.7581325973500498,
@@ -355,7 +355,7 @@
    "method": "Standard DDPO (A1)",
    "arm": "A1",
    "update": 640,
-   "status": "Failed (formal training)"
+   "status": "Running (formal training, retry)"
   }
  ],
  "checkpoints": [
@@ -530,12 +530,57 @@
    "elapsed_seconds": 2225.5
   },
   {
+   "item": "t22_formal_a1_r2",
+   "status": "Running",
+   "elapsed_seconds": null
+  },
+  {
    "item": "t22_panel_a1_u640",
    "status": "Pending",
    "elapsed_seconds": null
   },
   {
    "item": "t22_eval_a1_u640",
+   "status": "Pending",
+   "elapsed_seconds": null
+  },
+  {
+   "item": "t22bon_gen_a0",
+   "status": "Running",
+   "elapsed_seconds": null
+  },
+  {
+   "item": "t22bon_gen_a3_u160",
+   "status": "Pending",
+   "elapsed_seconds": null
+  },
+  {
+   "item": "t22bon_gen_a1_u160",
+   "status": "Pending",
+   "elapsed_seconds": null
+  },
+  {
+   "item": "t22bon_score_a0",
+   "status": "Pending",
+   "elapsed_seconds": null
+  },
+  {
+   "item": "t22bon_score_a3_u160",
+   "status": "Pending",
+   "elapsed_seconds": null
+  },
+  {
+   "item": "t22bon_score_a1_u160",
+   "status": "Pending",
+   "elapsed_seconds": null
+  },
+  {
+   "item": "t22bon_gen_a1_u640",
+   "status": "Pending",
+   "elapsed_seconds": null
+  },
+  {
+   "item": "t22bon_score_a1_u640",
    "status": "Pending",
    "elapsed_seconds": null
   }

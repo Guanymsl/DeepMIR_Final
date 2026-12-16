@@ -31,7 +31,8 @@
 - Track B 的 GPU 項目全部完成。
 
 **執行中**
-- 目前沒有 GPU 工作在跑。A1 正式訓練的重跑與 phase22d 等審查後部署。
+- RTX 5070 Ti:A1 正式訓練重跑 `t22_formal_a1_r2`(2026-12-16 18:57 +08 開始，上限 150 分鐘),之後自動跑 u640 面板與評估。
+- RTX 5090:phase22d 的 8 個 Best-of-N 項目依序執行(A0、A3 u160、A1 u160 的生成與評分;A1 u640 要等正式重跑通過)。
 
 **Stopped by rule**
 - A3 的 u640(正式訓練、面板、評估)。
@@ -60,8 +61,8 @@
 ## C. 接下來要做的事(依優先順序)
 | # | 做什麼 | 輸入 / 程式 | 前置條件 | 預期輸出與成功條件 | 失敗時 | 硬體 |
 |---|---|---|---|---|---|---|
-| 1 | A1 正式訓練重跑 `t22_formal_a1_r2` → u640 面板 → u640 評估 | phase22d 內含重跑項目(parity 差在 1e-2–5e-2 之間改為記錄，不中止;記為工程偏離) | 獨立審查 ADOPT、部署 | `$CTRL/results/t22_eval_a1_u640.json` 的 state = PASS;`results/auto/` 下一次產生時會出現 DDPO u640 那一列 | 讀 `reason`。工程錯誤只能以新的 retry 項目、經審查部署補跑;**不得手動重跑已完成的項目** | RTX 5070 Ti |
-| 2 | 部署 / 確認 phase22d(BoN 擴池，RTX 5090) | 候選版在擁有者本機的 `controller_maintenance_2026-12-14/phase22d_candidate/`;部署指令見私人版 | 獨立審查 ADOPT | `t22_bon*` 項目 PASS;每臂 640 首逐首分數 | 依候選版的 rollback | RTX 5090 |
+| 1 | A1 正式訓練重跑 `t22_formal_a1_r2` → u640 面板 → u640 評估 | phase22d 內含重跑項目(parity 差在 1e-2–5e-2 之間改為記錄，不中止;記為工程偏離) | 已部署(2026-12-16 18:51 +08) | `$CTRL/results/t22_eval_a1_u640.json` 的 state = PASS;`results/auto/` 下一次產生時會出現 DDPO u640 那一列 | 讀 `reason`。工程錯誤只能以新的 retry 項目、經審查部署補跑;**不得手動重跑已完成的項目** | RTX 5070 Ti |
+| 2 | 確認 phase22d(BoN 擴池，RTX 5090)的 8 個項目 | 已部署;預先登記 `docs/PREREG_P22D_BON.md`;候選版在擁有者本機 `controller_maintenance_2026-12-14/phase22d_candidate/` | 已部署 | `t22_bon*` 項目 PASS;每臂 640 首逐首分數 | 依候選版的 rollback | RTX 5090 |
 | 3 | BoN 離線分析(N = 1..32,所有臂) | phase22d 附的分析程式(延伸 `math/bon/apply_prereg_m3.py`) | 2 完成 | 每臂 N = 1..32 的選曲期望、CI、winner's curse、成本表;依 `PREREG_P22D_BON.md` 判讀 | 只用 CPU,可以重跑 | CPU |
 | 4 | 發布最新數字 | `BUNDLE_SRC=<私人版給的路徑> bash research/study10s/code/publish_bundle.sh` | 能登入叢集，能 push 研究分支 | `results/auto/` 更新;印出 `AUTOMATIC PUSH VERIFIED (remote == local)` | 會在衝突或隱私掃描命中時停下，不會 force push | 本機 |
 | 5 | 盲聽素材 | 開發面板 20 題:A0、NFT u160、DDPO u160(共同預算);另加 DDPO u640、BoN-16 選出的片段 | 1、3 | 隨機排序、匿名標籤的評分表;**不得捏造評分** | — | CPU |
@@ -145,6 +146,11 @@
 - 節點故障。
 - 結果檔雜湊不符。
 
+**期限與自動停止**
+- controller 期限是 2026-12-20 06:00(+08)。剩餘時間不夠的項目不會送出。
+- 所有項目都有結果，或期限已到且沒有工作在跑時,controller 會建立 DONE 並**永久停止**。預計 phase22d 跑完後(12-17 凌晨)就會停止，這是設計，不是故障。
+- 之後要跑新項目：經審查的部署，加上手動移除 DONE(私人版 runbook)。
+
 **避免重複送出**
 - 叢集上只保留一個 controller(cron 每 10 分鐘一次的 `advance.py`)。
 - 不要另外開排程器或 submit loop。
@@ -153,7 +159,7 @@
 ## G. 責任歸屬
 | 類別 | 項目 |
 |---|---|
-| 不需要新負責人，自動完成 | (phase22d 部署後)A1 正式訓練重跑 → u640 面板 → 評估;每小時重建 `public_bundle`;phase22d(部署後) |
+| 不需要新負責人，自動完成 | A1 正式訓練重跑 → u640 面板 → 評估;每小時重建 `public_bundle`;phase22d(部署後) |
 | 需要組員補資訊 | M3 授權兩欄位(M3 作者);老師指定的三項指標 |
 | 需要新的工程修改 | 梯度庫修復;七項研究的 controller 項目;10 秒 MQAScore 項目;盲聽頁面 |
 | 需要研究決策 | 探索性 NFT 的範圍(§C-9);新版監測規則是否採用;是否加訓練種子 |

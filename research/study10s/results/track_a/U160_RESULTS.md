@@ -70,7 +70,7 @@ The table above is the evidence for the flags below.
   - The gap is heavy-tailed sampling noise. The three A1 screens reached 6–8e-3, with their maxima at the same updates (27, 53, 114) across learning rates.
   - The PPO update uses the recomputed log-probs, so the gap never enters the gradient.
   - Training reward was still rising: window mean −0.52 over u320–348, against −1.35 at the end of the screen.
-  - A retry (`t22_formal_a1_r2`, same seed, forked again from u160) records gaps in (1e-2, 5e-2] instead of aborting. It is recorded as an engineering deviation and goes through independent review before deployment.
+  - A retry (`t22_formal_a1_r2`, same seed, forked again from u160) records gaps in (1e-2, 5e-2] instead of aborting. It is recorded as an engineering deviation. It passed independent review (ADOPT) and was deployed 2026-12-16 18:51 +08; it has been running since 18:57 +08. Any r2 result must be reported together with the count and maximum of the tolerated gaps.
 - **A1 screening training reward fell (−1.077 → −1.353, first vs last 20 updates) at lr 6e-4.** Its dev-screen ΔM3 was still +0.099. This is reported as observed, not explained.
 - **Budget comparison.** NFT u160 vs DDPO u160 is the equal-budget comparison: both are 160 updates, G = 4, on the same GPU type (RTX 5070 Ti). DDPO u640 has 4× the updates. It must not be compared with NFT u160 to claim one algorithm is better without stating the different budgets and the stop rule.
 
