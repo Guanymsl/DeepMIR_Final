@@ -172,4 +172,17 @@ T10, then Study 1, 2, 6, 4, 7.
 amendment before its first result.
 
 ## Amendments
-(none yet)
+- **A1 (2026-12-17T05:00Z, before any extension result).** Four same-seed replicates of the formal training, to be
+  queued first (the user asked for a real job immediately; they need no new code).
+  - **Runs:**
+    - `R01_nft_rep5070` and `R02_ddpo_rep5070` on the RTX 5070 Ti, the formal GPU type;
+    - `R03_nft_rep5090` and `R04_ddpo_rep5090` on the RTX 5090.
+  - **Setup:** each run uses `run.py --stage train` with the formal bundle and config (seed 42), in its own root holding
+    a byte copy of the formal data.
+  - **Pre-registered questions:**
+    1. Does the NFT M3 rise and spectral collapse replicate (validation M3 at round 200 > −0.6 and validation
+       centroid at round 200 < 1000 Hz)?
+    2. Does DDPO stay flat (|ΔM3_val| < 0.2)?
+    3. Run-to-run variance at a fixed seed: per-round reward correlation with the formal run, and the
+       validation-metric differences. Same GPU type (R01/R02) vs the other type (R03/R04).
+  - **EVD:** each replicate is scored on D100 (EVD) once the dev set exists. Separate items, added in wave 24b.
