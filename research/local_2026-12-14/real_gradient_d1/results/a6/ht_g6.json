@@ -1,0 +1,37 @@
+{
+ "label": "REAL per-second training rewards (D1-ext, one checkpoint, development prompts) vs Gaussian null with the same within-group covariance, group sizes and centering",
+ "file": "d1x_gram_s45_A6_2560",
+ "groups": 38,
+ "group_sizes": [
+  4
+ ],
+ "n_null": 400,
+ "real": {
+  "kurt_pooled": 0.16561860387842486,
+  "kurt_groupstd": -0.5464655275486718,
+  "maxA_frac": 0.23684210526315788,
+  "clip_frac": 0.008771929824561403,
+  "spike_share": 0.07758450692866234
+ },
+ "null_mean": {
+  "kurt_pooled": -0.029616850726093123,
+  "kurt_groupstd": -0.6209924599282514,
+  "maxA_frac": 0.20006578947368417,
+  "clip_frac": 0.00296875,
+  "spike_share": 0.0712464669851933
+ },
+ "null_q95": {
+  "kurt_pooled": 0.38023384959164547,
+  "kurt_groupstd": -0.5002707786153718,
+  "maxA_frac": 0.3157894736842105,
+  "clip_frac": 0.011228070175438557,
+  "spike_share": 0.07892728590808054
+ },
+ "p_upper": {
+  "kurt_pooled": 0.16458852867830423,
+  "kurt_groupstd": 0.1546134663341646,
+  "maxA_frac": 0.3516209476309227,
+  "clip_frac": 0.10473815461346633,
+  "spike_share": 0.08229426433915212
+ }
+}

@@ -7,7 +7,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tnft.runtime import ROOT
 
 
-# Three fixed GPU lanes: lane 0 = one 32 GB card, lanes 1-2 = 16 GB cards.
 NODES = ("lane0", "lane1", "lane2")
 CORE = {
     "A1": "ddpo", "A2": "local_ddpo", "A3": "standard",

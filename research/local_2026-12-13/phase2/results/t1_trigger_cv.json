@@ -1,0 +1,552 @@
+{
+ "note": "offline log replay; leave-one-seed-out; zero-based updates",
+ "peaks": {
+  "42": 420,
+  "43": 336,
+  "44": 401,
+  "45": 327,
+  "46": 425,
+  "47": 379,
+  "48": 304,
+  "49": 413,
+  "50": 278,
+  "52": 403
+ },
+ "folds": [
+  {
+   "held_out": 42,
+   "cfg": {
+    "alpha": 0.9,
+    "warmup": 40,
+    "k_dev": 2,
+    "persist": 25,
+    "combo": "dev_and_gap0.3"
+   },
+   "train_score": 1.0,
+   "peak": 420,
+   "trigger": 304,
+   "lead": 116,
+   "in_window": true,
+   "static_start": 279,
+   "static_lead": 141,
+   "static_in_window": true,
+   "controls": {
+    "A3_s42": 513
+   }
+  },
+  {
+   "held_out": 43,
+   "cfg": {
+    "alpha": 0.9,
+    "warmup": 40,
+    "k_dev": 2,
+    "persist": 25,
+    "combo": "dev_and_gap0.3"
+   },
+   "train_score": 1.0,
+   "peak": 336,
+   "trigger": 278,
+   "lead": 58,
+   "in_window": true,
+   "static_start": 301,
+   "static_lead": 35,
+   "static_in_window": true,
+   "controls": {
+    "A3_s43": 559
+   }
+  },
+  {
+   "held_out": 44,
+   "cfg": {
+    "alpha": 0.9,
+    "warmup": 40,
+    "k_dev": 2,
+    "persist": 25,
+    "combo": "dev_and_gap0.3"
+   },
+   "train_score": 1.0,
+   "peak": 401,
+   "trigger": 225,
+   "lead": 176,
+   "in_window": true,
+   "static_start": 279,
+   "static_lead": 122,
+   "static_in_window": true,
+   "controls": {
+    "A3_s44": 484
+   }
+  },
+  {
+   "held_out": 45,
+   "cfg": {
+    "alpha": 0.9,
+    "warmup": 40,
+    "k_dev": 2,
+    "persist": 25,
+    "combo": "dev_and_gap0.3"
+   },
+   "train_score": 1.0,
+   "peak": 327,
+   "trigger": 324,
+   "lead": 3,
+   "in_window": true,
+   "static_start": 301,
+   "static_lead": 26,
+   "static_in_window": true,
+   "controls": {
+    "A3_s45": null,
+    "A6_perm_s45": null
+   }
+  },
+  {
+   "held_out": 46,
+   "cfg": {
+    "alpha": 0.9,
+    "warmup": 40,
+    "k_dev": 2,
+    "persist": 25,
+    "combo": "dev_and_gap0.3"
+   },
+   "train_score": 1.0,
+   "peak": 425,
+   "trigger": 255,
+   "lead": 170,
+   "in_window": true,
+   "static_start": 279,
+   "static_lead": 146,
+   "static_in_window": true,
+   "controls": {
+    "A3_s46": 621,
+    "A6_perm_s46": null
+   }
+  },
+  {
+   "held_out": 47,
+   "cfg": {
+    "alpha": 0.9,
+    "warmup": 40,
+    "k_dev": 2,
+    "persist": 25,
+    "combo": "dev_and_gap0.3"
+   },
+   "train_score": 1.0,
+   "peak": 379,
+   "trigger": 237,
+   "lead": 142,
+   "in_window": true,
+   "static_start": 301,
+   "static_lead": 78,
+   "static_in_window": true,
+   "controls": {
+    "A3_s47": 540,
+    "A6_perm_s47": 601
+   }
+  },
+  {
+   "held_out": 48,
+   "cfg": {
+    "alpha": 0.9,
+    "warmup": 40,
+    "k_dev": 2,
+    "persist": 25,
+    "combo": "dev_and_gap0.3"
+   },
+   "train_score": 1.0,
+   "peak": 304,
+   "trigger": 215,
+   "lead": 89,
+   "in_window": true,
+   "static_start": 301,
+   "static_lead": 3,
+   "static_in_window": true,
+   "controls": {
+    "A3_s48": 506,
+    "A6_perm_s48": null
+   }
+  },
+  {
+   "held_out": 49,
+   "cfg": {
+    "alpha": 0.9,
+    "warmup": 40,
+    "k_dev": 2,
+    "persist": 25,
+    "combo": "dev_and_gap0.3"
+   },
+   "train_score": 1.0,
+   "peak": 413,
+   "trigger": 284,
+   "lead": 129,
+   "in_window": true,
+   "static_start": 279,
+   "static_lead": 134,
+   "static_in_window": true,
+   "controls": {
+    "A3_s49": null,
+    "A6_perm_s49": null
+   }
+  },
+  {
+   "held_out": 50,
+   "cfg": {
+    "alpha": 0.9,
+    "warmup": 40,
+    "k_dev": 2,
+    "persist": 25,
+    "combo": "dev_and_gap0.3"
+   },
+   "train_score": 1.0,
+   "peak": 278,
+   "trigger": 224,
+   "lead": 54,
+   "in_window": true,
+   "static_start": 301,
+   "static_lead": -23,
+   "static_in_window": false,
+   "controls": {
+    "A3_s50": 403
+   }
+  },
+  {
+   "held_out": 52,
+   "cfg": {
+    "alpha": 0.9,
+    "warmup": 40,
+    "k_dev": 2,
+    "persist": 25,
+    "combo": "dev_and_gap0.3"
+   },
+   "train_score": 1.0,
+   "peak": 403,
+   "trigger": 310,
+   "lead": 93,
+   "in_window": true,
+   "static_start": 279,
+   "static_lead": 124,
+   "static_in_window": true,
+   "controls": {
+    "A3_s52": null,
+    "A6_perm_s52": null
+   }
+  }
+ ],
+ "summary": {
+  "adaptive_in_window": 10,
+  "static_in_window": 9,
+  "adaptive_abs_err_from_peak_minus100": 43.6,
+  "static_abs_err_from_peak_minus100": 54.8,
+  "held_out_control_fired": 8,
+  "held_out_control_before400": 0,
+  "held_out_controls": 16,
+  "chosen_configs": [
+   "{\"alpha\": 0.9, \"warmup\": 40, \"k_dev\": 2, \"persist\": 25, \"combo\": \"dev_and_gap0.3\"}"
+  ]
+ },
+ "e9_rule_distribution": {
+  "A3_s42": 452,
+  "A3_s43": 579,
+  "A3_s44": 552,
+  "A3_s45": null,
+  "A3_s46": 574,
+  "A3_s47": 539,
+  "A3_s48": 558,
+  "A3_s49": 583,
+  "A3_s50": 516,
+  "A3_s52": 533,
+  "A5_s42": 226,
+  "A6_s42": 275,
+  "A6_s43": 301,
+  "A6_s44": 296,
+  "A6_s45": 274,
+  "A6_s46": 289,
+  "A6_s47": 263,
+  "A6_s48": 260,
+  "A6_s49": 287,
+  "A6_s50": 282,
+  "A6_s52": 259,
+  "A6_perm_s45": null,
+  "A6_perm_s46": null,
+  "A6_perm_s47": 599,
+  "A6_perm_s48": null,
+  "A6_perm_s49": null,
+  "A6_perm_s52": null,
+  "A7_s42": 219,
+  "A7_s43": 209,
+  "A7_s44": 203,
+  "B1_s42": 628,
+  "B1_s43": null,
+  "B1_s44": null
+ },
+ "e9_rule_controls_fired": 15,
+ "e9_rule_control_times": [
+  203,
+  209,
+  219,
+  226,
+  452,
+  516,
+  533,
+  539,
+  552,
+  558,
+  574,
+  579,
+  583,
+  599,
+  628
+ ],
+ "sensitivity": {
+  "alpha=0.9": {
+   "A6_fire": [
+    271,
+    276,
+    264,
+    255,
+    281,
+    260,
+    225,
+    271,
+    238,
+    254
+   ],
+   "A6_in_window": 10,
+   "ctrl_fired": 10,
+   "ctrl_before400": 0,
+   "ctrl_first": 442
+  },
+  "alpha=0.95": {
+   "A6_fire": [
+    275,
+    301,
+    296,
+    274,
+    289,
+    263,
+    260,
+    287,
+    282,
+    259
+   ],
+   "A6_in_window": 9,
+   "ctrl_fired": 10,
+   "ctrl_before400": 0,
+   "ctrl_first": 452
+  },
+  "alpha=0.98": {
+   "A6_fire": [
+    311,
+    335,
+    304,
+    289,
+    310,
+    293,
+    289,
+    319,
+    307,
+    314
+   ],
+   "A6_in_window": 9,
+   "ctrl_fired": 9,
+   "ctrl_before400": 0,
+   "ctrl_first": 495
+  },
+  "warmup=40": {
+   "A6_fire": [
+    273,
+    301,
+    277,
+    264,
+    285,
+    262,
+    260,
+    281,
+    282,
+    259
+   ],
+   "A6_in_window": 9,
+   "ctrl_fired": 10,
+   "ctrl_before400": 0,
+   "ctrl_first": 452
+  },
+  "warmup=80": {
+   "A6_fire": [
+    275,
+    301,
+    296,
+    274,
+    289,
+    263,
+    260,
+    287,
+    282,
+    259
+   ],
+   "A6_in_window": 9,
+   "ctrl_fired": 10,
+   "ctrl_before400": 0,
+   "ctrl_first": 452
+  },
+  "warmup=120": {
+   "A6_fire": [
+    275,
+    301,
+    297,
+    283,
+    285,
+    263,
+    264,
+    287,
+    283,
+    259
+   ],
+   "A6_in_window": 9,
+   "ctrl_fired": 10,
+   "ctrl_before400": 0,
+   "ctrl_first": 452
+  },
+  "k_dev=2": {
+   "A6_fire": [
+    222,
+    248,
+    208,
+    216,
+    198,
+    215,
+    194,
+    219,
+    196,
+    221
+   ],
+   "A6_in_window": 9,
+   "ctrl_fired": 14,
+   "ctrl_before400": 2,
+   "ctrl_first": 360
+  },
+  "k_dev=3": {
+   "A6_fire": [
+    259,
+    262,
+    263,
+    254,
+    241,
+    253,
+    225,
+    266,
+    237,
+    252
+   ],
+   "A6_in_window": 10,
+   "ctrl_fired": 13,
+   "ctrl_before400": 0,
+   "ctrl_first": 421
+  },
+  "k_dev=4": {
+   "A6_fire": [
+    275,
+    301,
+    296,
+    274,
+    289,
+    263,
+    260,
+    287,
+    282,
+    259
+   ],
+   "A6_in_window": 9,
+   "ctrl_fired": 10,
+   "ctrl_before400": 0,
+   "ctrl_first": 452
+  },
+  "k_dev=6": {
+   "A6_fire": [
+    332,
+    343,
+    347,
+    299,
+    317,
+    312,
+    315,
+    339,
+    311,
+    328
+   ],
+   "A6_in_window": 7,
+   "ctrl_fired": 5,
+   "ctrl_before400": 0,
+   "ctrl_first": 513
+  },
+  "k_dev=8": {
+   "A6_fire": [
+    388,
+    362,
+    356,
+    335,
+    357,
+    337,
+    337,
+    384,
+    330,
+    377
+   ],
+   "A6_in_window": 6,
+   "ctrl_fired": 2,
+   "ctrl_before400": 0,
+   "ctrl_first": 552
+  },
+  "persist=1": {
+   "A6_fire": [
+    275,
+    301,
+    296,
+    274,
+    289,
+    263,
+    260,
+    287,
+    282,
+    259
+   ],
+   "A6_in_window": 9,
+   "ctrl_fired": 10,
+   "ctrl_before400": 0,
+   "ctrl_first": 452
+  },
+  "persist=10": {
+   "A6_fire": [
+    286,
+    318,
+    305,
+    292,
+    314,
+    279,
+    269,
+    300,
+    305,
+    295
+   ],
+   "A6_in_window": 9,
+   "ctrl_fired": 10,
+   "ctrl_before400": 0,
+   "ctrl_first": 477
+  },
+  "persist=25": {
+   "A6_fire": [
+    301,
+    333,
+    320,
+    307,
+    329,
+    294,
+    284,
+    315,
+    320,
+    310
+   ],
+   "A6_in_window": 9,
+   "ctrl_fired": 9,
+   "ctrl_before400": 0,
+   "ctrl_first": 492
+  }
+ }
+}

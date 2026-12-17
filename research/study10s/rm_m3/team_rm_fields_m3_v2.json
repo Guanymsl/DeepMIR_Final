@@ -1,0 +1,23 @@
+{
+ "_instructions": "v2 (2026-12-16): v1 file team_rm_fields_m3.json kept unchanged (gate_v1). Changed fields are filled ONLY from cited evidence, see docs/M3_FIELDS_EVIDENCE.md. A value starting with TODO is not evidenced and counts as missing in rm_validation.py check 1 (deliberately: 'NOT PROVIDED' alone would pass the emptiness test).",
+ "source": "Team delivery (組員): Robust_RM repository, model M3 (TuneJury architecture fine-tuned with a robustness-aware criterion)",
+ "code_repository_commit": "087c9469983385c6066f32139e672bbfa43f5a62",
+ "format": "PyTorch state_dict of the TuneJury MLP head (2048->1024->512->256->128->1, dropout 0.5, BatchNorm with frozen running statistics) + frozen encoders: LAION-CLAP music_audioset_epoch_15_esc_90.14.pt (audio and text, 512 each), MERT-v1-330M last hidden layer mean (1024)",
+ "weights_files": "study/checkpoints/M3_best.pt; encoder files as listed with sha256 in study/sources.json (core)",
+ "weights_sha256": "07e44165321f00bb3d8dfe221d4ee342739929268a2a42504bde9294c9a070aa",
+ "licence_weights": "TODO: NOT PROVIDED (ask teammate). The Robust_RM repo at 087c9469 has no LICENSE file and its README states no licence for M0-M3. Constraint from evidence: M3 is fine-tuned from the official TuneJury checkpoint, which TuneJury releases under CC-BY-NC-4.0 (LICENSE at 9dd8ea3e)",
+ "licence_backbone": "CC-BY-NC-4.0 overall (non-commercial; most restrictive component). MERT-v1-330M @5240c270: 'license: cc-by-nc-4.0' (HF model card at that revision). LAION-CLAP checkpoint music_audioset_epoch_15_esc_90.14.pt (lukewys/laion_clap @b3708341): 'license: cc0-1.0' (HF card); laion_clap 1.1.7 code: CC0 1.0 Universal (dist-info LICENSE). roberta-base @e2da8e2f (CLAP text tokenizer/config): 'license: mit' (HF card). Evidence: docs/M3_FIELDS_EVIDENCE.md",
+ "licence_training_data": "TODO: partially evidenced; NOT PROVIDED (ask teammate) for the rest. M3 fine-tuning data = Music Arena (music-arena/music-arena-dataset card: 'license: cc-by-4.0'; card read at main, not at a pinned revision). Inherited through the TuneJury initialisation (~17.5K pairs: Music Arena, MusicPrefs, AIME, SongEval): AIME CC-BY-4.0 (disco-eth/AIME card, gcca docs/references.md); MusicPrefs card states no licence; SongEval data licence not checked. Held-out test only: CMI-Pref 'license: cc-by-nc-sa-4.0'",
+ "training_data": "Fine-tuning split in study/split_manifest.json: Music Arena train 308 / validation 77 pairs; held-out test: Music Arena 256, MusicPrefs 206, CMI-Pref 406 pairs. Initialised from the official TuneJury checkpoint (final_configuration.json input_identity.official_checkpoint_sha256); lr 1e-5, AdamW, L2-SP 0.01, alpha = beta = 1.0, selected by the robustness-aware rule",
+ "preference_type": "pairwise preference (A/B), Bradley-Terry-type training with robustness-aware selection",
+ "overlap_with_aime_test": "Possible overlap, unresolved: no AIME pairs in study/split_manifest.json, but M3 is initialised from TuneJury, whose README (9dd8ea3e) lists AIME among its ~17.5K training pairs; whether our AIME test pairs (gcca split) were in TuneJury's training split is not known (TuneJury publishes data/splits/AIME-random_split.json and test_aime.txt at commit 9dd8ea3e; not compared yet). Treat AIME test accuracy as NOT held-out evidence",
+ "overlap_with_study_prompts": "0 exact and 0 normalized-text matches (counts only) between the 225 unique prompts of M3's fine-tuning data (Music Arena train 308 + validation 77 pairs, study/split_manifest.json) and the study pools train_instr 1314, dev_screen_instr 78, dev_panel_instr 20 (instrumental splits v2, id lists sha256-verified). Also 0/0 against the M3 held-out test prompts (Music Arena 80, MusicPrefs 101, CMI-Pref 381 unique). NOT checked (open gap): TuneJury pre-training prompts (MusicPrefs, Music Arena, AIME, SongEval pairs): they are not in the Robust_RM repo; TuneJury publishes its split files under data/splits/ (github.com/yonghyunk1m/TuneJury, commit 9dd8ea3e), not downloaded or compared yet. Also not checked: the rest of gradient_eval and any final-evaluation pool. rm_m3/m3_overlap.py -> results_private/m3/v2/overlap_counts.json",
+ "input_sample_rate": "any; official processing resamples (CLAP: source->16 kHz->48 kHz; MERT: source->24 kHz)",
+ "input_channels": "any; channel mean (mono)",
+ "input_duration_s": "first 30 s of the file; 10-s clips are used as-is (no padding to 30 s; CLAP repeat-pads only below 10 s and crops only above 10 s)",
+ "loudness_normalisation": "none",
+ "prompt_conditioned": true,
+ "output_semantics": "unnormalised whole-clip scalar preference score",
+ "higher_is_better": true,
+ "evaluator_version": "Robust_RM score.py / robust_rm.features protocol version 3 at commit 087c9469"
+}

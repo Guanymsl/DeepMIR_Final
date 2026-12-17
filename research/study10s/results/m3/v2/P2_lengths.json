@@ -1,0 +1,189 @@
+{
+ "clips": 4,
+ "variants": {
+  "9.9s": {
+   "r2_equals_official_bitwise": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "max_abs": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "r1": [
+    "refused: clip is 9.9000 s; this RM requires 10.0 s exactly",
+    "refused: clip is 9.9000 s; this RM requires 10.0 s exactly",
+    "refused: clip is 9.9000 s; this RM requires 10.0 s exactly",
+    "refused: clip is 9.9000 s; this RM requires 10.0 s exactly"
+   ],
+   "r2_report": [
+    {
+     "input_samples": 475200,
+     "padded_samples": 0,
+     "cropped_samples": 0
+    },
+    {
+     "input_samples": 475200,
+     "padded_samples": 0,
+     "cropped_samples": 0
+    },
+    {
+     "input_samples": 475200,
+     "padded_samples": 0,
+     "cropped_samples": 0
+    },
+    {
+     "input_samples": 475200,
+     "padded_samples": 0,
+     "cropped_samples": 0
+    }
+   ]
+  },
+  "10.1s": {
+   "r2_equals_official_bitwise": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "max_abs": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "r1": [
+    "refused: clip is 10.1000 s; this RM requires 10.0 s exactly",
+    "refused: clip is 10.1000 s; this RM requires 10.0 s exactly",
+    "refused: clip is 10.1000 s; this RM requires 10.0 s exactly",
+    "refused: clip is 10.1000 s; this RM requires 10.0 s exactly"
+   ],
+   "r2_report": [
+    {
+     "input_samples": 484800,
+     "padded_samples": 0,
+     "cropped_samples": 0
+    },
+    {
+     "input_samples": 484800,
+     "padded_samples": 0,
+     "cropped_samples": 0
+    },
+    {
+     "input_samples": 484800,
+     "padded_samples": 0,
+     "cropped_samples": 0
+    },
+    {
+     "input_samples": 484800,
+     "padded_samples": 0,
+     "cropped_samples": 0
+    }
+   ]
+  },
+  "30s_tiled": {
+   "r2_equals_official_bitwise": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "max_abs": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "r1": [
+    "refused: clip is 30.0000 s; this RM requires 10.0 s exactly",
+    "refused: clip is 30.0000 s; this RM requires 10.0 s exactly",
+    "refused: clip is 30.0000 s; this RM requires 10.0 s exactly",
+    "refused: clip is 30.0000 s; this RM requires 10.0 s exactly"
+   ],
+   "r2_report": [
+    {
+     "input_samples": 1440000,
+     "padded_samples": 0,
+     "cropped_samples": 0
+    },
+    {
+     "input_samples": 1440000,
+     "padded_samples": 0,
+     "cropped_samples": 0
+    },
+    {
+     "input_samples": 1440000,
+     "padded_samples": 0,
+     "cropped_samples": 0
+    },
+    {
+     "input_samples": 1440000,
+     "padded_samples": 0,
+     "cropped_samples": 0
+    }
+   ]
+  },
+  "35s_tiled": {
+   "r2_equals_official_bitwise": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "max_abs": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "r1": [
+    "refused: clip is 35.0000 s; this RM requires 10.0 s exactly",
+    "refused: clip is 35.0000 s; this RM requires 10.0 s exactly",
+    "refused: clip is 35.0000 s; this RM requires 10.0 s exactly",
+    "refused: clip is 35.0000 s; this RM requires 10.0 s exactly"
+   ],
+   "r2_report": [
+    {
+     "input_samples": 1680000,
+     "padded_samples": 0,
+     "cropped_samples": 240000
+    },
+    {
+     "input_samples": 1680000,
+     "padded_samples": 0,
+     "cropped_samples": 240000
+    },
+    {
+     "input_samples": 1680000,
+     "padded_samples": 0,
+     "cropped_samples": 240000
+    },
+    {
+     "input_samples": 1680000,
+     "padded_samples": 0,
+     "cropped_samples": 240000
+    }
+   ]
+  }
+ },
+ "note": "official = score.score_audio(float32 WAV) inside ra.deterministic_scope(0) (adapter flags: TF32 off, deterministic algorithms)",
+ "all_bitwise_equal": true,
+ "cpu_cross_check": {
+  "9.9s": {
+   "r2_cpu": -1.166414737701416,
+   "official_cpu": -1.166414737701416,
+   "abs_diff": 0.0,
+   "bitwise": true
+  },
+  "35s_tiled": {
+   "r2_cpu": -0.9593178629875183,
+   "official_cpu": -0.9593178629875183,
+   "abs_diff": 0.0,
+   "bitwise": true
+  }
+ }
+}

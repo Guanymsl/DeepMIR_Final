@@ -1,0 +1,21 @@
+{
+ "label": "REAL-DATA old RM MC dropout (T = 64), A0 10-s pool; aggregates only",
+ "instr10": {
+  "rho_W_mean_over_prompts": 0.016604073646917027,
+  "rho_W_range": [
+   0.012996894346748028,
+   0.022818096190211332
+  ],
+  "rho_W_G4_subgroups_median": 0.016428399511791744,
+  "rho_W_G4_subgroups_q90": 0.03189175390667608
+ },
+ "all20": {
+  "rho_W_mean_over_prompts": 0.015564173782424917,
+  "rho_W_range": [
+   0.010273827070918118,
+   0.022818096190211332
+  ],
+  "rho_W_G4_subgroups_median": 0.015442847955778983,
+  "rho_W_G4_subgroups_q90": 0.029845450293939212
+ }
+}

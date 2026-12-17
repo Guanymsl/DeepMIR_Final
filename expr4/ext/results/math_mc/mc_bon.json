@@ -1,0 +1,745 @@
+{
+ "label": "SYNTHETIC MONTE CARLO (numpy, CPU) - not training evidence / cost model uses REAL timings",
+ "script": "mc_bon",
+ "seed": 4242,
+ "numpy": "2.2.6",
+ "written_utc": "2026-12-17T04:52:44Z",
+ "elapsed_s": 54.34,
+ "order_statistics": {
+  "normal": {
+   "N=1": {
+    "e_N_integral": 0.0,
+    "e_N_mc": 0.001232
+   },
+   "N=2": {
+    "e_N_integral": 0.56419,
+    "e_N_mc": 0.567044
+   },
+   "N=4": {
+    "e_N_integral": 1.029375,
+    "e_N_mc": 1.030638
+   },
+   "N=8": {
+    "e_N_integral": 1.4236,
+    "e_N_mc": 1.422236
+   },
+   "N=16": {
+    "e_N_integral": 1.765991,
+    "e_N_mc": 1.765824
+   },
+   "N=32": {
+    "e_N_integral": 2.069669,
+    "e_N_mc": 2.070772
+   }
+  },
+  "empirical_ddpo": {
+   "N=1": {
+    "E_max_plugin_full_pool": -5.551e-17,
+    "ratio_to_e_N": null
+   },
+   "N=2": {
+    "E_max_plugin_full_pool": 0.557018,
+    "ratio_to_e_N": 0.987288
+   },
+   "N=4": {
+    "E_max_plugin_full_pool": 0.984476,
+    "ratio_to_e_N": 0.956382
+   },
+   "N=8": {
+    "E_max_plugin_full_pool": 1.336145,
+    "ratio_to_e_N": 0.938568
+   },
+   "N=16": {
+    "E_max_plugin_full_pool": 1.646029,
+    "ratio_to_e_N": 0.932071
+   },
+   "N=32": {
+    "E_max_plugin_full_pool": 1.936794,
+    "ratio_to_e_N": 0.935799
+   }
+  },
+  "empirical_nft_r1_150": {
+   "N=1": {
+    "E_max_plugin_full_pool": 0.0,
+    "ratio_to_e_N": null
+   },
+   "N=2": {
+    "E_max_plugin_full_pool": 0.558563,
+    "ratio_to_e_N": 0.990027
+   },
+   "N=4": {
+    "E_max_plugin_full_pool": 0.999564,
+    "ratio_to_e_N": 0.971039
+   },
+   "N=8": {
+    "E_max_plugin_full_pool": 1.37647,
+    "ratio_to_e_N": 0.966894
+   },
+   "N=16": {
+    "E_max_plugin_full_pool": 1.710543,
+    "ratio_to_e_N": 0.968602
+   },
+   "N=32": {
+    "E_max_plugin_full_pool": 1.997581,
+    "ratio_to_e_N": 0.965169
+   }
+  },
+  "finite_pool_K32_normal": {
+   "N=1": {
+    "truth_e_N": 0.0,
+    "plugin_mean": -0.001471,
+    "ustat_mean": -0.001471,
+    "plugin_bias": -0.001471,
+    "ustat_bias": -0.001471
+   },
+   "N=2": {
+    "truth_e_N": 0.56419,
+    "plugin_mean": 0.54493,
+    "ustat_mean": 0.562556,
+    "plugin_bias": -0.01926,
+    "ustat_bias": -0.001634
+   },
+   "N=4": {
+    "truth_e_N": 1.029375,
+    "plugin_mean": 0.99182,
+    "ustat_mean": 1.025933,
+    "plugin_bias": -0.037556,
+    "ustat_bias": -0.003442
+   },
+   "N=8": {
+    "truth_e_N": 1.4236,
+    "plugin_mean": 1.355467,
+    "ustat_mean": 1.416978,
+    "plugin_bias": -0.068133,
+    "ustat_bias": -0.006623
+   },
+   "N=16": {
+    "truth_e_N": 1.765991,
+    "plugin_mean": 1.64601,
+    "ustat_mean": 1.755243,
+    "plugin_bias": -0.119981,
+    "ustat_bias": -0.010748
+   },
+   "N=32": {
+    "truth_e_N": 2.069669,
+    "plugin_mean": 1.862402,
+    "ustat_mean": 2.054729,
+    "plugin_bias": -0.207266,
+    "ustat_bias": -0.014939
+   }
+  }
+ },
+ "skewnormal_extrapolation": {
+  "target_ratio_N4_real_ddpo": 0.930727,
+  "target_ci": [
+   0.896324,
+   0.964031
+  ],
+  "grid": {
+   "-8.0": 0.891874,
+   "-5.0": 0.905469,
+   "-3.0": 0.930705,
+   "-2.0": 0.955638,
+   "-1.5": 0.971644,
+   "-1.0": 0.987453,
+   "-0.5": 0.997701,
+   "0.0": 0.999798
+  },
+  "skewnormal": {
+   "fit": {
+    "a": -2.999118,
+    "skewness": -0.666886,
+    "ratio_to_normal_by_N": {
+     "N=2": 0.986472,
+     "N=4": 0.922453,
+     "N=8": 0.872048,
+     "N=16": 0.83375,
+     "N=32": 0.804483
+    }
+   },
+   "ci_lo": {
+    "a": -7.018029,
+    "skewness": -0.917326,
+    "ratio_to_normal_by_N": {
+     "N=2": 0.976361,
+     "N=4": 0.880865,
+     "N=8": 0.799091,
+     "N=16": 0.733754,
+     "N=32": 0.683346
+    }
+   },
+   "ci_hi": {
+    "a": -1.73782,
+    "skewness": -0.376679,
+    "ratio_to_normal_by_N": {
+     "N=2": 0.994328,
+     "N=4": 0.960138,
+     "N=8": 0.934283,
+     "N=16": 0.914664,
+     "N=32": 0.8994
+    }
+   }
+  },
+  "prior_evidence_S5_A0_pool_ratio": {
+   "N=2": 0.992556,
+   "N=4": 0.942296,
+   "N=8": 0.899129,
+   "N=16": 0.872027
+  }
+ },
+ "winners_curse": {
+  "lam=0.3,rhoYM=-0.3": {
+   "N=1": {
+    "M_sel": 0.0002375,
+    "Q_sel_in_M_units": -0.002915,
+    "Y_sel": -0.002666,
+    "theory_M": 0.0,
+    "theory_Q_in_M_units": 0.0,
+    "theory_Y": -0.0,
+    "winners_curse_M_minus_Q": 0.003153
+   },
+   "N=2": {
+    "M_sel": 0.563679,
+    "Q_sel_in_M_units": 0.172827,
+    "Y_sel": -0.174734,
+    "theory_M": 0.56419,
+    "theory_Q_in_M_units": 0.169257,
+    "theory_Y": -0.169257,
+    "winners_curse_M_minus_Q": 0.390852
+   },
+   "N=4": {
+    "M_sel": 1.033525,
+    "Q_sel_in_M_units": 0.305082,
+    "Y_sel": -0.309009,
+    "theory_M": 1.029375,
+    "theory_Q_in_M_units": 0.308813,
+    "theory_Y": -0.308813,
+    "winners_curse_M_minus_Q": 0.728442
+   },
+   "N=8": {
+    "M_sel": 1.422424,
+    "Q_sel_in_M_units": 0.426858,
+    "Y_sel": -0.42955,
+    "theory_M": 1.4236,
+    "theory_Q_in_M_units": 0.42708,
+    "theory_Y": -0.42708,
+    "winners_curse_M_minus_Q": 0.995566
+   },
+   "N=16": {
+    "M_sel": 1.768738,
+    "Q_sel_in_M_units": 0.52674,
+    "Y_sel": -0.52343,
+    "theory_M": 1.765991,
+    "theory_Q_in_M_units": 0.529797,
+    "theory_Y": -0.529797,
+    "winners_curse_M_minus_Q": 1.241998
+   },
+   "N=32": {
+    "M_sel": 2.070489,
+    "Q_sel_in_M_units": 0.623029,
+    "Y_sel": -0.62137,
+    "theory_M": 2.069669,
+    "theory_Q_in_M_units": 0.620901,
+    "theory_Y": -0.620901,
+    "winners_curse_M_minus_Q": 1.44746
+   }
+  },
+  "lam=0.3,rhoYM=0.0": {
+   "N=1": {
+    "M_sel": 0.002638,
+    "Q_sel_in_M_units": -0.003293,
+    "Y_sel": -0.003428,
+    "theory_M": 0.0,
+    "theory_Q_in_M_units": 0.0,
+    "theory_Y": 0.0,
+    "winners_curse_M_minus_Q": 0.005931
+   },
+   "N=2": {
+    "M_sel": 0.561982,
+    "Q_sel_in_M_units": 0.166415,
+    "Y_sel": -0.002578,
+    "theory_M": 0.56419,
+    "theory_Q_in_M_units": 0.169257,
+    "theory_Y": 0.0,
+    "winners_curse_M_minus_Q": 0.395567
+   },
+   "N=4": {
+    "M_sel": 1.029466,
+    "Q_sel_in_M_units": 0.30818,
+    "Y_sel": 0.003964,
+    "theory_M": 1.029375,
+    "theory_Q_in_M_units": 0.308813,
+    "theory_Y": 0.0,
+    "winners_curse_M_minus_Q": 0.721286
+   },
+   "N=8": {
+    "M_sel": 1.424708,
+    "Q_sel_in_M_units": 0.42727,
+    "Y_sel": 0.003046,
+    "theory_M": 1.4236,
+    "theory_Q_in_M_units": 0.42708,
+    "theory_Y": 0.0,
+    "winners_curse_M_minus_Q": 0.997438
+   },
+   "N=16": {
+    "M_sel": 1.769377,
+    "Q_sel_in_M_units": 0.533102,
+    "Y_sel": -0.001132,
+    "theory_M": 1.765991,
+    "theory_Q_in_M_units": 0.529797,
+    "theory_Y": 0.0,
+    "winners_curse_M_minus_Q": 1.236274
+   },
+   "N=32": {
+    "M_sel": 2.072855,
+    "Q_sel_in_M_units": 0.622067,
+    "Y_sel": 0.002363,
+    "theory_M": 2.069669,
+    "theory_Q_in_M_units": 0.620901,
+    "theory_Y": 0.0,
+    "winners_curse_M_minus_Q": 1.450789
+   }
+  },
+  "lam=0.3,rhoYM=0.21": {
+   "N=1": {
+    "M_sel": -0.001466,
+    "Q_sel_in_M_units": -0.0008856,
+    "Y_sel": -0.002272,
+    "theory_M": 0.0,
+    "theory_Q_in_M_units": 0.0,
+    "theory_Y": 0.0,
+    "winners_curse_M_minus_Q": -0.00058
+   },
+   "N=2": {
+    "M_sel": 0.567609,
+    "Q_sel_in_M_units": 0.169086,
+    "Y_sel": 0.117334,
+    "theory_M": 0.56419,
+    "theory_Q_in_M_units": 0.169257,
+    "theory_Y": 0.11848,
+    "winners_curse_M_minus_Q": 0.398522
+   },
+   "N=4": {
+    "M_sel": 1.033341,
+    "Q_sel_in_M_units": 0.312484,
+    "Y_sel": 0.217958,
+    "theory_M": 1.029375,
+    "theory_Q_in_M_units": 0.308813,
+    "theory_Y": 0.216169,
+    "winners_curse_M_minus_Q": 0.720857
+   },
+   "N=8": {
+    "M_sel": 1.427615,
+    "Q_sel_in_M_units": 0.428073,
+    "Y_sel": 0.29341,
+    "theory_M": 1.4236,
+    "theory_Q_in_M_units": 0.42708,
+    "theory_Y": 0.298956,
+    "winners_curse_M_minus_Q": 0.999542
+   },
+   "N=16": {
+    "M_sel": 1.760032,
+    "Q_sel_in_M_units": 0.532541,
+    "Y_sel": 0.378939,
+    "theory_M": 1.765991,
+    "theory_Q_in_M_units": 0.529797,
+    "theory_Y": 0.370858,
+    "winners_curse_M_minus_Q": 1.227491
+   },
+   "N=32": {
+    "M_sel": 2.071074,
+    "Q_sel_in_M_units": 0.619084,
+    "Y_sel": 0.439664,
+    "theory_M": 2.069669,
+    "theory_Q_in_M_units": 0.620901,
+    "theory_Y": 0.43463,
+    "winners_curse_M_minus_Q": 1.45199
+   }
+  },
+  "lam=0.5,rhoYM=-0.3": {
+   "N=1": {
+    "M_sel": -0.00398,
+    "Q_sel_in_M_units": -0.002154,
+    "Y_sel": 0.0001051,
+    "theory_M": 0.0,
+    "theory_Q_in_M_units": 0.0,
+    "theory_Y": -0.0,
+    "winners_curse_M_minus_Q": -0.001826
+   },
+   "N=2": {
+    "M_sel": 0.559875,
+    "Q_sel_in_M_units": 0.279427,
+    "Y_sel": -0.165146,
+    "theory_M": 0.56419,
+    "theory_Q_in_M_units": 0.282095,
+    "theory_Y": -0.169257,
+    "winners_curse_M_minus_Q": 0.280448
+   },
+   "N=4": {
+    "M_sel": 1.022701,
+    "Q_sel_in_M_units": 0.507452,
+    "Y_sel": -0.308406,
+    "theory_M": 1.029375,
+    "theory_Q_in_M_units": 0.514688,
+    "theory_Y": -0.308813,
+    "winners_curse_M_minus_Q": 0.515248
+   },
+   "N=8": {
+    "M_sel": 1.419007,
+    "Q_sel_in_M_units": 0.71106,
+    "Y_sel": -0.422515,
+    "theory_M": 1.4236,
+    "theory_Q_in_M_units": 0.7118,
+    "theory_Y": -0.42708,
+    "winners_curse_M_minus_Q": 0.707947
+   },
+   "N=16": {
+    "M_sel": 1.76585,
+    "Q_sel_in_M_units": 0.884315,
+    "Y_sel": -0.533232,
+    "theory_M": 1.765991,
+    "theory_Q_in_M_units": 0.882996,
+    "theory_Y": -0.529797,
+    "winners_curse_M_minus_Q": 0.881534
+   },
+   "N=32": {
+    "M_sel": 2.068806,
+    "Q_sel_in_M_units": 1.03445,
+    "Y_sel": -0.621722,
+    "theory_M": 2.069669,
+    "theory_Q_in_M_units": 1.034834,
+    "theory_Y": -0.620901,
+    "winners_curse_M_minus_Q": 1.034356
+   }
+  },
+  "lam=0.5,rhoYM=0.0": {
+   "N=1": {
+    "M_sel": 0.0005766,
+    "Q_sel_in_M_units": 3.879e-05,
+    "Y_sel": -0.0005787,
+    "theory_M": 0.0,
+    "theory_Q_in_M_units": 0.0,
+    "theory_Y": 0.0,
+    "winners_curse_M_minus_Q": 0.0005378
+   },
+   "N=2": {
+    "M_sel": 0.563033,
+    "Q_sel_in_M_units": 0.279871,
+    "Y_sel": -0.003031,
+    "theory_M": 0.56419,
+    "theory_Q_in_M_units": 0.282095,
+    "theory_Y": 0.0,
+    "winners_curse_M_minus_Q": 0.283162
+   },
+   "N=4": {
+    "M_sel": 1.029972,
+    "Q_sel_in_M_units": 0.510712,
+    "Y_sel": 0.00308,
+    "theory_M": 1.029375,
+    "theory_Q_in_M_units": 0.514688,
+    "theory_Y": 0.0,
+    "winners_curse_M_minus_Q": 0.51926
+   },
+   "N=8": {
+    "M_sel": 1.428536,
+    "Q_sel_in_M_units": 0.713503,
+    "Y_sel": 0.0007607,
+    "theory_M": 1.4236,
+    "theory_Q_in_M_units": 0.7118,
+    "theory_Y": 0.0,
+    "winners_curse_M_minus_Q": 0.715033
+   },
+   "N=16": {
+    "M_sel": 1.762745,
+    "Q_sel_in_M_units": 0.88475,
+    "Y_sel": -0.006553,
+    "theory_M": 1.765991,
+    "theory_Q_in_M_units": 0.882996,
+    "theory_Y": 0.0,
+    "winners_curse_M_minus_Q": 0.877995
+   },
+   "N=32": {
+    "M_sel": 2.065158,
+    "Q_sel_in_M_units": 1.031226,
+    "Y_sel": 0.007641,
+    "theory_M": 2.069669,
+    "theory_Q_in_M_units": 1.034834,
+    "theory_Y": 0.0,
+    "winners_curse_M_minus_Q": 1.033932
+   }
+  },
+  "lam=0.5,rhoYM=0.21": {
+   "N=1": {
+    "M_sel": 0.001431,
+    "Q_sel_in_M_units": 2.242e-05,
+    "Y_sel": 0.003024,
+    "theory_M": 0.0,
+    "theory_Q_in_M_units": 0.0,
+    "theory_Y": 0.0,
+    "winners_curse_M_minus_Q": 0.001409
+   },
+   "N=2": {
+    "M_sel": 0.573849,
+    "Q_sel_in_M_units": 0.288672,
+    "Y_sel": 0.125411,
+    "theory_M": 0.56419,
+    "theory_Q_in_M_units": 0.282095,
+    "theory_Y": 0.11848,
+    "winners_curse_M_minus_Q": 0.285177
+   },
+   "N=4": {
+    "M_sel": 1.032554,
+    "Q_sel_in_M_units": 0.514309,
+    "Y_sel": 0.223842,
+    "theory_M": 1.029375,
+    "theory_Q_in_M_units": 0.514688,
+    "theory_Y": 0.216169,
+    "winners_curse_M_minus_Q": 0.518245
+   },
+   "N=8": {
+    "M_sel": 1.42595,
+    "Q_sel_in_M_units": 0.713536,
+    "Y_sel": 0.300887,
+    "theory_M": 1.4236,
+    "theory_Q_in_M_units": 0.7118,
+    "theory_Y": 0.298956,
+    "winners_curse_M_minus_Q": 0.712414
+   },
+   "N=16": {
+    "M_sel": 1.76654,
+    "Q_sel_in_M_units": 0.884118,
+    "Y_sel": 0.370974,
+    "theory_M": 1.765991,
+    "theory_Q_in_M_units": 0.882996,
+    "theory_Y": 0.370858,
+    "winners_curse_M_minus_Q": 0.882422
+   },
+   "N=32": {
+    "M_sel": 2.069453,
+    "Q_sel_in_M_units": 1.033874,
+    "Y_sel": 0.438393,
+    "theory_M": 2.069669,
+    "theory_Q_in_M_units": 1.034834,
+    "theory_Y": 0.43463,
+    "winners_curse_M_minus_Q": 1.03558
+   }
+  },
+  "lam=0.8,rhoYM=-0.3": {
+   "N=1": {
+    "M_sel": -0.004794,
+    "Q_sel_in_M_units": -0.003941,
+    "Y_sel": 0.001064,
+    "theory_M": 0.0,
+    "theory_Q_in_M_units": 0.0,
+    "theory_Y": -0.0,
+    "winners_curse_M_minus_Q": -0.0008526
+   },
+   "N=2": {
+    "M_sel": 0.563419,
+    "Q_sel_in_M_units": 0.448663,
+    "Y_sel": -0.164095,
+    "theory_M": 0.56419,
+    "theory_Q_in_M_units": 0.451352,
+    "theory_Y": -0.169257,
+    "winners_curse_M_minus_Q": 0.114756
+   },
+   "N=4": {
+    "M_sel": 1.029949,
+    "Q_sel_in_M_units": 0.8269,
+    "Y_sel": -0.305851,
+    "theory_M": 1.029375,
+    "theory_Q_in_M_units": 0.8235,
+    "theory_Y": -0.308813,
+    "winners_curse_M_minus_Q": 0.203049
+   },
+   "N=8": {
+    "M_sel": 1.422137,
+    "Q_sel_in_M_units": 1.135765,
+    "Y_sel": -0.416952,
+    "theory_M": 1.4236,
+    "theory_Q_in_M_units": 1.13888,
+    "theory_Y": -0.42708,
+    "winners_curse_M_minus_Q": 0.286373
+   },
+   "N=16": {
+    "M_sel": 1.766021,
+    "Q_sel_in_M_units": 1.410608,
+    "Y_sel": -0.529836,
+    "theory_M": 1.765991,
+    "theory_Q_in_M_units": 1.412793,
+    "theory_Y": -0.529797,
+    "winners_curse_M_minus_Q": 0.355413
+   },
+   "N=32": {
+    "M_sel": 2.069707,
+    "Q_sel_in_M_units": 1.656836,
+    "Y_sel": -0.618531,
+    "theory_M": 2.069669,
+    "theory_Q_in_M_units": 1.655735,
+    "theory_Y": -0.620901,
+    "winners_curse_M_minus_Q": 0.41287
+   }
+  },
+  "lam=0.8,rhoYM=0.0": {
+   "N=1": {
+    "M_sel": 0.009551,
+    "Q_sel_in_M_units": 0.007076,
+    "Y_sel": 0.006723,
+    "theory_M": 0.0,
+    "theory_Q_in_M_units": 0.0,
+    "theory_Y": 0.0,
+    "winners_curse_M_minus_Q": 0.002476
+   },
+   "N=2": {
+    "M_sel": 0.562664,
+    "Q_sel_in_M_units": 0.452122,
+    "Y_sel": -0.00485,
+    "theory_M": 0.56419,
+    "theory_Q_in_M_units": 0.451352,
+    "theory_Y": 0.0,
+    "winners_curse_M_minus_Q": 0.110542
+   },
+   "N=4": {
+    "M_sel": 1.03222,
+    "Q_sel_in_M_units": 0.820735,
+    "Y_sel": 0.001198,
+    "theory_M": 1.029375,
+    "theory_Q_in_M_units": 0.8235,
+    "theory_Y": 0.0,
+    "winners_curse_M_minus_Q": 0.211485
+   },
+   "N=8": {
+    "M_sel": 1.429767,
+    "Q_sel_in_M_units": 1.141421,
+    "Y_sel": 0.012439,
+    "theory_M": 1.4236,
+    "theory_Q_in_M_units": 1.13888,
+    "theory_Y": 0.0,
+    "winners_curse_M_minus_Q": 0.288346
+   },
+   "N=16": {
+    "M_sel": 1.772132,
+    "Q_sel_in_M_units": 1.419289,
+    "Y_sel": 0.001245,
+    "theory_M": 1.765991,
+    "theory_Q_in_M_units": 1.412793,
+    "theory_Y": 0.0,
+    "winners_curse_M_minus_Q": 0.352842
+   },
+   "N=32": {
+    "M_sel": 2.069352,
+    "Q_sel_in_M_units": 1.654415,
+    "Y_sel": -0.001605,
+    "theory_M": 2.069669,
+    "theory_Q_in_M_units": 1.655735,
+    "theory_Y": 0.0,
+    "winners_curse_M_minus_Q": 0.414937
+   }
+  },
+  "lam=0.8,rhoYM=0.21": {
+   "N=1": {
+    "M_sel": 0.004014,
+    "Q_sel_in_M_units": 0.002485,
+    "Y_sel": -0.002645,
+    "theory_M": 0.0,
+    "theory_Q_in_M_units": 0.0,
+    "theory_Y": 0.0,
+    "winners_curse_M_minus_Q": 0.001529
+   },
+   "N=2": {
+    "M_sel": 0.565127,
+    "Q_sel_in_M_units": 0.449779,
+    "Y_sel": 0.117206,
+    "theory_M": 0.56419,
+    "theory_Q_in_M_units": 0.451352,
+    "theory_Y": 0.11848,
+    "winners_curse_M_minus_Q": 0.115348
+   },
+   "N=4": {
+    "M_sel": 1.027987,
+    "Q_sel_in_M_units": 0.818973,
+    "Y_sel": 0.21757,
+    "theory_M": 1.029375,
+    "theory_Q_in_M_units": 0.8235,
+    "theory_Y": 0.216169,
+    "winners_curse_M_minus_Q": 0.209014
+   },
+   "N=8": {
+    "M_sel": 1.425146,
+    "Q_sel_in_M_units": 1.141591,
+    "Y_sel": 0.310398,
+    "theory_M": 1.4236,
+    "theory_Q_in_M_units": 1.13888,
+    "theory_Y": 0.298956,
+    "winners_curse_M_minus_Q": 0.283554
+   },
+   "N=16": {
+    "M_sel": 1.76753,
+    "Q_sel_in_M_units": 1.415928,
+    "Y_sel": 0.364281,
+    "theory_M": 1.765991,
+    "theory_Q_in_M_units": 1.412793,
+    "theory_Y": 0.370858,
+    "winners_curse_M_minus_Q": 0.351602
+   },
+   "N=32": {
+    "M_sel": 2.072714,
+    "Q_sel_in_M_units": 1.660435,
+    "Y_sel": 0.440655,
+    "theory_M": 2.069669,
+    "theory_Q_in_M_units": 1.655735,
+    "theory_Y": 0.43463,
+    "winners_curse_M_minus_Q": 0.412279
+   }
+  },
+  "triad": {
+   "errcorr(Y1,Y2)=0.0,errcorr(M,Y1)=0.0": {
+    "lambda_true": 0.5,
+    "lambda_triad": 0.50251
+   },
+   "errcorr(Y1,Y2)=0.0,errcorr(M,Y1)=0.3": {
+    "lambda_true": 0.5,
+    "lambda_triad": 0.693097
+   },
+   "errcorr(Y1,Y2)=0.3,errcorr(M,Y1)=0.0": {
+    "lambda_true": 0.5,
+    "lambda_triad": 0.328238
+   },
+   "errcorr(Y1,Y2)=0.3,errcorr(M,Y1)=0.3": {
+    "lambda_true": 0.5,
+    "lambda_triad": 0.456643
+   },
+   "errcorr(Y1,Y2)=0.6,errcorr(M,Y1)=0.0": {
+    "lambda_true": 0.5,
+    "lambda_triad": 0.244046
+   },
+   "errcorr(Y1,Y2)=0.6,errcorr(M,Y1)=0.3": {
+    "lambda_true": 0.5,
+    "lambda_triad": 0.337358
+   }
+  }
+ },
+ "cost_model": {
+  "ddpo": {
+   "C_RL_s": 1979.470313,
+   "gen_s_per_clip_5070ti": 1.870069,
+   "rm_s_per_clip": 0.046121,
+   "breakeven_prompts_N=2": 1008.744441,
+   "breakeven_prompts_N=4": 341.600667,
+   "breakeven_prompts_N=8": 147.069172,
+   "breakeven_prompts_N=16": 68.757939,
+   "breakeven_prompts_N=32": 33.297503
+  },
+  "diffusion_nft": {
+   "C_RL_s": 1785.545493,
+   "gen_s_per_clip_5070ti": 1.517529,
+   "rm_s_per_clip": 0.042412,
+   "breakeven_prompts_N=2": 1114.327176,
+   "breakeven_prompts_N=4": 378.114493,
+   "breakeven_prompts_N=8": 162.885026,
+   "breakeven_prompts_N=16": 76.170187,
+   "breakeven_prompts_N=32": 36.890991
+  },
+  "note": "same GPU type (RTX 5070 Ti) for training and the per-clip generation cost; NFT trains from ODE rollouts, so its per-clip cost is the closest to BoN with the formal ODE sampler"
+ }
+}

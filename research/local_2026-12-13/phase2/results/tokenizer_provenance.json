@@ -1,0 +1,31 @@
+{
+ "repo": "FacebookAI/xlm-roberta-base",
+ "requested": "xlm-roberta-base",
+ "revision": "e73636d4f797dec63c3081bb6ed5c7b0bb3f2089",
+ "files": {
+  "tokenizer.json": {
+   "size": 9096718,
+   "sha256": "a898ea75433890f6610f4e470b8ebeb0c21dce5c8dd61f892eb09eb5919d2e2c",
+   "hub_lfs_sha256": null,
+   "match": true,
+   "git_blob_sha1": "463f3414782c1c9405828c9b31bfa36dda1f45c5",
+   "hub_blob_id": "463f3414782c1c9405828c9b31bfa36dda1f45c5"
+  },
+  "sentencepiece.bpe.model": {
+   "size": 5069051,
+   "sha256": "cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865",
+   "hub_lfs_sha256": null,
+   "match": true,
+   "git_blob_sha1": "db9af13bf09fd3028ca32be90d3fb66d5e470399",
+   "hub_blob_id": "db9af13bf09fd3028ca32be90d3fb66d5e470399"
+  },
+  "tokenizer_config.json": {
+   "size": 25,
+   "sha256": "994f46754c5bf4014f1aa92d34b1374319c3a6b3f702105cd5b742beaecd18ce",
+   "hub_lfs_sha256": null,
+   "match": true,
+   "git_blob_sha1": "34ddbd64a4cd3f2d9d8a9120d3662d0bf91baead",
+   "hub_blob_id": "34ddbd64a4cd3f2d9d8a9120d3662d0bf91baead"
+  }
+ }
+}

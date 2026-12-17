@@ -1,0 +1,60 @@
+{
+ "version": "vocal_check_v1",
+ "n_pos": 150,
+ "n_neg": 150,
+ "fpr_target": 0.05,
+ "voice_classes": {
+  "0": "Speech",
+  "1": "Male speech",
+  "2": "Female speech",
+  "3": "Child speech",
+  "4": "Conversation",
+  "5": "Narration",
+  "6": "Babbling",
+  "8": "Shout",
+  "11": "Yell",
+  "14": "Screaming",
+  "15": "Whispering",
+  "16": "Laughter",
+  "27": "Singing",
+  "28": "Choir",
+  "29": "Yodeling",
+  "30": "Chant",
+  "31": "Mantra",
+  "32": "Male singing",
+  "33": "Female singing",
+  "34": "Child singing",
+  "35": "Synthetic singing",
+  "36": "Rapping",
+  "37": "Humming",
+  "70": "Speech babble",
+  "218": "Beatboxing",
+  "254": "Vocal music",
+  "255": "A capella"
+ },
+ "t_voice": "music with a person singing vocals",
+ "t_instr": "instrumental music with no vocals",
+ "source": "HW3 musiccaps-1.zip, policy_train rows only (labels: instrumental_filter_v1 on captions)",
+ "filter_code_sha256": "bd3c0172c8057faaf6d72c1c40642f608052ac391b627d831db4f19af298279e",
+ "vocal_check_sha256": "37cb5503e11b066fa786aa1a5bdc9e61ed41498baaaa3ace82bfeb6ac2549a54",
+ "s_voice": {
+  "auc": 0.8976888888888889,
+  "tau": 0.21560145168354522,
+  "tpr_at_tau": 0.38,
+  "fpr_at_tau": 0.05333333333333334,
+  "median_pos": 0.1485250542759099,
+  "median_neg": 0.02139724397761667
+ },
+ "s_clap": {
+  "auc": 0.8001333333333334,
+  "tau": 0.07650082260370239,
+  "tpr_at_tau": 0.2733333333333333,
+  "fpr_at_tau": 0.05333333333333334,
+  "median_pos": 0.03743428736925125,
+  "median_neg": -0.05120594799518585
+ },
+ "either": {
+  "tpr": 0.5,
+  "fpr": 0.1
+ }
+}

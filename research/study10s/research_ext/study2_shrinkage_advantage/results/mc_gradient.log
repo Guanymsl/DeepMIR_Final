@@ -1,0 +1,36 @@
+<local path removed>:49: RuntimeWarning: divide by zero encountered in divide
+  return np.sqrt(np.maximum(ss, 0.0) / (G - 1 - ddof))
+<local path removed>:49: RuntimeWarning: invalid value encountered in divide
+  return np.sqrt(np.maximum(ss, 0.0) / (G - 1 - ddof))
+coupled calib_gauss_d16  G= 2    0.6s  rho2_A cur 0.0427 mean 0.0593 eb 0.0604 | ESS_Z eb/cur 1.386 mean/cur 1.349
+coupled calib_gauss_d16  G= 4    1.4s  rho2_A cur 0.1363 mean 0.1510 eb 0.1528 | ESS_Z eb/cur 1.088 mean/cur 1.055
+coupled calib_gauss_d16  G= 8    3.0s  rho2_A cur 0.3168 mean 0.3199 eb 0.3256 | ESS_Z eb/cur 0.994 mean/cur 0.944
+coupled calib_gauss_d16  G=16    6.2s  rho2_A cur 0.4589 mean 0.4584 eb 0.4654 | ESS_Z eb/cur 0.973 mean/cur 0.894
+coupled calib_gauss_d16  G=32   15.5s  rho2_A cur 0.6301 mean 0.6302 eb 0.6348 | ESS_Z eb/cur 0.984 mean/cur 0.895
+coupled homo_gauss       G= 2   16.1s  rho2_A cur 0.0398 mean 0.0548 eb 0.0550 | ESS_Z eb/cur 1.412 mean/cur 1.406
+coupled homo_gauss       G= 4   16.9s  rho2_A cur 0.1460 mean 0.1541 eb 0.1541 | ESS_Z eb/cur 1.066 mean/cur 1.066
+coupled homo_gauss       G= 8   18.3s  rho2_A cur 0.2768 mean 0.2725 eb 0.2725 | ESS_Z eb/cur 0.978 mean/cur 0.978
+coupled homo_gauss       G=16   21.5s  rho2_A cur 0.4673 mean 0.4530 eb 0.4530 | ESS_Z eb/cur 0.942 mean/cur 0.942
+coupled homo_gauss       G=32   30.4s  rho2_A cur 0.6441 mean 0.6265 eb 0.6265 | ESS_Z eb/cur 0.926 mean/cur 0.926
+coupled hetero_gauss_d4  G= 2   30.9s  rho2_A cur 0.0330 mean 0.0516 eb 0.0508 | ESS_Z eb/cur 1.370 mean/cur 1.250
+coupled hetero_gauss_d4  G= 4   31.7s  rho2_A cur 0.1260 mean 0.1504 eb 0.1458 | ESS_Z eb/cur 1.049 mean/cur 0.899
+coupled hetero_gauss_d4  G= 8   33.2s  rho2_A cur 0.2494 mean 0.2866 eb 0.2685 | ESS_Z eb/cur 1.001 mean/cur 0.808
+coupled hetero_gauss_d4  G=16   36.4s  rho2_A cur 0.4108 mean 0.4648 eb 0.4281 | ESS_Z eb/cur 0.993 mean/cur 0.774
+coupled hetero_gauss_d4  G=32   45.0s  rho2_A cur 0.5274 mean 0.6224 eb 0.5404 | ESS_Z eb/cur 0.991 mean/cur 0.607
+coupled t5_d16           G= 2   45.5s  rho2_A cur 0.0213 mean 0.0298 eb 0.0305 | ESS_Z eb/cur 1.405 mean/cur 1.355
+coupled t5_d16           G= 4   46.4s  rho2_A cur 0.0780 mean 0.0832 eb 0.0863 | ESS_Z eb/cur 1.080 mean/cur 1.020
+coupled t5_d16           G= 8   47.8s  rho2_A cur 0.1639 mean 0.1697 eb 0.1723 | ESS_Z eb/cur 1.004 mean/cur 0.941
+coupled t5_d16           G=16   51.1s  rho2_A cur 0.2983 mean 0.2951 eb 0.3023 | ESS_Z eb/cur 0.984 mean/cur 0.903
+coupled t5_d16           G=32   61.8s  rho2_A cur 0.4526 mean 0.4566 eb 0.4587 | ESS_Z eb/cur 0.985 mean/cur 0.884
+coupled leftskew_d16     G= 2   62.5s  rho2_A cur 0.0216 mean 0.0308 eb 0.0313 | ESS_Z eb/cur 1.413 mean/cur 1.375
+coupled leftskew_d16     G= 4   63.6s  rho2_A cur 0.0748 mean 0.0852 eb 0.0858 | ESS_Z eb/cur 1.103 mean/cur 1.074
+coupled leftskew_d16     G= 8   65.3s  rho2_A cur 0.1610 mean 0.1644 eb 0.1668 | ESS_Z eb/cur 1.006 mean/cur 0.960
+coupled leftskew_d16     G=16   69.2s  rho2_A cur 0.3106 mean 0.3132 eb 0.3168 | ESS_Z eb/cur 0.992 mean/cur 0.933
+coupled leftskew_d16     G=32   79.6s  rho2_A cur 0.4820 mean 0.4889 eb 0.4875 | ESS_Z eb/cur 0.992 mean/cur 0.927
+coupled strongskew_d16   G= 2   80.4s  rho2_A cur 0.0381 mean 0.0309 eb 0.0484 | ESS_Z eb/cur 1.264 mean/cur 0.752
+coupled strongskew_d16   G= 4   81.4s  rho2_A cur 0.1288 mean 0.0829 eb 0.1354 | ESS_Z eb/cur 1.043 mean/cur 0.560
+coupled strongskew_d16   G= 8   83.4s  rho2_A cur 0.2438 mean 0.1618 eb 0.2471 | ESS_Z eb/cur 1.006 mean/cur 0.556
+coupled strongskew_d16   G=16   87.8s  rho2_A cur 0.3958 mean 0.2889 eb 0.3977 | ESS_Z eb/cur 0.994 mean/cur 0.551
+coupled strongskew_d16   G=32   98.7s  rho2_A cur 0.5350 mean 0.4424 eb 0.5375 | ESS_Z eb/cur 0.998 mean/cur 0.599
+total 98.8 s
+DONE

@@ -1,0 +1,20 @@
+# GPU smoke of every inference-side handler at tiny scale with the real models and the real M3 (PREREG section 3).
+# A 2-prompt dev set is built under $EXPR4_ROOT/ext/XS_smoke/dev with the real D100 pipeline (HTDemucs); the formal
+# D100 is not touched. Checks: DiT call counting, CFG-7 != CFG-1, CFG-1 bit identity with the formal inference path,
+# eval extractors, M3 on probes (incl. all zeros), Best-of-N plumbing, MC dropout in the M3 environment.
+id: XS_smoke
+type: smoke
+smoke:
+  prompts: 2
+  models: [base, ddpo_u200, nft_u200]
+  cfg_scale: [1, 7]
+  steps: [10]
+  probes: [zeros, lp1000]          # + identity (always)
+  pool: 2                          # BoN candidates (k0, k1) for 1 prompt, base, CFG 1, 50 steps
+  mc_T: 2
+controller:
+  lane: 0
+  minutes: 60
+  mem_gb: 32
+  cpus: 8
+  after: []

@@ -1,0 +1,316 @@
+{
+ "label": "SYNTHETIC MONTE CARLO (numpy, CPU) - not training evidence (T33 driven by the REAL formal NFT deviation trajectory)",
+ "script": "mc_dual",
+ "seed": 606,
+ "numpy": "2.2.6",
+ "written_utc": "2026-12-17T04:54:09Z",
+ "elapsed_s": 6.67,
+ "A_linear_stability": {
+  "gamma=1.0,tau_D=1": {
+   "eta_critical": 0.25,
+   "eta_gamma_critical": 0.25,
+   "pure_delay_bound_eta_gamma(k=9.5+tau)": 0.142678,
+   "prereg_eta_0.1_stable": true
+  },
+  "gamma=1.0,tau_D=5": {
+   "eta_critical": 0.165,
+   "eta_gamma_critical": 0.165,
+   "pure_delay_bound_eta_gamma(k=9.5+tau)": 0.104672,
+   "prereg_eta_0.1_stable": true
+  },
+  "gamma=1.0,tau_D=15": {
+   "eta_critical": 0.13,
+   "eta_gamma_critical": 0.13,
+   "pure_delay_bound_eta_gamma(k=9.5+tau)": 0.062822,
+   "prereg_eta_0.1_stable": true
+  },
+  "gamma=1.0,tau_D=30": {
+   "eta_critical": 0.12,
+   "eta_gamma_critical": 0.12,
+   "pure_delay_bound_eta_gamma(k=9.5+tau)": 0.039267,
+   "prereg_eta_0.1_stable": true
+  },
+  "gamma=2.0,tau_D=1": {
+   "eta_critical": 0.125,
+   "eta_gamma_critical": 0.25,
+   "pure_delay_bound_eta_gamma(k=9.5+tau)": 0.142678,
+   "prereg_eta_0.1_stable": true
+  },
+  "gamma=2.0,tau_D=5": {
+   "eta_critical": 0.085,
+   "eta_gamma_critical": 0.17,
+   "pure_delay_bound_eta_gamma(k=9.5+tau)": 0.104672,
+   "prereg_eta_0.1_stable": false
+  },
+  "gamma=2.0,tau_D=15": {
+   "eta_critical": 0.065,
+   "eta_gamma_critical": 0.13,
+   "pure_delay_bound_eta_gamma(k=9.5+tau)": 0.062822,
+   "prereg_eta_0.1_stable": false
+  },
+  "gamma=2.0,tau_D=30": {
+   "eta_critical": 0.06,
+   "eta_gamma_critical": 0.12,
+   "pure_delay_bound_eta_gamma(k=9.5+tau)": 0.039267,
+   "prereg_eta_0.1_stable": false
+  }
+ },
+ "real_kl_log_noise_sd_r50_200": 1.370059,
+ "B_T34_mult_eta0.1": {
+  "beta_min_mean": 0.006643,
+  "beta_min_round_mean": 112.333333,
+  "beta_r200_mean": 0.054819,
+  "beta_r200_range": [
+   0.014814,
+   0.225337
+  ],
+  "beta_last50_mean": 0.062494,
+  "beta_last50_cv": 1.31009,
+  "kl_last50_mean": 0.007873,
+  "kl20ma_max_mean": 0.018912,
+  "first_round_kl20ma_ge_delta": [
+   93,
+   26,
+   29,
+   24,
+   25,
+   25
+  ],
+  "kl_overshoot_ratio": 1.891163,
+  "theory_beta_star_ou": 0.02544,
+  "beta_traj_mean_every10": [
+   0.036321,
+   0.023462,
+   0.044548,
+   0.07097,
+   0.045606,
+   0.064599,
+   0.11099,
+   0.177085,
+   0.125199,
+   0.091834,
+   0.1466,
+   0.07106,
+   0.036249,
+   0.029688,
+   0.053113,
+   0.129723,
+   0.090767,
+   0.054355,
+   0.035979,
+   0.035
+  ],
+  "kl_traj_mean_every10": [
+   0.0006781,
+   0.008278,
+   0.011399,
+   0.012773,
+   0.013872,
+   0.011695,
+   0.00714,
+   0.005334,
+   0.006345,
+   0.00598,
+   0.006696,
+   0.009157,
+   0.011816,
+   0.012803,
+   0.011145,
+   0.008028,
+   0.00731,
+   0.007354,
+   0.008107,
+   0.008615
+  ]
+ },
+ "B_T34_mult_eta0.03": {
+  "beta_min_mean": 0.017075,
+  "beta_min_round_mean": 150.0,
+  "beta_r200_mean": 0.136658,
+  "beta_r200_range": [
+   0.013312,
+   0.669544
+  ],
+  "beta_last50_mean": 0.274813,
+  "beta_last50_cv": 2.246919,
+  "kl_last50_mean": 0.009211,
+  "kl20ma_max_mean": 0.013298,
+  "first_round_kl20ma_ge_delta": [
+   29,
+   169,
+   179,
+   38,
+   31,
+   105
+  ],
+  "kl_overshoot_ratio": 1.329813,
+  "theory_beta_star_ou": 0.02544,
+  "beta_traj_mean_every10": [
+   0.038846,
+   0.032422,
+   0.030845,
+   0.031006,
+   0.031437,
+   0.031569,
+   0.030217,
+   0.029435,
+   0.030128,
+   0.032247,
+   0.139099,
+   1.50203,
+   1.202149,
+   0.901333,
+   0.672374,
+   0.50175,
+   0.376301,
+   0.284798,
+   0.217424,
+   0.169022
+  ],
+  "kl_traj_mean_every10": [
+   0.000678,
+   0.00753,
+   0.009729,
+   0.010018,
+   0.009614,
+   0.009255,
+   0.009086,
+   0.009036,
+   0.00894,
+   0.008839,
+   0.007773,
+   0.007392,
+   0.007414,
+   0.007382,
+   0.00755,
+   0.007879,
+   0.008481,
+   0.009114,
+   0.009763,
+   0.009944
+  ]
+ },
+ "B_T34_PI_ki0.03_kp0.3": {
+  "beta_min_mean": 0.015532,
+  "beta_min_round_mean": 149.0,
+  "beta_r200_mean": 0.022511,
+  "beta_r200_range": [
+   0.017298,
+   0.029122
+  ],
+  "beta_last50_mean": 0.022519,
+  "beta_last50_cv": 0.227544,
+  "kl_last50_mean": 0.011931,
+  "kl20ma_max_mean": 0.014105,
+  "first_round_kl20ma_ge_delta": [
+   29,
+   26,
+   51,
+   26,
+   29,
+   25
+  ],
+  "kl_overshoot_ratio": 1.410491,
+  "theory_beta_star_ou": 0.02544,
+  "beta_traj_mean_every10": [
+   0.029928,
+   0.026347,
+   0.027487,
+   0.031274,
+   0.02985,
+   0.028786,
+   0.028583,
+   0.031643,
+   0.028781,
+   0.024928,
+   0.023021,
+   0.020942,
+   0.020478,
+   0.020729,
+   0.021889,
+   0.023749,
+   0.023512,
+   0.021898,
+   0.021653,
+   0.022
+  ],
+  "kl_traj_mean_every10": [
+   0.0006781,
+   0.008257,
+   0.011315,
+   0.011272,
+   0.010201,
+   0.009594,
+   0.009227,
+   0.00919,
+   0.009018,
+   0.009178,
+   0.00983,
+   0.010606,
+   0.011404,
+   0.012066,
+   0.012758,
+   0.012762,
+   0.012114,
+   0.011763,
+   0.011657,
+   0.011803
+  ]
+ },
+ "C_T33_cap_model": {
+  "signal=0.03,tau=5": {
+   "c_r200": 0.001757,
+   "first_round_c_above_floor": 188,
+   "D_r200": 1.564902,
+   "D20ma_r200": 0.308754,
+   "D_formal_r200": 1.564902,
+   "cap_at_c_r200": 72.925359,
+   "c_needed_for_cap_delta": 0.067082
+  },
+  "signal=0.03,tau=15": {
+   "c_r200": 0.001757,
+   "first_round_c_above_floor": 188,
+   "D_r200": 1.564902,
+   "D20ma_r200": 0.308754,
+   "D_formal_r200": 1.564902,
+   "cap_at_c_r200": 72.925359,
+   "c_needed_for_cap_delta": 0.067082
+  },
+  "signal=0.05,tau=5": {
+   "c_r200": 0.001757,
+   "first_round_c_above_floor": 188,
+   "D_r200": 1.564902,
+   "D20ma_r200": 0.308754,
+   "D_formal_r200": 1.564902,
+   "cap_at_c_r200": 202.57044,
+   "c_needed_for_cap_delta": 0.111803
+  },
+  "signal=0.05,tau=15": {
+   "c_r200": 0.001757,
+   "first_round_c_above_floor": 188,
+   "D_r200": 1.564902,
+   "D20ma_r200": 0.308754,
+   "D_formal_r200": 1.564902,
+   "cap_at_c_r200": 202.57044,
+   "c_needed_for_cap_delta": 0.111803
+  },
+  "signal=0.1,tau=5": {
+   "c_r200": 0.001757,
+   "first_round_c_above_floor": 188,
+   "D_r200": 1.564902,
+   "D20ma_r200": 0.308754,
+   "D_formal_r200": 1.564902,
+   "cap_at_c_r200": 810.281762,
+   "c_needed_for_cap_delta": 0.223607
+  },
+  "signal=0.1,tau=15": {
+   "c_r200": 0.001757,
+   "first_round_c_above_floor": 188,
+   "D_r200": 1.564902,
+   "D20ma_r200": 0.308754,
+   "D_formal_r200": 1.564902,
+   "cap_at_c_r200": 810.281762,
+   "c_needed_for_cap_delta": 0.223607
+  }
+ }
+}

@@ -1,0 +1,15 @@
+arm            lr    r/a ppu tps    ref st/320  dev@st10  dev@st40  dev@s160  dev@s244  dev@s320  expo dev/(lr*N)^2
+R0_A3       1e-05  8/8     1   4  1e-04     80   0.00016   0.00013   0.00013   0.00014   0.00015  0.38           16
+R0_A6       1e-05  8/8     1   4  1e-04     80   0.00016   0.00013   0.00013   0.00014   0.00015  1.27          237
+R1_A3       1e-04 16/32    1   8  1e-04     80   0.00049   0.00375   0.00375   0.00548   0.00495  1.16           77
+R1_A6       1e-04 16/32    1   8  1e-04     80   0.00095   0.02149   0.02149   0.25493         -  2.18         6851
+R2_A3       3e-04 32/64    8  39  1e-03     10   0.04684         -   0.00821         -   0.04684  3.01         7457
+R2_A6       3e-04 32/64    8  39  1e-03     10   0.48617         -   0.01819         -   0.48617  3.85        54019
+R2lr_A3     1e-04 32/64    8  39  1e-03     10   0.00373         -   0.00052         -   0.00373  2.04         3732
+R2lr_A6     1e-04 32/64    8  39  1e-03     10   0.00943         -   0.00095         -   0.00943  2.63         9432
+R1_A3: grad_norm first/last 0.0310/0.0203 max 0.1183 (clip at 1.0 never active: True); sat 0.0000; local_rms 0.000; kappa None; wall 1075s
+R1_A6: grad_norm first/last 0.0393/0.4323 max 0.4323 (clip at 1.0 never active: True); sat 0.0138; local_rms 1.062; kappa None; wall 825s
+R2_A3: grad_norm first/last 0.0057/0.1407 max 0.1407 (clip at 1.0 never active: True); sat 0.0000; local_rms 0.000; kappa {'mean': 0.7961105780365566, 'p05': 0.27740127593278885, 'p95': 1.3555223047733307}; wall 4988s
+R2_A6: grad_norm first/last 0.0077/0.2965 max 0.2965 (clip at 1.0 never active: True); sat 0.0004; local_rms 0.571; kappa {'mean': 0.7788473460823298, 'p05': 0.3228936538100243, 'p95': 1.5105023682117458}; wall 4159s
+R2lr_A3: grad_norm first/last 0.0057/0.0048 max 0.0080 (clip at 1.0 never active: True); sat 0.0000; local_rms 0.000; kappa {'mean': 0.7653214666992426, 'p05': 0.3600682705640793, 'p95': 1.2527503192424774}; wall 4063s
+R2lr_A6: grad_norm first/last 0.0077/0.0183 max 0.0183 (clip at 1.0 never active: True); sat 0.0011; local_rms 0.821; kappa {'mean': 0.7782332705333829, 'p05': 0.332752051949501, 'p95': 1.3157362937927242}; wall 4182s

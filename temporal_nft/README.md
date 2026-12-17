@@ -2,7 +2,7 @@
 
 把 RM 的每秒 reward 變成 DiffusionNFT 的逐 frame 權重，用來微調 ACE-Step 1.5 SFT 的 LoRA。方法、數學、目前結果和實驗計畫都在 [../notes/temporal_nft.md](../notes/temporal_nft.md),這裡只講程式。
 
-**現況：** 這份程式可以跑 CPU 測試(27 項全過;其中 2 項定位測試要先設好 `GCCA_ROOT`)。要跑訓練和評估，還需要 GCCA 實驗的程式和 RM,這兩樣**目前都不在這個 repo**(見下面「依賴」)。
+**現況：** 這份程式可以跑 CPU 測試(2026-12-16 在 Linux 上 `pytest tests`:401 passed、2 skipped、2 failed;兩個失敗是研究 repo 也有的既有問題,見 `PROVENANCE.md`;需要先設好 `GCCA_ROOT` 與 `PYTHONPATH`)。要跑訓練和評估，還需要 GCCA 實驗的程式和 RM,這兩樣**目前都不在這個 repo**(見下面「依賴」)。
 
 ## 依賴
 
@@ -77,3 +77,5 @@ $PY scripts/train.py --config configs/standard_nft.json --method global_preservi
 - **叢集排程、部署和取回結果的腳本**:裡面是個人帳號和主機設定，和 repo 根目錄的做法一樣不公開。
 - **官方 DiffusionNFT 參考程式**:請直接看 NVlabs/DiffusionNFT(commit `cbb14f8`,Apache-2.0)。
 - **結果、log、checkpoint**:太大，而且還在跑。正式結果出來後整理到 notes。
+
+> **測試前提:**`pytest temporal_nft/tests` 需要 GCCA 專案在 `PYTHONPATH` 上，否則會在 collection 階段失敗。已知結果(Linux、Python 3.12、torch 2.10):401 passed / 2 skipped / 2 failed(`test_rubric_fork` 的舊 credit.py hash、`test_r2_microbatch_benchmark` 的順序相依誤差 1.8e-7);Windows 另有 4 項 `test_rubric_worker` 因 `os.killpg` 只在 POSIX 存在而失敗。
