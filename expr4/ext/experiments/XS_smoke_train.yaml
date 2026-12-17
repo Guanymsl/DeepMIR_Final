@@ -49,7 +49,7 @@ gradbank:
 limits: {trainer_vram_reserved_gb: 15.0, gpu_used_gb: 15.5}
 minutes_estimate: 35
 controller:
-  lane: 1
+  lane: 0  # phase 24e (user, 2026-12-17): moved to the RTX 5090 while ws2 is down; VRAM limits below still guard 16 GB
   minutes: 53
   mem_gb: 40
   cpus: 6

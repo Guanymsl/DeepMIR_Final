@@ -1,4 +1,4 @@
-# Expr4 extension: status (2026-12-17 07:30Z)
+# Expr4 extension: status (2026-12-17 13:20Z)
 
 The remote controller runs everything below by itself (a cron tick every 10 minutes). No Claude session or user needs to be online.
 
@@ -14,8 +14,12 @@ The remote controller runs everything below by itself (a cron tick every 10 minu
 | 24b | 12-17 06:16 | bundle `expr4_ext_v1` (b1470b51…), 52 items `e4x_*`: XS_smoke, XS_smoke_train, X00–X08 (incl. X01b), T01–T30, T33–T40, X99a/X99b collect | independent, ADOPT + delta |
 | 24c | 12-17 07:22 | `plan.end` → 2099-12-31T23:59:59+08:00, a no-deadline sentinel (no code change; Slurm accepts it); bundle `expr4_ext_v2` (326e06e8…) adds **X99c, the final collect**: it runs once all 48 experiment items have ended PASS or FAIL; collect `publish/` path / user / host scrub | independent, ADOPT |
 | 24d | 12-17 07:23 | reviewed retries `e4x_R0{1..4}_*_r2`: a retry runs only after its base has a terminal record that is not PASS, e.g. dropped by its submission-time Slurm deadline; it is never run after a base PASS, so no run is duplicated | independent, ADOPT |
+| 24e | 12-17 13:15 | user decision: `e4x_XS_smoke_train` lane 1 → 0 (RTX 5090) while ws2 is down*; only the lane changes; its measured VRAM limits (≤ 15.0 / 15.5 GB) still guard the 16 GB card | independent, ADOPT |
 
 There are 61 `e4x` items in all, reserving 6605 GPU-minutes (each job keeps its own TimeLimit). The GPU budget cap is 1,000,000 minutes, so it is not a constraint.
+
+## Progress (13:14Z, controller records)
+PASS: R03, R04 (5090 replicates), XS_smoke, X00, X01, X02, X03, X04, X05. Running: X06. Queued: X99a; R01/R02 (ws2 down).
 
 ## Gates and waiting behaviour
 - **Gates:**
@@ -34,7 +38,7 @@ There are 61 `e4x` items in all, reserving 6605 GPU-minutes (each job keeps its 
 
 ## Known limitations
 - **R01–R04 deadline:** these jobs (Slurm 1615–1618) were submitted with `--deadline 2026-12-19T22:00Z`, and users may not change it (scontrol: permission denied). If Slurm drops them, the 24d retries take over.
-- **ws2 is down:** ws2 (RTX 5070 Ti) and ws3 are not responding, so every lane-1 item waits. That includes XS_smoke_train, which gates all T items.
+- **ws2 is down:** ws2 (RTX 5070 Ti) and ws3 are not responding, so lane-1 items (half of the T items, X01b, R01/R02) wait. XS_smoke_train runs on lane 0 since 24e, so the lane-0 T items are not blocked.
 - **No automatic DONE:** 17 old plan items never get a record, so the controller does not mark itself DONE. Once the research ends it keeps ticking without submitting anything, until HOLD or DONE is written.
 - **X99c can stall:** it waits whenever an upstream item never launches (for example because its smoke FAILed), and stops if one ends REVIEW. It does not wait for R01–R04.
 - **Collect scrub gaps:** paths right after `:` or `-` (e.g. `key:/home/x`) are not scrubbed, and the benchmark CSV/JSON and checkpoint manifest sit outside `publish/`. Always privacy-scan before a GitHub sync.
