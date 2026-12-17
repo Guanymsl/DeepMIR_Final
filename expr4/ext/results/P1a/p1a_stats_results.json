@@ -1,0 +1,167 @@
+{
+ "table": [
+  {
+   "method": "ddpo",
+   "metric": "clap",
+   "kind": "prompt-level paired",
+   "n": 100,
+   "diff": -0.01791800134693091,
+   "ci95_lo": -0.029266577317763474,
+   "ci95_hi": -0.007486206832718862,
+   "ci_holm6_lo": -0.03409149102038733,
+   "ci_holm6_hi": -0.004129259994845783,
+   "p_raw": 0.0008999955000224999,
+   "p_raw_source": "paired sign-flip randomisation (200k MC)",
+   "p_bootstrap": 0.0005,
+   "wilcoxon_p": 0.0005928020160383885,
+   "cohen_dz": -0.32119131341494433,
+   "p_holm6": 0.0026999865000674997,
+   "reject_holm_0.05": true
+  },
+  {
+   "method": "ddpo",
+   "metric": "kl_passt",
+   "kind": "prompt-level paired",
+   "n": 100,
+   "diff": -0.015795811091316315,
+   "ci95_lo": -0.1008310071793134,
+   "ci95_hi": 0.0553991254197678,
+   "ci_holm6_lo": -0.13464165119758315,
+   "ci_holm6_hi": 0.07695866213449873,
+   "p_raw": 0.7269713651431743,
+   "p_raw_source": "paired sign-flip randomisation (200k MC)",
+   "p_bootstrap": 0.7201,
+   "wilcoxon_p": 0.6205162798090659,
+   "cohen_dz": -0.039265699784587826,
+   "p_holm6": 1.0,
+   "reject_holm_0.05": false
+  },
+  {
+   "method": "diffusion_nft",
+   "metric": "clap",
+   "kind": "prompt-level paired",
+   "n": 100,
+   "diff": -0.11359037784510675,
+   "ci95_lo": -0.140463681435025,
+   "ci95_hi": -0.08689066642871832,
+   "ci_holm6_lo": -0.1493635677359088,
+   "ci_holm6_hi": -0.07761547700066306,
+   "p_raw": 4.9999750001249995e-06,
+   "p_raw_source": "paired sign-flip randomisation (200k MC)",
+   "p_bootstrap": 0.0,
+   "wilcoxon_p": 8.178235207822125e-12,
+   "cohen_dz": -0.8272185888465553,
+   "p_holm6": 2.4999875000624998e-05,
+   "reject_holm_0.05": true
+  },
+  {
+   "method": "diffusion_nft",
+   "metric": "kl_passt",
+   "kind": "prompt-level paired",
+   "n": 100,
+   "diff": 0.5225509551689077,
+   "ci95_lo": 0.3426472862583426,
+   "ci95_hi": 0.710347530418195,
+   "ci_holm6_lo": 0.28936182624881407,
+   "ci_holm6_hi": 0.7789393691602958,
+   "p_raw": 4.9999750001249995e-06,
+   "p_raw_source": "paired sign-flip randomisation (200k MC)",
+   "p_bootstrap": 0.0,
+   "wilcoxon_p": 3.4138808937486567e-07,
+   "cohen_dz": 0.5531714848710566,
+   "p_holm6": 2.4999875000624998e-05,
+   "reject_holm_0.05": true
+  },
+  {
+   "method": "ddpo",
+   "metric": "fad",
+   "kind": "set-level (published bootstrap over prompts, 1000 resamples)",
+   "n": 100,
+   "diff": -0.05350214763624095,
+   "ci95_lo": -0.29014654907055437,
+   "ci95_hi": 0.17695342309696488,
+   "ci_holm6_lo": NaN,
+   "ci_holm6_hi": NaN,
+   "p_raw": 0.6534308362219132,
+   "p_raw_source": "APPROXIMATE: normal approximation from the published bootstrap CI (FAD frames not re-resampled here)",
+   "p_bootstrap": NaN,
+   "wilcoxon_p": NaN,
+   "cohen_dz": NaN,
+   "p_holm6": 1.0,
+   "reject_holm_0.05": false
+  },
+  {
+   "method": "diffusion_nft",
+   "metric": "fad",
+   "kind": "set-level (published bootstrap over prompts, 1000 resamples)",
+   "n": 100,
+   "diff": 5.892929193758128,
+   "ci95_lo": 4.074669543099309,
+   "ci95_hi": 7.175924793028366,
+   "ci_holm6_lo": NaN,
+   "ci_holm6_hi": NaN,
+   "p_raw": 9.43689570931383e-14,
+   "p_raw_source": "APPROXIMATE: normal approximation from the published bootstrap CI (FAD frames not re-resampled here)",
+   "p_bootstrap": NaN,
+   "wilcoxon_p": NaN,
+   "cohen_dz": NaN,
+   "p_holm6": 5.662137425588298e-13,
+   "reject_holm_0.05": true
+  }
+ ],
+ "reproduction_check_vs_published": {
+  "ddpo|clap": {
+   "published": [
+    -0.01791800134693091,
+    -0.029084449819712362,
+    -0.0074275874660191905
+   ],
+   "recomputed": [
+    -0.01791800134693091,
+    -0.029266577317763474,
+    -0.007486206832718862
+   ]
+  },
+  "ddpo|kl_passt": {
+   "published": [
+    -0.015795811091316295,
+    -0.10148777623699404,
+    0.05658332592274534
+   ],
+   "recomputed": [
+    -0.015795811091316315,
+    -0.1008310071793134,
+    0.0553991254197678
+   ]
+  },
+  "diffusion_nft|clap": {
+   "published": [
+    -0.11359037784510674,
+    -0.14085345917367972,
+    -0.086596076143419
+   ],
+   "recomputed": [
+    -0.11359037784510675,
+    -0.140463681435025,
+    -0.08689066642871832
+   ]
+  },
+  "diffusion_nft|kl_passt": {
+   "published": [
+    0.5225509551689077,
+    0.3363337006915322,
+    0.7120697060773087
+   ],
+   "recomputed": [
+    0.5225509551689077,
+    0.3426472862583426,
+    0.710347530418195
+   ]
+  }
+ },
+ "caveats": [
+  "CIs and p-values resample/permute prompts only: ONE training run (seed) per method and ONE generation seed per prompt, so training-seed variance is NOT included.",
+  "FAD is set-level and biased upward at 100 clips; its Holm p is approximate (normal approximation to the published bootstrap CI).",
+  "Holm uses the 6 primary comparisons (2 methods x CLAP/FAD/KL-PaSST) vs the Base; human evaluation is not in the family."
+ ]
+}
