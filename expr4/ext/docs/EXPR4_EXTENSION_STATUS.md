@@ -1,32 +1,49 @@
-# Expr4 extension: status (2026-12-17 06:20Z)
+# Expr4 extension: status (2026-12-17 07:30Z)
 
-The remote controller runs everything below on its own (cron every 10 min). No Claude session is needed for it to keep running.
+The remote controller runs everything below by itself (a cron tick every 10 minutes). No Claude session or user needs to be online.
 
-## Deployed
+## Authorization
+- **2026-12-17 (user, formal update):** the 48-hour window and the controller's global deadline are removed.
+- **The controller stops only when** every authorized item is done or in a terminal state it cannot resolve itself, when the user asks it to stop, or when a safety, authorization or system issue needs a person.
+- **On a stop request:** a HOLD file stops new submissions. Queued and running jobs are handled as the user says at that time.
+
+## Deployed waves
 | Wave | When (UTC) | What | Review |
 |---|---|---|---|
-| 24a | 12-17 04:25 | queue-mode controller (FIFO at normal priority, at most 2 own jobs per GPU lane, `--deadline`, skips down/drained nodes; run.slurm skips the in-job courtesy yield only for queued items) + R01–R04 same-seed replicates of the formal runs (PREREG amendment A1) | independent, ADOPT |
-| 24b | 12-17 06:16 | bundle `expr4_ext_v1` (manifest b1470b51…), 52 items `e4x_*`: XS_smoke, XS_smoke_train, X00–X08 (incl. X01b), T01–T30, T33–T40, X99a/X99b collect; plan end set to 2026-12-19T03:48Z (end of the 48-h authorization) | independent, ADOPT + delta 1 |
+| 24a | 12-17 04:25 | queue-mode controller + R01–R04 same-seed replicates of the formal runs (PREREG amendment A1) | independent, ADOPT |
+| 24b | 12-17 06:16 | bundle `expr4_ext_v1` (b1470b51…), 52 items `e4x_*`: XS_smoke, XS_smoke_train, X00–X08 (incl. X01b), T01–T30, T33–T40, X99a/X99b collect | independent, ADOPT + delta |
+| 24c | 12-17 07:22 | `plan.end` → 2099-12-31T23:59:59+08:00, a no-deadline sentinel (no code change; Slurm accepts it); bundle `expr4_ext_v2` (326e06e8…) adds **X99c, the final collect**: it runs once all 48 experiment items have ended PASS or FAIL; collect `publish/` path / user / host scrub | independent, ADOPT |
+| 24d | 12-17 07:23 | reviewed retries `e4x_R0{1..4}_*_r2`: a retry runs only after its base has a terminal record that is not PASS, e.g. dropped by its submission-time Slurm deadline; it is never run after a base PASS, so no run is duplicated | independent, ADOPT |
 
-Slurm jobs 1615–1618 (R01–R04) were PENDING behind another user's earlier jobs at deploy time.
+There are 61 `e4x` items in all, reserving 6605 GPU-minutes (each job keeps its own TimeLimit). The GPU budget cap is 1,000,000 minutes, so it is not a constraint.
 
-## Dependency gates (unchanged by design)
-- **XS_smoke** (GPU inference smoke) gates X00–X07.
-- **XS_smoke_train** (GPU training smoke) gates every T item and X08.
-- **X00** only verifies the locally built D100. It checks the lock and the sha256 of every file, then caches reference features. D100: n = 100, built on CPU with the same `devset.build` code and the same HTDemucs weights as the formal data stage, then uploaded; all 103 files' sha256 verified.
-- X07 waits for X05. X99a (collect) waits for X01; X99b waits for X06.
-- If a smoke test FAILs, everything downstream stays WAIT, never FAIL. A reviewed retry `<id>_r1` unblocks it. Failure evidence stays in `ext/<ID>/STATUS.json` and in the controller logs.
+## Gates and waiting behaviour
+- **Gates:**
+  - XS_smoke gates X00–X07.
+  - XS_smoke_train gates every T item and X08.
+  - X07 waits for X05.
+  - X99a waits for X01; X99b waits for X06; X99c waits for all 48 items to end.
+- **Waiting, never giving up:**
+  - The controller never submits to a node whose Slurm state is down, drained or not responding (`*`).
+  - Items on such a lane wait until Slurm shows the node as available again.
+  - Queued jobs keep normal priority, with at most 2 of ours per GPU lane and 4 in all.
+- **Failures:**
+  - A FAILed smoke test leaves every item downstream of it waiting (WAIT), not FAIL.
+  - A reviewed retry `<id>_rN` unblocks them.
+  - All failure evidence stays in `ext/<ID>/STATUS.json` and in the controller logs.
 
-## Not deployed / pending
-- T31/T32 (LCB): not implemented.
-- `ext_run.force_retry` has no CLI flag, so a T run that FAILs with force_required needs manual diagnosis.
-- No collect is scheduled after the T items finish. Run X99b's handler again later, or deploy an `X99c` with a later `after`.
-- The collect `publish/` scrubs `$EXPR4_ROOT` paths but not system paths such as `/usr/lib/python3*` inside tracebacks. Run a privacy scan before any GitHub sync.
-- R01–R04 were submitted with the old Slurm deadline (2026-12-19T22:00Z), and users cannot change it. Every 24b item uses the new end.
-- Nothing has run on a GPU yet, so every time estimate is unverified.
+## Known limitations
+- **R01–R04 deadline:** these jobs (Slurm 1615–1618) were submitted with `--deadline 2026-12-19T22:00Z`, and users may not change it (scontrol: permission denied). If Slurm drops them, the 24d retries take over.
+- **ws2 is down:** ws2 (RTX 5070 Ti) and ws3 are not responding, so every lane-1 item waits. That includes XS_smoke_train, which gates all T items.
+- **No automatic DONE:** 17 old plan items never get a record, so the controller does not mark itself DONE. Once the research ends it keeps ticking without submitting anything, until HOLD or DONE is written.
+- **X99c can stall:** it waits whenever an upstream item never launches (for example because its smoke FAILed), and stops if one ends REVIEW. It does not wait for R01–R04.
+- **Collect scrub gaps:** paths right after `:` or `-` (e.g. `key:/home/x`) are not scrubbed, and the benchmark CSV/JSON and checkpoint manifest sit outside `publish/`. Always privacy-scan before a GitHub sync.
+- **Not pushed to GitHub:** `ext/collect.py` (24c version) and its test contain the cluster's host-name pattern, so they are on the cluster bundle only. Push them after the pattern comes from an environment variable.
+- **Not implemented:** T31/T32 (LCB). There is also no CLI flag for `ext_run.force_retry`.
+- **No GPU run yet:** nothing has run on a GPU, so all time estimates are unverified.
 
 ## Syncing results to GitHub (the cluster has no GitHub credentials)
-1. Copy `$EXPR4_ROOT/ext/X99*_collect/` (benchmark CSV/JSON, `publish/`, CHECKPOINT_MANIFEST.csv) back to the laptop.
+1. Copy `$EXPR4_ROOT/ext/X99*_collect/` (benchmark CSV/JSON, `publish/`, CHECKPOINT_MANIFEST.csv) to the laptop.
 2. Privacy-scan it for YouTube ids, captions, absolute paths, user and host names, WAVs and checkpoints.
 3. Commit it under `expr4/ext/results/`, push to this branch and verify the remote SHA.
-4. Never include M3 weights, audio, the frozen candidate list or the Expr4 test or human-20 data.
+4. Never include M3 weights, audio, the frozen candidate list, or the Expr4 test or human-20 data.
