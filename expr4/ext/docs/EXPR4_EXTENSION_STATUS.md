@@ -1,4 +1,4 @@
-# Expr4 extension: status (2026-12-17 13:20Z)
+# Expr4 extension: status (2026-12-17 15:30Z)
 
 The remote controller runs everything below by itself (a cron tick every 10 minutes). No Claude session or user needs to be online.
 
@@ -15,6 +15,8 @@ The remote controller runs everything below by itself (a cron tick every 10 minu
 | 24c | 12-17 07:22 | `plan.end` → 2099-12-31T23:59:59+08:00, a no-deadline sentinel (no code change; Slurm accepts it); bundle `expr4_ext_v2` (326e06e8…) adds **X99c, the final collect**: it runs once all 48 experiment items have ended PASS or FAIL; collect `publish/` path / user / host scrub | independent, ADOPT |
 | 24d | 12-17 07:23 | reviewed retries `e4x_R0{1..4}_*_r2`: a retry runs only after its base has a terminal record that is not PASS, e.g. dropped by its submission-time Slurm deadline; it is never run after a base PASS, so no run is duplicated | independent, ADOPT |
 | 24e | 12-17 13:15 | user decision: `e4x_XS_smoke_train` lane 1 → 0 (RTX 5090) while ws2 is down*; only the lane changes; its measured VRAM limits (≤ 15.0 / 15.5 GB) still guard the 16 GB card | independent, ADOPT |
+| 24f | 12-17 15:04 | user authorization: the 27 lane-1 training variants (T01, T03, T05–T08, T11, T13–T18, T21, T22, T25–T28, T33–T40) move to lane 0 (RTX 5090); only the lane changes; X01b, R01, R02 stay on the RTX 5070 Ti | independent, ADOPT |
+| 24g | 12-17 15:29 | PREREG amendment A2, bundle `expr4_ext_v3`: T41 / T42 (NFT reference coefficient 0 / 1e-3), T43–T45 (training timesteps per clip: NFT 16, DDPO 8, NFT 8), X09_rep_evd (EVD of R03 / R04; new `rep:` model spec); all lane 0 | independent, ADOPT |
 
 There are 61 `e4x` items in all, reserving 6605 GPU-minutes (each job keeps its own TimeLimit). The GPU budget cap is 1,000,000 minutes, so it is not a constraint.
 
@@ -38,7 +40,7 @@ PASS: R03, R04 (5090 replicates), XS_smoke, X00, X01, X02, X03, X04, X05. Runnin
 
 ## Known limitations
 - **R01–R04 deadline:** these jobs (Slurm 1615–1618) were submitted with `--deadline 2026-12-19T22:00Z`, and users may not change it (scontrol: permission denied). If Slurm drops them, the 24d retries take over.
-- **ws2 is down:** ws2 (RTX 5070 Ti) and ws3 are not responding, so lane-1 items (half of the T items, X01b, R01/R02) wait. XS_smoke_train runs on lane 0 since 24e, so the lane-0 T items are not blocked.
+- **ws2 is down:** ws2 (RTX 5070 Ti) and ws3 are not responding. Since 24f every training item runs on the RTX 5090; only the 5070 Ti-specific items X01b, R01 and R02 wait for ws2. X99c (final collect) waits for X01b; X99b (priority 99) runs after every 5090 item and is not blocked by ws2.
 - **No automatic DONE:** 17 old plan items never get a record, so the controller does not mark itself DONE. Once the research ends it keeps ticking without submitting anything, until HOLD or DONE is written.
 - **X99c can stall:** it waits whenever an upstream item never launches (for example because its smoke FAILed), and stops if one ends REVIEW. It does not wait for R01–R04.
 - **Collect scrub gaps:** paths right after `:` or `-` (e.g. `key:/home/x`) are not scrubbed, and the benchmark CSV/JSON and checkpoint manifest sit outside `publish/`. Always privacy-scan before a GitHub sync.

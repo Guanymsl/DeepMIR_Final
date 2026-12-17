@@ -29,6 +29,8 @@ MANIFEST = ["model", "prompt_id", "k", "seed", "cfg_scale", "steps", "path", "sh
             "dit_rows", "uncond_null", "notes"]
 SPEC = re.compile(r"^(ddpo|nft)_[ur](\d{3})$")
 EXT_SPEC = re.compile(r"^ext:([A-Za-z0-9_\-]+):r(\d{3})$")
+# phase 24g (PREREG A1/A2): same-seed formal replicates trained by run.py in their own root ext/<ID> (R01-R04)
+REP_SPEC = re.compile(r"^rep:(R0[1-4]_(?:nft|ddpo)_rep50[79]0):(ddpo|nft)_u(\d{3})$")
 METHOD_OF = {"ddpo": "ddpo", "nft": "diffusion_nft"}
 
 
@@ -52,6 +54,8 @@ def resolve_model(cfg: dict, spec: str, policy=None) -> dict:
     base               the ACE-Step Base model with the initial LoRA (B = 0) = inference.model_state(.., "baseline")
     ddpo_u200 | nft_r050 | ...   runs/<method>/checkpoints/round_XXX of the formal runs (u = updates = rounds)
     ext:<ID>:rXXX      $EXPR4_ROOT/ext/<ID>/run/checkpoints/round_XXX of an extension training variant
+    rep:<ID>:nft_u200  $EXPR4_ROOT/ext/<ID>/runs/<method>/checkpoints/round_XXX of a formal replicate (R01-R04);
+                       checked like a formal checkpoint (fingerprint, method, LoRA init)
     A checkpoint is accepted only when META.json, sha256(state.pt) and the run's STATUS.json record agree; formal
     checkpoints must also carry the formal train fingerprint, the policy's LoRA layout and LoRA init."""
     import train as T
@@ -64,17 +68,23 @@ def resolve_model(cfg: dict, spec: str, policy=None) -> dict:
         else:
             out.update(label="base + initial LoRA (B = 0)", state_sha256=None)
         return out
-    m, e = SPEC.match(spec), EXT_SPEC.match(spec)
+    m, e, rp = SPEC.match(spec), EXT_SPEC.match(spec), REP_SPEC.match(spec)
     if m:
         method, r = METHOD_OF[m.group(1)], int(m.group(2))
         run = C.run_dir(cfg, method)
         kind = "formal"
+    elif rp:
+        if not rp.group(1).split("_")[1] == rp.group(2):
+            raise ValueError(f"model spec {spec!r}: replicate {rp.group(1)} did not train {rp.group(2)}")
+        method, r = METHOD_OF[rp.group(2)], int(rp.group(3))
+        run = C.path(cfg, "ext", rp.group(1), "runs", method)
+        kind = "replicate"
     elif e:
         method, r = None, int(e.group(2))
         run = C.path(cfg, "ext", e.group(1), "run")
         kind = "ext"
     else:
-        raise ValueError(f"unknown model spec {spec!r} (base | ddpo_u200 | nft_r050 | ext:<ID>:rXXX)")
+        raise ValueError(f"unknown model spec {spec!r} (base | ddpo_u200 | nft_r050 | ext:<ID>:rXXX | rep:<ID>:nft_u200)")
     d = run / "checkpoints" / T.ckpt_name(r)
     st = C.read_json(run / "STATUS.json", {})
     problems = []
@@ -88,7 +98,7 @@ def resolve_model(cfg: dict, spec: str, policy=None) -> dict:
     rec = (st.get("checkpoints") or {}).get(T.ckpt_name(r))
     if meta and rec != meta.get("state_sha256"):
         problems.append(f"STATUS.json records {rec!r} for {T.ckpt_name(r)}, state.pt has {meta.get('state_sha256')!r}")
-    if kind == "formal" and meta and meta.get("method") not in (None, method):
+    if kind in ("formal", "replicate") and meta and meta.get("method") not in (None, method):
         problems.append(f"checkpoint method {meta.get('method')!r} != {method!r}")
     if problems:
         raise RuntimeError(f"model {spec}: " + "; ".join(problems))
@@ -97,12 +107,12 @@ def resolve_model(cfg: dict, spec: str, policy=None) -> dict:
     if policy is not None:
         import torch
         sd = torch.load(d / "state.pt", map_location="cpu", weights_only=False)
-        if kind == "formal" and sd.get("fingerprint") != C.train_fingerprint(cfg):
+        if kind in ("formal", "replicate") and sd.get("fingerprint") != C.train_fingerprint(cfg):
             raise RuntimeError(f"model {spec}: trained under another config (fingerprint differs)")
         mine = policy.capture()
         if set(sd["lora"]) != set(mine) or any(sd["lora"][k].shape != mine[k].shape for k in mine):
             raise RuntimeError(f"model {spec}: checkpoint LoRA layout differs from the policy")
-        if kind == "formal" and sd.get("reference_sha256") != policy.lora_sha256(policy.reference_state):
+        if kind in ("formal", "replicate") and sd.get("reference_sha256") != policy.lora_sha256(policy.reference_state):
             raise RuntimeError(f"model {spec}: trained from another LoRA init")
         out["state"] = sd["lora"]
     return out

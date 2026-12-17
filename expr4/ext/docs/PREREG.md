@@ -186,3 +186,19 @@ amendment before its first result.
     3. Run-to-run variance at a fixed seed: per-round reward correlation with the formal run, and the
        validation-metric differences. Same GPU type (R01/R02) vs the other type (R03/R04).
   - **EVD:** each replicate is scored on D100 (EVD) once the dev set exists. Separate items, added in wave 24b.
+- **A2 (2026-12-17T15:30Z, before any T or X09 result; user authorization of 2026-12-17).**
+  - **Hardware:** ws2 (RTX 5070 Ti) is down. Every training variant runs on the RTX 5090 (lane 0; phase 24f). Each
+    variant is compared with the Standard runs of the same GPU type: R03 / R04 (s42 on the 5090) plus T01–T04 (s43 / s44).
+    X01b, R01 and R02 stay on the RTX 5070 Ti and run when the node is back.
+  - **New training variants (200 rounds, G = 4, formal settings except the one change; EVD as in section 0):**
+
+    | ID | Method | Change (only this) | Question |
+    |---|---|---|---|
+    | T41 | NFT | reference_coefficient 0 | does removing the (already weak, 1e-4) reference term change anything (B6)? |
+    | T42 | NFT | reference_coefficient 1e-3 | the step between the formal 1e-4 and T07's 1e-2 (B6) |
+    | T43 | NFT | train_timesteps_per_sample 16 | more likelihood terms per clip, NFT (pairs with T14) |
+    | T44 | DDPO | train_timesteps_per_sample 8 | timesteps-per-clip dose (4 formal, 8, 16 = T14) |
+    | T45 | NFT | train_timesteps_per_sample 8 | timesteps-per-clip dose, NFT |
+  - **X09_rep_evd:** EVD of R03 (nft) and R04 (ddpo) at u200: D100 × CFG 1 × 50 steps × k0 (200 clips), compared with
+    X01's formal u200 clips (same GPU type).
+  - Lane-0 order: the moved items keep their priorities; T41–T45 and X09 run after T40, before X99b.

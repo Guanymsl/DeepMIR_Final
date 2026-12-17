@@ -18,7 +18,7 @@ expected:
   evd: true
 minutes_estimate: 54
 controller:
-  lane: 1
+  lane: 0  # phase 24f (user, 2026-12-17): moved to the RTX 5090 while ws2 is down
   minutes: 81
   mem_gb: 40
   cpus: 6

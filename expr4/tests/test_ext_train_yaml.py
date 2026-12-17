@@ -11,8 +11,8 @@ import common as C
 from ext import train_variant as TV
 
 EXP = Path(__file__).resolve().parents[1] / "ext" / "experiments"
-T_IDS = [f"T{i:02d}" for i in range(1, 41) if i not in (31, 32)]          # T31 / T32 pending on X07: no YAML
-LANE0 = {"X08_gradbank", "T02", "T04", "T09", "T10", "T12", "T19", "T20", "T23", "T24", "T29", "T30", "XS_smoke_train"}   # XS_smoke_train: lane 0 since phase 24e (user decision 2026-12-17, ws2 down)
+T_IDS = [f"T{i:02d}" for i in range(1, 46) if i not in (31, 32)]          # T31 / T32 pending on X07: no YAML
+LANE0 = {"X08_gradbank", "XS_smoke_train"} | {f"T{n:02d}" for n in range(1, 46)}   # phase 24e/24f (user, 2026-12-17, ws2 down): every training item on lane 0; X01b stays on lane 1
 MINE = T_IDS + ["X08_gradbank", "XS_smoke_train"]
 
 
