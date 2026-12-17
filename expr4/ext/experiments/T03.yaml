@@ -1,0 +1,25 @@
+# Expr4 extension T03 (ext/docs/PREREG.md section 2). Generated with the trainer's own resolution code;
+# `expected` must equal ext.train_variant / ext.gradbank's plan (checked at run time and by tests).
+# minutes_estimate: RTX 5070 Ti timings of the formal runs, incl. model load (~3 min) and EVD (~12 min).
+# controller.minutes = ceil(1.5 x minutes_estimate); lane 0 = RTX 5090, lane 1 = RTX 5070 Ti.
+id: T03
+type: train_variant
+method: diffusion_nft
+question: seed variance; does the reward hacking replicate?
+overrides: {seed: 43}
+expected:
+  rounds: 200
+  optimizer_steps: 200
+  training_log_rows: 200
+  backward_calls: 3200
+  generated_samples: 800
+  checkpoints: [0, 50, 100, 150, 200]
+  val_rounds: [0, 50, 100, 150, 200]
+  evd: true
+minutes_estimate: 51
+controller:
+  lane: 1
+  minutes: 77
+  mem_gb: 40
+  cpus: 6
+  after: [XS_smoke_train, X00_devset]

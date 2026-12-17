@@ -30,9 +30,10 @@ def nft_weights(advantages, adv_clip: float) -> torch.Tensor:
 
 
 def nft_update(policy, opt, items, weights, timesteps, noise_seeds, ncfg: dict, adv_clip: float,
-               max_grad_norm: float, round_index: int) -> dict:
+               max_grad_norm: float, round_index: int, loss_scale: float = 1.0) -> dict:
     """items: [(clean latent [1, T, C], conditioning dict)] of the G rollouts; weights [G]; timesteps[k] = grid
-    indices; noise_seeds[k][j] = seed of the forward-noising draw."""
+    indices; noise_seeds[k][j] = seed of the forward-noising draw. loss_scale (extension hook, default 1 = formal):
+    every backward uses loss * loss_scale (prompt importance weight); the logged loss stays unscaled."""
     G, dev = len(items), policy.device
     opt.zero_grad(set_to_none=True)
     losses, pol, dev_ref, dev_old, backward = [], [], [], [], 0
@@ -54,7 +55,7 @@ def nft_update(policy, opt, items, weights, timesteps, noise_seeds, ncfg: dict, 
                                adv_clip=adv_clip, reference_coefficient=float(ncfg["reference_coefficient"]))
             if not torch.isfinite(loss):
                 raise NonRetryableError(f"non-finite NFT loss at round {round_index}")
-            (loss / (G * len(js))).backward()
+            ((loss if loss_scale == 1.0 else loss * loss_scale) / (G * len(js))).backward()
             backward += 1
             losses.append(float(loss.detach()))
             pol.append(float(d["policy_loss"]))

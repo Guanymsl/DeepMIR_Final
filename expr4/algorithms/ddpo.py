@@ -32,7 +32,9 @@ class ReplayError(NonRetryableError):
 
 
 def ddpo_update(policy, opt, trajs, timesteps, advantages, dcfg: dict, adv_clip: float, max_grad_norm: float,
-                round_index: int) -> dict:
+                round_index: int, loss_scale: float = 1.0) -> dict:
+    """loss_scale (extension hook, default 1 = formal): every backward uses loss * loss_scale (prompt importance
+    weight of a non-uniform prompt sampler); the logged loss stays unscaled."""
     n = len(trajs)
     clip, beta = float(dcfg["clip_range"]), float(dcfg["kl_beta"])
     rec_above, abort_above = float(dcfg["parity"]["record_above"]), float(dcfg["parity"]["abort_above"])
@@ -92,7 +94,7 @@ def ddpo_update(policy, opt, trajs, timesteps, advantages, dcfg: dict, adv_clip:
             loss = loss + beta * kl
             if not torch.isfinite(loss):
                 raise NonRetryableError(f"non-finite DDPO loss at round {round_index}")
-            (loss / (n * len(timesteps[i]))).backward()
+            ((loss if loss_scale == 1.0 else loss * loss_scale) / (n * len(timesteps[i]))).backward()
             backward += 1
             r = float(ratio.detach())
             recs.append({"loss": float(loss.detach()), "kl": float(kl.detach()), "outside": abs(r - 1) > clip,

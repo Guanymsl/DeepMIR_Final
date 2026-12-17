@@ -152,8 +152,17 @@ def complete_checkpoint(d: Path) -> dict | None:
     return meta
 
 
+def run_dir_for(cfg: dict, method: str) -> Path:
+    """runs/<method>/ (formal), or the folder an extension run sets in cfg["_run_dir"] (not part of any fingerprint)."""
+    return Path(cfg["_run_dir"]) if cfg.get("_run_dir") else C.run_dir(cfg, method)
+
+
 # ---------------------------------------------------------------------------------------------------- trainer
 class Trainer:
+    # Extension hooks (ext/train_variant.ExtTrainer overrides them); the formal values below are the Expr4 ones.
+    LOG_FIELDS = LOG_FIELDS
+    EXTRA_CSVS: tuple = ()                                # (file name, fields) archived on resume like the log
+
     def __init__(self, cfg: dict, method: str, policy, reward, log=print, smoke: bool = False):
         from algorithms import setup_paths
         if method not in C.METHODS:
@@ -164,9 +173,8 @@ class Trainer:
         self.rounds = int(sc["rounds"] if smoke else tc["rounds"])
         self.ckpt_rounds = sorted(int(x) for x in (sc["checkpoint_rounds"] if smoke else tc["checkpoint_rounds"]))
         self.G = int(tc["group_size"])
-        if int(tc["prompts_per_round"]) != 1 or self.G != 4:
-            raise ValueError("Expr4 fixes one prompt per round and G = 4")
-        self.dir = C.run_dir(cfg, method)
+        self._check_shape()
+        self.dir = run_dir_for(cfg, method)
         self.dir.mkdir(parents=True, exist_ok=True)
         self.lr = float(tc["methods"][method]["learning_rate"])
         o = tc["optimizer"]
@@ -176,9 +184,7 @@ class Trainer:
                                      weight_decay=float(o["weight_decay"]))
         self.sched = torch.optim.lr_scheduler.LambdaLR(self.opt, lambda _: 1.0)
         seq = C.train_sequence(C.load_split(cfg, "train"))
-        if len(seq) < self.rounds or (not smoke and len(seq) != self.rounds):
-            raise RuntimeError(f"{len(seq)} train prompts for {self.rounds} rounds (each prompt is used exactly once)")
-        self.train_rows = seq[: self.rounds]
+        self.train_rows = self._select_train_rows(seq)
         n_val = int(sc["val_prompts"] if smoke else tc["val_prompts"])
         self.val_rows = C.load_split(cfg, "val")[:n_val]
         if len(self.val_rows) != n_val:
@@ -186,13 +192,33 @@ class Trainer:
         self.text_field = tc["reward"]["text_field"]
         self.fp = C.train_fingerprint(cfg)
         self.tnft = setup_paths()
-        self.code = code_record()
+        self.code = self._code_record()
         self.lock_sha = cfg.get("_lock_sha256")
         self.counters = {"round": 0, "optimizer_steps": 0, "backward_calls": 0, "skipped": 0, "generated": 0,
                          "gen_retries": 0, "elapsed": 0.0}
         self.guards = {"silent_streak": 0, "refdev": [], "warnings": []}
         self.parity = {"events": 0, "max": 0.0}
         self.t_start = time.time()
+
+    # ---------------------------------------------------------------- formal shape (extension hooks)
+    def _check_shape(self) -> None:
+        if int(self.tc["prompts_per_round"]) != 1 or self.G != 4:
+            raise ValueError("Expr4 fixes one prompt per round and G = 4")
+
+    def _select_train_rows(self, seq: list[dict]) -> list[dict]:
+        if len(seq) < self.rounds or (not self.smoke and len(seq) != self.rounds):
+            raise RuntimeError(f"{len(seq)} train prompts for {self.rounds} rounds (each prompt is used exactly once)")
+        return seq[: self.rounds]
+
+    def _code_record(self) -> dict:
+        return code_record()
+
+    def budget_exhausted(self) -> bool:
+        """Formal runs stop at a fixed round count only."""
+        return False
+
+    def is_complete(self, target: int) -> bool:
+        return self.counters["round"] == target
 
     # ---------------------------------------------------------------- state
     def state_dict(self) -> dict:
@@ -290,8 +316,8 @@ class Trainer:
     def _drop_after(self, r: int) -> None:
         """Rows and checkpoints past the resume point are archived (never deleted)."""
         stamp = time.strftime("%Y%m%dT%H%M%S")
-        for fname, fields in (("training_log.csv", LOG_FIELDS), ("ddpo_parity_events.csv", EVENT_FIELDS),
-                              ("resources.csv", RES_FIELDS)):
+        for fname, fields in (("training_log.csv", self.LOG_FIELDS), ("ddpo_parity_events.csv", EVENT_FIELDS),
+                              ("resources.csv", RES_FIELDS), *self.EXTRA_CSVS):
             p = self.dir / fname
             if not p.is_file():
                 continue
@@ -323,16 +349,17 @@ class Trainer:
         return [torch.randperm(steps, generator=torch.Generator().manual_seed(
             C.seed_for("expr4_train", r, k, "timestep")))[:n].tolist() for k in range(self.G)]
 
-    def run_round(self, r: int) -> dict:
-        from algorithms import NonRetryableError, group_advantages
-        from algorithms.ddpo import ddpo_rollout, ddpo_update
-        from algorithms.diffusion_nft import nft_update, nft_weights
-        p, tc, row = self.policy, self.tc, self.train_rows[r - 1]
-        prompt, text = row["gen_prompt"], row[self.text_field]
-        seeds, retries, waves, sr = self.round_seeds(r), 0, [], None
-        t0 = time.time()
-        trajs, items = [], []
-        for k, s in enumerate(seeds):
+    def noise_seeds(self, r: int, ts: list[list[int]]) -> list[dict]:
+        """NFT forward-noising seeds of round r: one per (clip k, training grid index j)."""
+        return [{j: C.seed_for("expr4_train", r, k, j, "noise") for j in ts[k]} for k in range(len(ts))]
+
+    def rollout(self, r: int, prompt: str, seeds: list[int], k0: int = 0) -> dict:
+        """G clips of one prompt: DDPO Flow-SDE trajectories under the current LoRA, or NFT stock-ODE samples under
+        the old policy. k0 offsets the clip index in log messages only (two-stage rollouts)."""
+        from algorithms.ddpo import ddpo_rollout
+        p, tc = self.policy, self.tc
+        retries, waves, sr, trajs, items = 0, [], None, [], []
+        for k, s in enumerate(seeds, start=k0):
             if self.method == "ddpo":
                 tr, n = with_retries(lambda: ddpo_rollout(p, prompt, s), tc["gen_retries"], self.log, f"round {r} k{k}")
                 trajs.append(tr)
@@ -345,29 +372,57 @@ class Trainer:
             retries += n
             check_audio(wave, sr, self.cfg)
             waves.append(wave.float())
+        return {"trajs": trajs, "items": items, "waves": waves, "sr": sr, "retries": retries}
+
+    def update(self, r: int, ro: dict, adv, ts: list[list[int]], *, ddpo_cfg: dict | None = None,
+               nft_cfg: dict | None = None, loss_scale: float = 1.0) -> tuple[dict, str]:
+        """One optimizer step from the group's advantages (formal: tc["ddpo"] / tc["diffusion_nft"], scale 1)."""
+        from algorithms.ddpo import ddpo_update
+        from algorithms.diffusion_nft import nft_update, nft_weights
+        p, tc = self.policy, self.tc
+        clip = float(tc["advantage"]["clip"])
+        extra = {} if loss_scale == 1.0 else {"loss_scale": loss_scale}
+        if self.method == "ddpo":
+            m = ddpo_update(p, self.opt, ro["trajs"], ts, adv, ddpo_cfg or tc["ddpo"], clip, float(tc["max_grad_norm"]),
+                            r, **extra)
+            kind = "clipped advantage A_i (DDPO)"
+        else:
+            m = nft_update(p, self.opt, ro["items"], nft_weights(adv, clip), ts, self.noise_seeds(r, ts),
+                           nft_cfg or tc["diffusion_nft"], clip, float(tc["max_grad_norm"]), r, **extra)
+            kind = "optimality weight r_i (DiffusionNFT)"
+        self.sched.step()
+        return m, kind
+
+    def run_round(self, r: int) -> dict:
+        from algorithms import group_advantages
+        tc, row = self.tc, self.train_rows[r - 1]
+        prompt, text = row["gen_prompt"], row[self.text_field]
+        seeds = self.round_seeds(r)
+        t0 = time.time()
+        ro = self.rollout(r, prompt, seeds)
         t1 = time.time()
-        rewards = self.reward.score(torch.stack(waves), sr, [text] * self.G)
+        rewards = self.reward.score(torch.stack(ro["waves"]), ro["sr"], [text] * self.G)
         t2 = time.time()
         adv, std, zero_var = group_advantages(rewards, float(tc["advantage"]["eps"]))
         if zero_var and tc["zero_variance"] != "step":
             raise ValueError("only zero_variance = step is implemented")
         ts = self.timesteps(r)
-        clip = float(tc["advantage"]["clip"])
-        if self.method == "ddpo":
-            m = ddpo_update(p, self.opt, trajs, ts, adv, tc["ddpo"], clip, float(tc["max_grad_norm"]), r)
-            kind = "clipped advantage A_i (DDPO)"
-        else:
-            noise = [{j: C.seed_for("expr4_train", r, k, j, "noise") for j in ts[k]} for k in range(self.G)]
-            m = nft_update(p, self.opt, items, nft_weights(adv, clip), ts, noise, tc["diffusion_nft"], clip,
-                           float(tc["max_grad_norm"]), r)
-            kind = "optimality weight r_i (DiffusionNFT)"
-        self.sched.step()
+        m, kind = self.update(r, ro, adv, ts)
         t3 = time.time()
+        return self.book(r, row, seeds, ro, rewards, adv, zero_var, m, kind, (t0, t1, t2, t3))
+
+    def book(self, r: int, row: dict, seeds: list[int], ro: dict, rewards, adv, zero_var: bool, m: dict, kind: str,
+             times: tuple) -> dict:
+        """Counters, parity record, guards and the training-log row of round r (shared by every variant)."""
+        from algorithms import NonRetryableError
+        tc, waves, retries = self.tc, ro["waves"], ro["retries"]
+        t0, t1, t2, t3 = times
+        G = len(seeds)
         c = self.counters
         c["round"] = r
         c["optimizer_steps"] += m["optimizer_steps"]
         c["backward_calls"] += m["backward_calls"]
-        c["generated"] += self.G
+        c["generated"] += G
         c["gen_retries"] += retries
         for e in m.get("parity_events", []):
             C.append_csv(self.dir / "ddpo_parity_events.csv", e, EVENT_FIELDS)
@@ -376,7 +431,7 @@ class Trainer:
         peaks = [float(w.abs().max()) for w in waves]
         g = tc["guards"]
         silent = sum(x < float(g["silent_peak"]) for x in peaks)
-        self.guards["silent_streak"] = self.guards["silent_streak"] + 1 if silent == self.G else 0
+        self.guards["silent_streak"] = self.guards["silent_streak"] + 1 if silent == G else 0
         self.guards["refdev"] = (self.guards["refdev"] + [m["reference_deviation"]])[-int(g["reference_deviation_window"]):]
         w = self.guards["refdev"]
         if len(w) == int(g["reference_deviation_window"]) and sum(w) / len(w) > float(g["reference_deviation_warn"]):
@@ -398,7 +453,7 @@ class Trainer:
                                         "ddpo_mean_gap_max", "nft_policy_loss", "nft_old_deviation", "nft_old_decay")}}
         out["raw_rewards"] = [float(x) for x in rewards]                  # ";"-joined in the CSV
         out["loss_input_values"] = [float(x) for x in m["loss_inputs"]]
-        for k in range(self.G):
+        for k in range(G):
             out[f"raw_reward_{k}"] = float(rewards[k])
             out[f"loss_input_{k}"] = float(m["loss_inputs"][k])
             out[f"advantage_{k}"] = float(adv[k])
@@ -462,6 +517,10 @@ class Trainer:
                                ("data lock", rec.get("data_lock_sha256") == self.lock_sha)) if not ok]
         if bad:
             raise NonRetryableError(f"shared round-0 validation does not match this run: {bad}")
+        self._copy_round0(shared, rec)
+
+    def _copy_round0(self, shared: Path, rec: dict, **extra) -> None:
+        """Copy the shared round-0 clips (sha256-checked) into this run's val/round_000 (read-only on `shared`)."""
         out = self.val_dir(0)
         out.mkdir(parents=True, exist_ok=True)
         rows = []
@@ -472,7 +531,7 @@ class Trainer:
                 raise RuntimeError(f"copy of the shared round-0 clip {x['sample_id']} differs")
             rows.append(dict(x, wav_path=C.rel(self.cfg, dst), shared_from=C.rel(self.cfg, shared)))
         C.write_csv(out / "val_m3.csv", rows, VAL_FIELDS)
-        C.write_json(out / "COMPLETE.json", dict(rec, copied_from=C.rel(self.cfg, shared)))
+        C.write_json(out / "COMPLETE.json", dict(rec, copied_from=C.rel(self.cfg, shared), **extra))
 
     def _val_prompts_sha(self) -> str:
         return C.sha256_text("\n".join(f"{v['sample_id']}\t{v['gen_prompt']}\t{v[self.text_field]}" for v in self.val_rows))
@@ -508,7 +567,7 @@ class Trainer:
         from algorithms import NonRetryableError
         until = self.rounds if until is None else min(until, self.rounds)
         every = int(self.tc["latest_every"])
-        while self.counters["round"] < until:
+        while self.counters["round"] < until and not self.budget_exhausted():
             r = self.counters["round"] + 1
             if torch.cuda.is_available():
                 torch.cuda.reset_peak_memory_stats()
@@ -518,7 +577,7 @@ class Trainer:
             lap = monitor.lap() if monitor else {"rss_gb": C.rss_gb(), "gpu_used_gb": None}
             res["rss_tree_gb"], res["gpu_used_gb"] = lap.get("rss_gb"), lap.get("gpu_used_gb")
             row.update({k: res[k] for k in ("peak_vram_gb", "peak_vram_reserved_gb", "rss_gb", "rss_tree_gb", "gpu_used_gb")})
-            C.append_csv(self.dir / "training_log.csv", row, LOG_FIELDS)
+            C.append_csv(self.dir / "training_log.csv", row, self.LOG_FIELDS)
             C.append_csv(self.dir / "resources.csv", res, RES_FIELDS)
             self.log(f"{self.method} round {r}/{self.rounds}: R {row['reward_mean']:.4f} +- {row['reward_std']:.4f} "
                      f"loss {row['loss']:.4g} |g| {row['grad_norm']:.3g} {row['seconds']:.1f}s "
@@ -554,14 +613,15 @@ class Trainer:
 
 # ---------------------------------------------------------------------------------------------------- stage: train
 def train(cfg: dict, method: str, *, mock_rm: bool = False, force_retry: bool = False, policy=None, reward=None,
-          until: int | None = None, log=None) -> dict:
+          until: int | None = None, log=None, trainer_cls=None) -> dict:
     """Formal training of one method (resumable, idempotent). Writes runs/<method>/STATUS.json.
-    Only one job per run folder (heartbeat lock runs/<method>/.run.lock; a dead holder's lock expires)."""
+    Only one job per run folder (heartbeat lock runs/<method>/.run.lock; a dead holder's lock expires).
+    Extension hook (default off): ext/train_variant passes its Trainer subclass and cfg["_run_dir"] / cfg["_ext"]."""
     smoke = bool(cfg.get("_smoke"))
-    rd = C.run_dir(cfg, method)
+    rd = run_dir_for(cfg, method)
     rd.mkdir(parents=True, exist_ok=True)
     log = log or C.Log(rd / "train.log")
-    if mock_rm and not smoke:
+    if mock_rm and not smoke and not cfg.get("_ext"):
         raise SystemExit("--mock-rm is for smoke / plumbing trees only, never for runs/ of the formal experiment")
     st = C.read_json(rd / "STATUS.json", {})
     target = int(cfg["smoke"]["rounds"] if smoke else cfg["train"]["rounds"])
@@ -573,7 +633,8 @@ def train(cfg: dict, method: str, *, mock_rm: bool = False, force_retry: bool = 
         raise SystemExit(f"{method}: previous FAIL needs diagnosis ({st.get('error')}); then rerun with "
                          "--force-retry (the FAIL record is kept in status_history/)")
     with C.dir_lock(rd / ".run.lock", wait_s=420, poll_s=15, log=log):
-        return _train_locked(cfg, method, rd, log, smoke, target, mock_rm, policy, reward, until)
+        return _train_locked(cfg, method, rd, log, smoke, target, mock_rm, policy, reward, until,
+                             trainer_cls or Trainer)
 
 
 def _check_resolved(cfg: dict, path: Path, log) -> None:
@@ -594,7 +655,7 @@ def _check_resolved(cfg: dict, path: Path, log) -> None:
     C.save_resolved(cfg, path, refuse_if_different=False)
 
 
-def _train_locked(cfg, method, rd, log, smoke, target, mock_rm, policy, reward, until) -> dict:
+def _train_locked(cfg, method, rd, log, smoke, target, mock_rm, policy, reward, until, trainer_cls=None) -> dict:
     from algorithms import NonRetryableError
     C.archive_status(rd)
     C.write_status(rd, "RUNNING", "train", method=method, fingerprint=C.train_fingerprint(cfg))
@@ -618,12 +679,12 @@ def _train_locked(cfg, method, rd, log, smoke, target, mock_rm, policy, reward, 
         if reward is None:
             import reward as R
             reward = R.build_reward(cfg, mock=mock_rm)
-        tr = Trainer(cfg, method, policy, reward, log=log, smoke=smoke)
+        tr = (trainer_cls or Trainer)(cfg, method, policy, reward, log=log, smoke=smoke)
         tr.start()
         tr.fit(until, monitor=monitor)
         peaks = monitor.stop()
         s = tr.summary()
-        done = s["rounds_done"] == target
+        done = tr.is_complete(target)
         try:
             ident = policy.identity() if hasattr(policy, "identity") else None
         except Exception as e:  # noqa: BLE001 - a record, never a reason to fail a finished run
@@ -631,7 +692,7 @@ def _train_locked(cfg, method, rd, log, smoke, target, mock_rm, policy, reward, 
         rec = C.write_status(rd, "PASS" if done else "RUNNING", "train", **s, peak_rss_tree_gb=peaks["rss_gb"],
                              peak_gpu_used_gb=peaks["gpu_used_gb"], gpu=policy.gpu_name(),
                              reward=reward.info() if hasattr(reward, "info") else None, policy=ident,
-                             recovery="python3 run.py --stage train --method " + method)
+                             recovery=(cfg.get("_ext") or {}).get("recovery") or "python3 run.py --stage train --method " + method)
         log(f"{method}: {'PASS' if done else 'stopped'} at round {s['rounds_done']}")
         return rec
     except BaseException as e:
@@ -644,8 +705,8 @@ def _train_locked(cfg, method, rd, log, smoke, target, mock_rm, policy, reward, 
         C.write_status(rd, "FAIL", "train", method=method, **fr,
                        parity_events=list(getattr(e, "events", [])), peak_rss_tree_gb=peaks["rss_gb"],
                        peak_gpu_used_gb=peaks["gpu_used_gb"], **{k: v for k, v in info.items() if k != "method"},
-                       recovery=("python3 run.py --stage train --method " + method
-                                 + (" --force-retry (after diagnosis)" if fr["force_required"] else "")))
+                       recovery=((cfg.get("_ext") or {}).get("recovery") or "python3 run.py --stage train --method " + method)
+                                + (" --force-retry (after diagnosis)" if fr["force_required"] else ""))
         log(f"{method}: FAIL {type(e).__name__}: {e}")
         raise
     finally:
