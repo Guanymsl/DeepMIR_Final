@@ -13,7 +13,7 @@ import numpy as np
 from scipy.stats import spearmanr
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import common as C
+import eval_common as C
 from eval import _check_weight, load_mono, prepare
 
 
@@ -45,7 +45,7 @@ def run(root, weights, seconds):
 
     torch.set_num_threads(2)
     torch.manual_seed(0)
-    config = C.eval_cfg(C.load_config())['clap']
+    config = C.default_eval_cfg()['clap']
     _check_weight(weights, config['sha256'], 'CLAP checkpoint')
     fixture = json.loads((root / 'fixture.json').read_text(encoding='utf-8'))
     with np.load(root / 'gold.npz', allow_pickle=False) as data:
