@@ -1,0 +1,42 @@
+id: P2_WS2_NFT_boundary_c1_s42_u600
+type: train_variant
+method: diffusion_nft
+question: Repeat the bounded s42 reference dose contrast on one 5070 Ti. Descriptive hardware robustness only.
+overrides:
+  nft.reference_coefficient: 1.0
+  rounds: 600
+  prompt_order: repeat
+minutes_estimate: 126
+expected:
+  rounds: 600
+  optimizer_steps: 600
+  training_log_rows: 600
+  backward_calls: 9600
+  generated_samples: 2400
+  checkpoints:
+  - 0
+  - 50
+  - 100
+  - 150
+  - 200
+  - 600
+  val_rounds:
+  - 0
+  - 50
+  - 100
+  - 150
+  - 200
+  - 600
+  evd: true
+controller:
+  lane: 1
+  minutes: 210
+  mem_gb: 40
+  cpus: 6
+  after:
+  - P2_WS2_rep_evd
+  - P2_WS2_resume_smoke
+  - P2_WS2_clap_parity
+  - P2_NFT_boundary_c1_s42_u600
+  - P2_NFT_boundary_c3_s42_u600
+  ws2_shared_clap: true

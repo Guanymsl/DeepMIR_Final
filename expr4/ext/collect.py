@@ -129,6 +129,9 @@ def run(cfg: dict, exp: dict, out: Path, log) -> dict:
     if exp.get('phase2_quality_gate') is True:
         from ext.phase2_quality_gate import run as run_quality_gate
         return run_quality_gate(cfg, exp, out, log)
+    if exp.get('ws2_mode') in ('recover_x01b', 'scorer_parity'):
+        from ext.phase2_ws2 import run as run_ws2
+        return run_ws2(cfg, exp, out, log)
     out = Path(out)
     ext_dir = C.path(cfg, "ext")
     secret, pools = secrets(cfg)

@@ -1,0 +1,31 @@
+id: P2_WS2_recover_X01b
+type: collect
+ws2_mode: recover_x01b
+manifest_sha256: 8e3940a1b2e9ac0f19b774ba85ee9644b2961b8f468eccd63c8ca83eaa5a4894
+checks_sha256: b6d028fd91acb993a949aae62713f890b49d3a464563450a90b9a8d3a7048643
+m3_cache_sha256: 9426653e361165d3e2dd7b50de886543140dd47cc67659d5f624e6426f2d165a
+compare:
+- - main|ddpo_u200|cfg1|s50
+  - main|base|cfg1|s50
+- - main|nft_u200|cfg1|s50
+  - main|base|cfg1|s50
+- - main|base|cfg1|s50
+  - X01_cfg_1v7:main|base|cfg1|s50
+expected:
+  reused_clips: 300
+  generated_clips: 0
+  scored: 300
+controller:
+  lane: 1
+  minutes: 45
+  mem_gb: 40
+  cpus: 8
+  after:
+  - XS_smoke
+  - X00_devset
+  - X01_cfg_1v7
+  - R01_nft_rep5070
+  - R02_ddpo_rep5070
+  after_ended:
+  - X01b_ctrl_5070
+  ws2_shared_clap: true

@@ -1,0 +1,30 @@
+id: P2_WS2_resume_smoke
+type: train_variant
+question: Actual G4 DDPO and NFT checkpoint restore on ws2, no mock scores.
+limits:
+  trainer_vram_reserved_gb: 15.0
+  gpu_used_gb: 15.5
+variants:
+- name: ddpo_g4
+  method: ddpo
+  resume_test: true
+  resume_after: 2
+  overrides:
+    rounds: 3
+- name: nft_g4
+  method: diffusion_nft
+  resume_test: true
+  resume_after: 2
+  overrides:
+    rounds: 3
+expected: {}
+controller:
+  lane: 1
+  minutes: 22
+  mem_gb: 40
+  cpus: 6
+  after:
+  - R01_nft_rep5070
+  - R02_ddpo_rep5070
+  - XS_smoke_train
+  ws2_shared_clap: true

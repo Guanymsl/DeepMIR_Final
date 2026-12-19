@@ -526,13 +526,18 @@ def _dispatch(cfg: dict, name: str, ids, captions, only=None) -> None:
     """Run extract_<name> in the python named by the environment variable (default: this interpreter)."""
     ec = C.eval_cfg(cfg)
     py = os.environ.get(ec["env"][f"{name}_python"])
+    clap_cache = os.environ.get("EXPR4_CLAP_HF_CACHE") if name == "clap" else None
     if not py or Path(py).resolve() == Path(sys.executable).resolve():
+        if clap_cache:
+            raise EvalError("The isolated CLAP cache requires a separate evaluator interpreter")
         (extract_clap(cfg, ids, captions, only) if name == "clap" else extract_av(cfg, ids, only))
         return
     tmp = C.root_of(cfg) / "eval" / "cache" / f"_cfg_{name}.json"
     tmp.parent.mkdir(parents=True, exist_ok=True)
     tmp.write_text(json.dumps(cfg, default=str), encoding="utf-8")
-    r = subprocess.run([py, str(Path(__file__).resolve()), "extract", name, "--cfg-json", str(tmp)] + (["--only", ",".join(only)] if only else []), check=False)
+    env = None if not clap_cache else {**os.environ, "HF_HUB_CACHE": clap_cache, "TRANSFORMERS_CACHE": clap_cache,
+                                      "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1"}
+    r = subprocess.run([py, str(Path(__file__).resolve()), "extract", name, "--cfg-json", str(tmp)] + (["--only", ",".join(only)] if only else []), check=False, env=env)
     if r.returncode != 0:
         raise EvalError(f"extractor '{name}' failed in {py} (exit {r.returncode})")
 
