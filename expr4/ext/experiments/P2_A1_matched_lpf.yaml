@@ -1,0 +1,10 @@
+id: P2_A1_matched_lpf
+type: matched_filter_probe
+n_prompts: 32
+expected: {sources: 64, probe_clips: 384, scored: 384}
+controller:
+  lane: 0
+  minutes: 25
+  mem_gb: 24
+  cpus: 4
+  after: [X00_devset, X05_m3probe]

@@ -86,6 +86,59 @@ def closest_pairs(left, right, tolerance):
     return matches
 
 
+def maximum_coverage_pairs(left, right, tolerance):
+    """Maximum-cardinality matches for a symmetric distance threshold on the M3 line."""
+    left = sorted(((numeric(row, 'm3'), row) for row in left if numeric(row, 'm3') is not None),
+                  key=lambda item: item[0])
+    right = sorted(((numeric(row, 'm3'), row) for row in right if numeric(row, 'm3') is not None),
+                   key=lambda item: item[0])
+    matches = []
+    a = b = 0
+    while a < len(left) and b < len(right):
+        delta = left[a][0] - right[b][0]
+        if -tolerance <= delta <= tolerance:
+            matches.append((left[a][1], right[b][1]))
+            a += 1
+            b += 1
+        elif delta < -tolerance:
+            a += 1
+        else:
+            b += 1
+    return matches
+
+
+def support_coverage(groups):
+    """Empirical interval intersection measured inside each prompt, before matching."""
+    shared = np.zeros(2, dtype=int)
+    counts = np.zeros(2, dtype=int)
+    overlapping = 0
+    for group in groups:
+        left, right = [np.array([v for r in rows if (v := numeric(r, 'm3')) is not None]) for rows in group]
+        counts += [len(left), len(right)]
+        if not len(left) or not len(right):
+            continue
+        lo, hi = max(left.min(), right.min()), min(left.max(), right.max())
+        if lo <= hi:
+            overlapping += 1
+            shared += [int(((scores >= lo) & (scores <= hi)).sum()) for scores in (left, right)]
+    return {'overlap_prompts': overlapping, 'scores_in_shared_interval': shared.tolist(), 'all_scores': counts.tolist()}
+
+
+def matched_summary(matches, rng):
+    metrics = {}
+    for metric in (*METRICS, 'kl_passt'):
+        per_prompt = []
+        for group in matches:
+            diffs = [a - b for left, right in group if (a := numeric(left, metric)) is not None
+                     and (b := numeric(right, metric)) is not None]
+            if diffs:
+                per_prompt.append(np.mean(diffs))
+        metrics[metric] = paired(per_prompt, rng)
+    distances = [abs(numeric(left, 'm3') - numeric(right, 'm3')) for group in matches for left, right in group]
+    return {'matched_candidates': len(distances), 'matched_prompts': sum(map(bool, matches)),
+            'median_absolute_m3_gap': float(np.median(distances)) if distances else None, 'metrics': metrics}
+
+
 def analyze_bon(rows, rng):
     table = defaultdict(list)
     for r in rows:
@@ -98,18 +151,16 @@ def analyze_bon(rows, rng):
     result = {}
     for model in models:
         result[model] = {}
-        for tolerance in (0.10, 0.25):
-            matches = [closest_pairs(table[p, model], table[p, 'base'], tolerance) for p in prompts]
-            metrics = {}
-            for metric in (*METRICS, 'kl_passt'):
-                per_prompt = []
-                for group in matches:
-                    diffs = [a - b for left, right in group if (a := numeric(left, metric)) is not None
-                             and (b := numeric(right, metric)) is not None]
-                    if diffs:
-                        per_prompt.append(np.mean(diffs))
-                metrics[metric] = paired(per_prompt, rng)
-            result[model][str(tolerance)] = {'matched_candidates': sum(map(len, matches)), 'metrics': metrics}
+        groups = [(table[p, model], table[p, 'base']) for p in prompts]
+        result[model]['shared_support'] = support_coverage(groups)
+        for tolerance in (0.05, 0.10, 0.25, 0.50):
+            matches = [closest_pairs(left, right, tolerance) for left, right in groups]
+            row = matched_summary(matches, rng)
+            row['coverage_each_arm'] = row['matched_candidates'] / (32 * len(prompts))
+            if tolerance in (0.10, 0.25):
+                row['maximum_cardinality_sensitivity'] = matched_summary([
+                    maximum_coverage_pairs(left, right, tolerance) for left, right in groups], rng)
+            result[model][str(tolerance)] = row
     return {'rows': len(rows), 'prompts': len(prompts), 'direction': 'trained minus Base',
             'scope': 'Greedy closest pairs inside each prompt, without replacement, using shared M3 support. Prompt bootstrap. Selection on M3 makes this a descriptive association.', 'results': result}
 

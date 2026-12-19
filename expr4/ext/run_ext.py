@@ -43,16 +43,20 @@ HANDLERS = {
     "devset": "ext.devset:run",
     "gen_eval": "ext.run_ext:gen_eval",
     "m3_probe": "ext.probe:run",
+    "matched_filter_probe": "ext.matched_filter_probe:run",
     "bon_pool": "ext.bon:run",
     "m3_uncert": "ext.uncert:run",
     "train_variant": "ext.train_variant:run",
     "grad_bank": "ext.gradbank:run",
+    "nft_checkpoint_step": "ext.nft_checkpoint_step:run",
     "smoke": "ext.run_ext:smoke",
 }
 CODE_FILES = ["ext/__init__.py", "ext/run_ext.py", "ext/gen.py", "ext/score.py", "ext/devset.py", "ext/probe.py",
               "ext/bon.py", "ext/uncert.py", "common.py", "eval.py", "eval_common.py", "inference.py", "reward.py",
               "train.py", "dataset.py", "algorithms/policy.py"]
 TRAINER_CODE = {"train_variant": ["ext/train_variant.py"], "grad_bank": ["ext/gradbank.py"],
+                "nft_checkpoint_step": ["ext/nft_checkpoint_step.py", "ext/train_variant.py", "algorithms/diffusion_nft.py"],
+                "matched_filter_probe": ["ext/matched_filter_probe.py", "ext/phase2_reward_audit.py"],
                 "collect": ["ext/collect.py"]}
 
 

@@ -38,13 +38,16 @@ def check_host_limits(root):
     return {'free_vram_gib': free / 2**30, 'free_ram_gib': free_ram, 'temperature_c': int(temperature)}
 
 
-def run(root, weights, seconds):
+def run(root, weights, seconds, disable_tf32=False):
     import laion_clap
     import torch
     import transformers
 
     torch.set_num_threads(2)
     torch.manual_seed(0)
+    if disable_tf32:
+        torch.backends.cuda.matmul.allow_tf32 = False
+        torch.backends.cudnn.allow_tf32 = False
     config = C.default_eval_cfg()['clap']
     _check_weight(weights, config['sha256'], 'CLAP checkpoint')
     fixture = json.loads((root / 'fixture.json').read_text(encoding='utf-8'))
@@ -90,6 +93,8 @@ def run(root, weights, seconds):
                   and min(gates['min_audio_cosine'], gates['min_text_cosine']) >= 0.999)
         print(json.dumps({'stage': 'scorer_parity', 'pass': parity, 'gates': gates,
                           'torch': str(torch.__version__), 'transformers': transformers.__version__,
+                          'cuda_matmul_tf32': torch.backends.cuda.matmul.allow_tf32,
+                          'cudnn_tf32': torch.backends.cudnn.allow_tf32,
                           'checkpoint_sha256': config['sha256'], 'device': torch.cuda.get_device_name(),
                           'fixture_sha256': C.sha256_file(root / 'fixture.json'),
                           'reference': 'CLAP audio/text evaluation only; no PaSST or FAD reference distribution used'}), flush=True)
@@ -122,6 +127,7 @@ if __name__ == '__main__':
     parser.add_argument('fixture', type=Path)
     parser.add_argument('weights', type=Path)
     parser.add_argument('--seconds', type=int, default=0, choices=(0, 1200, 1500, 1800))
+    parser.add_argument('--disable-tf32', action='store_true')
     args = parser.parse_args()
-    if not run(args.fixture, args.weights, args.seconds):
+    if not run(args.fixture, args.weights, args.seconds, args.disable_tf32):
         raise SystemExit(2)
