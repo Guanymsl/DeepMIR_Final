@@ -91,6 +91,22 @@ def run(cfg, exp, out, log):
     dev = DV.load_dev(DV.dev_paths(cfg))
     ordered = sorted(dev, key=lambda r: r['sample_id'])
     n = int(exp['n_prompts'])
+    excluded_probe = exp.get('exclude_discovery_probe')
+    if excluded_probe is not None:
+        if excluded_probe != 'P2_A1_matched_lpf':
+            raise ValueError('Unregistered discovery panel for the matched-filter replication')
+        previous = root / 'ext' / excluded_probe
+        previous_manifest = previous / 'probe_manifest.csv'
+        receipt = C.read_json(previous / 'STATUS.json') or {}
+        if (receipt.get('state') != 'PASS' or receipt.get('mock_rm') is not False
+                or receipt.get('outputs', {}).get(C.rel(cfg, previous_manifest)) != C.sha256_file(previous_manifest)):
+            raise ValueError('The discovery panel has no matching signed manifest')
+        discovery = {r['prompt_id'] for r in C.read_csv(previous_manifest)}
+        if len(discovery) != 32 or not discovery <= {r['sample_id'] for r in ordered}:
+            raise ValueError('The discovery panel differs from the locked D100')
+        ordered = [row for row in ordered if row['sample_id'] not in discovery]
+        if len(ordered) != n:
+            raise ValueError('The replication must use every remaining D100 prompt')
     positions = [int(i) for i in np.linspace(0, len(ordered)-1, n)]
     if n < 2 or len(set(positions)) != n:
         raise ValueError('Invalid D100 panel size')
@@ -141,6 +157,7 @@ def run(cfg, exp, out, log):
     analysis = Path(out) / 'analysis.json'
     C.write_json(analysis, {'contrasts': report, 'control_checks': level, 'panel_size': n,
                            'source_manifest_sha256': C.sha256_file(manifest), 'rate': RATE,
+                          'excluded_discovery_probe': excluded_probe,
                            'source_restriction': 'Internal authorized X05 audio only. Source content can still differ.'})
     counts = {'sources': 2*n, 'probe_clips': len(rows), 'scored': len(scores)}
     return result(counts, exp['expected'], failed=failures, outputs=[new_manifest, Path(out) / 'per_clip.csv', analysis])

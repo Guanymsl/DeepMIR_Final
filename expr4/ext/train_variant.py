@@ -757,6 +757,8 @@ def _outputs(p: dict) -> list[Path]:
     rec = C.read_json(p["evd_dir"] / "EVD_COMPLETE.json") or {}
     files += [p["evd_dir"] / "EVD_COMPLETE.json"] + [p["out"] / rec[k] for k in ("per_clip_path", "set_metrics_path")
                                                     if rec.get(k)]
+    if rec:
+        files.append(p["evd_dir"] / "_features.npz")
     return [f for f in files if f.is_file()]
 
 

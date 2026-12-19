@@ -1,0 +1,17 @@
+id: P2_X05_matched_replication
+type: matched_filter_probe
+n_prompts: 68
+exclude_discovery_probe: P2_A1_matched_lpf
+expected:
+  sources: 136
+  probe_clips: 816
+  scored: 816
+controller:
+  lane: 0
+  minutes: 40
+  mem_gb: 24
+  cpus: 4
+  after:
+  - X00_devset
+  - X05_m3probe
+  - P2_A1_matched_lpf

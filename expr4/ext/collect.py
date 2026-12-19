@@ -126,6 +126,9 @@ def benchmark_rows(cfg: dict, d: Path, st: dict, rc: dict) -> list[dict]:
 
 def run(cfg: dict, exp: dict, out: Path, log) -> dict:
     from ext import result
+    if exp.get('phase2_quality_gate') is True:
+        from ext.phase2_quality_gate import run as run_quality_gate
+        return run_quality_gate(cfg, exp, out, log)
     out = Path(out)
     ext_dir = C.path(cfg, "ext")
     secret, pools = secrets(cfg)

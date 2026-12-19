@@ -1,0 +1,36 @@
+id: P2_Q4_low_weak_s44_u200
+type: train_variant
+method: diffusion_nft
+question: Matched modern-runtime comparison; all allocation and EVD settings are fixed.
+overrides:
+  seed: 44
+  learning_rate: 4.0e-05
+minutes_estimate: 51
+expected:
+  rounds: 200
+  optimizer_steps: 200
+  training_log_rows: 200
+  backward_calls: 3200
+  generated_samples: 800
+  checkpoints:
+  - 0
+  - 50
+  - 100
+  - 150
+  - 200
+  val_rounds:
+  - 0
+  - 50
+  - 100
+  - 150
+  - 200
+  evd: true
+controller:
+  lane: 0
+  minutes: 77
+  mem_gb: 40
+  cpus: 6
+  after:
+  - XS_smoke_train
+  - X00_devset
+  - P2_Q4_s42_factorial_gate
