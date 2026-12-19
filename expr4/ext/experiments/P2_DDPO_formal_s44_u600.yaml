@@ -1,0 +1,34 @@
+id: P2_DDPO_formal_s44_u600
+type: train_variant
+method: ddpo
+question: Replicate matched long-horizon formal control with preserved replay guard
+overrides:
+  seed: 44
+  rounds: 600
+  prompt_order: repeat
+expected:
+  rounds: 600
+  optimizer_steps: 600
+  training_log_rows: 600
+  backward_calls: 9600
+  generated_samples: 2400
+  checkpoints: &id001
+  - 0
+  - 50
+  - 100
+  - 150
+  - 200
+  - 600
+  val_rounds: *id001
+  evd: true
+minutes_estimate: 126
+controller:
+  lane: 0
+  minutes: 189
+  mem_gb: 40
+  cpus: 6
+  after:
+  - XS_smoke_train
+  - X00_devset
+  - T02
+  - P2_DDPO_kl02_s44
