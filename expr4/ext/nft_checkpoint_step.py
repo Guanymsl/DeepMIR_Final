@@ -208,6 +208,13 @@ def run(cfg, exp, out, log=print):
         raise ValueError('This real-checkpoint run requires the approved full design and M3 scorer')
     base = formal_base(cfg)
     base['_lock_sha256'] = C.verify_lock(base)['sha256']
+    prior = exp.get('prior_attempt')
+    if prior is not None:
+        if prior != 'P2_B3_NFT_exact_s42':
+            raise ValueError('Unexpected retry lineage')
+        previous = C.read_json(C.path(base, 'ext', prior, 'STATUS.json')) or {}
+        if previous.get('state') != 'FAIL' or 'code_sha256' not in previous.get('error', ''):
+            raise ValueError('The code-provenance retry requires the recorded pre-rollout failure')
     train = base['train']
     indices = tuple(exp['grid_indices'])
     rounds = tuple(exp['rounds'])
@@ -246,7 +253,8 @@ def run(cfg, exp, out, log=print):
     record = Path(out) / 'checkpoint_step.json'
     C.write_json(record, {'design': 'Paired on fixed round-0 old-policy rollouts, M3 scores, noise and grid. Each coefficient is a separate real one-step replay from the same checkpoint and moments.',
                           'checkpoints': reports, 'max_linearity_error': max(errors, default=None), 'tolerance': tol,
-                          'data_lock_sha256': base['_lock_sha256'], 'fixed_seeds': [v[-1] for v in cohort]})
+                          'data_lock_sha256': base['_lock_sha256'], 'fixed_seeds': [v[-1] for v in cohort],
+                          'prior_attempt': prior})
     counts = {'checkpoints': len(reports), 'prompts_per_checkpoint': len(cohort), 'timesteps_per_clip': len(indices),
               'replays': sum(len(item['replays']) for s in reports.values() for item in s['prompts'])}
     return result(counts, exp['expected'], failed=[] if passed else ['formal_gradient_linearity'], outputs=[record],
