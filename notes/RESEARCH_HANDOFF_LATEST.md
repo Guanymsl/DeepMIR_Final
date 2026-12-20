@@ -232,6 +232,6 @@ Phase 2 已完成 item 實耗(STATUS started→updated 加總，12/20 18:40):35.
   - N1:S2/S3 只檢查前一階段的 checkpoint,不檢查前一階段是否 PASS。
   - N3:S1 每輪若大於約 3.5 分,S2/S3 會逾時,需要審查過的 `_r2`。
 - **剩下的本地依賴**(實驗本身沒有):
-  - (a) Stage 0 最終表格:遠端 s0driver 仍在跑,結果在叢集 `<SHARED>/phase3_stage0/`,需下個 session 收回並 push。
+  - (a) Stage 0 已完成並 push(gate PASS;`expr4/phase3/docs/offline_report.md`)。正式 calibration 等 P3_CAL 跑完後，用 `run_job.sh aggregate --calibration calibration.json` 套用，不需重新評分。
   - (b) 結果同步 GitHub 與 12/21 18:00 凍結版報告:需要下個 session。
 - 100/200-update extensions 未部署,要等 50-update validation 與組員、使用者確認。
