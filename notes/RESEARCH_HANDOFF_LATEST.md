@@ -129,3 +129,14 @@ Phase 2 已完成 item 實耗(STATUS started→updated 加總，12/20 18:40):35.
 3. 報告素材：`<SHARED>/expr4_report_auto/out/LATEST/REPORT_ASSETS.md`;凍結版 `out/FREEZE_20261221_1800TW/`;每次建置的 `RECEIPT.json`。
 4. 處理 §6 HOLD;新 wave 照 §1 流程。
 5. 本機 tmp/ 若遺失，從備份 tar 還原 wave 工具。
+
+## 10. 盲聽 session 移交的分析待辦(12/20 11:30Z 確認)
+
+盲聽 session 確認：它不再部署 wave、不再 submit/scancel 任何 Slurm job、不再動 plan.json 或 controller。它最後一次部署是 25p(08:25Z),之後沒有未記錄的部署。它的本機 waiter 已停。下列分析移交本 session(都不涉及部署):
+
+1. **`P2_V1_smoke_ws2` 結果檢查**(job 1756):若失敗原因只是 VRAM,要先寫 prereg amendment 並重新審查，才能改卡或改設定。
+2. **結果分析**:25n、25o、25p、`P2_OFF_light_s42`、`P2_DDPO_b02_s46`。
+3. **`build_report.py` 重跑**(遠端報告管線已每 10 分鐘自動重算 registry 內的 arm;25o/25p/25q/25r 的 arm 要等 registry 擴充完成)。
+4. **P0 slides**。
+5. 盲聽(網站、音訊、資料收集、統計)由盲聽 session 負責；狀態檔在 `final_project/deliverables_20261221/BLIND_LISTENING_STATUS.md`(不含個別評分)。報告中盲聽欄位維持 PENDING,直到該檔給出結果。
+6. 移交時的補充說明在 `tmp/RESEARCH_HANDOFF_ADDENDUM_20261220.md`。其中 `tmp/expr4_ddpo_b3` 已併入並部署為 25q(`5e320d7`);`tmp/expr4_reg_math`(68c88b3、92393d2)仍是 HOLD(見 §5 第 1 點)。
