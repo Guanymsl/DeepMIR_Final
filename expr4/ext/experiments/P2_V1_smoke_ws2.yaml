@@ -1,0 +1,17 @@
+# ACE-Step v1 smoke on the RTX 5070 Ti (ws2), same stages as P2_V1_smoke_5090 (PHASE2_V1_VS_15_PREREG.md section B:
+# S3 peak <= 15 GB on the 5070 Ti -> trainer reserved VRAM <= 15.0 GB, card memory incl. the M3 server <= 15.5 GB).
+# SMOKE - not a result.
+id: P2_V1_smoke_ws2
+type: v1_smoke
+gpu_contains: "5070"
+stages: [S1, S2, S3]
+s1: {n_clips: 2}
+limits: {trainer_vram_reserved_gb: 15.0, gpu_used_gb: 15.5}
+minutes_estimate: 50
+controller:
+  lane: 1
+  minutes: 75
+  mem_gb: 48
+  cpus: 8
+  after: []
+  ws2_shared_clap: true

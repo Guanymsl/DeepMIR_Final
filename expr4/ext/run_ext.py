@@ -15,7 +15,8 @@ verified clip / score).
 
 Handlers (run(cfg, exp, out, log) -> dict, see ext/__init__.py): devset (X00), gen_eval (X01-X04), m3_probe (X05),
 bon_pool (X06), m3_uncert (X07), smoke (XS_smoke); train_variant and grad_bank belong to the trainer and are imported
-lazily (ext.train_variant.run, ext.gradbank.run).
+lazily (ext.train_variant.run, ext.gradbank.run). v1_smoke (P2_V1_smoke_*): ext.v1_smoke.run. A gen_eval YAML may set
+`backend: acestep_v1` (cfg["train"] -> algorithms/policy_v1.v1_train_section before anything else; PHASE2_V1_IMPL.md).
 """
 from __future__ import annotations
 
@@ -50,14 +51,18 @@ HANDLERS = {
     "grad_bank": "ext.gradbank:run",
     "nft_checkpoint_step": "ext.nft_checkpoint_step:run",
     "smoke": "ext.run_ext:smoke",
+    "v1_smoke": "ext.v1_smoke:run",
 }
 CODE_FILES = ["ext/__init__.py", "ext/run_ext.py", "ext/gen.py", "ext/score.py", "ext/devset.py", "ext/probe.py",
               "ext/bon.py", "ext/uncert.py", "common.py", "eval.py", "eval_common.py", "inference.py", "reward.py",
-              "train.py", "dataset.py", "algorithms/policy.py"]
+              "train.py", "dataset.py", "algorithms/policy.py", "algorithms/policy_v1.py",
+              "algorithms/v1_config.py"]
 TRAINER_CODE = {"train_variant": ["ext/train_variant.py"], "grad_bank": ["ext/gradbank.py"],
                 "nft_checkpoint_step": ["ext/nft_checkpoint_step.py", "ext/train_variant.py", "algorithms/diffusion_nft.py"],
                 "matched_filter_probe": ["ext/matched_filter_probe.py", "ext/phase2_reward_audit.py"],
-                "collect": ["ext/collect.py"]}
+                "collect": ["ext/collect.py"],
+                "v1_smoke": ["ext/v1_smoke.py", "ext/train_variant.py", "algorithms/diffusion_nft.py"]}
+BACKEND_TYPES = ("gen_eval",)          # types that accept a top-level `backend:` (train_variant: overrides.backend)
 
 
 def handler(kind: str):
@@ -95,6 +100,12 @@ def resolve(exp_id: str, root=None, mock_rm=False, limit_prompts=None, limit_rou
     cfg = C.load_config(root=root)
     if not cfg.get("root"):
         raise RuntimeError("data root unknown: pass --root or set $EXPR4_ROOT")
+    if "backend" in exp:                       # ACE-Step v1 generation / evaluation (PHASE2_V1_IMPL.md)
+        if exp["type"] not in BACKEND_TYPES or exp["backend"] != "acestep_v1":
+            raise ValueError(f"{exp_id}: top-level backend {exp['backend']!r} is only accepted as acestep_v1 for "
+                             f"{BACKEND_TYPES} (training: overrides.backend)")
+        from algorithms import v1_config as V1
+        cfg["train"] = V1.v1_train_section(cfg["train"])
     cfg["ext"] = exp
     cfg["ext_run"] = {"mock_rm": bool(mock_rm), "limit_prompts": limit_prompts, "limit_rounds": limit_rounds,
                       "limited": limit_prompts is not None or limit_rounds is not None}

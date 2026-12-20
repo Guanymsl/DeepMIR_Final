@@ -1,0 +1,26 @@
+# PHASE2_V1_VS_15_PREREG.md section B: v1 formal NFT (c_ref 1e-4, formal settings) on ACE-Step v1 3.5B, 200 rounds, seed 42, EVD of r200 on D100.
+# Submitted only after both v1 smokes and the v1 Base EVD (expansion gate "short -> 200 rounds").
+# minutes_estimate: the 1.5 arm (51 min on the 5090) + v1 own round-0 validation and weight sha256 check, x1.35
+# margin for the unmeasured v1 clip time (S1 of P2_V1_smoke_5090 records seconds per clip).
+id: P2_V1_nft_formal_s42
+type: train_variant
+method: diffusion_nft
+question: v1 formal NFT (c_ref 1e-4, formal settings) on ACE-Step v1 3.5B
+overrides:
+  backend: acestep_v1
+expected:
+  rounds: 200
+  optimizer_steps: 200
+  training_log_rows: 200
+  backward_calls: 3200
+  generated_samples: 800
+  checkpoints: [0, 50, 100, 150, 200]
+  val_rounds: [0, 50, 100, 150, 200]
+  evd: true
+minutes_estimate: 70
+controller:
+  lane: 0
+  minutes: 105
+  mem_gb: 40
+  cpus: 6
+  after: [P2_V1_smoke_5090, P2_V1_smoke_ws2, P2_V1_base_evd]

@@ -1,0 +1,27 @@
+# EVD of ACE-Step v1 Base (initial LoRA, B = 0) on D100 (PHASE2_V1_VS_15_PREREG.md section B): CFG 1, 50 steps, k0,
+# generation seeds seed_for("expr4x_gen", prompt_id, k) as every EVD (same seed ID, not the same noise as 1.5), the
+# EVD metrics (M3, CLAP, KL-PaSST, FAD, spectral) with embeddings. v1 specifics (shift 3, omega 0, 108 frames cut to
+# 10 s, UMT5 text encoder, 16 kHz vocoder bandwidth) in ext/docs/PHASE2_V1_IMPL.md. The comparison with the 1.5 Base
+# clips of X01 is on the same prompts and seed IDs (different model: descriptive only).
+id: P2_V1_base_evd
+type: gen_eval
+backend: acestep_v1
+gpu_contains: "5090"
+dev_n: 100
+grid:
+  - {block: evd, models: [base], cfg_scale: [1], steps: [50], k: [0]}
+checks:
+  dit_calls: true
+score:
+  metrics: [m3, clap, kl, fad, spectral]
+  embeddings: true
+  group_by: [block, model, cfg_scale, steps]
+compare:
+  - ["evd|base|cfg1|s50", "X01_cfg_1v7:main|base|cfg1|s50"]
+expected: {clips: 100}
+controller:
+  lane: 0
+  minutes: 45
+  mem_gb: 40
+  cpus: 8
+  after: [P2_V1_smoke_5090]

@@ -64,6 +64,12 @@ Overrides (YAML `overrides:`; values equal to the formal ones are no-ops, so `se
                                reward_corrected (per clip, ";"-joined) and rc_phi_nan, only when RC is active.
                                Validation and EVD keep the raw M3. eval.py / eval_common.py join the checkpoint code
                                record of RC runs.
+  backend: acestep_v1          ACE-Step v1 3.5B instead of the formal ACE-Step 1.5 Base (PHASE2_V1_IMPL.md; NFT only):
+                               train.acestep -> algorithms/policy_v1.V1_ACESTEP (pinned weights revision, manifest
+                               sha256, upstream commit, 50 steps, shift 3, omega 0, CFG 1, 108 frames cut to
+                               duration_s), lora.target_modules -> [to_q, to_k, to_v, to_out.0]. The run builds
+                               policy_v1.ExprV1Policy, generates its own round-0 validation (the formal round 0 is the
+                               1.5 model) and adds policy_v1.code_record() to its checkpoint code record.
 The applied overrides are recorded in train.ext, so the training fingerprint covers them; with no effective override
 the resolved train section and its fingerprint are the formal ones (tests/test_ext_train_variant.py).
 """
@@ -316,7 +322,8 @@ def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int
     x, changed = {}, []
     known = {"seed", "learning_rate", "kl_beta", "nft.reference_coefficient", "nft.old_decay",
              "train_timesteps_per_sample", "group_size", "rounds", "prompt_order", "advantage", "advantage_kappa",
-             "adaptive_reference", "adaptive_g", "prompt_sampling", "timestep_sampling", "reward_correction"}
+             "adaptive_reference", "adaptive_g", "prompt_sampling", "timestep_sampling", "reward_correction",
+             "backend"}
     if "uncertainty" in ov or "reward_lcb" in ov:
         raise NotImplementedError("uncertainty-aware reward (T31/T32) is pending on X07; no trainer support yet")
     bad = sorted(set(ov) - known)
@@ -327,6 +334,15 @@ def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int
         if method != m:
             raise ValueError(f"override {key} applies to {m} only (this experiment trains {method})")
 
+    if "backend" in ov:
+        name = str(ov["backend"])
+        if name != "acestep_v1":
+            raise ValueError(f"backend {name!r} unknown (only acestep_v1; the formal ACE-Step 1.5 Base needs no override)")
+        need("diffusion_nft", "backend")
+        from algorithms import v1_config as V1
+        out["train"] = tc = V1.v1_train_section(tc)
+        x["backend"] = name
+        changed.append("backend")
     if "seed" in ov and int(ov["seed"]) != int(cfg["seed"]):
         s = int(ov["seed"])
         x["seed"] = s
@@ -546,6 +562,9 @@ class ExtTrainer(T.Trainer):
 
     def _code_record(self) -> dict:
         rec = ext_code_record()
+        if self.x.get("backend") == "acestep_v1":                  # v1 runs: policy_v1.py + pinned upstream / weights
+            from algorithms import policy_v1 as V1
+            rec.update(V1.code_record())
         if self.rc is not None:                                     # RC training reads eval.spectral_metrics
             for name in RC_SPECTRAL_CODE:
                 f = C.HERE / name
@@ -752,8 +771,11 @@ class ExtTrainer(T.Trainer):
     # ---------------------------------------------------------------- round 0 (read-only reuse of the formal one)
     def shared_round0(self) -> None:
         """Round 0 is the Base model (B = 0) on the formal validation seeds, identical for every variant: the formal
-        runs/_shared_round0 clips are copied (sha256-checked) instead of regenerated; nothing is written there."""
+        runs/_shared_round0 clips are copied (sha256-checked) instead of regenerated; nothing is written there.
+        backend acestep_v1: the formal round 0 is another model, so the run generates its own (_own_round0)."""
         from algorithms import NonRetryableError
+        if self.x.get("backend") == "acestep_v1":
+            return self._own_round0()
         p = self.policy
         shared = Path(self.rt.get("round0_dir") or C.path(self.cfg, "runs", "_shared_round0", "val", "round_000"))
         rec = C.read_json(shared / "COMPLETE.json")
@@ -773,6 +795,28 @@ class ExtTrainer(T.Trainer):
             raise NonRetryableError(f"formal shared round-0 validation cannot be reused by this variant: {bad}")
         self._copy_round0(shared, rec, reused_by_extension=True, extension_fingerprint=self.fp,
                           extension_lora_init_sha256=p.lora_sha256(ref))
+
+    def _own_round0(self) -> None:
+        """v1 backend: zero-effect check of the initial LoRA (as Trainer.shared_round0), then the Base clips (B = 0,
+        formal validation seeds) generated into this run's val/round_000."""
+        from algorithms import NonRetryableError
+        p = self.policy
+        out = self.val_dir(0)
+        first = self.val_rows[0]
+        ze = p.zero_effect_check(first["gen_prompt"], C.seed_for("expr4_val", first["sample_id"]))
+        tol = float(self.cfg["smoke"]["zero_effect_tol"])
+        if not ze["lora_B_all_zero"] or ze["velocity_rel_diff"] > tol:
+            raise NonRetryableError(f"initial v1 LoRA is not effect-free: {ze}")
+        rows = self._val_generate(out, 0, p.reference_state)
+        C.write_csv(out / "val_m3.csv", rows, T.VAL_FIELDS)
+        C.write_json(out / "COMPLETE.json", {
+            "round": 0, "n": len(rows), "backend": "acestep_v1", "lora_init_sha256": p.lora_sha256(p.reference_state),
+            "lora_sha256": p.lora_sha256(p.reference_state), "fingerprint": self.fp, "zero_effect": ze,
+            "ids": [v["sample_id"] for v in self.val_rows], "prompts_sha256": self._val_prompts_sha(),
+            "data_lock_sha256": self.lock_sha, "gpu": p.gpu_name(), "generated_by": self.method,
+            "mean_m3": float(np.mean([x["m3"] for x in rows])),
+            "sha256": {x["sample_id"]: x["wav_sha256"] for x in rows}})
+        self.log(f"v1 round-0 validation generated ({len(rows)} clips), zero-effect check {ze}")
 
     def summary(self) -> dict:
         s = super().summary()
@@ -1091,7 +1135,10 @@ def run(cfg: dict, exp: dict, out, log=None, *, policy=None, reward=None, evd_fn
         evd_ok = done and verify_evd(p, final_round(p))[0]
         if not (done and evd_ok):
             if policy is None:
-                from algorithms.policy import build_policy
+                if (p["cfg"]["train"].get("ext") or {}).get("backend") == "acestep_v1":
+                    from algorithms.policy_v1 import build_policy_v1 as build_policy
+                else:
+                    from algorithms.policy import build_policy
                 policy = build_policy(p["cfg"])
                 built = int(p["cfg"]["train"]["lora"]["init_seed"])
             else:

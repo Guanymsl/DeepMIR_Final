@@ -9,6 +9,9 @@ differ from the formal run, and only inside `sampler(policy, cfg_scale, steps)`,
 With cfg_scale = 1.0 and steps = 50 the override is the identity (the formal values). What the stock code does for
 cfg_scale > 1 (ACE-Step APG with momentum, learned null-condition embedding, one doubled-batch DiT call per step) is
 documented with file:line evidence in ext/docs/CFG_PATH.md and checked at run time by DitProbe (below).
+ACE-Step v1 backend (algorithms/policy_v1, PHASE2_V1_IMPL.md): the policy brings its own sampler_override (CFG 1 only,
+grid from the upstream v1 scheduler) and its DiT call is the nn.Module policy.model.decoder, so DitProbe and dit_ok
+apply unchanged (one batch-1 call per step, no null condition).
 
 Seeds: seed_for("expr4x_gen", prompt_id, k), identical across models, CFG scales and step counts (PREREG section 0).
 Files: <out>/audio/<model>/cfg<scale>_s<steps>/<prompt_id>_k<k>.wav (float32, train.write_wav: no PEAK chunk, raw
@@ -122,6 +125,10 @@ def resolve_model(cfg: dict, spec: str, policy=None) -> dict:
 @contextmanager
 def sampler(policy, cfg_scale: float, steps: int):
     """Temporarily set the stock sampler's guidance scale and step count (restored on exit, also on errors)."""
+    if hasattr(policy, "sampler_override"):                     # ACE-Step v1 policy (its own scheduler grid)
+        with policy.sampler_override(cfg_scale, steps):
+            yield policy
+        return
     from gcca.ace_step.policy import time_grid
     old = (policy.gcfg["scale"], policy.K, list(policy.ts))
     shift = float(policy.rcfg["shift"])
@@ -194,6 +201,13 @@ def dit_ok(row: dict) -> bool:
 # ---------------------------------------------------------------------------------------------------- gen_set
 def _policy(cfg):
     import inference as I
+    if (cfg["train"].get("acestep") or {}).get("backend") == "acestep_v1":     # one v1 policy per process, same cache
+        key = C.train_fingerprint(cfg)
+        if key not in I._POLICY:
+            from algorithms.policy_v1 import build_policy_v1
+            I._POLICY.clear()
+            I._POLICY[key] = build_policy_v1(cfg)
+        return I._POLICY[key]
     return I._policy(cfg)
 
 
