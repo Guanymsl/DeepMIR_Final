@@ -1,0 +1,36 @@
+id: P2_WS2_TS_s42_u200
+type: train_variant
+method: diffusion_nft
+question: Stratified training timesteps (one per quarter of the 50-step grid, same seeds) on one 5070 Ti; PHASE2_W25I_PREREG.md.
+overrides:
+  timestep_sampling: stratified
+minutes_estimate: 42
+expected:
+  rounds: 200
+  optimizer_steps: 200
+  training_log_rows: 200
+  backward_calls: 3200
+  generated_samples: 800
+  checkpoints:
+  - 0
+  - 50
+  - 100
+  - 150
+  - 200
+  val_rounds:
+  - 0
+  - 50
+  - 100
+  - 150
+  - 200
+  evd: true
+controller:
+  lane: 1
+  minutes: 77
+  mem_gb: 40
+  cpus: 6
+  after:
+  - P2_WS2_hook_smoke
+  - P2_WS2_rep_evd
+  - P2_WS2_clap_parity
+  ws2_shared_clap: true

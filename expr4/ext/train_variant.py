@@ -28,6 +28,25 @@ Overrides (YAML `overrides:`; values equal to the formal ones are no-ops, so `se
   adaptive_reference: {delta}  dual update of NFT c (from 1e-4, [1e-4, 10]) or DDPO beta (from 0.04, [1e-3, 10])
   adaptive_g: {...}            two-stage group size (ext/sampling.TwoStageG), budget 800 clips, at most 400 rounds
   prompt_sampling: <name>      uniform | difficulty (importance weights) | progress (ext/sampling.PromptSampler)
+  timestep_sampling: <name>    uniform (formal: randperm(steps)[:n], a no-op) | stratified (PHASE2_W25I_PREREG): the
+                               grid indices 0..steps-1 are cut into n contiguous strata [floor(i*steps/n),
+                               floor((i+1)*steps/n)), i = 0..n-1 (n = train_timesteps_per_sample; 50 / 4 -> 0, 12, 25,
+                               37, 50), and one index is drawn uniformly inside each stratum with torch.randint on the
+                               formal per-clip generator (same seed_for(..., r, k, "timestep") key and seed salt).
+                               Returned in stratum order (= ascending); logged in `timesteps` as before.
+  reward_correction: {kind: spectral_band, feature: log2_rolloff85, lo, hi, kappa}
+                               RC of PHASE2_W25I_PREREG (exactly these five keys; lo < hi finite, kappa > 0 finite;
+                               not with adaptive_g / prompt_sampling). After the raw M3 scores R_i of a round:
+                               phi_i = log2(rolloff85_hz_i + 1), rolloff85 through the offline per-clip path of
+                               ext/score.score_set (eval.spectral_metrics on the channel mean of the [C, N] float32
+                               clip at its own rate, eval config `spectral`); d_i = max(0, lo - phi_i) +
+                               max(0, phi_i - hi) (d_i = 0 when phi_i is NaN, e.g. a silent clip; counted in
+                               rc_phi_nan); R'_i = R_i - kappa * d_i. The advantages of every estimator (and the pooled
+                               state) use R'. The logged reward columns (raw_rewards, raw_reward_k, reward_mean,
+                               reward_std) stay RAW M3; the training log gains phi_log2_rolloff85, rc_penalty,
+                               reward_corrected (per clip, ";"-joined) and rc_phi_nan, only when RC is active.
+                               Validation and EVD keep the raw M3. eval.py / eval_common.py join the checkpoint code
+                               record of RC runs.
 The applied overrides are recorded in train.ext, so the training fingerprint covers them; with no effective override
 the resolved train section and its fingerprint are the formal ones (tests/test_ext_train_variant.py).
 """
@@ -54,6 +73,11 @@ EXT_FIELDS = ["group_size", "seed_salt", "timesteps", "advantage_kind", "advanta
               "two_stage_gap", "two_stage_threshold", "two_stage_expanded", "two_stage_budget_blocked",
               "prompt_index", "prompt_p", "sampling_entropy", "sampling_kl_uniform"]
 SAMPLING_FIELDS = ["round", "prompt_index", "sample_id", "p_chosen", "iw_raw", "iw", "entropy", "kl_to_uniform", "probs"]
+RC_FIELDS = ["phi_log2_rolloff85", "rc_penalty", "reward_corrected", "rc_phi_nan"]     # training log, RC runs only
+RC_KEYS = ("kind", "feature", "lo", "hi", "kappa")
+RC_KIND, RC_FEATURE = "spectral_band", "log2_rolloff85"
+TIMESTEP_SAMPLING = ("uniform", "stratified")
+RC_SPECTRAL_CODE = ("eval.py", "eval_common.py")
 DUAL = {"diffusion_nft": {"param": "reference_coefficient", "init": 1e-4, "lo": 1e-4, "hi": 10.0, "delta": 0.05},
         "ddpo": {"param": "kl_beta", "init": 0.04, "lo": 1e-3, "hi": 10.0, "delta": 0.01}}
 DUAL_RATE = 0.1
@@ -76,6 +100,79 @@ def _method(exp: dict) -> str:
     return m
 
 
+# ---------------------------------------------------------------------------------------------------- wave-25i hooks
+def strata(steps: int, n: int) -> list[int]:
+    """Boundaries floor(i * steps / n), i = 0..n, of n contiguous non-empty strata of the grid 0..steps-1."""
+    if not 1 <= n <= steps:
+        raise ValueError(f"timestep_sampling stratified needs 1 <= n ({n}) <= steps ({steps})")
+    return [i * steps // n for i in range(n + 1)]
+
+
+def stratum(t: int, steps: int, n: int) -> int:
+    """Index of the stratum holding grid index t."""
+    b = strata(steps, n)
+    return next(i for i in range(n) if b[i] <= int(t) < b[i + 1])
+
+
+def stratified_timesteps(steps: int, n: int, gen: torch.Generator) -> list[int]:
+    """One grid index per stratum, uniform inside it (torch.randint on `gen`, strata in order = ascending)."""
+    b = strata(steps, n)
+    return [int(torch.randint(b[i], b[i + 1], (1,), generator=gen)) for i in range(n)]
+
+
+def _finite_number(v, what: str) -> float:
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v)):
+        raise ValueError(f"reward_correction {what} must be a finite number, got {v!r}")
+    return float(v)
+
+
+def _reward_correction(rc) -> dict:
+    """Strict validation of the RC override -> the resolved mapping recorded in train.ext."""
+    if not isinstance(rc, dict):
+        raise ValueError(f"reward_correction must be a mapping {list(RC_KEYS)}, got {rc!r}")
+    if set(rc) != set(RC_KEYS):
+        raise ValueError(f"reward_correction needs exactly the keys {list(RC_KEYS)} (unknown "
+                         f"{sorted(set(rc) - set(RC_KEYS))}, missing {sorted(set(RC_KEYS) - set(rc))})")
+    if rc["kind"] != RC_KIND:
+        raise ValueError(f"reward_correction kind must be {RC_KIND!r}, got {rc['kind']!r}")
+    if rc["feature"] != RC_FEATURE:
+        raise ValueError(f"reward_correction feature must be {RC_FEATURE!r}, got {rc['feature']!r}")
+    lo, hi, kappa = (_finite_number(rc[k], k) for k in ("lo", "hi", "kappa"))
+    if not lo < hi:
+        raise ValueError(f"reward_correction needs lo < hi, got lo {lo} hi {hi}")
+    if not kappa > 0:
+        raise ValueError(f"reward_correction kappa must be > 0, got {kappa}")
+    return {"kind": RC_KIND, "feature": RC_FEATURE, "lo": lo, "hi": hi, "kappa": kappa}
+
+
+def log2_rolloff85(waves, sr: int, cfg: dict) -> np.ndarray:
+    """phi_i = log2(rolloff85_hz_i + 1) of each [C, N] clip, by the offline per-clip path of ext/score.score_set:
+    eval.spectral_metrics(x.mean(axis=0), sr, eval_common.eval_cfg(cfg)["spectral"]) with x the float32 clip, which is
+    what train.write_wav stores as a FLOAT WAV and ext.score.load_wave reads back bit for bit. NaN when no frame passes
+    the RMS gate (silent clip)."""
+    import eval as EV
+    sc = EV.C.eval_cfg(cfg)["spectral"]
+    out = []
+    for w in waves:
+        x = w.detach().float().cpu().numpy() if hasattr(w, "detach") else np.asarray(w, dtype=np.float32)
+        x = np.ascontiguousarray(x, dtype=np.float32)
+        out.append(math.log2(EV.spectral_metrics(x.mean(axis=0), int(sr), sc)["rolloff85_hz"] + 1.0))
+    return np.asarray(out, dtype=np.float64)
+
+
+def spectral_band_correction(rewards, phi, rc: dict) -> dict:
+    """R'_i = R_i - kappa * [max(0, lo - phi_i) + max(0, phi_i - hi)]; a non-finite phi_i gets no penalty."""
+    R = np.asarray(rewards, dtype=np.float64).reshape(-1)
+    f = np.asarray(phi, dtype=np.float64).reshape(-1)
+    if R.shape != f.shape:
+        raise ValueError(f"{R.size} rewards but {f.size} spectral values")
+    lo, hi, kappa = float(rc["lo"]), float(rc["hi"]), float(rc["kappa"])
+    bad = ~np.isfinite(f)
+    g = np.where(bad, lo, f)                                    # lo lies in the band: no penalty
+    d = np.maximum(0.0, lo - g) + np.maximum(0.0, g - hi)
+    return {"phi": f, "penalty": d, "reward_corrected": R - kappa * d, "phi_nan": int(bad.sum())}
+
+
 def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int | None = None) -> dict:
     """The formal config with one experiment's overrides applied (a new dict; `cfg` is not modified).
     Only the keys documented in the module docstring are accepted. Values equal to the formal ones are dropped, so an
@@ -87,7 +184,7 @@ def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int
     x, changed = {}, []
     known = {"seed", "learning_rate", "kl_beta", "nft.reference_coefficient", "nft.old_decay",
              "train_timesteps_per_sample", "group_size", "rounds", "prompt_order", "advantage", "advantage_kappa",
-             "adaptive_reference", "adaptive_g", "prompt_sampling"}
+             "adaptive_reference", "adaptive_g", "prompt_sampling", "timestep_sampling", "reward_correction"}
     if "uncertainty" in ov or "reward_lcb" in ov:
         raise NotImplementedError("uncertainty-aware reward (T31/T32) is pending on X07; no trainer support yet")
     bad = sorted(set(ov) - known)
@@ -190,6 +287,20 @@ def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int
             raise ValueError("prompt_sampling replaces the prompt order (drawn with replacement)")
         x["prompt_sampling"] = dict(PROMPT_SAMPLING, name=name, iw=name == "difficulty")
         changed.append("prompt_sampling")
+    if "timestep_sampling" in ov:
+        name = ov["timestep_sampling"]
+        if name not in TIMESTEP_SAMPLING:
+            raise ValueError(f"timestep_sampling {name!r} unknown ({TIMESTEP_SAMPLING})")
+        if name != "uniform":
+            strata(int(tc["acestep"]["steps"]), int(tc["train_timesteps_per_sample"]))      # n <= steps
+            x["timestep_sampling"] = name
+            changed.append("timestep_sampling")
+    if "reward_correction" in ov:
+        if "adaptive_g" in ov or "prompt_sampling" in ov:
+            raise ValueError("reward_correction is not pre-registered with adaptive_g / prompt_sampling (both read "
+                             "the round rewards)")
+        x["reward_correction"] = _reward_correction(ov["reward_correction"])
+        changed.append("reward_correction")
     R = int(tc["rounds"])
     if n_train is not None and R > n_train and order != "repeat" and "prompt_sampling" not in x:
         raise ValueError(f"{R} rounds need more than the {n_train} train prompts: set prompt_order: repeat")
@@ -268,6 +379,9 @@ class ExtTrainer(T.Trainer):
         self.x = copy.deepcopy(cfg["train"].get("ext") or {})
         self.rt = dict(cfg.get("_ext") or {})
         self.salt = self.x.get("seed")
+        self.rc = self.x.get("reward_correction")
+        if self.rc is not None:
+            self.LOG_FIELDS = type(self).LOG_FIELDS + RC_FIELDS     # RC columns only in RC runs
         super().__init__(cfg, method, policy, reward, log=log, smoke=smoke)
         self.adv_name = (self.x.get("advantage") or {}).get("name", "group_std")
         self.kappa = float((self.x.get("advantage") or {}).get("kappa", E.KAPPA))
@@ -297,7 +411,12 @@ class ExtTrainer(T.Trainer):
         return seq[: self.rounds]
 
     def _code_record(self) -> dict:
-        return ext_code_record()
+        rec = ext_code_record()
+        if self.rc is not None:                                     # RC training reads eval.spectral_metrics
+            for name in RC_SPECTRAL_CODE:
+                f = C.HERE / name
+                rec[name] = hashlib.sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest() if f.is_file() else None
+        return rec
 
     def round_seeds(self, r: int, G: int | None = None) -> list[int]:
         G = self.G if G is None else G
@@ -309,8 +428,10 @@ class ExtTrainer(T.Trainer):
         G = self.G if G is None else G
         steps, n = int(self.tc["acestep"]["steps"]), int(self.tc["train_timesteps_per_sample"])
         salt = () if self.salt is None else (f"s{self.salt}",)
-        return [torch.randperm(steps, generator=torch.Generator().manual_seed(
-            C.seed_for("expr4_train", *salt, r, k, "timestep")))[:n].tolist() for k in range(G)]
+        gens = [torch.Generator().manual_seed(C.seed_for("expr4_train", *salt, r, k, "timestep")) for k in range(G)]
+        if self.x.get("timestep_sampling") == "stratified":
+            return [stratified_timesteps(steps, n, g) for g in gens]
+        return [torch.randperm(steps, generator=g)[:n].tolist() for g in gens]
 
     def noise_seeds(self, r: int, ts: list[list[int]]) -> list[dict]:
         salt = () if self.salt is None else (f"s{self.salt}",)
@@ -348,7 +469,7 @@ class ExtTrainer(T.Trainer):
         else:
             row = self.train_rows[r - 1]
         prompt, text = row["gen_prompt"], row[self.text_field]
-        two = None
+        two = rc = None
         if self.two is not None:
             seeds_all = self.round_seeds(r, self.two.expand_to)
             seeds = seeds_all[: self.two.first]
@@ -375,9 +496,11 @@ class ExtTrainer(T.Trainer):
             ro = self.rollout(r, prompt, seeds)
             t1 = time.time()
             rewards = self.reward.score(torch.stack(ro["waves"]), ro["sr"], [text] * len(seeds))
+            if self.rc is not None:                                 # RC (in seconds_reward): R' for the advantages
+                rc = spectral_band_correction(rewards, log2_rolloff85(ro["waves"], ro["sr"], self.cfg), self.rc)
             t2 = time.time()
         G = len(seeds)
-        adv, zero_var, sp2 = self.advantages(rewards)
+        adv, zero_var, sp2 = self.advantages(rewards if rc is None else rc["reward_corrected"])
         if zero_var and tc["zero_variance"] != "step":
             raise ValueError("only zero_variance = step is implemented")
         ts = self.timesteps(r, G)
@@ -401,6 +524,9 @@ class ExtTrainer(T.Trainer):
                "kl_beta_used": float((dcfg or tc["ddpo"])["kl_beta"]) if self.method == "ddpo" else None,
                "reference_coefficient_used": (float((ncfg or tc["diffusion_nft"])["reference_coefficient"])
                                               if self.method == "diffusion_nft" else None)}
+        if rc is not None:                                  # raw M3 stays in raw_rewards / reward_mean / reward_std
+            ext.update(phi_log2_rolloff85=[float(v) for v in rc["phi"]], rc_penalty=[float(v) for v in rc["penalty"]],
+                       reward_corrected=[float(v) for v in rc["reward_corrected"]], rc_phi_nan=rc["phi_nan"])
         if self.dual is not None:
             a = self.x["adaptive_reference"]
             w = self.guards["refdev"]                       # the formal guard window (20 rounds, this one included)
@@ -859,6 +985,27 @@ def run(cfg: dict, exp: dict, out, log=None, *, policy=None, reward=None, evd_fn
 
 
 # ---------------------------------------------------------------------------------------------------- XS_smoke_train
+def _rc_row_ok(row: dict, rc: dict, tc: dict) -> bool:
+    """One training-log row of an RC run: penalties >= 0, R' = raw - kappa * d, the advantages = z-score of R'."""
+    from algorithms import group_advantages
+    try:
+        cols = {k: [float(v) if v != "" else float("nan") for v in row[k].split(";")]
+                for k in ("raw_rewards", "phi_log2_rolloff85", "rc_penalty", "reward_corrected", "advantage_values")}
+    except (KeyError, ValueError, AttributeError):
+        return False
+    raw, phi, d, rr = (np.asarray(cols[k]) for k in ("raw_rewards", "phi_log2_rolloff85", "rc_penalty", "reward_corrected"))
+    if not (len(raw) == len(phi) == len(d) == len(rr) == len(cols["advantage_values"])):
+        return False
+    want = spectral_band_correction(raw, phi, rc)
+    adv_ok = True
+    if not (tc.get("ext") or {}).get("advantage"):                   # group_std (the other estimators: own tests)
+        adv = group_advantages(rr, float(tc["advantage"]["eps"]))[0].tolist()
+        adv_ok = bool(np.allclose(cols["advantage_values"], adv, rtol=0, atol=1e-6))
+    return bool(np.all(d >= 0) and np.allclose(d, want["penalty"], rtol=0, atol=1e-9)
+                and np.allclose(rr, want["reward_corrected"], rtol=0, atol=1e-9)
+                and int(row.get("rc_phi_nan") or 0) == want["phi_nan"] and adv_ok)
+
+
 def _log_checks(rd: Path, tc: dict) -> dict:
     rows = C.read_csv(rd / "training_log.csv")
     res = C.read_csv(rd / "resources.csv") if (rd / "resources.csv").is_file() else []
@@ -866,7 +1013,16 @@ def _log_checks(rd: Path, tc: dict) -> dict:
     rw = [float(v) for x in rows for v in x["raw_rewards"].split(";")]
     vr = [float(x["peak_vram_reserved_gb"]) for x in res if x.get("peak_vram_reserved_gb")]
     gu = [float(x["gpu_used_gb"]) for x in res if x.get("gpu_used_gb")]
-    return {"grad_finite_nonzero": all(math.isfinite(g) and g > 0 for g in gn),
+    x_ = tc.get("ext") or {}
+    hooks = {}
+    if x_.get("reward_correction"):                     # wave-25i RC: R' = raw M3 - kappa * d, d >= 0, A from R'
+        hooks["rc_columns_consistent"] = bool(rows) and all(_rc_row_ok(x, x_["reward_correction"], tc) for x in rows)
+    if x_.get("timestep_sampling") == "stratified":
+        steps, n = int(tc["acestep"]["steps"]), int(tc["train_timesteps_per_sample"])
+        hooks["timesteps_stratified"] = bool(rows) and all(
+            [stratum(int(t), steps, n) for t in clip.split(",")] == list(range(n))
+            for x in rows for clip in x["timesteps"].split("|"))
+    return {**hooks, "grad_finite_nonzero": all(math.isfinite(g) and g > 0 for g in gn),
             "rewards_finite": bool(rw) and all(math.isfinite(v) for v in rw),
             "one_step_per_round": [int(x["optimizer_steps"]) for x in rows] == [1] * len(rows),
             "_group_sizes": [int(x["group_size"]) for x in rows if x.get("group_size")],

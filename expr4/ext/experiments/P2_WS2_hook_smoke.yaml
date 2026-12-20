@@ -1,0 +1,39 @@
+id: P2_WS2_hook_smoke
+type: train_variant
+question: 'SMOKE (not a result): 3 real G4 NFT rounds each of the RC and stratified-timestep hooks on the 5070 Ti, with
+  checkpoint restore, no EVD; PHASE2_W25I_PREREG.md.'
+limits:
+  trainer_vram_reserved_gb: 15.0
+  gpu_used_gb: 15.5
+variants:
+- name: nft_rc
+  method: diffusion_nft
+  resume_test: true
+  resume_after: 2
+  overrides:
+    rounds: 3
+    reward_correction:
+      kind: spectral_band
+      feature: log2_rolloff85
+      lo: 9.7243
+      hi: 12.7784
+      kappa: 1.0
+- name: nft_ts
+  method: diffusion_nft
+  resume_test: true
+  resume_after: 2
+  overrides:
+    rounds: 3
+    timestep_sampling: stratified
+expected: {}
+minutes_estimate: 13
+controller:
+  lane: 1
+  minutes: 20
+  mem_gb: 40
+  cpus: 6
+  after:
+  - P2_WS2_rep_evd
+  - P2_WS2_resume_smoke
+  - P2_WS2_clap_parity
+  ws2_shared_clap: true

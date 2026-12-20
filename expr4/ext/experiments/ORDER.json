@@ -1,5 +1,5 @@
 {
- "note": "Controller priority order for wave 1 (lower runs first within a lane). exp_prefix matches the start of the experiment ID / YAML file name. Phase 24f (2026-12-17): the 27 lane-1 training variants moved to lane 0 (RTX 5090) while ws2 is down; X01b stays on lane 1. Phase 24g (2026-12-17, PREREG amendment A2): T41-T45 on lane 0, priorities 60-64 (after T40, before X99b). X09_rep_evd (R03/R04 EVD) lane 0, priority 65.",
+ "note": "Controller priority order for wave 1 (lower runs first within a lane). exp_prefix matches the start of the experiment ID / YAML file name. Phase 24f (2026-12-17): the 27 lane-1 training variants moved to lane 0 (RTX 5090) while ws2 is down; X01b stays on lane 1. Phase 24g (2026-12-17, PREREG amendment A2): T41-T45 on lane 0, priorities 60-64 (after T40, before X99b). X09_rep_evd (R03/R04 EVD) lane 0, priority 65. Wave 25i (2026-12-20, PHASE2_W25I_PREREG.md): P2_WS2_hook_smoke and the four same-card s42 u200 arms on lane 1, priorities 57-61 (lane-1 P2_WS2 entries 51-56 are set by the wave-25g/h spec order_add). Wave 25i: P2_WS2_RC_s42_u200 and P2_WS2_strong_s42_u200 are implemented but not queued: RC failed its pre-registered offline gate O2 (PHASE2_W25I_PREREG.md).",
  "wave": "24a",
  "items": [
   {
@@ -281,6 +281,21 @@
    "exp_prefix": "X09_rep_evd",
    "lane": 0,
    "priority": 65
+  },
+  {
+   "exp_prefix": "P2_WS2_hook_smoke",
+   "lane": 1,
+   "priority": 57
+  },
+  {
+   "exp_prefix": "P2_WS2_ctrl_weak_s42_u200",
+   "lane": 1,
+   "priority": 58
+  },
+  {
+   "exp_prefix": "P2_WS2_TS_s42_u200",
+   "lane": 1,
+   "priority": 61
   }
  ]
 }
