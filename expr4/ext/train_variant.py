@@ -25,7 +25,24 @@ Overrides (YAML `overrides:`; values equal to the formal ones are no-ops, so `se
   rounds R                     train.rounds; checkpoints = formal list n [0, R] u {R}
   prompt_order: repeat         rounds > 200 cycle through the formal order (required when R > number of train prompts)
   advantage: <name>            ext/estimators.py (group_std | pooled | shrink | rank); kappa via advantage_kappa
-  adaptive_reference: {delta}  dual update of NFT c (from 1e-4, [1e-4, 10]) or DDPO beta (from 0.04, [1e-3, 10])
+  adaptive_reference: {delta}  dual update of NFT c (from 1e-4, [1e-4, 10]) or DDPO beta (from 0.04, [1e-3, 10]):
+                               after round r, c <- clip(c exp(0.1 (Dbar - delta) / delta), lo, hi), Dbar = mean of the
+                               guard window guards["refdev"] (the last <= 20 per-round reference_deviation values, this
+                               round included). `controller: dual` alone is the same (resolved, logged and run exactly as
+                               {delta}, the PREREG T33 / T34 record).
+  adaptive_reference: {controller, ...}   extended controllers of the NFT coefficient c (NFT only; any key besides
+                               delta / `controller: dual`). Keys: delta (default 0.05), controller dual | pi |
+                               proportional, c0 (default lo), lo (1e-4), hi (10), lo <= c0 <= hi, lo < hi; window w
+                               (integer 1..guard window, default = it, 20): Dbar_n = mean of the last w per-round values
+                               of the guard list; update_every k (integer >= 1, default 1): c is updated after rounds
+                               r = k, 2k, ... and held in between. With e_n = (Dbar_n - delta) / delta at the n-th update:
+                                 dual          c <- clip(c exp(rate (Dbar - delta) / delta), lo, hi)      rate (0.1)
+                                 pi            log c <- log c + k_i e_n + k_p (e_n - e_{n-1}), e_{-1} := e_0,
+                                               then clip to [lo, hi] (the stored state is the clipped c)  k_i, k_p
+                                 proportional  c <- clip(c0 + gain max(0, e_n), lo, hi) (memoryless)      gain
+                               Numbers finite and > 0. The training log gains dual_error (e of the round's window, every
+                               round) and dual_controller; the checkpoint ext_state gains dual_ctl (previous error,
+                               update count), both only for extended controllers.
   adaptive_g: {...}            two-stage group size (ext/sampling.TwoStageG), budget 800 clips, at most 400 rounds
   prompt_sampling: <name>      uniform | difficulty (importance weights) | progress (ext/sampling.PromptSampler)
   timestep_sampling: <name>    uniform (formal: randperm(steps)[:n], a no-op) | stratified (PHASE2_W25I_PREREG): the
@@ -81,6 +98,9 @@ RC_SPECTRAL_CODE = ("eval.py", "eval_common.py")
 DUAL = {"diffusion_nft": {"param": "reference_coefficient", "init": 1e-4, "lo": 1e-4, "hi": 10.0, "delta": 0.05},
         "ddpo": {"param": "kl_beta", "init": 0.04, "lo": 1e-3, "hi": 10.0, "delta": 0.01}}
 DUAL_RATE = 0.1
+AR_KEYS = ("delta", "controller", "c0", "lo", "hi", "rate", "k_i", "k_p", "gain", "window", "update_every")
+AR_CONTROLLERS = {"dual": ("rate",), "pi": ("k_i", "k_p"), "proportional": ("gain",)}
+AR_FIELDS = ["dual_error", "dual_controller"]           # training log, extended adaptive_reference runs only
 ADAPTIVE_G = {"first": 2, "expand_to": 8, "warmup": 10, "budget": 800, "max_rounds": 400}
 PROMPT_SAMPLING = {"mix": 0.8, "ema": 0.5, "quantile": 90.0, "iw_clip": [0.2, 5.0]}
 METHOD_ALIASES = {"ddpo": "ddpo", "nft": "diffusion_nft", "diffusion_nft": "diffusion_nft"}
@@ -173,6 +193,118 @@ def spectral_band_correction(rewards, phi, rc: dict) -> dict:
     return {"phi": f, "penalty": d, "reward_corrected": R - kappa * d, "phi_nan": int(bad.sum())}
 
 
+# ---------------------------------------------------------------------------------------------------- adaptive reference
+def _ar_positive(v, what: str) -> float:
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v)) or not float(v) > 0:
+        raise ValueError(f"adaptive_reference {what} must be a finite number > 0, got {v!r}")
+    return float(v)
+
+
+def _ar_int(v, what: str, lo: int, hi: int | None = None) -> int:
+    if isinstance(v, bool) or not isinstance(v, int) or v < lo or (hi is not None and v > hi):
+        raise ValueError(f"adaptive_reference {what} must be an integer in [{lo}, {'inf' if hi is None else hi}], "
+                         f"got {v!r}")
+    return int(v)
+
+
+def adaptive_reference_settings(spec, method: str, guard_window: int) -> dict:
+    """The resolved adaptive_reference mapping recorded in train.ext.
+    Legacy (keys within {delta, controller} and controller dual): exactly the PREREG record DUAL[method] + delta +
+    rate 0.1 + window = guard window (no `controller` key), so T33 / T34 keep their fingerprints. Anything else is an
+    extended controller (NFT only): strict keys, every number finite and > 0, lo <= c0 <= hi, lo < hi."""
+    spec = {} if spec is None else spec
+    if not isinstance(spec, dict):
+        raise ValueError(f"adaptive_reference must be a mapping, got {spec!r}")
+    unknown = sorted(set(spec) - set(AR_KEYS))
+    if unknown:
+        raise ValueError(f"adaptive_reference key(s) {unknown} unknown; allowed {list(AR_KEYS)}")
+    ctl = spec.get("controller", "dual")
+    if not isinstance(ctl, str) or ctl not in AR_CONTROLLERS:
+        raise ValueError(f"adaptive_reference controller must be one of {sorted(AR_CONTROLLERS)}, got {ctl!r}")
+    if set(spec) <= {"delta", "controller"} and ctl == "dual":            # the PREREG dual (T33 / T34), unchanged
+        a = dict(DUAL[method])
+        a.update({k: float(v) for k, v in spec.items() if k == "delta"})
+        if not (math.isfinite(a["delta"]) and a["delta"] > 0):
+            raise ValueError(f"adaptive_reference delta must be a finite number > 0, got {spec.get('delta')!r}")
+        a.update(rate=DUAL_RATE, window=int(guard_window))
+        return a
+    if method != "diffusion_nft":
+        raise ValueError(f"adaptive_reference keys {sorted(set(spec) - {'delta'})} (extended controllers) apply to "
+                         f"diffusion_nft only; {method} takes delta only (the PREREG dual, PREREG fixes the rest)")
+    stray = sorted(k for c, ks in AR_CONTROLLERS.items() if c != ctl for k in ks if k in spec)
+    if stray:
+        raise ValueError(f"adaptive_reference {stray} do not apply to controller {ctl}")
+    missing = [k for k in AR_CONTROLLERS[ctl] if k not in spec and not (ctl == "dual" and k == "rate")]
+    if missing:
+        raise ValueError(f"adaptive_reference controller {ctl} needs {missing}")
+    g = DUAL["diffusion_nft"]
+    delta = _ar_positive(spec.get("delta", g["delta"]), "delta")
+    lo = _ar_positive(spec.get("lo", g["lo"]), "lo")
+    hi = _ar_positive(spec.get("hi", g["hi"]), "hi")
+    c0 = _ar_positive(spec.get("c0", lo), "c0")
+    if not lo < hi:
+        raise ValueError(f"adaptive_reference needs lo < hi, got lo {lo} hi {hi}")
+    if not lo <= c0 <= hi:
+        raise ValueError(f"adaptive_reference needs lo <= c0 <= hi, got c0 {c0} in [{lo}, {hi}]")
+    a = {"param": g["param"], "controller": ctl, "init": c0, "lo": lo, "hi": hi, "delta": delta,
+         "window": _ar_int(spec.get("window", int(guard_window)), "window", 1, int(guard_window)),
+         "update_every": _ar_int(spec.get("update_every", 1), "update_every", 1)}
+    if ctl == "dual":
+        a["rate"] = _ar_positive(spec.get("rate", DUAL_RATE), "rate")
+    else:
+        a.update({k: _ar_positive(spec[k], k) for k in AR_CONTROLLERS[ctl]})
+    return a
+
+
+def _mul_clip(c: float, step: float, lo: float, hi: float) -> float:
+    """clip(c exp(step), lo, hi); exp overflow -> hi (c > 0)."""
+    try:
+        f = math.exp(step)
+    except OverflowError:
+        f = math.inf
+    return float(min(max(c * f, lo), hi))
+
+
+def controller_update(a: dict, c: float, D: float, prev_error: float | None) -> float:
+    """One update of an extended controller (`a` = resolved settings): the coefficient for the rounds after this
+    update, from the coefficient c in use, the window mean D and the error of the previous update (None = first)."""
+    lo, hi, delta = a["lo"], a["hi"], a["delta"]
+    if a["controller"] == "dual":                       # the PREREG expression, term for term
+        return _mul_clip(c, a["rate"] * (D - delta) / delta, lo, hi)
+    e = (D - delta) / delta
+    if a["controller"] == "pi":
+        return _mul_clip(c, a["k_i"] * e + a["k_p"] * (e - (e if prev_error is None else prev_error)), lo, hi)
+    if a["controller"] == "proportional":
+        return float(min(max(a["init"] + a["gain"] * max(0.0, e), lo), hi))
+    raise ValueError(f"unknown adaptive_reference controller {a['controller']!r}")
+
+
+def adaptive_reference_replay(a: dict, deviations, guard_window: int = 20) -> list[dict]:
+    """Open-loop replay of a per-round reference_deviation sequence through the trainer's controller logic (guard
+    list of the last `guard_window` values, this round included; Dbar over the last `window`; update after rounds
+    r % update_every == 0). Legacy settings use the PREREG dual every round. One dict per round:
+    {round, c_used, D, error, updated, c_next}. Offline design / tests only: the deviations do not react to c."""
+    ext = "controller" in a
+    w, k = int(a["window"]), int(a.get("update_every", 1))
+    c, prev, guard, out = float(a["init"]), None, [], []
+    for r, d in enumerate(deviations, start=1):
+        guard = (guard + [float(d)])[-int(guard_window):]
+        vals = guard[-w:] if ext else guard
+        D = float(sum(vals) / len(vals))
+        e = (D - a["delta"]) / a["delta"]
+        upd = (r % k == 0) if ext else True
+        if not ext:
+            nxt = float(min(max(c * math.exp(a["rate"] * (D - a["delta"]) / a["delta"]), a["lo"]), a["hi"]))
+        elif upd:
+            nxt = controller_update(a, c, D, prev)
+            prev = e
+        else:
+            nxt = c
+        out.append({"round": r, "c_used": c, "D": D, "error": e, "updated": upd, "c_next": nxt})
+        c = nxt
+    return out
+
+
 def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int | None = None) -> dict:
     """The formal config with one experiment's overrides applied (a new dict; `cfg` is not modified).
     Only the keys documented in the module docstring are accepted. Values equal to the formal ones are dropped, so an
@@ -257,13 +389,8 @@ def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int
     elif "advantage_kappa" in ov:
         raise ValueError("advantage_kappa needs advantage: shrink")
     if "adaptive_reference" in ov:
-        a = dict(DUAL[method])
-        a.update({k: float(v) for k, v in dict(ov["adaptive_reference"] or {}).items() if k == "delta"})
-        extra = set(dict(ov["adaptive_reference"] or {})) - {"delta"}
-        if extra:
-            raise ValueError(f"adaptive_reference takes only delta (PREREG fixes the rest), got {sorted(extra)}")
-        a.update(rate=DUAL_RATE, window=int(tc["guards"]["reference_deviation_window"]))
-        x["adaptive_reference"] = a
+        x["adaptive_reference"] = adaptive_reference_settings(ov["adaptive_reference"], method,
+                                                              int(tc["guards"]["reference_deviation_window"]))
         changed.append("adaptive_reference")
     if "adaptive_g" in ov:
         if "group_size" in ov or "rounds" in ov:
@@ -382,6 +509,13 @@ class ExtTrainer(T.Trainer):
         self.rc = self.x.get("reward_correction")
         if self.rc is not None:
             self.LOG_FIELDS = type(self).LOG_FIELDS + RC_FIELDS     # RC columns only in RC runs
+        ar = self.x.get("adaptive_reference")
+        self.ar_ext = bool(ar) and "controller" in ar               # extended controller (legacy dual: no key)
+        if self.ar_ext:
+            if method != "diffusion_nft":
+                raise ValueError("extended adaptive_reference controllers apply to diffusion_nft only")
+            self.LOG_FIELDS = self.LOG_FIELDS + AR_FIELDS           # only in extended-controller runs
+        self.dual_ctl = {"prev_error": None, "updates": 0, "last_update_round": None} if self.ar_ext else None
         super().__init__(cfg, method, policy, reward, log=log, smoke=smoke)
         self.adv_name = (self.x.get("advantage") or {}).get("name", "group_std")
         self.kappa = float((self.x.get("advantage") or {}).get("kappa", E.KAPPA))
@@ -527,7 +661,9 @@ class ExtTrainer(T.Trainer):
         if rc is not None:                                  # raw M3 stays in raw_rewards / reward_mean / reward_std
             ext.update(phi_log2_rolloff85=[float(v) for v in rc["phi"]], rc_penalty=[float(v) for v in rc["penalty"]],
                        reward_corrected=[float(v) for v in rc["reward_corrected"]], rc_phi_nan=rc["phi_nan"])
-        if self.dual is not None:
+        if self.dual is not None and self.ar_ext:
+            ext.update(self.controller_step(r, dual_used))
+        elif self.dual is not None:
             a = self.x["adaptive_reference"]
             w = self.guards["refdev"]                       # the formal guard window (20 rounds, this one included)
             D = float(sum(w) / len(w))
@@ -556,10 +692,32 @@ class ExtTrainer(T.Trainer):
         out.update(ext)
         return out
 
+    def controller_step(self, r: int, c: float) -> dict:
+        """Extended controller after round r (c = the coefficient round r used): Dbar over the last `window` values of
+        the guard list (this round included), update on rounds r % update_every == 0, hold otherwise."""
+        from algorithms import NonRetryableError
+        a = self.x["adaptive_reference"]
+        w = self.guards["refdev"][-int(a["window"]):]
+        D = float(sum(w) / len(w))
+        if not math.isfinite(D):
+            raise NonRetryableError(f"adaptive reference: non-finite mean reference deviation at round {r}")
+        err = (D - a["delta"]) / a["delta"]
+        nxt = c
+        if r % int(a["update_every"]) == 0:
+            nxt = controller_update(a, c, D, self.dual_ctl["prev_error"])
+            self.dual_ctl = {"prev_error": err, "updates": self.dual_ctl["updates"] + 1, "last_update_round": r}
+        if not math.isfinite(nxt):
+            raise NonRetryableError(f"adaptive reference coefficient became non-finite at round {r}")
+        self.dual = float(nxt)
+        return {"dual_D": D, "dual_next": self.dual, "dual_error": err, "dual_controller": a["controller"]}
+
     # ---------------------------------------------------------------- state
     def ext_state(self) -> dict:
-        return {"pool": self.pool.to_dict(), "dual": self.dual, "two": self.two.to_dict() if self.two else None,
-                "sampler": self.sampler.to_dict() if self.sampler else None, "ckpt_rounds": list(self.ckpt_rounds)}
+        es = {"pool": self.pool.to_dict(), "dual": self.dual, "two": self.two.to_dict() if self.two else None,
+              "sampler": self.sampler.to_dict() if self.sampler else None, "ckpt_rounds": list(self.ckpt_rounds)}
+        if self.ar_ext:                                     # extended controllers only (legacy state unchanged)
+            es["dual_ctl"] = dict(self.dual_ctl)
+        return es
 
     def state_dict(self) -> dict:
         sd = super().state_dict()
@@ -578,6 +736,10 @@ class ExtTrainer(T.Trainer):
             raise NonRetryableError("resume refused: the checkpoint has no extension state")
         self.pool = E.PoolState.from_dict(es["pool"])
         self.dual = es["dual"]
+        if self.ar_ext:
+            if not isinstance(es.get("dual_ctl"), dict):
+                raise NonRetryableError("resume refused: the checkpoint has no adaptive reference controller state")
+            self.dual_ctl = dict(es["dual_ctl"])
         if self.two is not None:
             ag = self.x["adaptive_g"]
             self.two = S.TwoStageG(**{k: ag[k] for k in ADAPTIVE_G}, state=es["two"])
@@ -619,6 +781,8 @@ class ExtTrainer(T.Trainer):
         s["last_valid_checkpoint"] = C.rel(self.cfg, self.dir / "checkpoints" / last) if last else None
         s["ext"] = {"settings": self.x, "dual_value": self.dual, "budget_exhausted": self.budget_exhausted(),
                     "checkpoint_rounds": list(self.ckpt_rounds)}
+        if self.ar_ext:
+            s["ext"]["dual_controller_state"] = dict(self.dual_ctl)
         return s
 
 

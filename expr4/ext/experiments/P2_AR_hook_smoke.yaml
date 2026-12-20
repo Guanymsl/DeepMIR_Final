@@ -1,0 +1,62 @@
+# Wave 25l (PHASE2_W25L_PREREG.md): real-model smoke of the three adaptive reference controllers.
+id: P2_AR_hook_smoke
+type: train_variant
+question: 'SMOKE (not a result): 3 real G4 NFT rounds each of the pi, dual (extended) and proportional adaptive reference
+  controllers on the RTX 5090, with checkpoint restore, no EVD; PHASE2_W25L_PREREG.md.'
+limits:
+  trainer_vram_reserved_gb: 15.0
+  gpu_used_gb: 15.5
+variants:
+- name: nft_ar_pi
+  method: diffusion_nft
+  resume_test: true
+  resume_after: 2
+  overrides:
+    rounds: 3
+    adaptive_reference:
+      controller: pi
+      c0: 1.0
+      lo: 0.01
+      hi: 10.0
+      k_i: 0.05
+      k_p: 0.3
+      window: 10
+      delta: 0.0012
+- name: nft_ar_dual
+  method: diffusion_nft
+  resume_test: true
+  resume_after: 2
+  overrides:
+    rounds: 3
+    adaptive_reference:
+      controller: dual
+      c0: 1.0
+      lo: 0.01
+      hi: 10.0
+      rate: 0.1
+      window: 10
+      delta: 0.0012
+- name: nft_ar_prop
+  method: diffusion_nft
+  resume_test: true
+  resume_after: 2
+  overrides:
+    rounds: 3
+    adaptive_reference:
+      controller: proportional
+      c0: 0.01
+      lo: 0.01
+      hi: 10.0
+      gain: 1.0
+      window: 10
+      delta: 0.0012
+expected: {}
+minutes_estimate: 13
+controller:
+  lane: 0
+  minutes: 20
+  mem_gb: 40
+  cpus: 6
+  after:
+  - XS_smoke_train
+  - X00_devset
