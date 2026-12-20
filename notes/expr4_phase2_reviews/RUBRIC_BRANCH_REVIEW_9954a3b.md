@@ -378,3 +378,8 @@ Original NFT = P1、G4、group_std、50 取 4、shift 1、lr 1e-4、r8/α8 kaimi
   - `mergetree.txt`;
   - 各測試 log:`A_*.log` 到 `G_*.log`。
 - 重現腳本:`<scratch>/rubric_tools/repro_policy.py`（審查用 scratch，已備份到叢集的本機備份 tar）;解衝突腳本：同資料夾的 `resolve.py`。
+
+## 追加(12/20 數值稽核)
+
+- `abort_reference_deviation`(5 輪平均 > 0.05)依據的是逐輪、單一 prompt 的 on-policy 指標。正式設定的 s43(c=1e-4)在第 191 輪到過 .66,但它在固定 Base bank 上的 drift 並不特殊(`ext/docs/NUMERICAL_AUDIT_2026-12-20.md` A2/A3)。採用這個 guard 前，要先決定它要擋的是 on-policy 樣本偏移還是參數 drift,並預先登記中止後的處理方式。列為 F7(設計問題，不是程式錯誤)。
+

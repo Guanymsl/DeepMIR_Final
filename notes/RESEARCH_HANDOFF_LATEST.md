@@ -141,7 +141,7 @@ Phase 2 已完成 item 實耗(STATUS started→updated 加總，12/20 18:40):35.
 2. **結果分析**:25n、25o、25p、`P2_OFF_light_s42`、`P2_DDPO_b02_s46`。
 3. **`build_report.py` 重跑**(遠端報告管線每 10 分鐘自動重算;registry 擴充已完成，25o/25p/25q/25r 的 arm 在 item PASS 後自動進表，見 §5 下方說明)。
 4. **P0 slides**。
-5. **引用 drift 前先查 `reference_deviation`**:正式 NFT s42(1686、rep2、rep3)最後的 reference_deviation 約 1.3–1.7,同設定的 s43/s44 約 0.006,差兩個數量級。目前只是照 log 記錄，原因未查；查清楚前不要拿它當 drift 證據。
+5. **`reference_deviation` 差異已稽核(CPU 階段，見 `expr4/ext/docs/NUMERICAL_AUDIT_2026-12-20.md`)**:不是 logging bug。「1.3–1.7 對 .006」比的是最後一輪、單一 prompt 的 on-policy 值;s43 在第 191 輪也到過 .66。固定 Base bank 上第 200 輪三個 seed 只差 1.35–2.4 倍。真實差異是 s42 從第 ~180 輪起持續的 on-policy 偏移。DDPO 的同名欄位是 KL,不能和 NFT 直接比。GPU 統一指標與 B3 機制重放見 wave 25s(`PHASE2_W25S_NUMERICS_PREREG.md`)。
 6. 盲聽(網站、音訊、資料收集、統計)由盲聽 session 負責；狀態檔在 `final_project/deliverables_20261221/BLIND_LISTENING_STATUS.md`(不含個別評分)。報告中盲聽欄位維持 PENDING,直到該檔給出結果。
 7. 移交時的補充說明在 `tmp/RESEARCH_HANDOFF_ADDENDUM_20261220.md`。其中 `tmp/expr4_ddpo_b3` 已併入並部署為 25q(`5e320d7`);`tmp/expr4_reg_math`(68c88b3、92393d2)仍是 HOLD(見 §5 第 1 點)。
 
@@ -151,3 +151,18 @@ Phase 2 已完成 item 實耗(STATUS started→updated 加總，12/20 18:40):35.
 - **`P2_B3_DDPO_s42_R04` FAIL**(job 1762,RTX 5070 Ti):預註冊數值 guard `gradient_linearity` 未通過，max linearity error .107 > 容忍值 .05(B3 prereg 第 70 行)。依 25q Amendment A2/C1,這個 item 不進分析，照實列為 FAIL;**不重跑**,要重做須換新 ID、重新審查(HOLD)。影響：s42 的 R04 DDPO 對 NFT R03 bank 這一對少了 DDPO 端，其他 DDPO 點不受影響。
 - 執行中:lane 0 `P2_AR_pi_d12_s44`(1764),後面排 `P2_AR_dual_d12_s43`;lane 1 `P2_B3_BANK_nft_s43`(1776),後面排 `_s44`,之後是 25r 的 Rubric LOO。
 - 遠端報告管線最近一次建置 job 1775(12:51Z)success,沒有 BLOCKED。
+
+## 12. 12/20 22:00 台灣時間(14:00Z):組員報告與數值稽核
+
+- **組員用完整報告(進度版)：** `notes/expr4_phase2_report/EXPR4_PHASE2_RESEARCH_REPORT_20261220.md` 與同名 PDF。
+  - 章節原稿在 `sections/`,用 `build_report.py` 組裝並轉 PDF(Edge headless)。
+  - 圖表素材是 `assets/`,取自報告管線 12/20 13:31Z 的建置。
+  - **12/21 18:00 要產出凍結版：** 先換成凍結快照的 assets,更新各章的 PENDING 項目，再重建。
+- **盲聽相關：** 研究者專用的音訊診斷附錄只放本機 `final_project/deliverables_20261221/PRIVATE_KEY_DO_NOT_SHARE/RESEARCHER_ONLY_APPENDIX_AUDIO_20261220.md`。公開報告不寫是哪個方法有聲音結尾，因為那是 `web3` 的破盲線索。
+- **報告管線程式副本：** `expr4/ext/report_pipeline/`(路徑改成 placeholder)。
+- **數值稽核：** `expr4/ext/docs/NUMERICAL_AUDIT_2026-12-20.md`。
+- **wave 25s:** 程式由背景 agent 實作中，`num_*.py`、`ddpo_checkpoint_step.py`、`run_ext.py` 的修改都還沒提交。部署流程依序是：驗收 → build/dry-run → 獨立審查 → 部署。部署前要再確認 live plan sha;目前是 `5f2d9d12`。
+- **14:00Z 佇列：**
+  - lane 0:`P2_AR_dual_d12_s43` 執行中(1774);
+  - lane 1:`P2_RUBLOO_lr1e4_s42` 執行中(1779)。
+  - 兩個 B3 bank 都已結束。Phase 2 共 78 項結束,73 PASS、5 FAIL(詳見報告附錄 B)。

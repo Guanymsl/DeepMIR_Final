@@ -1,0 +1,67 @@
+{
+ "label": "DESCRIPTIVE",
+ "diagnostic_card": "RTX 5070 Ti",
+ "script": "expr4lib/analysis/p2_ddpo_b3.py",
+ "script_commit": "5e320d7",
+ "script_sha256": "23eadd6622f81e077d3d73d48c7dbaac873466af459e4ef002bad7a9ed698554",
+ "out_dir": "b3_ddpo",
+ "rc": 0,
+ "log_tail": [
+  "missing: []",
+  "failed (excluded, C1): ['P2_B3_DDPO_s42_R04']",
+  "verdict: SUPPORTED (DESCRIPTIVE): the formal KL term is an active, restoring part of the DDPO step",
+  "  42 {'status': 'PENDING (DDPO B3 missing)'}",
+  "  43 {'E1_ratio_10x_nft': True, 'E2_disp_r200_ge_1pct': True, 'E3_restoring_r200': True, 'A1_inert_all': False, 'ddpo_drift_r200': 17.4987735748291, 'ddpo_update_r200': 0.3263508081436157, 'nft_update_r200': 0.08084386959671974}",
+  "  44 {'E1_ratio_10x_nft': True, 'E2_disp_r200_ge_1pct': True, 'E3_restoring_r200': True, 'A1_inert_all': False, 'ddpo_drift_r200': 17.64862632751465, 'ddpo_update_r200': 0.3258762061595917, 'nft_update_r200': 0.09723963961005211}"
+ ],
+ "verdict": "SUPPORTED (DESCRIPTIVE): the formal KL term is an active, restoring part of the DDPO step",
+ "seeds_evaluated": [
+  43,
+  44
+ ],
+ "per_seed": {
+  "42": {
+   "status": "PENDING (DDPO B3 missing)"
+  },
+  "43": {
+   "E1_ratio_10x_nft": true,
+   "E2_disp_r200_ge_1pct": true,
+   "E3_restoring_r200": true,
+   "A1_inert_all": false,
+   "ddpo_drift_r200": 17.4987735748291,
+   "ddpo_update_r200": 0.3263508081436157,
+   "nft_update_r200": 0.08084386959671974
+  },
+  "44": {
+   "E1_ratio_10x_nft": true,
+   "E2_disp_r200_ge_1pct": true,
+   "E3_restoring_r200": true,
+   "A1_inert_all": false,
+   "ddpo_drift_r200": 17.64862632751465,
+   "ddpo_update_r200": 0.3258762061595917,
+   "nft_update_r200": 0.09723963961005211
+  }
+ },
+ "failed_items": [
+  "P2_B3_DDPO_s42_R04"
+ ],
+ "missing_items": [],
+ "n_rows": 67,
+ "status": "OK",
+ "after_cutoff_items": [],
+ "files": [
+  "ddpo_vs_nft_b3_summary.json",
+  "ddpo_vs_nft_b3_table.csv",
+  "ddpo_vs_nft_b3_table.md",
+  "fig_b3_adamw_decomposition.pdf",
+  "fig_b3_adamw_decomposition.png",
+  "fig_b3_kl_vs_mse_constraint.pdf",
+  "fig_b3_kl_vs_mse_constraint.png",
+  "fig_b3_ratio_vs_checkpoint.pdf",
+  "fig_b3_ratio_vs_checkpoint.png",
+  "fig_b3_reference_cosine.pdf",
+  "fig_b3_reference_cosine.png",
+  "fig_b3_update_norm_vs_checkpoint.pdf",
+  "fig_b3_update_norm_vs_checkpoint.png"
+ ]
+}

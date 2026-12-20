@@ -44,7 +44,7 @@
 | 現象 | 操作定義（本文件用法） | 代表案例 |
 |---|---|---|
 | **Reward hacking** | 訓練 reward（M3）上升，同時獨立品質指標下降 | NFT s43：ΔM3 +1.170 [.948,1.378]、ΔFAD +4.572 [2.943,5.902]；s44：ΔM3 +1.094、ΔFAD +2.711〔MvB〕；Expr4 A3 驗證 M3 +0.677 而測試集 FAD +5.89〔FR〕 |
-| **Optimization collapse** | 品質下降，M3 不升反降或不變，drift／梯度爆增 | 1686（s42）：ΔM3 −.548 [−.923,−.184]、ΔFAD +11.306〔MvB〕；Rubric-like：ΔM3 −3.363、ΔFAD +13.511〔MvB〕；legacy T10/T11/T12/T13 ΔM3 −2.689／−2.747／−2.625／−1.587〔LEG〕 |
+| **Optimization collapse** | 品質下降，M3 不升反降或不變，drift／梯度爆增 | 1686（s42）：ΔM3 −.548 [−.923,−.184]、ΔFAD +11.306〔MvB〕；Rubric-like：ΔM3 −3.363、ΔFAD +13.511〔MvB〕；legacy T10/T11/T12/T13 ΔM3 −2.689／−2.747／−2.625／−1.587〔LEG〕 | 〔12/20 數值稽核註記：此處 drift 是逐輪、單一 prompt 的 on-policy `reference_deviation`;固定 Base bank 上第 200 輪 s42/s43/s44 的 velocity MSE 只差 1.35–2.4 倍，見 `ext/docs/NUMERICAL_AUDIT_2026-12-20.md` A3。〕
 | **Training stochasticity** | 同設定（同訓練指紋）重跑的差異 | 5090 三次 FAD 18.0／13.6／14.6；5070 Ti 15.4／13.4／14.8〔RA〕；同卡同指紋 ctrl − R01 ΔFAD −2.000 [−2.881,−1.168]〔TV〕 |
 
 正式 NFT 在三者之間：s42 的 7 個重跑（兩張卡）第 200 輪 ΔM3 介於 −.548 與 +.249，而 ΔFAD 全部 ≥ +6.626〔MvB〕。**品質退化每次都出現；M3 是否上升依 run 而定。**
@@ -142,7 +142,7 @@
 - **DDPO 也有同樣現象：** T11（2e-3）ΔFAD +18.238、T12（6e-3）+12.735，ΔM3 −2.747／−2.625〔LEG〕。
 - **Rubric-like（LR 3e-4 等多項同時改變）：** ΔFAD +13.511、ΔM3 −3.363〔MvB〕（多因子混淆）。
 - **先前專案的先驗（不同 reward 與模型）：** TDNFT R2 在 1.5 SFT 上用 LR 3e-4，第 10 輪 reference MSE 為 .0468／.486；LR 1e-4 時為 .0037／.0094〔AUD §3.2〕。
-- **理論（HYPOTHESIS／MC）：** Adam 下軌跡只依賴 ηt（時間重標）；LoRA 雙線性加速在 LR 1e-4 約第 128 輪交越〔XM §2.2〕。變化點分析顯示 drift 約第 156 輪加速、reward 約第 174 輪回落〔P1A §1〕。
+- **理論（HYPOTHESIS／MC）：** Adam 下軌跡只依賴 ηt（時間重標）；LoRA 雙線性加速在 LR 1e-4 約第 128 輪交越〔XM §2.2〕。變化點分析顯示 drift 約第 156 輪加速、reward 約第 174 輪回落〔P1A §1〕。 〔12/20 數值稽核註記：此處 drift 是逐輪、單一 prompt 的 on-policy `reference_deviation`;固定 Base bank 上第 200 輪 s42/s43/s44 的 velocity MSE 只差 1.35–2.4 倍，見 `ext/docs/NUMERICAL_AUDIT_2026-12-20.md` A3。〕
 
 **反對證據／限制**
 - 長程 gate `1716`（低 LR）與 `1717`（高 LR）都判 NOT_QUALIFIED，600 輪低 LR 未執行〔INC §4〕。所以「降 LR 是修正還是只是延後」沒有直接證據。

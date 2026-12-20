@@ -97,7 +97,7 @@
 
 ### 5.1 正式結果（CONFIRMED，單 seed）
 - Table 1 與配對差：NFT ΔCLAP −.1136、ΔFAD +5.89、ΔKL +.523；DDPO ΔCLAP −.0179，FAD／KL n.s.〔FR §7〕。
-- 驗證 M3 與 CLAP 軌跡；NFT 第 176–200 輪不穩定（梯度範數中位數 0.140、refdev 20 輪平均 .309）〔FR §7〕。
+- 驗證 M3 與 CLAP 軌跡；NFT 第 176–200 輪不穩定（梯度範數中位數 0.140、refdev 20 輪平均 .309）〔FR §7〕。 〔12/20 數值稽核註記：此處 drift 是逐輪、單一 prompt 的 on-policy `reference_deviation`;固定 Base bank 上第 200 輪 s42/s43/s44 的 velocity MSE 只差 1.35–2.4 倍，見 `ext/docs/NUMERICAL_AUDIT_2026-12-20.md` A3。〕
 - 頻譜：測試集重心 2,167 → 632 Hz〔FR §7〕。
 - 人評：PENDING〔FR〕〔BLS〕。
 

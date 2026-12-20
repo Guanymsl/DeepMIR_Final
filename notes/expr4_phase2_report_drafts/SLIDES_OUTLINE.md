@@ -85,6 +85,8 @@
 | B2 | DDPO KL ↔ NFT MSE 精確換算 | `RG/regmath_equiv_coefficient.png` | 「β·w_k 跨 3,798 倍；網格平均 4.428e-3 ≈ 44×c，不是 400×。係數比 ≠ 梯度比 ≠ 更新比。」〔RM〕 | CONFIRMED（代數 + CPU）；真模型 bf16 PENDING |
 | B3 | Rubric／官方 對齊稽核與 Rubric-like 結果 | 〔AUD §4〕表的 8 行精簡版 + `tables/settings_arms.md`；Rubric-like ΔFAD +13.5、ΔM3 −3.36〔MvB〕 | 「NFT 公式一致，差在設定；我們的近似臂連 reward 都崩，不是 exact replication。」 | DESCRIPTIVE（單 seed） |
 | B4 | 學習曲線與變化點 | `F/a_learning_curves.png` + `P1/fig2_val_spectral.png` | 「頻譜重心第 100 輪起下降，早於 M3 峰值（第 150 輪）；drift 約第 156 輪加速。」〔P1A〕 | DESCRIPTIVE（事後變化點分析） |
+
+> 〔12/20 數值稽核註記：此處 drift 是逐輪、單一 prompt 的 on-policy `reference_deviation`;固定 Base bank 上第 200 輪 s42/s43/s44 的 velocity MSE 只差 1.35–2.4 倍，見 `ext/docs/NUMERICAL_AUDIT_2026-12-20.md` A3。〕
 | B5 | Reward audit：X05 劑量、X06 Best-of-N | `F/d_x05_probe.png`、`F/d_x06_bon.png` | 「依 M3 選 best-of-32：NFT M3 1.34，CLAP .169 < Base .235。」〔RA〕 | DESCRIPTIVE |
 | B6 | 跨卡、重跑變異與自適應 reference | `F/g_cross_gpu.png`、`F/b_ar_controller.png` | 「同 checkpoint 跨卡 DiD ≈ 0；訓練重跑差可達 4.4 FAD；AR 控制器振盪（c 最大／最小 329）。」〔XG〕〔RA〕 | DESCRIPTIVE／PRELIMINARY |
 
