@@ -1,0 +1,15 @@
+# Expr4 Phase 3 (phase3/docs/PHASE3_PREREG.md, phase3/docs/IMPLEMENTATION_P3.md). priority 81 (lane-0 Phase 3 items share 117: after the existing matched-LR item at 117, before v1 at 118); controller.minutes = 3 x estimate.
+# Needs EXPR4_MUSICCAPS_AUDIO (course archive); read-only check found 19 of 20 val ytids in the archive.
+id: P3_VALREF
+type: p3_val_refs
+question: MusicCaps references of the 20 VAL prompts + formal CLAP/VGGish/PaSST features
+  (KL / FAD of validation)
+min_refs: 18
+minutes_estimate: 10
+controller:
+  lane: 1
+  priority: 81
+  minutes: 30
+  mem_gb: 24
+  cpus: 4
+  after: []

@@ -57,6 +57,12 @@ HANDLERS = {
     "v1_smoke": "ext.v1_smoke:run",
     "refdev_unified": "ext.num_refdev_unified:run",              # wave 25s A (PHASE2_W25S_NUMERICS_PREREG.md)
     "b3_linearity_replay": "ext.num_b3_linearity:run",           # wave 25s B
+    "p3_calibration": "ext.p3_calib:run_calibration",            # Phase 3 (phase3/docs/IMPLEMENTATION_P3.md)
+    "p3_val_refs": "ext.p3_calib:run_val_refs",
+    "p3_train": "ext.p3_train:run",
+    "p3_ckpt_eval": "ext.p3_eval:run_ckpt_eval",
+    "p3_test": "ext.p3_eval:run_test",
+    "p3_test_stats": "ext.p3_eval:run_test_stats",
 }
 CODE_FILES = ["ext/__init__.py", "ext/run_ext.py", "ext/gen.py", "ext/score.py", "ext/devset.py", "ext/probe.py",
               "ext/bon.py", "ext/uncert.py", "common.py", "eval.py", "eval_common.py", "inference.py", "reward.py",
@@ -74,6 +80,14 @@ TRAINER_CODE = {"train_variant": ["ext/train_variant.py"], "grad_bank": ["ext/gr
                 "b3_linearity_replay": ["ext/num_b3_linearity.py", "ext/ddpo_checkpoint_step.py",
                                         "ext/nft_checkpoint_step.py", "ext/train_variant.py", "algorithms/ddpo.py",
                                         "algorithms/diffusion_nft.py"]}
+_P3_COMMON = ["ext/p3_math.py", "ext/p3_reward.py", "ext/p3_metrics.py", "ext/estimators.py", "ext/train_variant.py",
+              "ext/num_refdev_unified.py"]
+TRAINER_CODE.update({"p3_calibration": ["ext/p3_calib.py"] + _P3_COMMON,
+                     "p3_val_refs": ["ext/p3_calib.py"] + _P3_COMMON,
+                     "p3_train": ["ext/p3_train.py", "algorithms/diffusion_nft.py"] + _P3_COMMON,
+                     "p3_ckpt_eval": ["ext/p3_eval.py", "ext/p3_train.py"] + _P3_COMMON,
+                     "p3_test": ["ext/p3_eval.py", "ext/p3_train.py"] + _P3_COMMON,
+                     "p3_test_stats": ["ext/p3_eval.py", "ext/p3_train.py"] + _P3_COMMON})
 BACKEND_TYPES = ("gen_eval",)          # types that accept a top-level `backend:` (train_variant: overrides.backend)
 
 

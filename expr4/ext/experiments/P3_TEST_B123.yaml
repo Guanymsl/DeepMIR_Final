@@ -1,0 +1,28 @@
+# Expr4 Phase 3 (phase3/docs/PHASE3_PREREG.md, phase3/docs/IMPLEMENTATION_P3.md). priority 117 (lane-0 Phase 3 items share 117: after the existing matched-LR item at 117, before v1 at 118); controller.minutes = 3 x estimate.
+# B3 = P2_Q4_modern_highstrong_s42 (LR 1e-4, c_ref 1, seed 42, r200): COORDINATOR TO CONFIRM.
+# B1/B2 reused from outputs/ if card/prompts/seed/settings/sha256 match, else regenerated; B3 always regenerated.
+id: P3_TEST_B123
+type: p3_test
+question: 'Phase 3 test: B1 formal DDPO r200, B2 formal NFT r200, B3 Phase 2 NFT c_ref=1
+  s42 r200'
+baselines:
+  B1: formal:ddpo
+  B2: formal:diffusion_nft
+  B3: ext:P2_Q4_modern_highstrong_s42:r200
+calibration: ext/P3_CAL/calibration.json
+calibration_sha256: null
+test_refs_dir: ext/P3_TEST_shared
+seed_rule: formal_test
+reuse_formal: false
+minutes_estimate: 25
+controller:
+  lane: 0
+  priority: 117
+  minutes: 75
+  mem_gb: 40
+  cpus: 6
+  after: []
+  after_ended:
+  - P3_TEST_R0
+  - P3_TEST_R1
+  - P3_TEST_R2

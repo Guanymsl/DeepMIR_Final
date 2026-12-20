@@ -202,3 +202,32 @@ item FAILs.
 - If none of the four labels holds, the arm is reported as "unexplained".
 - Any extension follows `EXTENSION_DESIGN_P3.md`. Nothing is extended without the 50-update validation results and
   the teammate's and the user's confirmation.
+
+## Amendment A2 — deployment choices (2026-12-20 ~17:10Z, before any Phase 3 training or test result exists)
+
+Written before deployment of wave 26a. Every choice below was made without any R0/R1/R2 result, Base calibration, or
+Phase 3 test result. Stage 0 offline results (B0–B2 existing clips) were known at the time and do not enter any choice.
+
+- **A2.1 Item table / order.** 23 controller items (IMPLEMENTATION_P3.md §6). Lane 0 (RTX 5090): every Phase 3 item has
+  priority 117 and plan order S1×3 → S2×3 → S3×3 → TEST_B0 → TEST_R0/R1/R2 → TEST_B123, which is placed after the
+  existing matched-LR item (117) and before ACE-Step v1 (118). The S1 items also wait (`after_ended`) for
+  `P2_LR_ddpo_lr4e5_s42`, which pins that ordering. Lane 1 (RTX 5070 Ti): P3_CAL 80, P3_VALREF 81, RAWEMA 82,
+  TEST_STATS 83, all ahead of the remaining Phase 2 lane-1 items. `controller.minutes` = 3 × the estimate (time limit only).
+- **A2.2 Test seed rule.** `seed_rule: formal_test` = `seed_for("expr4_test", sample_id)`, which is the seed of the
+  existing Expr4 formal test clips. This replaces §8 "seed k0", so every model shares one seed per prompt with the formal test.
+  B0–B2 are **regenerated** (`reuse_formal: false`) on the same code path and card as the arms, and the old formal clips are kept
+  only for an offline parity note. All test clips are scored by one evaluator on one card.
+- **A2.3 B3 identity.** B3 = `P2_Q4_modern_highstrong_s42` round 200 (Phase 2 NFT, c_ref 1.0, seed 42, LR 1e-4, 5090).
+  This is the "NFT c=1 s42" row of the Phase 2 master table (quality gate FAIL on D100). It has no test clips and is regenerated
+  in P3_TEST_B123.
+- **A2.4 Validation references.** 19 of the 20 VAL prompts have a MusicCaps reference in the course archive, so validation
+  KL / FAD use 19 prompts (`min_refs: 18`). M3, Audiobox and CLAP use all 20.
+- **A2.5 Calibration pin.** The YAMLs carry `calibration_sha256: null`. S1 records the sha256 of `ext/P3_CAL/calibration.json`
+  inside the train fingerprint. S2 and S3 resume only if their fingerprint matches, so a changed calibration file is refused.
+  The test items record the sha256 they used.
+- **A2.6 Environment.** The three Phase 3 paths (Audiobox pylib, Audiobox snapshot, MusicCaps mp3 folder) come from the
+  environment or from `$EXPR4_ROOT/ext/phase3_site.json` on the cluster (paths only, not in git). The Audiobox weights stay
+  sha256-pinned (`a5a3c241…d014e`). The controller code is unchanged.
+- **A2.7 CPU tests.** The laptop's Windows torch build crashes (access violation in its CUDA probe) inside
+  `test_phase3_trainer.py`. This is an environmental crash, not a test failure. The Phase 3 suites therefore run on the lab
+  CPU in the training venv (job record in the deploy record). A real test failure blocks deployment.

@@ -1,0 +1,424 @@
+"""Expr4 Phase 3 evaluation items (PHASE3_PREREG.md §7-§8, Amendment A1.2). NOT training.
+
+`p3_ckpt_eval` (P3_RAWEMA_<arm>_S2 / _S3, analysis only, never selects a test checkpoint): for one arm and a list of
+    checkpoints, the raw AND EMA LoRA weights (lora_raw.pt / lora_ema.pt, sha256-checked against WEIGHTS.json, the
+    checkpoint META and the arm's resolved training fingerprint) plus Base, all generated on THIS card with the 20 VAL
+    prompts and the paired seeds seed_for("expr4_val", id) through the validation path (policy.generate), scored with
+    M3, CE, PQ, AB_z, R1, R2, CLAP, FAD (descriptive), KL-PaSST, centroid / rolloff and the unified fixed-bank drift vs
+    Base (ext/p3_metrics.DriftBank; the arm's own bank file when present). Paired deltas vs the same-card Base.
+`p3_test` (P3_TEST_*; lane = YAML field, all comparison items on ONE card): the 100 TEST prompts, CFG 1, 50 steps, 10 s,
+    one clip per prompt with the FORMAL test seed seed_for("expr4_test", id) (the seed of the existing formal test
+    outputs). One item = one arm (picks in order ema_u50, raw_u50, valsel; one model load, one record per checkpoint)
+    or the baselines (B0 Base, B1 formal DDPO r200, B2 formal NFT r200, B3 = an accepted ext run checkpoint). B0-B2
+    clips are reused when prompts, seed, settings, card (manifest gpu == this card) and wav sha256 match; otherwise
+    regenerated here and labelled. Every set is (re)scored by this one evaluator (M3, CE, PQ, AB_z, R1, R2, CLAP, KL,
+    FAD, spectral). The validation-selected checkpoint comes only from that arm's p3_val_summary.json (prereg §7);
+    a stopped arm is reported as stopped, no substitute. Paired statistics vs B0 and vs R0 EMA u50 (prompt-paired
+    bootstrap, 4,000 draws, FAD difference with 1,000 prompt resamples, numpy default_rng(42), GQ label) are computed
+    by `p3_test_stats` from the per-checkpoint records once all test items have ended (CPU only).
+"""
+from __future__ import annotations
+
+import time
+from pathlib import Path
+
+import numpy as np
+import torch
+
+import common as C
+import train as T
+from ext import p3_math as M
+from ext import result
+
+CK_KEYS = {"id", "type", "question", "arm", "split", "checkpoints", "weights", "calibration", "calibration_sha256",
+           "val_refs", "run_name", "minutes_estimate", "controller", "expected", "notes"}
+TEST_KEYS = {"id", "type", "question", "arm", "picks", "baselines", "reuse_formal", "calibration", "calibration_sha256", "run_name",
+             "test_refs_dir", "seed_rule", "minutes_estimate", "controller", "expected", "notes"}
+SEED_RULES = {"formal_test": lambda sid: C.seed_for("expr4_test", sid),          # the formal outputs/<model> clips
+              "evd_k0": lambda sid: C.seed_for("expr4x_gen", sid, "0")}          # ext gen_set / EVD clip k = 0
+STATS_KEYS = {"id", "type", "question", "items", "test_refs_dir", "minutes_estimate", "controller", "expected",
+              "notes"}
+PICKS = ("ema_u50", "raw_u50", "valsel")
+FORMAL_BASELINES = {"B0": "baseline", "B1": "ddpo", "B2": "diffusion_nft"}
+CLIP_MAN = ["prompt_id", "seed", "path", "sha256", "peak", "lora_sha256", "gpu"]
+
+
+def _base_cfg(cfg: dict) -> dict:
+    from ext import train_variant as TV
+    return TV.formal_base(cfg)
+
+
+def _generate(base: dict, policy, rows: list[dict], state: dict, out_dir: Path, seed_fn, log, what: str) -> list[dict]:
+    """One clip per prompt with `state` (restartable: verified clips are reused; RNG restored)."""
+    sub = base["train"]["acestep"]["audio_subtype"]
+    man = out_dir / "clips.csv"
+    have = {r["prompt_id"]: r for r in (C.read_csv(man) if man.is_file() else [])}
+    sha = policy.lora_sha256(state)
+    outr = []
+    saved = T.rng_state()
+    try:
+        for r in rows:
+            seed = seed_fn(r["sample_id"])
+            wav = out_dir / "audio" / f"{r['sample_id']}.wav"
+            prev = have.get(r["sample_id"])
+            if prev and wav.is_file() and int(prev["seed"]) == seed and prev.get("lora_sha256") == sha and \
+                    C.sha256_file(wav) == prev["sha256"]:
+                outr.append(prev)
+                continue
+            (wave, sr), _ = T.with_retries(lambda: policy.generate(r["gen_prompt"], seed, state),
+                                           int(base["train"]["gen_retries"]), log, f"{what} {r['sample_id']}")
+            a = T.check_audio(wave, sr, base)
+            outr.append({"prompt_id": r["sample_id"], "seed": seed, "path": C.rel(base, wav),
+                         "sha256": T.write_wav(wav, wave, sr, sub), "peak": a["peak"], "lora_sha256": sha,
+                         "gpu": policy.gpu_name()})
+            C.write_csv(man, outr, CLIP_MAN)
+    finally:
+        T.restore_rng(saved)
+    C.write_csv(man, outr, CLIP_MAN)
+    return outr
+
+
+def _waves(base: dict, rows: list[dict]):
+    from ext import score as S
+    xs, sr = [], None
+    for r in rows:
+        w, sr = S.load_wave(C.root(base) / r["path"])
+        xs.append(torch.as_tensor(np.asarray(w, dtype=np.float32)))
+    return torch.stack(xs), sr
+
+
+def checkpoint_weights(arm_run: Path, r: int, tag: str, want_fp: str) -> tuple[dict, dict]:
+    d = arm_run / "checkpoints" / T.ckpt_name(r)
+    meta = T.complete_checkpoint(d)
+    w = C.read_json(d / "WEIGHTS.json")
+    if not meta or not w:
+        raise RuntimeError(f"checkpoint {d} is incomplete or has no WEIGHTS.json")
+    if meta.get("fingerprint") != want_fp:
+        raise RuntimeError(f"checkpoint {d} fingerprint differs from the arm's resolved training config")
+    f = d / f"lora_{tag}.pt"
+    if not f.is_file() or C.sha256_file(f) != w[f"lora_{tag}_sha256"]:
+        raise RuntimeError(f"{f} missing or sha256 differs from WEIGHTS.json")
+    return torch.load(f, map_location="cpu", weights_only=False), {"checkpoint": T.ckpt_name(r), "round": r,
+                                                                     "weights": tag, "sha256": w[f"lora_{tag}_sha256"]}
+
+
+def _arm_setup(base: dict, exp: dict, cal: dict):
+    from ext import p3_train as P3
+    arm = exp["arm"]
+    if arm not in M.ARMS:
+        raise ValueError(f"arm must be one of {M.ARMS}")
+    tcfg = P3.resolve_train(base, arm, cal, n_train=len(C.load_split(base, "train")))
+    arm_run = C.root(base) / "ext" / (exp.get("run_name") or P3.run_name(arm)) / "run"
+    return arm, arm_run, C.train_fingerprint(tcfg)
+
+
+def _score_set(base, policy, scorer, evaluator, rows, prompts, tf, state, out_dir, name, seed_fn, log, clips=None):
+    from ext import p3_metrics as PM
+    clips = clips or _generate(base, policy, rows, state, out_dir, seed_fn, log, name)
+    w, sr = _waves(base, clips)
+    return PM.score_clipset(base, scorer, evaluator, clips, w, sr, prompts, tf, out_dir, name,
+                            float(base["train"]["guards"]["silent_peak"]))
+
+
+# ---------------------------------------------------------------------------------------------------- p3_ckpt_eval
+def run_ckpt_eval(cfg: dict, exp: dict, out, log=None, *, policy=None, scorer=None, evaluator=None) -> dict:
+    from ext import p3_metrics as PM
+    from ext import p3_reward as PR
+    from ext import train_variant as TV
+    bad = sorted(set(exp) - CK_KEYS)
+    if bad:
+        raise ValueError(f"{exp.get('id')}: unknown keys {bad}")
+    if exp.get("split", "val") != "val":
+        raise ValueError("p3_ckpt_eval evaluates the validation split (the test split is p3_test)")
+    out = Path(out)
+    log = log or C.Log(out / "p3_ckpt_eval.log")
+    flags = TV.run_flags(cfg, exp)
+    base = _base_cfg(cfg)
+    root = C.root(base)
+    cal = PR.load_calibration(root / exp["calibration"], exp.get("calibration_sha256"))
+    arm, arm_run, want_fp = _arm_setup(base, exp, cal)
+    cks = [int(x) for x in exp["checkpoints"]]
+    tags = list(exp.get("weights") or ["raw", "ema"])
+    states = {(r, t): checkpoint_weights(arm_run, r, t, want_fp) for r in cks for t in tags}   # verified first
+    rows = C.load_split(base, "val")[: int(base["train"]["val_prompts"])]
+    tf = base["train"]["reward"]["text_field"]
+    prompts = {r["sample_id"]: {"caption": r["caption"], "gen_prompt": r["gen_prompt"], tf: r[tf]} for r in rows}
+    if policy is None:
+        from algorithms.policy import build_policy
+        policy = build_policy(base)
+    TV.reset_policy(policy, base, int(base["train"]["lora"]["init_seed"]))
+    if evaluator is None:
+        refs = PM.load_refs(root / exp["val_refs"]) if exp.get("val_refs") else None
+        evaluator = PM.FormalEvaluator(base, refs, log)
+    own = scorer is None
+    if own:
+        scorer = PR.build_scorer(base, cal, mock=flags["mock_rm"])
+    seed_fn = lambda sid: C.seed_for("expr4_val", sid)  # noqa: E731
+    bank_file = arm_run / "p3_drift_bank.pt"
+    t0 = time.time()
+    try:
+        if bank_file.is_file():
+            bank, bank_src = PM.DriftBank.load(bank_file, policy.device), C.rel(base, bank_file)
+        else:
+            bank = PM.DriftBank.create(base, policy, C.train_sequence(C.load_split(base, "train")), log)
+            bank.save(out / "p3_drift_bank.pt")
+            bank_src = C.rel(base, out / "p3_drift_bank.pt")
+        res_base = _score_set(base, policy, scorer, evaluator, rows, prompts, tf, policy.reference_state,
+                              out / "base", "base", seed_fn, log)
+        report = {"arm": arm, "split": "val", "gpu": policy.gpu_name(), "drift_bank": bank_src,
+                  "status": "analysis only (A1.2): never selects a test checkpoint",
+                  "base": {k: v for k, v in res_base.items() if k != "per_clip"}, "sets": {}}
+        report["base"]["drift"] = bank.metrics(policy, policy.reference_state)
+        for (r, tag), (st, meta) in states.items():
+            name = f"{tag}_u{r}"
+            res = _score_set(base, policy, scorer, evaluator, rows, prompts, tf, st, out / name, f"{arm}_{name}",
+                             seed_fn, log)
+            ent = {k: v for k, v in res.items() if k != "per_clip"}
+            ent.update(meta=meta, deltas=PM.paired_vs(res_base, res), drift=bank.metrics(policy, st))
+            report["sets"][name] = ent
+            C.write_json(out / "p3_ckpt_eval.json", dict(report, partial=True))
+            log(f"{arm} {name}: M3 {res['means']['m3']:.4f} D_mean {ent['drift']['D_mean']:.4g}")
+        report["seconds"] = time.time() - t0
+    finally:
+        if own:
+            scorer.close()
+    C.write_json(out / "p3_ckpt_eval.json", report)
+    n_sets = 1 + len(states)
+    counts = {"weight_sets": n_sets, "clips": n_sets * len(rows)}
+    want = 1 + len(cks) * len(tags)
+    return result(counts, {"weight_sets": want, "clips": want * len(rows)}, [],
+                  ["analysis only (A1.2): never selects a test checkpoint"], [out / "p3_ckpt_eval.json"],
+                  arm=arm, checkpoints=cks, weights=tags, gpu=report["gpu"])
+
+
+# ---------------------------------------------------------------------------------------------------- p3_test
+def formal_reusable(base: dict, model: str, rows: list[dict], gpu: str, seed_fn=None) -> tuple[list[dict] | None, str]:
+    """The formal outputs/<model> clips when prompts, formal test seed, duration, rate, card and sha256 all match."""
+    man = C.path(base, "outputs", model, "manifest.csv")
+    if not man.is_file():
+        return None, "no formal manifest"
+    got = {r["sample_id"]: r for r in C.read_csv(man)}
+    out = []
+    for r in rows:
+        x = got.get(r["sample_id"])
+        if not x:
+            return None, f"missing {r['sample_id']}"
+        if int(x["seed"]) != (seed_fn or SEED_RULES["formal_test"])(r["sample_id"]):
+            return None, "seed differs"
+        if x.get("gpu") != gpu:
+            return None, f"card differs ({x.get('gpu')} vs {gpu})"
+        if float(x["duration_s"]) != float(base["duration_s"]) or int(x["sample_rate"]) != int(base["sample_rate"]):
+            return None, "settings differ"
+        p = C.root(base) / x["wav_path"]
+        if not p.is_file() or C.sha256_file(p) != x["wav_sha256"]:
+            return None, f"wav missing / sha256 differs ({r['sample_id']})"
+        out.append({"prompt_id": r["sample_id"], "seed": int(x["seed"]), "path": x["wav_path"],
+                    "sha256": x["wav_sha256"], "gpu": x.get("gpu")})
+    return out, "reused (prompts, seed, settings, card, sha256 match)"
+
+
+def ext_state(base: dict, spec: str, policy) -> tuple[dict, str]:
+    """ext:<ID>:r<R> -> the LoRA of an accepted ext run checkpoint (STATUS PASS, complete checkpoint, same init)."""
+    _, eid, rr = spec.split(":")
+    r = int(rr.lstrip("r"))
+    st = C.read_json(C.path(base, "ext", eid, "STATUS.json"), {}) or {}
+    if st.get("state") != "PASS":
+        raise RuntimeError(f"{spec}: ext/{eid} is not PASS")
+    d = C.path(base, "ext", eid, "run", "checkpoints", T.ckpt_name(r))
+    meta = T.complete_checkpoint(d)
+    if not meta:
+        raise RuntimeError(f"{spec}: checkpoint incomplete")
+    sd = torch.load(d / "state.pt", map_location="cpu", weights_only=False)
+    if sd["reference_sha256"] != policy.lora_sha256(policy.reference_state):
+        raise RuntimeError(f"{spec}: trained from another LoRA init")
+    return sd["lora"], meta["state_sha256"]
+
+
+def test_refs(base: dict, out_dir: Path, rows: list[dict], prompts: dict, log) -> dict:
+    from ext import p3_metrics as PM
+    root = C.root(base)
+    p = Path(out_dir) / "test_refs"
+    if p.with_suffix(".json").is_file():
+        return PM.load_refs(p)
+    srcs = [Path(r["reference_path"]) if Path(r["reference_path"]).is_absolute() else root / r["reference_path"]
+            for r in rows]
+    srcs = [s if s.is_file() else root / "data" / "references" / f"{r['sample_id']}.wav" for s, r in zip(srcs, rows)]
+    refs = PM.build_refs(base, Path(out_dir) / "view", [r["sample_id"] for r in rows], srcs, prompts, log)
+    refs["meta"] = {"split": "test", "n": len(rows)}
+    PM.save_refs(p, refs)
+    return PM.load_refs(p)
+
+
+def run_test(cfg: dict, exp: dict, out, log=None, *, policy=None, scorer=None, evaluator=None) -> dict:
+    import inference as I
+    from ext import p3_metrics as PM
+    from ext import p3_reward as PR
+    from ext import train_variant as TV
+    bad = sorted(set(exp) - TEST_KEYS)
+    if bad:
+        raise ValueError(f"{exp.get('id')}: unknown keys {bad}")
+    if bool(exp.get("arm")) == bool(exp.get("baselines")):
+        raise ValueError(f"{exp.get('id')}: give exactly one of `arm` (with picks) or `baselines`")
+    rule = exp.get("seed_rule", "formal_test")
+    if rule not in SEED_RULES:
+        raise ValueError(f"seed_rule must be one of {sorted(SEED_RULES)}")
+    seed_fn = SEED_RULES[rule]
+    out = Path(out)
+    log = log or C.Log(out / "p3_test.log")
+    flags = TV.run_flags(cfg, exp)
+    base = _base_cfg(cfg)
+    root = C.root(base)
+    cal = PR.load_calibration(root / exp["calibration"], exp.get("calibration_sha256"))
+    rows = C.load_split(base, "test")
+    tf = base["train"]["reward"]["text_field"]
+    prompts = {r["sample_id"]: {"caption": r["caption"], "gen_prompt": r["gen_prompt"], tf: r[tf]} for r in rows}
+    notes, todo = [], []
+    if policy is None:
+        from algorithms.policy import build_policy
+        policy = build_policy(base)
+    TV.reset_policy(policy, base, int(base["train"]["lora"]["init_seed"]))
+    gpu = policy.gpu_name()
+    # ---- what to evaluate (all checks before any generation)
+    if exp.get("arm"):
+        arm, arm_run, fp = _arm_setup(base, exp, cal)
+        picks = list(exp.get("picks") or PICKS)
+        if any(p not in PICKS for p in picks):
+            raise ValueError(f"picks must be in {PICKS}")
+        last = int(M.STAGES["S3"])                         # 50
+        stop = C.read_json(arm_run / "P3_STOP.json")
+        if stop or not T.complete_checkpoint(arm_run / "checkpoints" / T.ckpt_name(last)):
+            notes.append(f"{arm}: stopped / not at update 50 ({(stop or {}).get('reason')}) -> reported as stopped, "
+                         "no test substitute")
+            C.write_json(out / "p3_test_index.json", {"arm": arm, "stopped": True, "notes": notes})
+            return result({"records": 0}, {"records": 0}, [], notes, [out / "p3_test_index.json"], arm=arm, stopped=True)
+        sel = (C.read_json(arm_run / "p3_val_summary.json") or {}).get("selection_final")
+        for pk in picks:
+            if pk == "ema_u50":
+                todo.append((f"{arm}_ema_u{last}", *checkpoint_weights(arm_run, last, "ema", fp), None))
+            elif pk == "raw_u50":
+                todo.append((f"{arm}_raw_u{last}", *checkpoint_weights(arm_run, last, "raw", fp), None))
+            elif not sel or sel.get("round") is None:
+                notes.append(f"{arm}: validation-selected checkpoint NA (no candidate or no final selection)")
+            elif int(sel["round"]) == last and "ema_u50" in picks:
+                notes.append(f"{arm}: validation-selected = EMA u50 (record shared with ema_u50)")
+            else:
+                st, meta = checkpoint_weights(arm_run, int(sel["round"]), "ema", fp)
+                todo.append((f"{arm}_valsel_ema_u{int(sel['round'])}", st, dict(meta, selection=sel), None))
+    else:
+        for b, spec in exp["baselines"].items():
+            if b in FORMAL_BASELINES:
+                if exp.get("reuse_formal", True):
+                    reuse, why = formal_reusable(base, FORMAL_BASELINES[b], rows, gpu, seed_fn)
+                else:
+                    reuse, why = None, ("reuse_formal: false -> regenerated with the formal seeds on the same code "
+                                        "path and card as the arms (old formal clips kept for an offline parity check)")
+                notes.append(f"{b}: {why}")
+                if reuse is not None:
+                    todo.append((b, None, {"spec": spec, "reused": True}, reuse))
+                else:
+                    st, label, sha = I.model_state(base, FORMAL_BASELINES[b], policy)
+                    todo.append((b, st, {"spec": spec, "reused": False, "checkpoint": label, "sha256": sha,
+                                         "label": f"regenerated on {gpu}"}, None))
+            else:
+                st, sha = ext_state(base, spec, policy)
+                todo.append((b, st, {"spec": spec, "reused": False, "sha256": sha, "label": f"regenerated on {gpu}"},
+                             None))
+    if evaluator is None:
+        refs = test_refs(base, root / exp["test_refs_dir"] if exp.get("test_refs_dir") else out, rows, prompts, log)
+        evaluator = PM.FormalEvaluator(base, refs, log)
+    own = scorer is None
+    if own:
+        scorer = PR.build_scorer(base, cal, mock=flags["mock_rm"])
+    test_rows = [{"sample_id": r["sample_id"], "gen_prompt": r["gen_prompt"]} for r in rows]
+    index = {"gpu": gpu, "seed_rule": rule, "protocol": f"100 TEST prompts, CFG 1, 50 steps, 10 s, seed rule {rule}",
+             "notes": notes, "records": {}}
+    try:
+        for name, st, meta, clips in todo:                 # in pick order: one record per checkpoint
+            res = _score_set(base, policy, scorer, evaluator, test_rows, prompts, tf, st, out / name, name, seed_fn,
+                             log, clips=clips)
+            rec = {k: v for k, v in res.items() if k != "per_clip"}
+            rec["meta"] = meta
+            C.write_json(out / name / "p3_test_record.json", rec)
+            index["records"][name] = C.rel(base, out / name / "p3_test_record.json")
+            C.write_json(out / "p3_test_index.json", index)
+            log(f"{name}: M3 {res['means']['m3']:.4f} CLAP {res['means']['clap']}")
+    finally:
+        if own:
+            scorer.close()
+    C.write_json(out / "p3_test_index.json", index)
+    n = len(todo)
+    return result({"records": n, "clips": n * len(rows)}, {"records": n, "clips": n * len(rows)}, [],
+                  notes + ["test numbers stay closed until every Phase 3 test item has ended (prereg §7)"],
+                  [out / "p3_test_index.json"], gpu=gpu, records=list(index["records"]))
+
+
+# ---------------------------------------------------------------------------------------------------- p3_test_stats
+def run_test_stats(cfg: dict, exp: dict, out, log=None) -> dict:
+    """CPU: paired deltas vs B0 and vs R0 EMA u50 over every per-checkpoint test record (prereg §8). Refuses records
+    from different cards (one-card rule)."""
+    from ext import p3_metrics as PM
+    from ext import score as S
+    bad = sorted(set(exp) - STATS_KEYS)
+    if bad:
+        raise ValueError(f"{exp.get('id')}: unknown keys {bad}")
+    out = Path(out)
+    log = log or C.Log(out / "p3_test_stats.log")
+    base = _base_cfg(cfg)
+    root = C.root(base)
+    recs, gpus, rules, notes = {}, set(), set(), []
+    for item in exp["items"]:
+        idx = C.read_json(root / "ext" / item / "p3_test_index.json")
+        if not idx:
+            notes.append(f"{item}: no test index (item missing / failed)")
+            continue
+        if idx.get("stopped"):
+            notes.append(f"{item}: arm stopped")
+            continue
+        gpus.add(idx["gpu"])
+        rules.add(idx.get("seed_rule"))
+        for name, rel in idx["records"].items():
+            d = (root / rel).parent
+            per = C.read_csv(d / "per_clip_p3.csv")
+            for x in per:
+                for k in list(x):
+                    if k not in ("prompt_id", "path", "sha256"):
+                        x[k] = float(x[k]) if x[k] not in ("", None) else None
+            recs[name] = {"per_clip": per, "dir": d, **C.read_json(root / rel)}
+    if len(rules) > 1:
+        raise RuntimeError(f"test records use several seed rules {sorted(map(str, rules))}")
+    if len(gpus) > 1:
+        raise RuntimeError(f"test records come from several cards {sorted(gpus)} (prereg: one card)")
+    rdir = root / (exp.get("test_refs_dir") or f"ext/{exp['items'][0]}")
+    refs = PM.load_refs(rdir / "test_refs") if (rdir / "test_refs.json").is_file() else None
+    if refs is None:
+        notes.append("test reference features not found: FAD differences not computed")
+    bs = {"seed": 42, "fad_n": 1000}
+    comps = {}
+    for ref_name in ("B0", f"R0_ema_u{int(M.STAGES['S3'])}"):
+        if ref_name not in recs:
+            notes.append(f"reference {ref_name} not available")
+            continue
+        for name, r in recs.items():
+            if name == ref_name:
+                continue
+            d = PM.paired_vs(recs[ref_name], r, n_boot=4000, seed=42)
+            fa, fb = _vggish(r["dir"]), _vggish(recs[ref_name]["dir"])
+            if refs is not None and fa is not None and fb is not None:
+                d["fad_delta"] = S.fad_paired(fa, [x["prompt_id"] for x in r["per_clip"]], fb,
+                                              [x["prompt_id"] for x in recs[ref_name]["per_clip"]], refs, bs)
+            if ref_name == "B0":
+                d["gq"] = M.gq_gate((d.get("clap") or {}).get("ci95"), (d.get("fad_delta") or {}).get("ci95"),
+                                    (d.get("kl_passt") or {}).get("ci95"))
+            comps[f"{name}__vs__{ref_name}"] = d
+    rep = {"gpu": sorted(gpus), "records": sorted(recs), "comparisons": comps, "notes": notes,
+           "labels": ["single training seed: CIs are prompt uncertainty, not seed variability",
+                      "optimised rewards (M3, CE, PQ, AB, R1, R2) are not independent quality evidence"]}
+    C.write_json(out / "p3_test_stats.json", rep)
+    return result({"records": len(recs)}, {"records": len(recs)}, [], notes, [out / "p3_test_stats.json"])
+
+
+def _vggish(model_dir: Path):
+    f = Path(model_dir) / "formal" / "_features.npz"
+    if not f.is_file():
+        return None
+    return np.load(f)["vggish"]

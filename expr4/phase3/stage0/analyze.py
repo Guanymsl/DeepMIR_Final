@@ -377,7 +377,8 @@ def main():
                             between_prompt_std=between, total_std=total, within_over_total=within / total))
         rng = np.random.default_rng(42)
         sims = defaultdict(list)
-        r0_parity = []
+        r0_parity = defaultdict(list)
+        agree = defaultdict(list)
         for _ in range(N_BOOT):
             ps = rng.choice(len(prompts), 4, replace=False)
             ks = np.stack([rng.choice(table["m3"].shape[1], 4, replace=False) for _ in range(4)])
@@ -387,11 +388,17 @@ def main():
                 sims[m].append(A.reshape(-1))
             Rm = np.stack([table["m3"][p][k] for p, k in zip(ps, ks)])
             Rz = (Rm - st_bon["m3"][0]) / max(st_bon["m3"][1], EPS)
-            r0_parity.append(float(np.abs(advantages(Rm) - advantages(Rz)).max()))
-            a32 = (Rm.astype(np.float32) - Rm.astype(np.float32).mean(axis=1, keepdims=True)) / max(float(Rm.astype(np.float32).std()), EPS)
-            z32 = Rz.astype(np.float32)
+            r0_parity["float64_maxstd_1e-6"].append(float(np.abs(advantages(Rm) - advantages(Rz)).max()))
+            plus = lambda R: (R - R.mean(axis=1, keepdims=True)) / (R.std() + 1e-4)      # formal (std + eps) form
+            r0_parity["float64_std_plus_1e-4"].append(float(np.abs(plus(Rm) - plus(Rz)).max()))
+            m32, z32 = Rm.astype(np.float32), Rz.astype(np.float32)
+            a32 = (m32 - m32.mean(axis=1, keepdims=True)) / max(float(m32.std()), EPS)
             b32 = (z32 - z32.mean(axis=1, keepdims=True)) / max(float(z32.std()), EPS)
-            r0_parity.append(float(np.abs(a32 - b32).max()))
+            r0_parity["float32_maxstd_1e-6"].append(float(np.abs(a32 - b32).max()))
+            a0 = sims["z_m3"][-1]
+            for m in ("ab_z", "r1", "r2"):
+                am = sims[m][-1]
+                agree[m].append((float(np.corrcoef(a0, am)[0, 1]), float(np.mean(np.sign(a0) == np.sign(am)))))
         adv = []
         for m, lst in sims.items():
             A = np.stack(lst)                         # [N_BOOT, 16]
@@ -402,7 +409,11 @@ def main():
                             frac_clipped=float((np.abs(A) > ADV_CLIP).mean()),
                             weight_min=float(w.min()), weight_max=float(w.max()),
                             frac_weight_at_bound=float(((w <= 0) | (w >= 1)).mean()),
-                            weight_std_mean=float(w.std(axis=1, ddof=0).mean())))
+                            weight_std_mean=float(w.std(axis=1, ddof=0).mean()),
+                            adv_corr_with_R0_mean=(float(np.mean([c for c, _ in agree[m]])) if m in agree else
+                                                   (1.0 if m in ("z_m3", "m3") else float("nan"))),
+                            adv_sign_agree_with_R0=(float(np.mean([g for _, g in agree[m]])) if m in agree else
+                                                    (1.0 if m in ("z_m3", "m3") else float("nan")))))
         S.write_csv(out / "table_s0_bon_variance.csv", var, list(var[0].keys()))
         S.write_csv(out / "table_s0_advantage_sim.csv", adv, list(adv[0].keys()))
         write_md(out / "table_s0_advantage_sim.md", adv, list(adv[0].keys()),
@@ -416,7 +427,7 @@ def main():
         within_r = [spearman(table["z_m3"][i], table["ab_z"][i]) for i in range(len(prompts))]
         bon_info = {"n_clips": len(have), "n_prompts": len(prompts), "m3_device": "gpu (X06 EVD)",
                     "audiobox_device": "cpu", "m3_calibration_bon": {"mean": st_bon["m3"][0], "std": st_bon["m3"][1]},
-                    "r0_vs_raw_m3_advantage_max_abs_diff": max(r0_parity),
+                    "r0_vs_raw_m3_advantage_max_abs_diff": {k: max(v) for k, v in r0_parity.items()},
                     "within_prompt_spearman_zm3_zab_median": float(np.median(within_r)),
                     "theoretical_max_abs_adv": math.sqrt(12.0),
                     "frac_r2_equals_zm3": float(np.mean(table["r2"] == table["z_m3"]))}

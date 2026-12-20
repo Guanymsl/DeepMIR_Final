@@ -1,0 +1,27 @@
+# Expr4 Phase 3 (phase3/docs/PHASE3_PREREG.md, phase3/docs/IMPLEMENTATION_P3.md). priority 117 (lane-0 Phase 3 items share 117: after the existing matched-LR item at 117, before v1 at 118); controller.minutes = 3 x estimate.
+# after_ended (not after): a stopped arm's later stages still end at once (the handler refuses without the
+# previous stage's checkpoint / with P3_STOP.json), so the other arms are never blocked.
+# Lane 0 (RTX 5090). Run folder ext/P3_R2_run/run shared by S1-S3 (resume, never restart).
+# Estimate (unmeasured; S1 measures it): ~60 s per update (4x the formal NFT round: 51 min / 200 rounds incl. validation)
+# + ~1.5 min per validated 20-clip weight set + model load.
+# calibration_sha256: pin to the P3_CAL output before deploying S1 (null = recorded in the train fingerprint).
+id: P3_R2_S3
+type: p3_train
+question: Phase 3 arm R2 stage S3 (updates to 50)
+arm: R2
+stage: S3
+calibration: ext/P3_CAL/calibration.json
+calibration_sha256: null
+val_refs: ext/P3_VALREF/val_refs
+minutes_estimate: 35
+controller:
+  lane: 0
+  priority: 117
+  minutes: 105
+  mem_gb: 48
+  cpus: 8
+  after: []
+  after_ended:
+  - P3_R0_S2
+  - P3_R1_S2
+  - P3_R2_S2

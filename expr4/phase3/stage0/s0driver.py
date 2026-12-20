@@ -37,6 +37,7 @@ AB_REQ = (2, 2.0)          # (observed max RSS 1.30 GB, 1.0 s / clip at 2 thread
 M3_S, AB_S = 2.9, 1.15     # conservative seconds per clip
 CAP_MIN, MIN_WINDOW = 180, 15
 MAX_TICKS = 400
+HORIZON_MIN = 15          # target: remaining work done within ~15 min of chunk time (caps permitting)
 
 
 def sh(cmd: list[str]) -> str:
@@ -130,17 +131,22 @@ def tick():
         if rem["m3"] == 0 and rem["ab"] == 0:
             done = (S.WORK / "out" / "AGGREGATE_DONE").exists()
             if not done and not any(j["name"] == PREFIX + "aggregate" for j in jobs):
-                node = max(NODES, key=lambda k: windows().get(k, -1))
-                sbatch(node, 1, 3.0, 30, "aggregate", ["aggregate"])
+                win = windows()
+                ok = [k for k in NODES if win.get(k, -1) >= 30 and _fits(jobs, k, 1, 3.0)]
+                if ok:
+                    sbatch(max(ok, key=lambda k: win[k]), 1, 3.0, 30, "aggregate", ["aggregate"])
+                else:
+                    _waiter(jobs)
             return
         win = windows()
         m3_need, ab_need = rem["m3"], rem["ab"]
-        # work already covered by running / pending chunks (approximate, by their remaining budgets)
+        # work the running / pending chunks will cover within HORIZON_MIN; more chunks are added (within the caps)
+        # until the remaining work fits that horizon. Surplus chunks are cheap: they exit when nothing is left.
         for j in jobs:
             if j["name"].startswith(PREFIX + "m3"):
-                m3_need -= 60 * 60 / M3_S
+                m3_need -= HORIZON_MIN * 60 / M3_S
             if j["name"].startswith(PREFIX + "ab"):
-                ab_need -= 60 * 60 / AB_S
+                ab_need -= HORIZON_MIN * 60 / AB_S
         submitted = 0
         for node, (cap_c, cap_m) in NODES.items():
             minutes = min(win.get(node, -1), CAP_MIN)
@@ -148,8 +154,8 @@ def tick():
                 continue
             used_c = sum(j["cpus"] for j in jobs if j["node"] == node)
             used_m = sum(j["mem"] for j in jobs if j["node"] == node)
-            per_job_m3 = (minutes - 8) * 60 / M3_S
-            per_job_ab = (minutes - 6) * 60 / AB_S
+            per_job_m3 = min(minutes - 8, HORIZON_MIN) * 60 / M3_S
+            per_job_ab = min(minutes - 6, HORIZON_MIN) * 60 / AB_S
             while m3_need > 0 and used_c + M3_REQ[0] <= cap_c and used_m + M3_REQ[1] <= cap_m:
                 sbatch(node, *M3_REQ, minutes, "m3", ["chunk", "m3", "--threads", "2", "--tag", "main",
                                                       "--budget-min", str(minutes - 8)])
@@ -163,12 +169,23 @@ def tick():
         _waiter(jobs)          # heartbeat: one pending 1-CPU tick job, 15 min ahead, while work remains
 
 
+def _fits(jobs, node, cpus, mem_gb):
+    cap_c, cap_m = NODES[node]
+    return (sum(j["cpus"] for j in jobs if j["node"] == node) + cpus <= cap_c
+            and sum(j["mem"] for j in jobs if j["node"] == node) + mem_gb <= cap_m + 1e-9)
+
+
 def _waiter(jobs):
+    """Heartbeat tick 15 min ahead, only where it fits the node budget (pending jobs count against the node they
+    will run on). If no node has room, running chunks keep the chain alive: each one ticks when it ends."""
     if any(j["name"] == PREFIX + "wait" for j in jobs):
         return
     win = windows()
-    node = max(NODES, key=lambda k: win.get(k, -1))
-    sbatch(node, 1, 0.5, 5, "wait", ["tick"], extra=["--begin=now+15minutes"])
+    for node in sorted(NODES, key=lambda k: -win.get(k, -1)):
+        if win.get(node, -1) >= 6 and _fits(jobs, node, 1, 0.5):
+            sbatch(node, 1, 0.5, 5, "wait", ["tick"], extra=["--begin=now+15minutes"])
+            return
+    S.log("no budget for a heartbeat job now; running chunks will tick", S.WORK / "logs" / "driver.log")
 
 
 def start():

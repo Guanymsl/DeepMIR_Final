@@ -30,6 +30,28 @@ TRAINER_ESTIMATORS = ("group_std", "pooled", "shrink", "rank")     # PREREG: loo
 OFFLINE_ESTIMATORS = ("loo", "robust")
 ALL_ESTIMATORS = TRAINER_ESTIMATORS + OFFLINE_ESTIMATORS
 NEEDS_POOL = ("pooled", "shrink", "loo")
+BATCH_STD_MODES = ("raw", "prompt_centered")
+
+
+def batch_std(rewards_2d, *, mode: str = "raw", eps: float = EPS, clip: float = CLIP,
+              floor: float | None = None) -> tuple[np.ndarray, float]:
+    """Multi-prompt batch-wide advantage normalisation (ported from the teammate branch 9954a3b, estimators.py:36-50;
+    Rubric arXiv:2610.03589 A.5 / A.10, official PerPromptStatTracker(global_std=True)).
+    rewards_2d: [B, G] finite rewards (B >= 1 prompts, G >= 2 clips per prompt). Each prompt group is centred by its
+    own mean and scaled by ONE batch-wide population std (ddof = 0):
+      mode 'raw'              sigma = std(R.reshape(-1))            (includes the between-prompt variance)
+      mode 'prompt_centered'  sigma = std((R - mean_b).reshape(-1))
+    Denominator: sigma + eps (teammate / Phase 2 form) or, with `floor`, max(sigma, floor) (Phase 3 spec form, under
+    which any fixed positive affine map of R cancels exactly). Returns (advantages clipped to +-clip [B, G], sigma)."""
+    R = np.asarray(rewards_2d, dtype=np.float64)
+    if R.ndim != 2 or R.shape[0] < 1 or R.shape[1] < 2 or not np.isfinite(R).all():
+        raise ValueError(f"batch_std needs a finite [B >= 1, G >= 2] array, got shape {R.shape}")
+    if mode not in BATCH_STD_MODES:
+        raise ValueError(f"batch_std mode must be one of {BATCH_STD_MODES}, got {mode!r}")
+    centered = R - R.mean(axis=1, keepdims=True)
+    sigma = float(np.std(R.reshape(-1), ddof=0)) if mode == "raw" else float(np.std(centered.reshape(-1), ddof=0))
+    den = (sigma + eps) if floor is None else max(sigma, float(floor))
+    return _clip(centered / den, clip), sigma
 
 
 def _r(rewards) -> np.ndarray:

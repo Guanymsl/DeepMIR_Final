@@ -1,0 +1,27 @@
+# Expr4 Phase 3 (phase3/docs/PHASE3_PREREG.md, phase3/docs/IMPLEMENTATION_P3.md). priority 83 (lane-0 Phase 3 items share 117: after the existing matched-LR item at 117, before v1 at 118); controller.minutes = 3 x estimate.
+# CPU only (no model); any lane or a CPU node.
+id: P3_TEST_STATS
+type: p3_test_stats
+question: 'Phase 3 test statistics: paired deltas vs B0 and vs R0 EMA u50 (prereg
+  §8)'
+items:
+- P3_TEST_B0
+- P3_TEST_R0
+- P3_TEST_R1
+- P3_TEST_R2
+- P3_TEST_B123
+test_refs_dir: ext/P3_TEST_shared
+minutes_estimate: 10
+controller:
+  lane: 1
+  priority: 83
+  minutes: 30
+  mem_gb: 16
+  cpus: 4
+  after: []
+  after_ended:
+  - P3_TEST_B0
+  - P3_TEST_R0
+  - P3_TEST_R1
+  - P3_TEST_R2
+  - P3_TEST_B123

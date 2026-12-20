@@ -1,0 +1,17 @@
+# Expr4 Phase 3 (phase3/docs/PHASE3_PREREG.md, phase3/docs/IMPLEMENTATION_P3.md). priority 80 (lane-0 Phase 3 items share 117: after the existing matched-LR item at 117, before v1 at 118); controller.minutes = 3 x estimate.
+# Lane 1 (RTX 5070 Ti) preferred; the card is recorded. Estimate: 200 clips x ~6 s + scoring; unmeasured.
+# Needs EXPR4_AUDIOBOX_PYLIB / EXPR4_AUDIOBOX_SNAPSHOT in the item env (see IMPLEMENTATION_P3.md).
+id: P3_CAL
+type: p3_calibration
+question: 'Phase 3 reward calibration: 200 Base TRAIN-prompt clips scored by M3 +
+  official Audiobox (prereg §3)'
+n_prompts: 200
+batch: 8
+minutes_estimate: 25
+controller:
+  lane: 1
+  priority: 80
+  minutes: 75
+  mem_gb: 40
+  cpus: 6
+  after: []

@@ -70,8 +70,33 @@ Overrides (YAML `overrides:`; values equal to the formal ones are no-ops, so `se
                                duration_s), lora.target_modules -> [to_q, to_k, to_v, to_out.0]. The run builds
                                policy_v1.ExprV1Policy, generates its own round-0 validation (the formal round 0 is the
                                1.5 model) and adds policy_v1.code_record() to its checkpoint code record.
+  --- ported from the teammate branch 9954a3b (review RUBRIC_BRANCH_REVIEW_9954a3b.md, fixes F2-F4; Phase 3) ---
+  prompts_per_round P          train.prompts_per_round (P > 1: diffusion_nft only, not with adaptive_g / prompt_sampling /
+                               reward_correction). One update = P prompts x G clips (prompts (r-1)P .. rP-1 of the train
+                               order; rollout seeds seed_for("expr4_train", [salt,] r, b, k), timesteps (.., r, b, k,
+                               "timestep"), noise (.., r, b, k, j, "noise") for prompt slot b), all P x G x t
+                               (clip, timestep) terms accumulated with loss / (P G t) through the formal nft_update, ONE
+                               clip_grad_norm_, ONE optimizer.step(), ONE update_old. P = 1 is the formal shape.
+  advantage: batch_std         one population std (ddof 0) over all P x G rewards, per-prompt centring (estimators.batch_std):
+    batch_std_mode raw | prompt_centered (default raw);  batch_std_floor f (optional): denominator max(sigma, f)
+                               instead of sigma + eps (Phase 3 spec form). Clip +-advantage.clip, then the unchanged
+                               NFT map r = clamp(0.5 + A / (2 A_max), 0, 1).
+  ema: {decay, use_for_eval, warmup}   adapter-weight EMA (fp32, CPU), initialised from the initial LoRA, updated once
+                               after every REAL optimizer step: ema <- d ema + (1 - d) theta. warmup true (default,
+                               teammate / NVlabs flow_grpo/ema.py) d_s = min((1 + s) / (10 + s), decay), s = 0, 1, ...;
+                               warmup false: d = decay (constant; Phase 3). Never the rollout policy (NFT rollouts use
+                               the old policy). use_for_eval: validation and EVD use the EMA weights. Saved in the
+                               checkpoint ext_state (ema, ema_step).
+  zero_signal: skip            batch path only: an update whose advantages are all exactly 0 (every prompt group has
+                               constant reward) does no backward, no optimizer step, no old / EMA update; it is logged
+                               (skipped = 1) and its prompts are consumed. Default (absent) = formal `step`.
+  Not ported (not needed by Phase 3): nft.beta, acestep.steps / shift, lora.*, weight_decay, precision (fp32 decoder;
+  F1 = the read-only decoder_dtype assignment therefore does not exist here), abort_reference_deviation,
+  prompt_contrastive, RC in the batch path (F5). backend acestep_v1 refuses every ported override (F4). reset_policy
+  refuses a policy whose live configuration differs from the resolved config (F2, policy_config_problems).
 The applied overrides are recorded in train.ext, so the training fingerprint covers them; with no effective override
-the resolved train section and its fingerprint are the formal ones (tests/test_ext_train_variant.py).
+the resolved train section and its fingerprint are the formal ones (tests/test_ext_train_variant.py,
+tests/test_phase3_port.py: every pre-port YAML resolves exactly as before).
 """
 from __future__ import annotations
 
@@ -107,7 +132,12 @@ DUAL_RATE = 0.1
 AR_KEYS = ("delta", "controller", "c0", "lo", "hi", "rate", "k_i", "k_p", "gain", "window", "update_every")
 AR_CONTROLLERS = {"dual": ("rate",), "pi": ("k_i", "k_p"), "proportional": ("gain",)}
 AR_FIELDS = ["dual_error", "dual_controller"]           # training log, extended adaptive_reference runs only
-ADAPTIVE_G = {"first": 2, "expand_to": 8, "warmup": 10, "budget": 800, "max_rounds": 400}
+EMA_FIELDS = ["ema_decay", "ema_step"]                  # training log, EMA runs only
+BATCH_FIELDS = ["prompts_per_round", "batch_reward_std", "zero_signal_skipped"]   # multi-prompt / batch_std runs only
+EMA_KEYS = ("decay", "use_for_eval", "warmup")
+ZERO_SIGNAL = ("step", "skip")
+PORTED_KEYS = ("prompts_per_round", "batch_std_mode", "batch_std_floor", "ema", "zero_signal")
+ADAPTIVE_G ={"first": 2, "expand_to": 8, "warmup": 10, "budget": 800, "max_rounds": 400}
 PROMPT_SAMPLING = {"mix": 0.8, "ema": 0.5, "quantile": 90.0, "iw_clip": [0.2, 5.0]}
 METHOD_ALIASES = {"ddpo": "ddpo", "nft": "diffusion_nft", "diffusion_nft": "diffusion_nft"}
 REALISED = "realised"
@@ -311,6 +341,38 @@ def adaptive_reference_replay(a: dict, deviations, guard_window: int = 20) -> li
     return out
 
 
+def ema_decay_at(step: int, max_decay: float, warmup: bool = True) -> float:
+    """EMA decay of the s-th EMA update (s = 0, 1, ...): warm-up min((1 + s) / (10 + s), max_decay) (teammate port of
+    NVlabs flow_grpo/ema.py L25-26; upstream starts at s = 1) or the constant max_decay (warmup False)."""
+    if not warmup:
+        return float(max_decay)
+    s = max(0, int(step))
+    return float(min((1.0 + s) / (10.0 + s), float(max_decay)))
+
+
+def _ema_settings(spec) -> dict | None:
+    """Validated adapter EMA override: None / False (off) | {decay, use_for_eval, warmup} (decay in (0, 1))."""
+    if spec is None or spec is False:
+        return None
+    if spec is True:
+        spec = {}
+    if not isinstance(spec, dict):
+        raise ValueError(f"ema must be a boolean or a mapping {list(EMA_KEYS)}, got {spec!r}")
+    unknown = sorted(set(spec) - set(EMA_KEYS))
+    if unknown:
+        raise ValueError(f"ema key(s) {unknown} unknown; allowed {list(EMA_KEYS)}")
+    d = spec.get("decay", 0.9)
+    if isinstance(d, bool) or not isinstance(d, (int, float)) or not math.isfinite(float(d)) or not 0.0 < float(d) < 1.0:
+        raise ValueError(f"ema decay must be a finite number in (0, 1), got {d!r}")
+    out = {"decay": float(d)}
+    for k in ("use_for_eval", "warmup"):
+        v = spec.get(k, True)
+        if not isinstance(v, bool):
+            raise ValueError(f"ema {k} must be a boolean, got {v!r}")
+        out[k] = v
+    return out
+
+
 def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int | None = None) -> dict:
     """The formal config with one experiment's overrides applied (a new dict; `cfg` is not modified).
     Only the keys documented in the module docstring are accepted. Values equal to the formal ones are dropped, so an
@@ -323,7 +385,7 @@ def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int
     known = {"seed", "learning_rate", "kl_beta", "nft.reference_coefficient", "nft.old_decay",
              "train_timesteps_per_sample", "group_size", "rounds", "prompt_order", "advantage", "advantage_kappa",
              "adaptive_reference", "adaptive_g", "prompt_sampling", "timestep_sampling", "reward_correction",
-             "backend"}
+             "backend"} | set(PORTED_KEYS)                  # F3: union of this branch (backend) and the port
     if "uncertainty" in ov or "reward_lcb" in ov:
         raise NotImplementedError("uncertainty-aware reward (T31/T32) is pending on X07; no trainer support yet")
     bad = sorted(set(ov) - known)
@@ -339,6 +401,10 @@ def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int
         if name != "acestep_v1":
             raise ValueError(f"backend {name!r} unknown (only acestep_v1; the formal ACE-Step 1.5 Base needs no override)")
         need("diffusion_nft", "backend")
+        clash = sorted(k for k in PORTED_KEYS if k in ov) + (["advantage: batch_std"]
+                                                             if str(ov.get("advantage")) == "batch_std" else [])
+        if clash:                                       # F4: the ported paths are not validated with ExprV1Policy
+            raise ValueError(f"backend acestep_v1 cannot be combined with {clash} (not validated with the v1 policy)")
         from algorithms import v1_config as V1
         out["train"] = tc = V1.v1_train_section(tc)
         x["backend"] = name
@@ -383,6 +449,18 @@ def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int
         if G != int(tc["group_size"]):
             tc["group_size"] = G
             changed.append("group_size")
+    if "prompts_per_round" in ov:
+        P = ov["prompts_per_round"]
+        if isinstance(P, bool) or not isinstance(P, int) or P < 1:
+            raise ValueError(f"prompts_per_round must be an integer >= 1, got {P!r}")
+        if P > 1:
+            need("diffusion_nft", "prompts_per_round")
+            bad_mix = sorted(k for k in ("adaptive_g", "prompt_sampling", "reward_correction") if k in ov)
+            if bad_mix:
+                raise ValueError(f"prompts_per_round > 1 cannot be combined with {bad_mix}")
+        if P != int(tc["prompts_per_round"]):
+            tc["prompts_per_round"] = P
+            changed.append("prompts_per_round")
     if "rounds" in ov:
         R = int(ov["rounds"])
         if R < 1:
@@ -393,9 +471,30 @@ def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int
     order = str(ov.get("prompt_order", "formal"))
     if order not in ("formal", "repeat"):
         raise ValueError("prompt_order must be formal or repeat")
-    if "advantage" in ov:
+    if "advantage" in ov and str(ov["advantage"]) == "batch_std":
+        from ext import estimators as E
+        need("diffusion_nft", "advantage: batch_std")
+        if "advantage_kappa" in ov:
+            raise ValueError("advantage_kappa needs advantage: shrink")
+        bad_mix = sorted(k for k in ("adaptive_g", "prompt_sampling", "reward_correction") if k in ov)
+        if bad_mix:
+            raise ValueError(f"advantage: batch_std cannot be combined with {bad_mix} (E5 of the 9954a3b review)")
+        mode = str(ov.get("batch_std_mode", "raw"))
+        if mode not in E.BATCH_STD_MODES:
+            raise ValueError(f"batch_std_mode must be one of {E.BATCH_STD_MODES}, got {mode!r}")
+        a = {"name": "batch_std", "mode": mode}
+        if "batch_std_floor" in ov:
+            f = ov["batch_std_floor"]
+            if isinstance(f, bool) or not isinstance(f, (int, float)) or not math.isfinite(float(f)) or not float(f) > 0:
+                raise ValueError(f"batch_std_floor must be a finite number > 0, got {f!r}")
+            a["floor"] = float(f)
+        x["advantage"] = a
+        changed.append("advantage")
+    elif "advantage" in ov:
         name = str(ov["advantage"])
         from ext import estimators as E
+        if "batch_std_mode" in ov or "batch_std_floor" in ov:
+            raise ValueError("batch_std_mode / batch_std_floor need advantage: batch_std")
         if name not in E.TRAINER_ESTIMATORS:
             raise ValueError(f"advantage {name!r} is not a trainer estimator {E.TRAINER_ESTIMATORS} "
                              f"(PREREG: {E.OFFLINE_ESTIMATORS} are offline only)")
@@ -404,6 +503,8 @@ def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int
             changed.append("advantage")
     elif "advantage_kappa" in ov:
         raise ValueError("advantage_kappa needs advantage: shrink")
+    elif "batch_std_mode" in ov or "batch_std_floor" in ov:
+        raise ValueError("batch_std_mode / batch_std_floor need advantage: batch_std")
     if "adaptive_reference" in ov:
         x["adaptive_reference"] = adaptive_reference_settings(ov["adaptive_reference"], method,
                                                               int(tc["guards"]["reference_deviation_window"]))
@@ -444,10 +545,26 @@ def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int
                              "the round rewards)")
         x["reward_correction"] = _reward_correction(ov["reward_correction"])
         changed.append("reward_correction")
-    R = int(tc["rounds"])
-    if n_train is not None and R > n_train and order != "repeat" and "prompt_sampling" not in x:
-        raise ValueError(f"{R} rounds need more than the {n_train} train prompts: set prompt_order: repeat")
-    if order == "repeat" and (n_train is None or R > n_train):
+    if "ema" in ov:
+        e = _ema_settings(ov["ema"])
+        if e is not None:
+            x["ema"] = e
+            changed.append("ema")
+    if "zero_signal" in ov:
+        z = str(ov["zero_signal"])
+        if z not in ZERO_SIGNAL:
+            raise ValueError(f"zero_signal must be one of {ZERO_SIGNAL}, got {ov['zero_signal']!r}")
+        if z == "skip":
+            if int(tc["prompts_per_round"]) == 1 and (x.get("advantage") or {}).get("name") != "batch_std":
+                raise ValueError("zero_signal: skip applies to the batch path only (prompts_per_round > 1 or "
+                                 "advantage: batch_std)")
+            x["zero_signal"] = "skip"
+            changed.append("zero_signal")
+    R, P = int(tc["rounds"]), int(tc["prompts_per_round"])
+    if n_train is not None and R * P > n_train and order != "repeat" and "prompt_sampling" not in x:
+        raise ValueError(f"{R} rounds x {P} prompts per round need more than the {n_train} train prompts: set "
+                         "prompt_order: repeat")
+    if order == "repeat" and (n_train is None or R * P > n_train):
         x["prompt_order"] = "repeat"
         if "adaptive_g" not in x:
             changed.append("prompt_order")
@@ -472,10 +589,13 @@ def expected_counts(cfg: dict) -> dict:
         return {"rounds": REALISED, "optimizer_steps": REALISED, "training_log_rows": REALISED,
                 "backward_calls": b * tps, "generated_samples": b, "checkpoints": REALISED, "val_rounds": REALISED,
                 "evd": True}
-    R, G = int(tc["rounds"]), int(tc["group_size"])
+    R, P, G = int(tc["rounds"]), int(tc["prompts_per_round"]), int(tc["group_size"])
     ck = list(tc["checkpoint_rounds"])
-    return {"rounds": R, "optimizer_steps": R, "training_log_rows": R, "backward_calls": R * G * tps,
-            "generated_samples": R * G, "checkpoints": ck, "val_rounds": ck, "evd": True}
+    out = {"rounds": R, "optimizer_steps": R, "training_log_rows": R, "backward_calls": R * P * G * tps,
+           "generated_samples": R * P * G, "checkpoints": ck, "val_rounds": ck, "evd": True}
+    if x.get("zero_signal") == "skip":              # skipped updates do no step / backward (known at the end)
+        out.update(optimizer_steps=REALISED, backward_calls=REALISED)
+    return out
 
 
 def realise(expected: dict, counts: dict, cfg: dict) -> dict:
@@ -485,6 +605,15 @@ def realise(expected: dict, counts: dict, cfg: dict) -> dict:
     x = cfg["train"].get("ext") or {}
     R = counts.get("rounds")
     ok_R = isinstance(R, int) and 1 <= R <= int((x.get("adaptive_g") or {}).get("max_rounds", cfg["train"]["rounds"]))
+    if x.get("zero_signal") == "skip" and not x.get("adaptive_g"):
+        # one step per non-skipped round; backward calls = P x G x t per stepped round
+        P, G = int(cfg["train"]["prompts_per_round"]), int(cfg["train"]["group_size"])
+        tps = int(cfg["train"]["train_timesteps_per_sample"])
+        s = counts.get("optimizer_steps")
+        if e.get("optimizer_steps") == REALISED:
+            e["optimizer_steps"] = s if isinstance(s, int) and isinstance(R, int) and 0 <= s <= R else "0..rounds"
+        if e.get("backward_calls") == REALISED:
+            e["backward_calls"] = s * P * G * tps if isinstance(s, int) else None
     for k in ("rounds", "optimizer_steps", "training_log_rows"):
         if e.get(k) == REALISED:
             e[k] = R if ok_R else f"1..{(x.get('adaptive_g') or {}).get('max_rounds')}"
@@ -523,6 +652,9 @@ class ExtTrainer(T.Trainer):
         self.rt = dict(cfg.get("_ext") or {})
         self.salt = self.x.get("seed")
         self.rc = self.x.get("reward_correction")
+        self.P = int(cfg["train"]["prompts_per_round"])
+        self.ema_cfg = self.x.get("ema")
+        self.use_batch_path = self.P > 1 or (self.x.get("advantage") or {}).get("name") == "batch_std"
         if self.rc is not None:
             self.LOG_FIELDS = type(self).LOG_FIELDS + RC_FIELDS     # RC columns only in RC runs
         ar = self.x.get("adaptive_reference")
@@ -531,8 +663,17 @@ class ExtTrainer(T.Trainer):
             if method != "diffusion_nft":
                 raise ValueError("extended adaptive_reference controllers apply to diffusion_nft only")
             self.LOG_FIELDS = self.LOG_FIELDS + AR_FIELDS           # only in extended-controller runs
+        if self.use_batch_path:
+            self.LOG_FIELDS = self.LOG_FIELDS + BATCH_FIELDS        # only in multi-prompt / batch_std runs
+        if self.ema_cfg is not None:
+            self.LOG_FIELDS = self.LOG_FIELDS + EMA_FIELDS          # only in EMA runs
         self.dual_ctl = {"prev_error": None, "updates": 0, "last_update_round": None} if self.ar_ext else None
         super().__init__(cfg, method, policy, reward, log=log, smoke=smoke)
+        # EMA of the trainable LoRA, initialised from the INITIAL adapter (reference_state = the shared init); restored
+        # from the checkpoint on resume (load_state_dict)
+        self.ema_state = ({k: v.detach().float().cpu().clone() for k, v in policy.reference_state.items()}
+                          if self.ema_cfg is not None else None)
+        self.ema_step = 0
         self.adv_name = (self.x.get("advantage") or {}).get("name", "group_std")
         self.kappa = float((self.x.get("advantage") or {}).get("kappa", E.KAPPA))
         self.pool = E.PoolState()
@@ -548,17 +689,24 @@ class ExtTrainer(T.Trainer):
 
     # ---------------------------------------------------------------- hooks of the formal Trainer
     def _check_shape(self) -> None:
-        if int(self.tc["prompts_per_round"]) != 1 or self.G < 2:
-            raise ValueError("extension runs keep one prompt per round and need G >= 2")
+        if self.P < 1 or self.G < 2:
+            raise ValueError("extension runs need prompts_per_round >= 1 and G >= 2")
+        if self.P > 1 and self.method != "diffusion_nft":
+            raise ValueError("prompts_per_round > 1 is supported for diffusion_nft only")
 
     def _select_train_rows(self, seq: list[dict]) -> list[dict]:
+        """Train rows in use order: round r uses rows (r-1) P .. r P - 1 (P = 1: the formal one row per round)."""
         n = len(seq)
+        need_rows = self.rounds * self.P
         self.pool_rows = list(seq)                      # prompt-sampling pool (formal order)
         if self.x.get("prompt_sampling") or self.x.get("prompt_order") == "repeat":
-            return [seq[i % n] for i in range(self.rounds)]
-        if n < self.rounds:
-            raise RuntimeError(f"{n} train prompts for {self.rounds} rounds (set prompt_order: repeat)")
-        return seq[: self.rounds]
+            return [seq[i % n] for i in range(need_rows)]
+        if n < need_rows:
+            raise RuntimeError(f"{n} train prompts for {self.rounds} rounds x {self.P} prompts (set prompt_order: repeat)")
+        return seq[: need_rows]
+
+    def batch_rows(self, r: int) -> list[dict]:
+        return self.train_rows[(r - 1) * self.P: r * self.P]
 
     def _code_record(self) -> dict:
         rec = ext_code_record()
@@ -571,24 +719,43 @@ class ExtTrainer(T.Trainer):
                 rec[name] = hashlib.sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest() if f.is_file() else None
         return rec
 
-    def round_seeds(self, r: int, G: int | None = None) -> list[int]:
+    def round_seeds(self, r: int, G: int | None = None, b: int | None = None) -> list[int]:
+        """Rollout seeds of round r (prompt slot b of a multi-prompt round: (.., r, b, k); b None: the formal (.., r, k))."""
         G = self.G if G is None else G
-        if self.salt is None:
-            return [C.seed_for("expr4_train", r, k) for k in range(G)]
-        return [C.seed_for("expr4_train", f"s{self.salt}", r, k) for k in range(G)]
+        salt = () if self.salt is None else (f"s{self.salt}",)
+        if b is None:
+            return [C.seed_for("expr4_train", *salt, r, k) for k in range(G)]
+        return [C.seed_for("expr4_train", *salt, r, b, k) for k in range(G)]
+
+    def _clip_keys(self, r: int, G: int | None) -> list[tuple]:
+        """Seed-key tails of the clips of round r: (r, k) formal / P = 1, (r, b, k) for P > 1 (b-major order)."""
+        if self.P > 1 and G is None:
+            return [(r, b, k) for b in range(self.P) for k in range(self.G)]
+        return [(r, k) for k in range(self.G if G is None else G)]
 
     def timesteps(self, r: int, G: int | None = None) -> list[list[int]]:
-        G = self.G if G is None else G
         steps, n = int(self.tc["acestep"]["steps"]), int(self.tc["train_timesteps_per_sample"])
         salt = () if self.salt is None else (f"s{self.salt}",)
-        gens = [torch.Generator().manual_seed(C.seed_for("expr4_train", *salt, r, k, "timestep")) for k in range(G)]
+        gens = [torch.Generator().manual_seed(C.seed_for("expr4_train", *salt, *key, "timestep"))
+                for key in self._clip_keys(r, G)]
         if self.x.get("timestep_sampling") == "stratified":
             return [stratified_timesteps(steps, n, g) for g in gens]
         return [torch.randperm(steps, generator=g)[:n].tolist() for g in gens]
 
     def noise_seeds(self, r: int, ts: list[list[int]]) -> list[dict]:
         salt = () if self.salt is None else (f"s{self.salt}",)
-        return [{j: C.seed_for("expr4_train", *salt, r, k, j, "noise") for j in ts[k]} for k in range(len(ts))]
+        keys = (self._clip_keys(r, None) if self.P > 1 and len(ts) == self.P * self.G
+                else [(r, k) for k in range(len(ts))])
+        return [{j: C.seed_for("expr4_train", *salt, *key, j, "noise") for j in ts[i]} for i, key in enumerate(keys)]
+
+    def _update_ema(self) -> dict:
+        """ema <- d ema + (1 - d) theta (fp32, CPU), once after a REAL optimizer step."""
+        d = ema_decay_at(self.ema_step, self.ema_cfg["decay"], bool(self.ema_cfg.get("warmup", True)))
+        cur = self.policy.capture()
+        for k in self.ema_state:
+            self.ema_state[k].mul_(d).add_(cur[k], alpha=1.0 - d)
+        self.ema_step += 1
+        return {"ema_decay": d, "ema_step": self.ema_step}
 
     def budget_exhausted(self) -> bool:
         return self.two is not None and self.two.exhausted(self.counters["generated"], self.counters["round"])
@@ -610,8 +777,118 @@ class ExtTrainer(T.Trainer):
             adv = torch.as_tensor(a, dtype=torch.float32)
         return adv, zero_var, self.pool.sigma_pool2
 
+    # ---------------------------------------------------------------- multi-prompt / batch_std round (ported)
+    def _batch_rewards(self, r: int, rows: list[dict], ros: list[dict]) -> tuple[np.ndarray, dict]:
+        """Scalar reward per clip ([P G], b-major) + extra log fields. Default: the run's reward (M3) per prompt with
+        that prompt's text. Phase 3 overrides this (ext/p3_train.py)."""
+        out = []
+        for row, ro in zip(rows, ros):
+            out.append(np.asarray(self.reward.score(torch.stack(ro["waves"]), ro["sr"],
+                                                    [row[self.text_field]] * len(ro["waves"])), dtype=np.float64))
+        return np.concatenate(out), {}
+
+    def _batch_advantages(self, R2d: np.ndarray) -> tuple[torch.Tensor, bool, float, float]:
+        """(A float32 [P G], zero_signal, batch reward std, sigma_pool^2). zero_signal: every advantage is exactly 0."""
+        from ext import estimators as E
+        tc = self.tc
+        if self.adv_name == "batch_std":
+            for b in range(R2d.shape[0]):
+                self.pool = self.pool.after(R2d[b])
+            a = self.x["advantage"]
+            adv2d, sigma = E.batch_std(R2d, mode=a.get("mode", "raw"), eps=float(tc["advantage"]["eps"]),
+                                       clip=float(tc["advantage"]["clip"]), floor=a.get("floor"))
+            adv = torch.as_tensor(adv2d.reshape(-1), dtype=torch.float32)
+            return adv, bool(not np.any(adv2d != 0)), sigma, self.pool.sigma_pool2
+        parts, zvs, sp2 = [], [], None
+        for b in range(R2d.shape[0]):
+            ab, zv, sp2 = self.advantages(R2d[b])
+            parts.append(ab)
+            zvs.append(zv)
+        return torch.cat(parts), all(zvs), float(np.std(R2d.reshape(-1), ddof=0)), sp2
+
+    def _batch_extra(self, r: int, ctx: dict) -> dict:
+        """Extra log fields after the update (Phase 3 diagnostics); default none."""
+        return {}
+
+    def _run_batch_round(self, r: int) -> dict:
+        """P prompts x G clips under the same (old) rollout policy -> one batch of advantages -> the formal
+        nft_update over all P G t terms (loss / (P G t), one clip, ONE optimizer.step(), ONE update_old) -> EMA."""
+        from algorithms import NonRetryableError
+        tc = self.tc
+        t0 = time.time()
+        rows = self.batch_rows(r)
+        if len(rows) != self.P:
+            raise NonRetryableError(f"round {r}: {len(rows)} prompts for prompts_per_round {self.P}")
+        ros, seeds_all = [], []
+        for b, row in enumerate(rows):
+            seeds_b = self.round_seeds(r, self.G) if self.P == 1 else self.round_seeds(r, self.G, b=b)
+            ros.append(self.rollout(r, row["gen_prompt"], seeds_b, k0=b * self.G))
+            seeds_all.extend(seeds_b)
+        t1 = time.time()
+        ro = {"trajs": [], "items": [it for x in ros for it in x["items"]], "waves": [w for x in ros for w in x["waves"]],
+              "sr": ros[0]["sr"], "retries": sum(x["retries"] for x in ros)}
+        rewards, rlog = self._batch_rewards(r, rows, ros)
+        rewards = np.asarray(rewards, dtype=np.float64).reshape(-1)
+        if rewards.shape != (self.P * self.G,) or not np.isfinite(rewards).all():
+            raise NonRetryableError(f"round {r}: rewards {rewards.tolist()} are not {self.P * self.G} finite values")
+        t2 = time.time()
+        R2d = rewards.reshape(self.P, self.G)
+        adv, zero_var, sigma, sp2 = self._batch_advantages(R2d)
+        if not torch.isfinite(adv).all():
+            raise NonRetryableError(f"round {r}: non-finite advantages")
+        skip = bool(zero_var) and self.x.get("zero_signal") == "skip"
+        if zero_var and not skip and tc["zero_variance"] != "step":
+            raise ValueError("only zero_variance = step is implemented")
+        ts = self.timesteps(r) if self.P > 1 else self.timesteps(r, self.G)
+        ncfg = dict(tc["diffusion_nft"], reference_coefficient=self.dual) if self.dual is not None else None
+        dual_used = self.dual
+        if skip:                    # no fabricated signal: no backward, no step, no old / EMA update
+            from algorithms.diffusion_nft import nft_weights
+            m = {"loss": float("nan"), "grad_norm": float("nan"), "backward_calls": 0, "optimizer_steps": 0,
+                 "loss_inputs": nft_weights(adv, float(tc["advantage"]["clip"])).tolist(),
+                 "reference_deviation": float("nan"), "nft_policy_loss": float("nan"),
+                 "nft_old_deviation": float("nan"), "nft_old_decay": None}
+            kind = "optimality weight r_i (DiffusionNFT); zero-signal update skipped"
+            self.log(f"round {r}: every advantage is 0 (constant reward within each prompt); update skipped")
+        else:
+            m, kind = self.update(r, ro, adv, ts, nft_cfg=ncfg, loss_scale=1.0)
+        t3 = time.time()
+        comp_row = rows[0] if self.P == 1 else {"sample_id": ";".join(x["sample_id"] for x in rows)}
+        out = self.book(r, comp_row, seeds_all, ro, rewards, adv, zero_var, m, kind, (t0, t1, t2, t3))
+        if skip:
+            self.guards["refdev"] = [v for v in self.guards["refdev"] if math.isfinite(v)]   # no NaN in the guard window
+            self.counters["skipped"] += 1
+            out["skipped"], out["skipped_cum"] = 1, self.counters["skipped"]
+        ext = {"group_size": self.G, "seed_salt": self.salt, "advantage_kind": self.adv_name, "sigma_pool2": sp2,
+               "advantage_values": [float(a) for a in adv], "loss_scale": 1.0, "iw_raw": None,
+               "timesteps": "|".join(",".join(map(str, t)) for t in ts), "kl_beta_used": None,
+               "reference_coefficient_used": float((ncfg or tc["diffusion_nft"])["reference_coefficient"]),
+               "prompts_per_round": self.P, "batch_reward_std": sigma, "zero_signal_skipped": int(skip), **rlog}
+        if not skip and self.dual is not None and self.ar_ext:
+            ext.update(self.controller_step(r, dual_used))
+        elif not skip and self.dual is not None:
+            a = self.x["adaptive_reference"]
+            w = self.guards["refdev"]
+            D = float(sum(w) / len(w))
+            nxt = float(min(max(dual_used * math.exp(a["rate"] * (D - a["delta"]) / a["delta"]), a["lo"]), a["hi"]))
+            if not math.isfinite(nxt):
+                raise NonRetryableError(f"adaptive reference coefficient became non-finite at round {r}")
+            self.dual = nxt
+            ext.update(dual_D=D, dual_next=nxt)
+        if self.ema_cfg is not None and int(m["optimizer_steps"]) == 1:
+            ext.update(self._update_ema())
+        elif self.ema_cfg is not None:
+            ext.update(ema_decay=None, ema_step=self.ema_step)
+        out.update(ext)
+        out.update(self._batch_extra(r, {"rows": rows, "ros": ros, "ro": ro, "rewards": rewards, "R2d": R2d,
+                                         "adv": adv, "m": m, "skip": skip, "ts": ts, "seeds": seeds_all,
+                                         "zero_var": zero_var}))
+        return out
+
     # ---------------------------------------------------------------- one round
     def run_round(self, r: int) -> dict:
+        if self.use_batch_path:
+            return self._run_batch_round(r)
         tc = self.tc
         t0 = time.time()
         samp = None
@@ -708,6 +985,8 @@ class ExtTrainer(T.Trainer):
                           "entropy": sm["entropy"], "kl_to_uniform": sm["kl_to_uniform"],
                           "probs": [float(v) for v in p]}, SAMPLING_FIELDS)
             self.sampler.update(samp["index"], rewards)
+        if self.ema_cfg is not None:                        # EMA runs only (the formal path is unchanged)
+            ext.update(self._update_ema())
         out.update(ext)
         return out
 
@@ -736,6 +1015,9 @@ class ExtTrainer(T.Trainer):
               "sampler": self.sampler.to_dict() if self.sampler else None, "ckpt_rounds": list(self.ckpt_rounds)}
         if self.ar_ext:                                     # extended controllers only (legacy state unchanged)
             es["dual_ctl"] = dict(self.dual_ctl)
+        if self.ema_cfg is not None:                        # EMA runs only (legacy state unchanged)
+            es["ema"] = {k: v.clone() for k, v in self.ema_state.items()}
+            es["ema_step"] = int(self.ema_step)
         return es
 
     def state_dict(self) -> dict:
@@ -743,6 +1025,9 @@ class ExtTrainer(T.Trainer):
         sd["ext_state"] = copy.deepcopy(self.ext_state())
         if self.sampler is not None:
             sd["cursor"]["next_prompt"] = None              # drawn at run time from the sampler state
+        elif self.P > 1:                                    # first prompt of the next multi-prompt round
+            i = self.counters["round"] * self.P
+            sd["cursor"]["next_prompt"] = self.train_rows[i]["sample_id"] if i < len(self.train_rows) else None
         return sd
 
     def load_state_dict(self, sd: dict) -> None:
@@ -759,6 +1044,11 @@ class ExtTrainer(T.Trainer):
             if not isinstance(es.get("dual_ctl"), dict):
                 raise NonRetryableError("resume refused: the checkpoint has no adaptive reference controller state")
             self.dual_ctl = dict(es["dual_ctl"])
+        if self.ema_cfg is not None:
+            if not isinstance(es.get("ema"), dict) or set(es["ema"]) != set(self.ema_state):
+                raise NonRetryableError("resume refused: the checkpoint has no (matching) EMA state")
+            self.ema_state = {k: v.detach().float().cpu().clone() for k, v in es["ema"].items()}
+            self.ema_step = int(es["ema_step"])
         if self.two is not None:
             ag = self.x["adaptive_g"]
             self.two = S.TwoStageG(**{k: ag[k] for k in ADAPTIVE_G}, state=es["two"])
@@ -1028,12 +1318,44 @@ def _init_dtype(state: dict) -> torch.dtype:
     return torch.float32
 
 
+def policy_config_problems(policy, cfg: dict) -> list[str]:
+    """F2 of the 9954a3b review: the live policy must match the resolved train config, so no override can be silently
+    ignored by a policy that was built for another configuration (steps / shift time grid, LoRA r / alpha / targets,
+    fp32 LoRA master). Attributes a test double does not have are not checked."""
+    from algorithms.policy import time_grid_ok
+    tc = cfg["train"]
+    a, lc = tc["acestep"], tc["lora"]
+    out = []
+    if getattr(policy, "K", None) is not None and int(policy.K) != int(a["steps"]):
+        out.append(f"policy steps {policy.K} != config {a['steps']}")
+    if getattr(policy, "ts", None) is not None and (tc.get("ext") or {}).get("backend") != "acestep_v1":
+        try:                                                  # (v1: its own scheduler grid, policy_v1 checks it)
+            if not time_grid_ok(policy, int(a["steps"]), float(a["shift"])):
+                out.append("policy time grid differs from (steps, shift) of the config")
+        except ImportError:                                   # no GCCA on the path (pure unit tests)
+            pass
+    plc = getattr(policy, "lora_cfg", None)
+    if isinstance(plc, dict):
+        for k in ("r", "alpha"):
+            if k in plc and int(plc[k]) != int(lc[k]):
+                out.append(f"policy LoRA {k} {plc[k]} != config {lc[k]}")
+        if "target_modules" in plc and list(plc["target_modules"]) != list(lc["target_modules"]):
+            out.append(f"policy LoRA targets {plc['target_modules']} != config {lc['target_modules']}")
+    if any(p.dtype != torch.float32 for p in getattr(policy, "lora_params", [])):
+        out.append("LoRA master weights are not fp32")
+    return out
+
+
 def reset_policy(policy, cfg: dict, built_seed: int) -> None:
     """Put the variant's initial LoRA (train.lora.init_seed: A seeded, B = 0) into the policy as current, reference and
     old state, so one loaded policy can serve several variants (tests, XS_smoke_train). `built_seed` = the init seed
     the policy was built with. The same seed restores the build-time init bit for bit; another seed re-runs
     GuidedPolicy.init_lora in the dtype of the build-time init, i.e. what build_policy(cfg) would give. (run_ext jobs
     build the policy from the variant's own config, so they always take the first branch.)"""
+    bad = policy_config_problems(policy, cfg)
+    if bad:
+        from algorithms import NonRetryableError
+        raise NonRetryableError(f"the loaded policy does not match the resolved config (F2): {bad}")
     seed = int(cfg["train"]["lora"]["init_seed"])
     rec = getattr(policy, "_ext_init", None)
     if rec is None:
