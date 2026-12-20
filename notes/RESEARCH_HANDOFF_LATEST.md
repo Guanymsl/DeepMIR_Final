@@ -1,0 +1,131 @@
+# RESEARCH_HANDOFF_LATEST — Expr4 Phase 2(DeepMIR Final, Team AMBA)
+
+最後更新：2026-12-20 約 20:30(台灣)。新 session 接手的唯一入口：讀完本頁即可續接，不需讀舊對話。
+GitHub：`Guanymsl/DeepMIR_Final`,branch `codex/expr4-phase2`(本文件所在 commit 之後的 `git log` 為準)。
+叢集上的完整版(含帳號路徑、主機名)：`<SHARED>/expr4_handoff/RESEARCH_HANDOFF_FULL.md`。公開 repo 不放帳號路徑；本頁以 `<SHARED>`(NAS 個人資料夾)、`<CTRL>`(controller 家目錄)、`<EXPR4_ROOT>` 代稱，實際值見叢集完整版或本機記憶。
+
+## 0. 一句話狀態
+
+遠端 cron controller 獨立運作，兩張 GPU 依預註冊自動接續(已部署工作：lane 0 約到 12/21 09:00、lane 1 約到 12/20 23:30 台灣時間;25r 部署後可延長);報告素材由遠端 cron 自動重建，12/21 18:00 自動凍結快照。需要科學判斷的下一步全部標為 HOLD(§6)。筆電關機不影響已部署工作。
+
+## 1. 遠端執行架構(筆電關機後仍運作)
+
+| 元件 | 位置 | 觸發 | 暫停 |
+| --- | --- | --- | --- |
+| after10 controller(唯一正式提交者) | `<CTRL>/after10/`(`advance.py`、`gates.py`、`plan.json`、`state.json`) | crontab `7,17,…,57 * * * *` | `touch <CTRL>/after10/HOLD`(不要改 crontab) |
+| Slurm | lane 0 = RTX 5090,lane 1 = RTX 5070 Ti(第三張卡 down) | controller 每 lane 1 running + 1 queued | — |
+| 實驗輸出 | `<EXPR4_ROOT>/ext/<ID>/`(`STATUS.json`、`run/`、`run/evd/`) | job | — |
+| 報告素材自動重建 | `<SHARED>/expr4_report_auto/`(README 在內;`out/LATEST`、`out/FREEZE_20261221_1800TW/`) | crontab `1,11,…,51 * * * *` → `driver.sh`(指紋變了才 sbatch 一個 `e4report` CPU job,2 CPU/8G/40 min) | `touch <SHARED>/expr4_report_auto/HOLD` |
+| 本機檔案備份 | `<SHARED>/laptop_backup_20261220/*.tar`(wave 部署工具 25b–25r、報告 pipeline、reg-math、DDPO B3 原始碼、v1 study、Codex handoff、本 session scratch) | 一次性 | — |
+
+- 登入只能從 WSL(`ssh 5090`,金鑰已設，BatchMode)。沒有 sacct:job 結束後看 `STATUS.json` 與 `state.json` 的 `jobs[<id>].state`(PASS/FAIL/ATTEMPT/無記錄)。
+- 新工作只能用 p24 wave 工具 + 獨立審查報告部署(流程：複製 `tmp/expr4_phase2_wave25r/` → 改 spec → `p24.py build` → `dryrun.sh` → 獨立審查 → `deploy_p24_from_wsl.sh`;工具也在備份 tar 內)。不得手動 sbatch 研究 job;已有記錄的 item 不得重送;FAIL 的 item 要換新 ID 並重新審查。
+
+## 2. GPU 佇列(2026-12-20 11:15Z = 19:15 台灣)
+
+時間為台灣時間估計(5090 上 DDPO/NFT 200 輪約 45–55 分、v1 約 70 分；5070 Ti 約 ×1.1–1.3)。
+
+| lane | Slurm / 項目 | 狀態 | 預估完成 |
+| --- | --- | --- | --- |
+| 0 | 1744 `P2_OFF_light_s42`(official-like light, 100u) | RUNNING r74/100 | 12/20 20:15 |
+| 0 | 1745 `P2_AR_pi_d12_s43` → `pi_s44`、`dual_s43/s44`、`prop_s43/s44`(25n) | 1745 PENDING,其餘依序 | 12/21 01:45 |
+| 0 | 25o matched LR:`P2_LR_hi_smoke` → `ddpo_lr1e4`、`nft_lr6e4_weak/strong`(需 smoke PASS)、`ddpo_lr4e5`(s42) | 等前面 | 12/21 05:30 |
+| 0 | 25p v1:`P2_V1_smoke_5090` → `P2_V1_base_evd` → `P2_V1_nft_formal_s42`、`P2_V1_nft_strong_s42`(需兩張卡 smoke + base PASS) | 等前面 | 12/21 09:00 |
+| 0 | 25r gate:`P2_LR_rep_gate_*` ×4 → 放行才跑 `P2_LR_*_s43/_s44`(最多 8) | 等前面 | ≤ 12/21 16:15 |
+| 0 | 25r gate:`P2_V1_exp_gate_{formal,strong}` → 放行才跑 v1 s43/s44(最多 4) | 等前面 | ≤ 12/21 21:30(多半在凍結後) |
+| 1 | 1747 `P2_WS2_strong_s44_u200` | RUNNING | 12/20 19:50 |
+| 1 | 1749 `P2_AR_WS2_pi_d12_s44` | PENDING | 12/20 20:30 |
+| 1 | `P2_V1_smoke_ws2` | 等前面 | 12/20 20:55 |
+| 1 | 25q DDPO B3:`P2_B3_DDPO_smoke` → 9 個診斷(需 smoke PASS) | 等前面 | 12/20 23:00 |
+| 1 | 25r Rubric LOO:`P2_RUBLOO_{lr1e4,groupstd,cref1e4,ts4}_s42` | 等 B3 smoke 結束 | 12/21 07:20 |
+| 1 | `P2_DDPO_b02_s46`(25k) | 最後 | 12/21 08:00 |
+
+Q4 600 輪 14 個 item 已被 gate 判 NOT_QUALIFIED,永不執行(預註冊停止)。
+
+## 3. 已完成的主要結果(D100 開發集;95% CI = prompt-paired bootstrap,不含 training-seed 變異)
+
+GQ(正式品質門檻，不可放寬):對同卡 Base,CLAP 下界 ≥ −.01、FAD 上界 ≤ +.50、KL-PaSST 上界 ≤ +.05,且至少一項獨立改善。訓練 seed 是複驗單位。
+
+| 結果 | 數字 | 標籤 |
+| --- | --- | --- |
+| 正式 NFT(c=1e-4, LR 1e-4)s42,5090 / 5070 Ti | FAD +11.3 / +8.6,CLAP −.15 / −.14,KL +.89 / +.85,M3 −.55 / −.24 → GQ FAIL | CONFIRMED(跨卡重現品質退化) |
+| 同設定同卡重跑 | 5090 rep3−rep2 FAD +.92 [.34,1.58];FAD 重跑全距 5090 13.6–18.0、5070 Ti 13.4–15.4 | CONFIRMED:prompt CI 低估訓練變異 |
+| NFT B3(c=1e-4) | reference 梯度 ≤ policy 的 1.6e-4;一步 AdamW 位移影響 ≤ .28%;c=1:weak r200 約 26–39%,c=1 訓練的 run 5–9% | CONFIRMED(3 seeds,一步局部) |
+| NFT c=1 s42/s43/s44(5090) | FAD +.46 / +.29 / −.22,M3 +.20 / +.30 / +.14 → GQ FAIL / FAIL / NONINF;s43 跨卡 FAD +.288 vs +.289、M3 +.297 vs +.294 | DESCRIPTIVE |
+| NFT c=3 600 輪 | 5090 FAD +.35 FAIL;5070 Ti FAD +.29 NONINF | DESCRIPTIVE |
+| Adaptive reference s42(pi / dual / prop, δ=1.2e-3,5090) | FAD +.03 / +.06 / +1.18,M3 +.03 / +.01 / +.44;pi/dual 震盪(c 先降到 .01–.04 再回彈 2–6),最終≈Base | DESCRIPTIVE:控制器震盪，不是增益 |
+| AR-pi 劑量(5070 Ti)δ=6.06e-4 / 2.4e-3;AR-pi s43(5070 Ti) | M3 +.155(FAD 上界 +.51 → GQ FAIL)/ +.045;s43:FAD +.88 [+.11,+1.52] GQ FAIL | DESCRIPTIVE;+.51 是 near miss,仍判 FAIL |
+| DDPO β=.04(新版 runtime)s43/s44 r200 | GQ PASS(品質改善來自 KL-PaSST);M3 +.105 / +.019 | CONFIRMED(2 seeds) |
+| DDPO β=.02 − β=.04 | s42 M3 +.32、s43 ≈0、s44 −.07、s45 −.02;s44 品質反轉 | 不一致;β=.04 保留正式 baseline |
+| Rubric-paper-like approx(5070 Ti, s42, 125u) | FAD +13.5、CLAP −.23、M3 −3.36 | optimization collapse;多旋鈕同改，不能定位單因、不能否定原論文(LOO 已部署) |
+| Q4(LR × reference)s43/s44 長程 gate | 兩個 NOT_QUALIFIED → 600 輪不跑 | CONFIRMED(預註冊停止) |
+| 分層 timestep(TS) | 無益(FAD +1.30,CI 跨 0),兩臂 GQ FAIL | DESCRIPTIVE |
+| RC(spectral-support M3 correction κ=1) | offline gate O2 FAIL → 未上 GPU | FAILED(負面結果保留) |
+| X05 低通×來源交互(68 題不重疊複驗) | M3 +.304 [.217,.397],CLAP −.056 | CONFIRMED(不可推廣為「所有 low-pass 都提高 M3」) |
+| DDPO KL ↔ NFT MSE | KL_k = w_k·MSE(v_θ−v_ref),w_k = b_k²/(2σ_k²);β=.04 時 βw_k ∈ [1.63e-5, 6.20e-2],均勻平均 4.43e-3;NFT c=1e-4 = .0226×、c=1 = 226× | CONFIRMED(代數 + CPU);係數比 ≠ 梯度比 ≠ 位移比 |
+
+完整表：遠端 `out/LATEST/REPORT_ASSETS.md`(GQ 計數 12/20 19:00:FAIL 41、NONINF 7、PASS 4,全部 PASS 都是 DDPO)。
+
+## 4. 本 session(12/20 晚)的部署與變更
+
+| 項目 | 狀態 | 參考 |
+| --- | --- | --- |
+| Wave 25q DDPO B3(10 個唯讀診斷，lane 1 priority 71–80) | 已部署 10:58Z(ADOPT,6/6 PASS),commit 5e320d7 | `ext/docs/PHASE2_DDPO_B3_PREREG.md`(含 A1 換卡、A2 審查條件 C1/C2) |
+| Wave 25r A:matched-LR 複驗 gate(25o §5)與 v1 擴展 gate 的機械實作 + s43/s44 訓練 | **未部署**(審查中，見下) | `ext/docs/PHASE2_W25R_PREREG.md`、`ext/phase2_quality_gate.py`(新 mode `lr_replication`、`v1_expansion`) |
+| Wave 25r B:Rubric approx leave-one-out ×4(lane 1 priority 81–84) | **未部署**(同上) | `ext/docs/PHASE2_W25R_RUB_LOO_PREREG.md` |
+| 遠端報告自動重建 + 凍結快照 | 已上線(驗證 job 1750、1755 success;與本機數字逐列一致) | `<SHARED>/expr4_report_auto/README.md` |
+| 嘉元 branch 審查 | ADOPT_AFTER_FIXES(math PASS、code FAIL、baseline 不變) | `notes/expr4_phase2_reviews/RUBRIC_BRANCH_REVIEW_9954a3b.md` |
+| 報告草稿(root-cause 矩陣、120/180 秒稿、Q&A 20 題、投影片大綱、報告大綱) | 草稿，數字快照 12/20 17:59,未經獨立審查 | `notes/expr4_phase2_report_drafts/` |
+
+**Wave 25r 尚未部署(12/20 約 20:40 使用者離線時)。** 狀態：已 build(bundle `expr4_phase2_w25r_gates_rubloo_v1`,manifest 1aa52f2f,328 files,22 items,new plan 5f2d9d12,base plan = 25q 的 0995e459)、dry-run PASS、CPU 測試(新 70/70;全套無新增失敗)、叢集真實 STATUS 欄位已核對;**獨立審查進行中、未完成**。25r 的程式/YAML/prereg 是 worktree 的未提交變更(另備份在叢集 `<SHARED>/laptop_backup_20261220/w25r_uncommitted_*.tar`)。
+
+續接步驟：
+1. 看 `tmp/expr4_phase2_wave25r/phase24_candidate/INDEPENDENT_REVIEW_P25R.md` 是否存在且第一行 ADOPT;不存在就重新派獨立審查(brief 可照 25q 的格式)。
+2. 確認叢集 live `after10/plan.json` 的 sha256 仍是 0995e459;若已變(有其他部署)須 `p24.py repin` 後重 build、重審。
+3. ADOPT 後：`wsl.exe -e bash <tmp>/expr4_phase2_wave25r/phase24_candidate/deploy_p24_from_wsl.sh p25_spec_25r.json <審查報告 sha256>`,再 commit 25r 檔案並 push。
+4. 時間：若 12/21 清晨前部署，LR 複驗仍趕得上 18:00 凍結;Rubric LOO 在 lane 1 約需 9 GPU-h。
+
+**報告 registry 擴充(25o/25p/25q/25r arm 加進遠端 `code/registry.py`)由一個 agent 進行中，可能因斷線中途停止。** 它被要求先備份 `code/` 為 `code.bak.<stamp>/`。若之後遠端建置的 RECEIPT 出現 failure 或 `BLOCKED_*`,把 `code/` 換回最新的 `code.bak.*`(或比對差異修好)並刪掉 BLOCKED 檔;凍結建置最多重試 3 次，失敗會寫 `BLOCKED_FREEZE`——回來後第一件事先檢查。
+
+## 5. 已實作但未部署 / 未實作
+
+1. **Matched regularization 變體**(DDPO velocity-MSE、NFT DDPO-weighted MSE、KL-as-weighted-MSE parity;`reg_match.py`、`reg_ckpt_diag.py`、`P2_REG_smoke`、`P2_REG_ckpt_diag`):已實作、CPU 測試過(DRAFT),在備份 tar 的 `tmp/expr4_reg_math/`。部署前要：合併到最新 commit、**不要**把 `reg_match.py` 無條件加進 `TRAINER_CODE["train_variant"]`(會改變所有新 run 的 trainer digest)、legacy fingerprint 檢查、獨立審查。
+2. **嘉元 Rubric-aligned NFT**(`origin/feat/nft-rubric-alignment` 9954a3b):必修 F1 刪 `policy.py:203` 對唯讀 `decoder_dtype` 的賦值(fp32 必當);F2 `reset_policy`/`run_smoke` 只重設 LoRA 數值，r/α/steps/shift/precision 不生效也不報錯 → 要檢查或每個 variant 重建 policy;F3 解 `train_variant.py` 3 段衝突;F4 v1 backend 與新旋鈕互斥;F5 RC 版不進 bundle(RC κ=1 已未通過 O2);F6 解讀需同卡 40 步 shift 3 的 Base EVD、raw 與 EMA 都評估。之後才在隔離 bundle 跑 `P2_RUB_full_lr1e4_s42` 3 輪 smoke(bf16,5090)。審查推算：r32/α64 + Gaussian init 下 lr 1e-4 的每步位移約為已崩潰 approx 臂的 2.8–3.7 倍(lr 3e-4 約 8.5–11 倍),並不保守。我們的 trainer 目前要求 `prompts_per_round == 1`(`train_variant.py:551`),P8 需要程式改動。
+3. **Adaptive Reference V2**(rate limit、hysteresis、min c、EMA drift、gradient-ratio、optimizer-aware):未實作。依據：25l/25n 的 pi/dual 震盪(c 降到 .01–.04 後回彈 2–6)。
+4. **Reward correction v2 / 嘉元 reward guard**:未做;嘉元的 SpectralGuard 在合成實驗用了定義真實品質的隱藏通道(循環),PromptContrast 的合成勝利由 RM 建構方式保證，都不能當證據。
+5. 完整 Rubric recipe、DDPO/Rubric on v1、AR 400 輪、多 seed 長程：未部署(見 §6 HOLD)。
+
+## 6. 自動決策 vs HOLD
+
+**由 controller 依預註冊規則自動接續(不需要人):**
+- 25n AR s43/s44(已部署，無條件)。
+- 25o:NFT 6e-4 兩臂只在 `P2_LR_hi_smoke` PASS 後執行。
+- 25p:v1 NFT 兩臂只在兩張卡 v1 smoke 與 v1 Base EVD 都 PASS 後執行。
+- 25q:DDPO B3 主 item 只在 smoke PASS 後執行;分析程式 `ext/analysis/p2_ddpo_b3.py` 的判準(E1–E3、A1)是機械的，報告 pipeline 會在 item 完成後自動跑。
+- 25r:LR 複驗與 v1 seed 擴展由 gate 機械判定(PASS 放行，NOT_QUALIFIED → 下游永不啟動)。
+- 報告素材：每次有新結果就重建;12/21 10:00Z 凍結快照(凍結後才完成的 arm 會被列為 `cutoff_excluded`)。
+
+**HOLD(須研究者或新的 AI session 重新分析後決定):**
+- 所有新結果的科學解讀與報告講法(草稿已備 A/B 兩種講法)。
+- AR 400 輪晉級(25n §6:另立波次並審查)。
+- v1 長程(只對多 seed 都通過 GQ 的組，另立波次)。
+- Rubric LOO 之後的 s43 或組合消融。
+- 嘉元 branch 的修正與真模型 smoke、Matched regularization 部署、Adaptive V2 設計。
+- 盲聽結果(由另一個 session 負責;未取得前一律 PENDING)。
+
+## 7. 實際 GPU 時數
+
+Phase 2 已完成 item 實耗(STATUS started→updated 加總，12/20 18:40):35.2 GPU-h(5090 23.9、5070 Ti 11.2),63 個 item。已部署未完成的估計：lane 0 約 14–25 h(視 gate)、lane 1 約 12 h。原 96 GPU-h/56 runs 上限已由使用者 12/20 取消。
+
+## 8. 報告時程
+
+- 2026-12-21 18:00(台灣)報告資料凍結：只引用凍結前已驗證(STATUS PASS + 分析完成)的結果;凍結後 GPU 繼續跑但不進報告。
+- 2026-12-22 期末報告(全組 5 分鐘，我的部分 2–3 分鐘)。草稿見 `notes/expr4_phase2_report_drafts/`。
+
+## 9. 重新開機後怎麼接
+
+1. `git -C expr4_phase2_wt fetch && git status && git log --oneline -5`;讀本文件。
+2. controller:`wsl.exe -e bash -c 'ssh -o BatchMode=yes 5090 "squeue; python3 -c \"import json;s=json.load(open(\\\"<CTRL>/after10/state.json\\\"));print(s[\\\"timestamp\\\"])\""'`(或用叢集完整版裡的現成指令)。
+3. 報告素材：`<SHARED>/expr4_report_auto/out/LATEST/REPORT_ASSETS.md`;凍結版 `out/FREEZE_20261221_1800TW/`;每次建置的 `RECEIPT.json`。
+4. 處理 §6 HOLD;新 wave 照 §1 流程。
+5. 本機 tmp/ 若遺失，從備份 tar 還原 wave 工具。
