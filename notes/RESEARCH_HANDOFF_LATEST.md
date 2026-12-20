@@ -6,7 +6,7 @@ GitHub：`Guanymsl/DeepMIR_Final`,branch `codex/expr4-phase2`(本文件所在 co
 
 ## 0. 一句話狀態
 
-遠端 cron controller 獨立運作，兩張 GPU 依預註冊自動接續(已部署工作：lane 0 約到 12/21 09:00、lane 1 約到 12/20 23:30 台灣時間;25r 部署後可延長);報告素材由遠端 cron 自動重建，12/21 18:00 自動凍結快照。需要科學判斷的下一步全部標為 HOLD(§6)。筆電關機不影響已部署工作。
+遠端 cron controller 獨立運作，兩張 GPU 依預註冊自動接續(含 12/20 19:28 部署的 25r:lane 1 約到 12/21 07:20;lane 0 約到 12/21 09:00,若 25r gate 放行 s43/s44 複驗，最晚約到 12/21 21:30,台灣時間);報告素材由遠端 cron 自動重建，12/21 18:00 自動凍結快照。需要科學判斷的下一步全部標為 HOLD(§6)。筆電關機不影響已部署工作。
 
 ## 1. 遠端執行架構(筆電關機後仍運作)
 
@@ -71,19 +71,19 @@ GQ(正式品質門檻，不可放寬):對同卡 Base,CLAP 下界 ≥ −.01、FA
 | 項目 | 狀態 | 參考 |
 | --- | --- | --- |
 | Wave 25q DDPO B3(10 個唯讀診斷，lane 1 priority 71–80) | 已部署 10:58Z(ADOPT,6/6 PASS),commit 5e320d7 | `ext/docs/PHASE2_DDPO_B3_PREREG.md`(含 A1 換卡、A2 審查條件 C1/C2) |
-| Wave 25r A:matched-LR 複驗 gate(25o §5)與 v1 擴展 gate 的機械實作 + s43/s44 訓練 | **未部署**(審查中，見下) | `ext/docs/PHASE2_W25R_PREREG.md`、`ext/phase2_quality_gate.py`(新 mode `lr_replication`、`v1_expansion`) |
-| Wave 25r B:Rubric approx leave-one-out ×4(lane 1 priority 81–84) | **未部署**(同上) | `ext/docs/PHASE2_W25R_RUB_LOO_PREREG.md` |
+| Wave 25r A:matched-LR 複驗 gate(25o §5)與 v1 擴展 gate 的機械實作 + s43/s44 訓練 | **已部署** 11:28Z(見下) | `ext/docs/PHASE2_W25R_PREREG.md`、`ext/phase2_quality_gate.py`(新 mode `lr_replication`、`v1_expansion`) |
+| Wave 25r B:Rubric approx leave-one-out ×4(lane 1 priority 81–84) | **已部署**(同上) | `ext/docs/PHASE2_W25R_RUB_LOO_PREREG.md` |
 | 遠端報告自動重建 + 凍結快照 | 已上線(驗證 job 1750、1755 success;與本機數字逐列一致) | `<SHARED>/expr4_report_auto/README.md` |
 | 嘉元 branch 審查 | ADOPT_AFTER_FIXES(math PASS、code FAIL、baseline 不變) | `notes/expr4_phase2_reviews/RUBRIC_BRANCH_REVIEW_9954a3b.md` |
 | 報告草稿(root-cause 矩陣、120/180 秒稿、Q&A 20 題、投影片大綱、報告大綱) | 草稿，數字快照 12/20 17:59,未經獨立審查 | `notes/expr4_phase2_report_drafts/` |
 
-**Wave 25r 尚未部署(12/20 約 20:40 使用者離線時)。** 狀態：已 build(bundle `expr4_phase2_w25r_gates_rubloo_v1`,manifest 1aa52f2f,328 files,22 items,new plan 5f2d9d12,base plan = 25q 的 0995e459)、dry-run PASS、CPU 測試(新 70/70;全套無新增失敗)、叢集真實 STATUS 欄位已核對;**獨立審查進行中、未完成**。25r 的程式/YAML/prereg 是 worktree 的未提交變更(另備份在叢集 `<SHARED>/laptop_backup_20261220/w25r_uncommitted_*.tar`)。
+**Wave 25r 已部署(2026-12-20T11:28:01Z,rc=0;使用者離線後，審查完成才部署)。** 獨立審查 ADOPT 6/6(`notes/expr4_phase2_reviews/INDEPENDENT_REVIEW_P25R.md`);部署紀錄、D1 檢查與 N2 見 `notes/expr4_phase2_reviews/DEPLOY_RECORD_P25R.md`。plan 0995e459 → 5f2d9d12,沒有改到任何現有 code hash;22 個 item 部署後都在 WAIT。
 
-續接步驟：
-1. 看 `tmp/expr4_phase2_wave25r/phase24_candidate/INDEPENDENT_REVIEW_P25R.md` 是否存在且第一行 ADOPT;不存在就重新派獨立審查(brief 可照 25q 的格式)。
-2. 確認叢集 live `after10/plan.json` 的 sha256 仍是 0995e459;若已變(有其他部署)須 `p24.py repin` 後重 build、重審。
-3. ADOPT 後：`wsl.exe -e bash <tmp>/expr4_phase2_wave25r/phase24_candidate/deploy_p24_from_wsl.sh p25_spec_25r.json <審查報告 sha256>`,再 commit 25r 檔案並 push。
-4. 時間：若 12/21 清晨前部署，LR 複驗仍趕得上 18:00 凍結;Rubric LOO 在 lane 1 約需 9 GPU-h。
+**仍待處理(只動文字和離線分析，不改門檻):審查條件 C1–C3。** 打開任何 25o/v1 s42 或 LOO 結果前要先關掉:
+- C1:RUB_LOO 第 3 節的分類有重疊。改成 COLLAPSE > DEGRADED(任一非劣性邊界失敗)> NONINF(邊界都守住、沒有獨立進步)> PASS(strict GQ)。
+- C2:RUB_LOO 第 3 節要寫明 5070 Ti 同卡 Base EVD 用 `P2_WS2_recover_X01b`、bootstrap 用 default_rng(42) 4,000/1,000,以及分類用的是各 arm 的 r125 EVD。
+- C3:W25R prereg 的 (i) 在第 2 節「歧義」補上 NFT weak/strong「同方法 LR 1e-4 格」採同列解讀及理由;(ii) 第 5 節把 gate_source_sha256 的位置改成 STATUS.result。
+- 解讀時要注意(N4):NFT-weak 相鄰格(FAD 18.0)落在 5090 重跑區間 13.6–18.0 的上緣，所以 6e-4 若觸發複驗，只能寫成「依規則觸發」,不能當作 LR 有效應的證據。
 
 **報告 registry 擴充(25o/25p/25q/25r arm 加進遠端 `code/registry.py`)由一個 agent 進行中，可能因斷線中途停止。** 它被要求先備份 `code/` 為 `code.bak.<stamp>/`。若之後遠端建置的 RECEIPT 出現 failure 或 `BLOCKED_*`,把 `code/` 換回最新的 `code.bak.*`(或比對差異修好)並刪掉 BLOCKED 檔;凍結建置最多重試 3 次，失敗會寫 `BLOCKED_FREEZE`——回來後第一件事先檢查。
 

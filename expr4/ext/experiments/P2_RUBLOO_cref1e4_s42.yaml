@@ -1,0 +1,39 @@
+# PHASE2_W25R_RUB_LOO_PREREG.md: leave-one-out of the collapsed Rubric-paper-like approximate arm P2_RUB_approx_ws2_s42
+# (wave 25m; pooled advantage, lr 3e-4, c_ref 1e-3, 39 timesteps, 125 updates, RTX 5070 Ti). Exactly one of the four
+# changed knobs is reverted to the formal NFT value; everything else (125 rounds, seed 42, card, EVD) is unchanged.
+id: P2_RUBLOO_cref1e4_s42
+type: train_variant
+method: diffusion_nft
+question: 'Rubric-approx leave-one-out (reference coefficient reverted to the formal 1e-4); RTX 5070 Ti, s42, 125 updates; descriptive single-seed attribution of the approx collapse'
+overrides:
+  advantage: pooled
+  learning_rate: 0.0003
+  nft.reference_coefficient: 0.0001
+  train_timesteps_per_sample: 39
+  rounds: 125
+expected:
+  rounds: 125
+  optimizer_steps: 125
+  training_log_rows: 125
+  backward_calls: 19500
+  generated_samples: 500
+  checkpoints: &id001
+  - 0
+  - 50
+  - 100
+  - 125
+  val_rounds: *id001
+  evd: true
+minutes_estimate: 160
+controller:
+  lane: 1
+  minutes: 240
+  mem_gb: 40
+  cpus: 6
+  after:
+  - XS_smoke_train
+  - X00_devset
+  - P2_WS2_ctrl_weak_s42_u200
+  after_ended:
+  - P2_B3_DDPO_smoke
+  ws2_shared_clap: true

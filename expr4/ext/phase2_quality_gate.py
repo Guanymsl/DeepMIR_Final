@@ -12,13 +12,14 @@ LRS = ('low', 'high')
 CELLS = ('low_weak', 'low_strong', 'high_weak', 'high_strong')
 
 
-def signed_eval(root, name, *, require_features):
+def signed_eval(root, name, *, require_features, base=None):
+    # `base` (wave 25r): a gen_eval Base EVD other than X01_cfg_1v7 (P2_V1_base_evd). Omitted = the original rule.
     directory = root / 'ext' / name
     status = C.read_json(directory / 'STATUS.json') or {}
     if (status.get('state') != 'PASS' or status.get('mock_rm') is not False or status.get('limited')
             or status.get('failed')):
         raise ValueError(f'{name}: expected accepted full EVD')
-    base = name == 'X01_cfg_1v7'
+    base = name == 'X01_cfg_1v7' if base is None else bool(base)
     evd = directory if base else directory / 'run' / 'evd'
     feature_file = 'embeddings.npz' if base else '_features.npz'
     files = ['per_clip.csv', 'set_metrics.json']
@@ -153,6 +154,8 @@ def decision(mode, by_seed, selected_lr=None):
 
 
 def run(cfg, exp, out, log=print):
+    if exp.get('mode') in MECHANICAL_MODES:          # wave 25r (PHASE2_W25R_PREREG.md); every other mode unchanged
+        return run_mechanical(cfg, exp, out, log)
     if is_limited(cfg) or run_flags(cfg)['mock_rm']:
         raise ValueError('The gate needs locked D100 production evidence')
     C.verify_lock(cfg)
@@ -209,3 +212,252 @@ def run(cfg, exp, out, log=print):
     return result({'prompts': 100, 'training_seeds': len(groups)}, exp['expected'],
                   failed=[] if accepted else ['scientific_gate_not_qualified'], outputs=[out],
                   gate_source_sha256=C.sha256_file(Path(__file__)))
+
+
+# ---------------------------------------------------------------------------------------------------- wave 25r
+# Mechanical versions of two rules written before their results (ext/docs/PHASE2_W25R_PREREG.md):
+#   lr_replication  PHASE2_W25O_PREREG.md section 5 + post-review supplement 2: s43/s44 of one matched-LR cell;
+#   v1_expansion    PHASE2_V1_VS_15_PREREG.md "擴展 gate" (200 rounds -> s43/s44), one gate per v1 arm.
+# Limits and the registered wiring are constants copied from those documents, never read from YAML; the YAML must
+# restate the wiring and is refused when it differs. GQ is quality(..., strict=True) against the same-card Base.
+MECHANICAL_MODES = ('lr_replication', 'v1_expansion')
+LR_FAD_POINT_LIMIT = 4.4          # |FAD(cell) - FAD(adjacent)| > 4.4 (strict): 5090 same-setting rerun range
+LR_M3_POINT_LIMIT = .80           # |mean M3(cell) - mean M3(adjacent)| > .80 (strict)
+V1_FAD_UPPER_LIMIT = .5           # v1 formal arm: FAD CI95 upper bound vs the v1 Base <= +.50 = "opposite to 1.5"
+LR_BASE, V1_BASE = 'X01_cfg_1v7', 'P2_V1_base_evd'
+# cell -> (adjacent existing cell, adjacent cell used if the first one ends FAIL, same-method LR 1e-4 cell)
+LR_CELLS = {
+    'P2_LR_ddpo_lr1e4_s42': ('P2_DDPO_lr3e4', None, None),
+    'P2_LR_ddpo_lr4e5_s42': ('P2_LR_ddpo_lr1e4_s42', 'P2_DDPO_lr3e4', 'P2_LR_ddpo_lr1e4_s42'),
+    'P2_LR_nft_lr6e4_weak_s42': ('P2_Q4_modern_base_s42', None, 'P2_Q4_modern_base_s42'),
+    'P2_LR_nft_lr6e4_strong_s42': ('P2_Q4_modern_highstrong_s42', None, 'P2_Q4_modern_highstrong_s42'),
+}
+V1_CELLS = {'formal': 'P2_V1_nft_formal_s42', 'strong': 'P2_V1_nft_strong_s42'}
+V1_ARM_RULES = {'formal': ('gq', 'fad_upper'), 'strong': ('gq',)}
+GATE_SEED, GATE_ROUNDS = 42, 200
+COMMON_KEYS = {'id', 'type', 'phase2_quality_gate', 'mode', 'gpu_contains', 'reference_features_sha256', 'expected',
+               'controller'}
+MODE_KEYS = {'lr_replication': ({'cell', 'neighbor', 'lr1e4_cell', 'base', 'runs'}, {'neighbor_if_failed'}),
+             'v1_expansion': ({'arm', 'cell', 'base', 'runs'}, set())}
+
+
+def _norm(value):
+    if value is None or isinstance(value, bool):
+        return value
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return value
+
+
+def check_gate_keys(exp):
+    required, optional = MODE_KEYS[exp['mode']]
+    missing = (required | COMMON_KEYS) - set(exp)
+    extra = set(exp) - required - optional - COMMON_KEYS
+    if missing or extra:
+        raise ValueError(f"{exp.get('id')}: {exp['mode']} gate keys missing {sorted(missing)}, unexpected {sorted(extra)}")
+
+
+def lr_roles(root, exp):
+    """{cell, neighbor, lr1e4, base} of one lr_replication gate. The adjacent-cell fallback is taken only when the
+    primary adjacent cell has a terminal FAIL record; any other non-PASS state stops the gate (it cannot choose)."""
+    cell = exp['cell']
+    if cell not in LR_CELLS:
+        raise ValueError(f'{cell}: not a registered wave-25o cell')
+    neighbor, fallback, lr1e4 = LR_CELLS[cell]
+    if (exp['neighbor'], exp.get('neighbor_if_failed'), exp['lr1e4_cell'], exp['base']) != (neighbor, fallback, lr1e4,
+                                                                                              LR_BASE):
+        raise ValueError(f'{cell}: YAML wiring differs from PHASE2_W25O_PREREG.md supplement 2')
+    selection = {'primary': neighbor, 'if_failed': fallback, 'primary_state': None, 'used': neighbor}
+    if fallback is not None:
+        state = (C.read_json(root / 'ext' / neighbor / 'STATUS.json') or {}).get('state')
+        selection['primary_state'] = state
+        if state == 'FAIL':
+            selection['used'] = fallback
+            lr1e4 = None if lr1e4 == neighbor else lr1e4
+        elif state != 'PASS':
+            raise ValueError(f'{neighbor}: adjacent cell has no terminal PASS/FAIL record (state {state!r})')
+    return {'cell': cell, 'neighbor': selection['used'], 'lr1e4': lr1e4, 'base': LR_BASE}, selection
+
+
+def v1_roles(exp):
+    arm = exp['arm']
+    if arm not in V1_CELLS or exp['cell'] != V1_CELLS[arm] or exp['base'] != V1_BASE:
+        raise ValueError(f"{exp.get('id')}: YAML wiring differs from PHASE2_V1_VS_15_PREREG.md")
+    return {'cell': exp['cell'], 'base': V1_BASE}
+
+
+def check_run_identity(name, status, want):
+    """A training input is the registered cell: method, overrides (numbers compared as floats), s42, 200 rounds."""
+    info = status.get('result') or {}
+    got = {key: _norm(val) for key, val in (info.get('overrides') or {}).items()}
+    expected = {key: _norm(val) for key, val in (want.get('overrides') or {}).items()}
+    counts = status.get('counts') or {}
+    if (status.get('type') != 'train_variant' or info.get('method') != want.get('method') or got != expected
+            or got.get('seed', GATE_SEED) != GATE_SEED or counts.get('rounds') != GATE_ROUNDS
+            or counts.get('optimizer_steps') != GATE_ROUNDS or not info.get('formal_train_fingerprint')):
+        raise ValueError(f'{name}: method, overrides, seed or training budget differ from the registered cell')
+
+
+def check_v1_base(root, name, status):
+    """The v1 Base EVD was generated with the ACE-Step v1 backend (its resolved config, sha256-checked)."""
+    import yaml
+    path = root / 'ext' / name / 'resolved_config.yaml'
+    if not path.is_file() or C.sha256_file(path) != status.get('resolved_config_sha256'):
+        raise ValueError(f'{name}: resolved config differs from the accepted STATUS')
+    resolved = yaml.safe_load(path.read_text(encoding='utf-8')) or {}
+    if (resolved.get('ext') or {}).get('backend') != 'acestep_v1':
+        raise ValueError(f'{name}: not an ACE-Step v1 Base EVD')
+
+
+def locked_reference(cfg, exp, paths, rows, ordered):
+    """The locked D100 VGGish reference frames (same checks as run())."""
+    cache = paths.cache / f'dev_refs_{devset.lock_sha(paths)[:16]}' / 'eval' / 'cache' / 'av'
+    namespace = score.E()._evaluator_id(score.E().C.eval_cfg(cfg), 'av')
+    meta = C.read_json(cache / 'reference.json') or {}
+    hashes = {row['sample_id']: row['reference_sha256'] for row in rows}
+    ids = meta.get('ids', [])
+    target = cache / 'reference.npz'
+    if (sorted(ids) != ordered or meta != {**namespace, 'ids': ids, 'wav_sha256': [hashes[pid] for pid in ids]}
+            or not target.is_file() or C.sha256_file(target) != exp['reference_features_sha256']):
+        raise ValueError('Locked reference evaluator cache does not match the reviewed D100 inputs')
+    index = {pid: i for i, pid in enumerate(ids)}
+    with np.load(target, allow_pickle=False) as archive:
+        reference = archive['vggish'][[index[pid] for pid in ordered]].astype(np.float64)
+    if reference.shape != (100, 10, 128) or not np.isfinite(reference).all():
+        raise ValueError('Invalid locked reference features')
+    return reference
+
+
+def gq_record(metrics):
+    """GQ verdict (quality(strict=True)) with each margin it reads, for the gate record."""
+    clap, fad, kl = (metrics[key]['ci95'] for key in ('clap', 'fad', 'kl_passt'))
+    return {'pass': bool(quality(metrics, strict=True)), 'clap_ci95_lower': clap[0], 'clap_lower_min': -.01,
+            'fad_ci95_upper': fad[1], 'fad_upper_max': .5, 'kl_passt_ci95_upper': kl[1], 'kl_passt_upper_max': .05,
+            'independent_gain': bool(independent_gain(metrics)), 'metrics': metrics}
+
+
+def lr_replication_decision(points, gq_cell, gq_lr1e4):
+    """PHASE2_W25O_PREREG.md section 5. points = {'fad': (cell, adjacent), 'm3': (cell, adjacent)} (accepted D100
+    FAD; mean per-clip M3); gq_* = GQ verdicts vs the same-card Base, gq_lr1e4 None = condition not applicable.
+    Replicate when ANY condition holds; the point limits are strict (a difference of exactly 4.4 / .80 does not)."""
+    if not isinstance(gq_cell, bool) or not (gq_lr1e4 is None or isinstance(gq_lr1e4, bool)):
+        raise ValueError('GQ verdicts must be booleans')
+    conditions = {}
+    for metric, limit in (('fad', LR_FAD_POINT_LIMIT), ('m3', LR_M3_POINT_LIMIT)):
+        cell, adjacent = (float(value) for value in points[metric])
+        delta = cell - adjacent
+        if not np.isfinite(delta):
+            raise ValueError(f'{metric}: non-finite point estimate')
+        conditions[f'{metric}_point_vs_adjacent'] = {
+            'rule': '|cell - adjacent| > threshold', 'applicable': True, 'cell': cell, 'adjacent': adjacent,
+            'delta': delta, 'abs_delta': abs(delta), 'threshold': limit, 'triggered': bool(abs(delta) > limit)}
+    conditions['gq_differs_from_lr1e4'] = {
+        'rule': 'GQ(cell vs Base) != GQ(same-method LR 1e-4 cell vs Base)', 'applicable': gq_lr1e4 is not None,
+        'cell_gq_pass': gq_cell, 'lr1e4_gq_pass': gq_lr1e4, 'triggered': bool(gq_lr1e4 is not None and gq_cell != gq_lr1e4)}
+    return any(c['triggered'] for c in conditions.values()), conditions
+
+
+def v1_expansion_decision(arm, metrics):
+    """PHASE2_V1_VS_15_PREREG.md expansion gate, per arm: GQ vs the v1 Base passes, or (formal arm only, the
+    prereg's own example of a degradation opposite to 1.5) the FAD CI95 upper bound vs the v1 Base is <= +.50."""
+    if arm not in V1_ARM_RULES:
+        raise ValueError(f'{arm}: not a registered v1 arm')
+    record = gq_record(metrics)
+    upper = metrics['fad']['ci95'][1]
+    if not np.isfinite(upper):
+        raise ValueError('fad: non-finite interval')
+    applicable = 'fad_upper' in V1_ARM_RULES[arm]
+    conditions = {
+        'gq_vs_v1_base': {'rule': 'GQ(arm vs v1 Base) passes', 'applicable': True,
+                          **{key: val for key, val in record.items() if key != 'metrics'}, 'triggered': record['pass']},
+        'fad_upper_vs_v1_base': {'rule': 'FAD CI95 upper(arm - v1 Base) <= threshold', 'applicable': applicable,
+                                 'value': float(upper), 'threshold': V1_FAD_UPPER_LIMIT,
+                                 'triggered': bool(applicable and upper <= V1_FAD_UPPER_LIMIT)}}
+    return any(c['triggered'] for c in conditions.values()), conditions
+
+
+def _verified_files(status):
+    keep = ('per_clip.csv', 'set_metrics.json', 'embeddings.npz', '_features.npz')
+    return {key: val for key, val in (status.get('outputs') or {}).items() if Path(key).name in keep}
+
+
+def run_mechanical(cfg, exp, out, log=print):
+    """lr_replication / v1_expansion gate: PASS releases the registered s43/s44 items; NOT_QUALIFIED ends FAIL
+    (scientific_gate_not_qualified) so they never start; missing or inconsistent inputs raise (FAIL, no record)."""
+    if is_limited(cfg) or run_flags(cfg)['mock_rm']:
+        raise ValueError('The gate needs locked D100 production evidence')
+    mode = exp['mode']
+    check_gate_keys(exp)
+    C.verify_lock(cfg)
+    paths = devset.dev_paths(cfg)
+    rows = devset.load_dev(paths)
+    ordered = sorted(row['sample_id'] for row in rows)
+    if len(ordered) != 100 or len(set(ordered)) != 100:
+        raise ValueError('Invalid locked D100 support')
+    root = C.root(cfg)
+    if mode == 'lr_replication':
+        roles, selection = lr_roles(root, exp)
+        registered = {exp['cell'], exp['neighbor'], exp.get('neighbor_if_failed'), exp['lr1e4_cell']} - {None}
+    else:
+        roles, selection = v1_roles(exp), None
+        registered = {exp['cell']}
+    if set(exp['runs'] or {}) != registered:
+        raise ValueError(f"{exp['id']}: `runs` must list exactly the registered training inputs {sorted(registered)}")
+    base = roles['base']
+    trained = sorted({name for role, name in roles.items() if role != 'base' and name is not None})
+    inputs = {name: signed_eval(root, name, require_features=True) for name in trained}
+    inputs[base] = signed_eval(root, base, require_features=True, base=True)
+    statuses = {name: data[-1] for name, data in inputs.items()}
+    gpu = str(exp['gpu_contains'] or '')
+    for name, status in statuses.items():
+        if not gpu or gpu not in str(status.get('gpu')):
+            raise ValueError(f'{name}: not evaluated on the registered card {gpu!r}')
+    for name in trained:
+        check_run_identity(name, statuses[name], exp['runs'][name])
+    if len({statuses[name]['result']['formal_train_fingerprint'] for name in trained}) != 1:
+        raise ValueError('Training inputs have different formal train locks')
+    if statuses[base].get('type') != 'gen_eval':
+        raise ValueError(f'{base}: expected a gen_eval Base EVD')
+    if mode == 'v1_expansion':
+        check_v1_base(root, base, statuses[base])
+    reference = locked_reference(cfg, exp, paths, rows, ordered)
+    draws = np.random.default_rng(42).integers(100, size=(4000, 100))
+    samples = {}
+    for name, (ids, values, frames, fad, _) in inputs.items():
+        if ids != ordered:
+            raise ValueError(f'{name}: different D100 prompt support')
+        samples[name] = draws_for(values, frames, reference, fad, draws)
+    gq = {name: gq_record(contrast(samples, {name: 1, base: -1})) for name in trained}
+    if mode == 'lr_replication':
+        cell, adjacent, lr1e4 = roles['cell'], roles['neighbor'], roles['lr1e4']
+        points = {'fad': (inputs[cell][3], inputs[adjacent][3]),
+                  'm3': (inputs[cell][1]['m3'].mean(), inputs[adjacent][1]['m3'].mean())}
+        accepted, conditions = lr_replication_decision(points, gq[cell]['pass'], gq[lr1e4]['pass'] if lr1e4 else None)
+        if lr1e4 is None:
+            conditions['gq_differs_from_lr1e4']['reason'] = (
+                'this cell is the DDPO LR 1e-4 cell' if LR_CELLS[cell][2] is None else
+                'the LR 1e-4 cell ended FAIL: no GQ verdict, the condition is not evaluable (counted as not met)')
+        rule = 'PHASE2_W25O_PREREG.md section 5 + supplement 2'
+    else:
+        accepted, conditions = v1_expansion_decision(exp['arm'], gq[roles['cell']]['metrics'])
+        rule = 'PHASE2_V1_VS_15_PREREG.md expansion gate (200 rounds -> s43/s44)'
+    decision_name = 'PASS' if accepted else 'NOT_QUALIFIED'
+    path = Path(out) / 'D100_GATE.json'
+    C.write_json(path, {
+        'decision': decision_name, 'mode': mode, 'gate': exp['id'], 'arm': exp.get('arm'), 'rule': rule,
+        'prereg': 'ext/docs/PHASE2_W25R_PREREG.md', 'roles': roles, 'neighbor_selection': selection,
+        'conditions': conditions, 'replicate_if': 'any condition triggered',
+        'limits': {'fad_point_abs_gt': LR_FAD_POINT_LIMIT, 'm3_point_abs_gt': LR_M3_POINT_LIMIT,
+                   'v1_fad_upper_le': V1_FAD_UPPER_LIMIT, 'gq': 'CLAP lo >= -.01, FAD hi <= +.50, KL-PaSST hi <= +.05, '
+                                                              'and at least one independent gain'},
+        'gq_vs_base': gq, 'independent_bootstrap_prompts': 100, 'bootstrap_draws': {'mean': 4000, 'fad': 1000},
+        'reference_features_sha256': exp['reference_features_sha256'],
+        'inputs': {name: {'type': status.get('type'), 'gpu': status.get('gpu'), 'code_sha256': status.get('code_sha256'),
+                          'status_sha256': C.sha256_file(root / 'ext' / name / 'STATUS.json'),
+                          'verified_outputs': _verified_files(status)} for name, status in statuses.items()}})
+    log(f"{exp['id']}: {decision_name} ({mode}; triggered: "
+        f"{sorted(key for key, c in conditions.items() if c['triggered'])})")
+    return result({'prompts': len(ordered), 'training_seeds': 1}, exp['expected'],
+                  failed=[] if accepted else ['scientific_gate_not_qualified'], outputs=[path],
+                  gate_source_sha256=C.sha256_file(Path(__file__)), decision=decision_name)

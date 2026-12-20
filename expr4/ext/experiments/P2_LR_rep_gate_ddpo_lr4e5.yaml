@@ -1,0 +1,40 @@
+# Wave 25r (PHASE2_W25R_PREREG.md): mechanical s43/s44 replication gate of P2_LR_ddpo_lr4e5_s42 (PHASE2_W25O_PREREG.md
+# section 5 + supplement 2). PASS releases P2_LR_ddpo_lr4e5_s43/_s44; NOT_QUALIFIED ends FAIL and they never start.
+# `after` omits P2_LR_ddpo_lr1e4_s42 on purpose: `after` needs PASS, and its terminal FAIL is exactly the case
+# in which the prereg switches the adjacent cell to P2_DDPO_lr3e4 (the gate reads its STATUS itself).
+id: P2_LR_rep_gate_ddpo_lr4e5
+type: collect
+phase2_quality_gate: true
+mode: lr_replication
+cell: P2_LR_ddpo_lr4e5_s42
+neighbor: P2_LR_ddpo_lr1e4_s42
+neighbor_if_failed: P2_DDPO_lr3e4
+lr1e4_cell: P2_LR_ddpo_lr1e4_s42
+base: X01_cfg_1v7
+gpu_contains: '5090'
+runs:
+  P2_LR_ddpo_lr4e5_s42:
+    method: ddpo
+    overrides:
+      learning_rate: 4.0e-05
+  P2_LR_ddpo_lr1e4_s42:
+    method: ddpo
+    overrides:
+      learning_rate: 0.0001
+  P2_DDPO_lr3e4:
+    method: ddpo
+    overrides:
+      learning_rate: 0.0003
+reference_features_sha256: 349c5e1b73ed52f4ade78ca0971b36ee823e0fbe057df7217da46c819299ffa1
+expected:
+  prompts: 100
+  training_seeds: 1
+controller:
+  lane: 0
+  minutes: 10
+  mem_gb: 24
+  cpus: 6
+  after:
+  - X01_cfg_1v7
+  - P2_LR_ddpo_lr4e5_s42
+  - P2_DDPO_lr3e4

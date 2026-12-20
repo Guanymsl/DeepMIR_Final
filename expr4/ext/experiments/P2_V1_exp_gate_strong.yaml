@@ -1,0 +1,28 @@
+# Wave 25r (PHASE2_W25R_PREREG.md): mechanical v1 expansion gate (PHASE2_V1_VS_15_PREREG.md, 200 rounds ->
+# s43/s44) of the v1 strong arm. PASS releases P2_V1_nft_strong_s43/_s44; NOT_QUALIFIED ends FAIL and they never start.
+id: P2_V1_exp_gate_strong
+type: collect
+phase2_quality_gate: true
+mode: v1_expansion
+arm: strong
+cell: P2_V1_nft_strong_s42
+base: P2_V1_base_evd
+gpu_contains: '5090'
+runs:
+  P2_V1_nft_strong_s42:
+    method: diffusion_nft
+    overrides:
+      backend: acestep_v1
+      nft.reference_coefficient: 1.0
+reference_features_sha256: 349c5e1b73ed52f4ade78ca0971b36ee823e0fbe057df7217da46c819299ffa1
+expected:
+  prompts: 100
+  training_seeds: 1
+controller:
+  lane: 0
+  minutes: 10
+  mem_gb: 24
+  cpus: 6
+  after:
+  - P2_V1_base_evd
+  - P2_V1_nft_strong_s42
