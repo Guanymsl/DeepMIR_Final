@@ -1,0 +1,31 @@
+# Wave 25s B mechanism (ext/docs/PHASE2_W25S_NUMERICS_PREREG.md; ext/num_b3_linearity.py): checkpoint replay of the
+# formal DDPO B3 gradient-linearity FAIL of P2_B3_DDPO_s42_R04 (reconstruction error .1069 > .05 at checkpoint 200,
+# on-policy, e4_train_066, beta 4). Formal bf16 numerics, formal B3 cohorts, the card of the formal FAIL (RTX 5070 Ti,
+# lane 1). Per cell: separate vs combined per-(clip, j) gradients against the real ddpo_update at every beta of the
+# ladder; denominators, cancellation, per-tensor error. Integrity FAIL only (counts, c = 0 reconstruction <= 1e-6, no
+# replay guard); the scientific reading is the gate P2_NUMB_b3lin_gate. The formal FAIL is kept unchanged.
+# minutes_estimate: 3 checkpoints x 2 prompts x (4 Flow-SDE rollouts + 16 x (1 + 6) backward + 6 real updates).
+id: P2_NUMB_b3lin_replay
+type: b3_linearity_replay
+question: "PHASE2_W25S_NUMERICS_PREREG B - Does the separately decomposed DDPO B3 gradient (g_pol + beta g_kl) differ from the combined per-term autograd gradient of the real update at the formal bf16 numerics (R04 checkpoints 200 / 100, formal checkpoint 200; e4_train_066 / e4_train_187)?"
+targets:
+  P2_B3_DDPO_s42_R04:
+    formal_run_dir: ext/R04_ddpo_rep5090/runs/ddpo
+    rounds: [100, 200]
+  P2_B3_DDPO_s42_formal:
+    formal_run_dir: runs/ddpo
+    rounds: [200]
+target_method: ddpo
+trainer_code_sha256: a3c18d301b05471034cad21096acc79be82a52a1d9a51b27e440541bcab24fc3
+prompts: [e4_train_066, e4_train_187]
+grid_indices: [4, 17, 31, 43]
+coefficients: [0.0, 0.004, 0.02, 0.04, 0.4, 4.0]
+expected: {targets: 2, checkpoints: 3, cells: 6, replays: 36, combined_gradients: 36, clip_timestep_terms: 96}
+minutes_estimate: 20
+controller:
+  lane: 1
+  priority: 86
+  minutes: 60
+  mem_gb: 40
+  cpus: 6
+  after: []

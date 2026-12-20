@@ -16,7 +16,8 @@ verified clip / score).
 Handlers (run(cfg, exp, out, log) -> dict, see ext/__init__.py): devset (X00), gen_eval (X01-X04), m3_probe (X05),
 bon_pool (X06), m3_uncert (X07), smoke (XS_smoke); train_variant and grad_bank belong to the trainer and are imported
 lazily (ext.train_variant.run, ext.gradbank.run). nft_checkpoint_step / ddpo_checkpoint_step: the B3 one-step
-checkpoint diagnostics (ext/nft_checkpoint_step.py, ext/ddpo_checkpoint_step.py). v1_smoke (P2_V1_smoke_*): ext.v1_smoke.run. A gen_eval YAML may set
+checkpoint diagnostics (ext/nft_checkpoint_step.py, ext/ddpo_checkpoint_step.py). v1_smoke (P2_V1_smoke_*): ext.v1_smoke.run.
+refdev_unified / b3_linearity_replay (wave 25s numerics audit): ext/num_refdev_unified.py, ext/num_b3_linearity.py. A gen_eval YAML may set
 `backend: acestep_v1` (cfg["train"] -> algorithms/policy_v1.v1_train_section before anything else; PHASE2_V1_IMPL.md).
 """
 from __future__ import annotations
@@ -54,6 +55,8 @@ HANDLERS = {
     "ddpo_checkpoint_step": "ext.ddpo_checkpoint_step:run",
     "smoke": "ext.run_ext:smoke",
     "v1_smoke": "ext.v1_smoke:run",
+    "refdev_unified": "ext.num_refdev_unified:run",              # wave 25s A (PHASE2_W25S_NUMERICS_PREREG.md)
+    "b3_linearity_replay": "ext.num_b3_linearity:run",           # wave 25s B
 }
 CODE_FILES = ["ext/__init__.py", "ext/run_ext.py", "ext/gen.py", "ext/score.py", "ext/devset.py", "ext/probe.py",
               "ext/bon.py", "ext/uncert.py", "common.py", "eval.py", "eval_common.py", "inference.py", "reward.py",
@@ -65,7 +68,12 @@ TRAINER_CODE = {"train_variant": ["ext/train_variant.py"], "grad_bank": ["ext/gr
                                          "algorithms/ddpo.py", "algorithms/diffusion_nft.py"],
                 "matched_filter_probe": ["ext/matched_filter_probe.py", "ext/phase2_reward_audit.py"],
                 "collect": ["ext/collect.py"],
-                "v1_smoke": ["ext/v1_smoke.py", "ext/train_variant.py", "algorithms/diffusion_nft.py"]}
+                "v1_smoke": ["ext/v1_smoke.py", "ext/train_variant.py", "algorithms/diffusion_nft.py"],
+                "refdev_unified": ["ext/num_refdev_unified.py", "ext/ddpo_checkpoint_step.py", "ext/nft_checkpoint_step.py",
+                                   "ext/train_variant.py", "algorithms/diffusion_nft.py"],
+                "b3_linearity_replay": ["ext/num_b3_linearity.py", "ext/ddpo_checkpoint_step.py",
+                                        "ext/nft_checkpoint_step.py", "ext/train_variant.py", "algorithms/ddpo.py",
+                                        "algorithms/diffusion_nft.py"]}
 BACKEND_TYPES = ("gen_eval",)          # types that accept a top-level `backend:` (train_variant: overrides.backend)
 
 

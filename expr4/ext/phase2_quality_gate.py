@@ -154,6 +154,8 @@ def decision(mode, by_seed, selected_lr=None):
 
 
 def run(cfg, exp, out, log=print):
+    if exp.get('mode') == B3N_MODE:                  # wave 25s (PHASE2_W25S_NUMERICS_PREREG.md); no D100 input
+        return run_b3_numerical(cfg, exp, out, log)
     if exp.get('mode') in MECHANICAL_MODES:          # wave 25r (PHASE2_W25R_PREREG.md); every other mode unchanged
         return run_mechanical(cfg, exp, out, log)
     if is_limited(cfg) or run_flags(cfg)['mock_rm']:
@@ -459,5 +461,146 @@ def run_mechanical(cfg, exp, out, log=print):
     log(f"{exp['id']}: {decision_name} ({mode}; triggered: "
         f"{sorted(key for key, c in conditions.items() if c['triggered'])})")
     return result({'prompts': len(ordered), 'training_seeds': 1}, exp['expected'],
+                  failed=[] if accepted else ['scientific_gate_not_qualified'], outputs=[path],
+                  gate_source_sha256=C.sha256_file(Path(__file__)), decision=decision_name)
+
+
+# ---------------------------------------------------------------------------------------------------- wave 25s
+# b3_numerical  PHASE2_W25S_NUMERICS_PREREG.md B: is the formal DDPO B3 linearity FAIL of P2_B3_DDPO_s42_R04 (kept as
+# is) a numerical property of the diagnostic? Input: P2_NUMB_b3lin_replay (ext/num_b3_linearity.py), checked against
+# the formal FAIL record. Constants are copied from the preregistration and never read from YAML; the YAML restates
+# the wiring and is refused when it differs. PASS = NUMERICAL_CONFIRMED (releases the corrected-diagnostic item
+# P2_B3FP32_DDPO_s42_R04); NOT_CONFIRMED = FAIL(scientific_gate_not_qualified). The formal tolerance .05 is not touched.
+B3N_MODE = 'b3_numerical'
+B3N_REPLAY = 'P2_NUMB_b3lin_replay'
+B3N_REPLAY_JSON = 'b3_linearity_replay.json'
+B3N_FORMAL = 'P2_B3_DDPO_s42_R04'
+B3N_FORMAL_JSON = 'ddpo_checkpoint_step.json'
+B3N_CELL = {'target': 'P2_B3_DDPO_s42_R04', 'checkpoint': 200, 'input': 'on_policy', 'sample_id': 'e4_train_066',
+            'coefficient': 4.0}
+B3N_FORMAL_ERROR = 0.10692835304374099     # formal reconstruction_error of B3N_CELL (exact)
+B3N_FORMAL_TOLERANCE = 0.05                # formal linearity_tolerance (unchanged; recorded only)
+B3N_C1_BAND = 0.20                         # C1: formal * (1 - .2) <= replayed e_sep <= formal * (1 + .2)
+B3N_C2_MAX = 1e-3                          # C2: e_comb <= 1e-3 at every coefficient of every cell
+B3N_C3_MAX = 1e-6                          # C3: e_sep(c = 0) <= 1e-6 in every cell
+B3N_KEYS = {'id', 'type', 'phase2_quality_gate', 'mode', 'question', 'replay', 'formal', 'cell', 'expected',
+            'controller'}
+
+
+def check_b3n_keys(exp):
+    missing, extra = B3N_KEYS - set(exp), set(exp) - B3N_KEYS
+    if missing or extra:
+        raise ValueError(f"{exp.get('id')}: {B3N_MODE} gate keys missing {sorted(missing)}, unexpected {sorted(extra)}")
+    cell = {k: _norm(v) for k, v in (exp['cell'] or {}).items()}
+    if (exp['replay'] != B3N_REPLAY or exp['formal'] != B3N_FORMAL
+            or cell != {k: _norm(v) for k, v in B3N_CELL.items()}):
+        raise ValueError(f"{exp['id']}: replay / formal / cell differ from the registered wiring "
+                         f"({B3N_REPLAY}, {B3N_FORMAL}, {B3N_CELL})")
+
+
+def b3n_input(root, name, filename, state, failed_contains=None):
+    """(STATUS, JSON, sha256) of an accepted input whose JSON matches its STATUS record."""
+    directory = root / 'ext' / name
+    status = C.read_json(directory / 'STATUS.json') or {}
+    path = directory / filename
+    if (status.get('state') != state or status.get('mock_rm') is not False or status.get('limited')
+            or (failed_contains is not None and failed_contains not in (status.get('failed') or []))
+            or (failed_contains is None and status.get('failed'))):
+        raise ValueError(f'{name}: expected an accepted full {state} record'
+                         + (f' with {failed_contains}' if failed_contains else ''))
+    sha = C.sha256_file(path) if path.is_file() else None
+    if not sha or (status.get('outputs') or {}).get(path.relative_to(root).as_posix()) != sha:
+        raise ValueError(f'{name}: {filename} differs from accepted STATUS')
+    return status, C.read_json(path), sha
+
+
+def formal_cell_error(formal: dict) -> float:
+    """reconstruction_error of B3N_CELL in the formal B3 JSON (raises when the cell is absent or ambiguous)."""
+    ck = ((formal.get('checkpoints') or {}).get(str(B3N_CELL['checkpoint'])) or {}).get(B3N_CELL['input']) or {}
+    prompts = [p for p in ck.get('prompts') or [] if p.get('sample_id') == B3N_CELL['sample_id']]
+    rows = [r for p in prompts for r in p.get('replays') or []
+            if _norm(r.get('coefficient')) == B3N_CELL['coefficient'] and 'reconstruction_error' in r]
+    if len(prompts) != 1 or len(rows) != 1:
+        raise ValueError(f'{B3N_FORMAL}: the failing cell {B3N_CELL} is not in the formal B3 JSON exactly once')
+    return float(rows[0]['reconstruction_error'])
+
+
+def _finite(value) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and bool(np.isfinite(value))
+
+
+def b3_numerical_decision(cells, replayed_error):
+    """cells: the replay JSON cells; replayed_error: e_sep of the failing cell (None if absent) ->
+    (accepted, conditions). Every condition is evaluated; a missing or non-finite value counts as not met."""
+    lo, hi = B3N_FORMAL_ERROR * (1 - B3N_C1_BAND), B3N_FORMAL_ERROR * (1 + B3N_C1_BAND)
+    c1 = _finite(replayed_error) and lo <= replayed_error <= hi
+    combined, zero, missing = [], [], []
+    for cell in cells:
+        name = f"{cell.get('target')}/{cell.get('checkpoint')}/{cell.get('sample_id')}"
+        rows = cell.get('replays') or []
+        done = [r for r in rows if 'e_sep' in r and 'e_comb' in r]
+        if not rows or len(done) != len(rows):
+            missing.append(name)
+        combined += [(name, r['coefficient'], r['e_comb']) for r in done]
+        zeros = [r['e_sep'] for r in done if _norm(r['coefficient']) == 0.0]
+        if len(zeros) != 1:
+            missing.append(f'{name}: coefficient 0')
+        zero += [(name, z) for z in zeros]
+    c2 = bool(cells) and not missing and all(_finite(e) and e <= B3N_C2_MAX for _, _, e in combined)
+    c3 = bool(cells) and not missing and all(_finite(e) and e <= B3N_C3_MAX for _, e in zero)
+    worst_comb = max(combined, key=lambda x: x[2] if _finite(x[2]) else np.inf, default=None)
+    worst_zero = max(zero, key=lambda x: x[1] if _finite(x[1]) else np.inf, default=None)
+    conditions = {
+        'C1_failure_reproduced': {'met': bool(c1), 'value': replayed_error, 'formal': B3N_FORMAL_ERROR,
+                                  'band': [lo, hi], 'rule': 'formal * (1 - .20) <= replayed e_sep <= formal * (1 + .20)'},
+        'C2_combined_linear': {'met': bool(c2), 'max': worst_comb[2] if worst_comb else None,
+                               'argmax': list(worst_comb[:2]) if worst_comb else None, 'threshold': B3N_C2_MAX,
+                               'values': len(combined), 'rule': 'e_comb <= 1e-3 at every coefficient of every cell'},
+        'C3_zero_coefficient_exact': {'met': bool(c3), 'max': worst_zero[1] if worst_zero else None,
+                                      'argmax': worst_zero[0] if worst_zero else None, 'threshold': B3N_C3_MAX,
+                                      'values': len(zero), 'rule': 'e_sep(c = 0) <= 1e-6 in every cell'}}
+    return bool(c1 and c2 and c3), conditions, sorted(set(missing))
+
+
+def run_b3_numerical(cfg, exp, out, log=print):
+    """b3_numerical gate: inconsistent or missing inputs raise (FAIL, no record)."""
+    if is_limited(cfg) or run_flags(cfg)['mock_rm']:
+        raise ValueError('The gate needs the full replay and the formal record')
+    check_b3n_keys(exp)
+    root = C.root(cfg)
+    formal_status, formal, formal_sha = b3n_input(root, B3N_FORMAL, B3N_FORMAL_JSON, 'FAIL', 'gradient_linearity')
+    formal_error = formal_cell_error(formal)
+    if formal_error != B3N_FORMAL_ERROR or not formal_error > B3N_FORMAL_TOLERANCE:
+        raise ValueError(f'{B3N_FORMAL}: formal failing-cell error {formal_error!r} != the registered '
+                         f'{B3N_FORMAL_ERROR!r} (or not above the formal tolerance)')
+    replay_status, replay, replay_sha = b3n_input(root, B3N_REPLAY, B3N_REPLAY_JSON, 'PASS')
+    cells = list(replay.get('cells') or [])
+    expected_cells = int((exp.get('expected') or {}).get('cells', -1))
+    if len(cells) != expected_cells or (replay_status.get('counts') or {}).get('cells') != expected_cells:
+        raise ValueError(f'{B3N_REPLAY}: {len(cells)} cells, the gate expects {expected_cells}')
+    target = [c for c in cells if c.get('target') == B3N_CELL['target'] and _norm(c.get('checkpoint'))
+              == B3N_CELL['checkpoint'] and c.get('sample_id') == B3N_CELL['sample_id']]
+    if len(target) != 1:
+        raise ValueError(f'{B3N_REPLAY}: the failing cell {B3N_CELL} is not replayed exactly once')
+    rows = [r for r in target[0].get('replays') or [] if _norm(r.get('coefficient')) == B3N_CELL['coefficient']]
+    replayed = rows[0].get('e_sep') if len(rows) == 1 else None
+    accepted, conditions, incomplete = b3_numerical_decision(cells, replayed)
+    decision_name = 'NUMERICAL_CONFIRMED' if accepted else 'NOT_CONFIRMED'
+    path = Path(out) / 'B3_NUMERICAL_GATE.json'
+    C.write_json(path, {
+        'decision': decision_name, 'mode': B3N_MODE, 'gate': exp['id'],
+        'prereg': 'ext/docs/PHASE2_W25S_NUMERICS_PREREG.md', 'rule': 'PASS = C1 and C2 and C3',
+        'conditions': conditions, 'incomplete_cells': incomplete, 'cell': B3N_CELL,
+        'formal': {'item': B3N_FORMAL, 'state': formal_status.get('state'), 'failed': formal_status.get('failed'),
+                   'cell_error': formal_error, 'tolerance': B3N_FORMAL_TOLERANCE,
+                   'note': 'the formal FAIL is kept; this gate neither changes nor re-evaluates it'},
+        'replay': {'item': B3N_REPLAY, 'gpu': replay_status.get('gpu'), 'max_e_sep': replay.get('max_e_sep'),
+                   'max_e_comb': replay.get('max_e_comb'), 'cells': len(cells)},
+        'inputs': {name: {'status_sha256': C.sha256_file(root / 'ext' / name / 'STATUS.json'), 'json': filename,
+                          'json_sha256': sha, 'code_sha256': status.get('code_sha256'), 'gpu': status.get('gpu')}
+                   for name, filename, sha, status in ((B3N_FORMAL, B3N_FORMAL_JSON, formal_sha, formal_status),
+                                                        (B3N_REPLAY, B3N_REPLAY_JSON, replay_sha, replay_status))}})
+    log(f"{exp['id']}: {decision_name} (met: {sorted(k for k, c in conditions.items() if c['met'])})")
+    return result({'conditions': len(conditions), 'cells': len(cells)}, exp['expected'],
                   failed=[] if accepted else ['scientific_gate_not_qualified'], outputs=[path],
                   gate_source_sha256=C.sha256_file(Path(__file__)), decision=decision_name)

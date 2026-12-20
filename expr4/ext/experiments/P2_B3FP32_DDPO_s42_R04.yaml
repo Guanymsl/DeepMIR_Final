@@ -1,0 +1,29 @@
+# Wave 25s B corrected diagnostic (ext/docs/PHASE2_W25S_NUMERICS_PREREG.md): the formal DDPO B3 protocol of
+# P2_B3_DDPO_s42_R04 unchanged (target, prompts, seeds, grid, rounds, coefficient ladder, tolerance .05, PASS rule)
+# with compute_precision: fp32 (ext/ddpo_checkpoint_step.py fp32_numerics: cohort rollouts at the formal numerics,
+# decomposition and replays with the decoder in float32 and autocast disabled). Released only by
+# P2_NUMB_b3lin_gate = NUMERICAL_CONFIRMED. Reported as a separate row; it never replaces the formal FAIL of
+# P2_B3_DDPO_s42_R04. Lane 0 (RTX 5090: fp32 decoder memory). minutes_estimate: the formal 13 min (5070 Ti) x ~1.2 for
+# fp32 kernels on the 5090; controller.minutes = 3 x estimate.
+id: P2_B3FP32_DDPO_s42_R04
+type: ddpo_checkpoint_step
+question: "PHASE2_W25S_NUMERICS_PREREG B - DDPO B3 of R04_ddpo_rep5090 with the corrected fp32 diagnostic numerics (formal protocol and tolerance unchanged; separate row next to the formal FAIL)."
+target_method: ddpo
+formal_run_dir: ext/R04_ddpo_rep5090/runs/ddpo
+trainer_code_sha256: a3c18d301b05471034cad21096acc79be82a52a1d9a51b27e440541bcab24fc3
+inputs: [on_policy, bank]
+n_prompts: 4
+replay_prompts: 2
+rounds: [0, 50, 100, 200]
+grid_indices: [4, 17, 31, 43]
+linearity_tolerance: 0.05
+compute_precision: fp32
+expected: {checkpoints: 4, prompts_per_checkpoint: 4, timesteps_per_clip: 4, onpolicy_replays: 48, bank_replays: 48, manual_checks: 8}
+minutes_estimate: 15
+controller:
+  lane: 0
+  priority: 140
+  minutes: 45
+  mem_gb: 40
+  cpus: 6
+  after: [P2_NUMB_b3lin_gate]

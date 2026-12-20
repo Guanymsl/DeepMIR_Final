@@ -166,3 +166,39 @@ Phase 2 已完成 item 實耗(STATUS started→updated 加總，12/20 18:40):35.
   - lane 0:`P2_AR_dual_d12_s43` 執行中(1774);
   - lane 1:`P2_RUBLOO_lr1e4_s42` 執行中(1779)。
   - 兩個 B3 bank 都已結束。Phase 2 共 78 項結束,73 PASS、5 FAIL(詳見報告附錄 B)。
+
+## 13. 關機前狀態(2026-12-20 14:25Z = 22:25 台灣)
+
+**遠端獨立運作已實測(14:22Z):**
+- crontab 有 controller(每 10 分鐘，需要 ENABLED 旗標)、報告管線(`1,11,…,51`)和 team export。
+- controller 的 `state.json` 在 14:17Z 更新，報告管線在 14:01Z 建置。
+- 正在跑：1783 AR dual s44、1779 Rubric LOO lr1e4。排隊:1785 AR prop s43、1781 Rubric LOO groupstd。AR dual s43 已結束。
+- 磁碟:/shared 用了 11%,/home 用了 83%(剩 31G)。
+
+**wave 25s 尚未部署(獨立審查還沒做):**
+- 程式、YAML、測試已提交，見本 commit。新測試 63 個，背景 agent 跑全套是 548 passed、1 個已知失敗(handler list)。我另外重跑 25s+25r 測試，結果見 commit message。
+- build／verify-items PASS:bundle manifest `8aaf50e6…`,4 個 item,新 plan `aad83f6748b0`,base plan `5f2d9d12`。dry-run 在 14:25Z 啟動。
+- wave 目錄：本機 `tmp/expr4_phase2_wave25s/`,備份在 `<SHARED>/laptop_backup_20261220/w25s_*.tar`。
+- **接手步驟：**
+  1. 重新抓 live,確認 plan sha 還是 `5f2d9d12`。若已改變(例如 controller 寫入)，重抓 live 後重新 build。
+  2. 跑 `dryrun.sh 25s`。
+  3. 派全新 agent 做獨立審查(T5 範本、6 行 header),寫 `INDEPENDENT_REVIEW_P25S.md`。
+  4. ADOPT 才執行 `deploy_p24_from_wsl.sh p25_spec_25s.json <REPORT_SHA256>`。
+  5. 寫 deploy record,commit、push。
+- **審查必須確認的實作決定**(細節在本機 scratch `numaudit/W25S_IMPL_REPORT.md`,要點如下):
+  - own-sample 用 `sample(old=True)`(訓練 rollout 路徑);
+  - fp32 修正版只把分解／replay／manual step 改成 fp32,cohort rollout 與 M3 評分維持正式 bf16;
+  - fingerprint 規則：以 META 對照各 run 自己的 fingerprint,正式 fingerprint 另由 STATUS 核對；
+  - 修改 `phase2_quality_gate.py` 後，排隊中的 25r gate 會記錄新的 `gate_source_sha256`(只記錄、不比對；既有 mode 只新增 dispatch,沒有改)；
+  - `run_ext.py` 屬於 CODE_FILES,所有 type 的 code_sha256 都會改變；但 trainer digest 不變，已 PASS 的項目不會重跑。
+- **時限：** 要在凍結前拿到 lane 1 的結果，最晚 12/21 約 10:00(台灣)前部署，因為 lane 1 跑完 Rubric LOO(最晚 10:37)才會輪到 25s。
+
+**凍結版報告(12/21 18:00 台灣):**
+- 報告管線會在 10:00Z 自動凍結快照，但 Markdown／PDF 報告要開機後由 session 重建：
+  1. 把 `assets/` 換成凍結快照；
+  2. 更新 PENDING 章節(AR dual/prop、matched LR、v1、Rubric LOO、DDPO b02 s46、25s);
+  3. 重跑 `build_report.py`、獨立核對、push。
+
+**GPU 排程上限(台灣時間):**
+- lane 0:AR prop s44 最晚 12/21 02:27 → matched LR s42 最晚 07:45 → v1 s42 最晚 12:45 → 各 gate 13:25 → 條件式複驗最晚約 12/22 06:30。
+- lane 1:Rubric LOO 最晚 12/21 10:37 → DDPO b02 s46 最晚 11:49。之後就閒置(若 25s 部署，則是 25s 跑完後閒置)。

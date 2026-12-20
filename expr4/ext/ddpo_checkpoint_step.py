@@ -67,12 +67,20 @@ large coefficients where it carries weight) and pre-clip norm error | ||raw|| - 
 linearity_tolerance; no DDPO replay guard. The DDPO bank steps are manual AdamW steps on the decomposed gradient
 itself: their reconstruction error only checks clip_scale and is recorded with gated = false. A DDPO target therefore
 needs on_policy. Output: ddpo_checkpoint_step.json.
+
+Optional YAML key compute_precision (wave 25s, PHASE2_W25S_NUMERICS_PREREG.md): absent or bf16_autocast = the formal
+numerics above (nothing is entered, the output has no compute_precision field). fp32 = the corrected diagnostic: the
+provenance checks and every cohort rollout (bank, on-policy) stay at the formal numerics, so the inputs are the formal
+B3 cohorts; every DiT call of the decomposition and of the replays (reference means, old log-probabilities, gradients,
+the real updates and the manual steps) runs inside fp32_numerics (decoder cast to float32, every autocast region
+disabled, restored on exit). Tolerances and PASS conditions are unchanged.
 """
 
 from __future__ import annotations
 
 import math
 import re
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 
 import torch
@@ -589,6 +597,139 @@ def audit_nft_bank(policy, state, item, indices, train, grid, replay, max_grad_n
     return out
 
 
+# ---------------------------------------------------------------------------------------------------- precision
+PRECISIONS = ('bf16_autocast', 'fp32')
+HALF_DTYPES = (torch.bfloat16, torch.float16)
+
+
+def compute_precision(exp) -> str:
+    """The optional YAML key compute_precision; absent = 'bf16_autocast' (the formal numerics)."""
+    value = exp.get('compute_precision', 'bf16_autocast')
+    if value not in PRECISIONS:
+        raise ValueError(f'compute_precision must be one of {PRECISIONS}, got {value!r}')
+    return value
+
+
+@contextmanager
+def autocast_forced_off():
+    """Every autocast region constructed inside the scope (torch.autocast, torch.cuda.amp.autocast, ...) is disabled:
+    the vendored tnft velocity / log_probability / trajectory enter torch.autocast('cuda', bfloat16) themselves, so an
+    outer autocast(enabled=False) would not reach them. The original constructor is restored on exit."""
+    cls = torch.amp.autocast_mode.autocast
+    original = cls.__init__
+
+    def init(self, *args, **kwargs):
+        if len(args) >= 3:                             # (device_type, dtype, enabled, cache_enabled)
+            args = args[:2] + (False,) + args[3:]
+        else:
+            kwargs['enabled'] = False
+        original(self, *args, **kwargs)
+
+    cls.__init__ = init
+    try:
+        yield
+    finally:
+        cls.__init__ = original
+
+
+def autocast_probe() -> dict:
+    """{device: autocast enabled inside a fresh torch.autocast(device, bfloat16) region} (False everywhere inside
+    autocast_forced_off)."""
+    out = {}
+    for device in ('cpu', 'cuda') if torch.cuda.is_available() else ('cpu',):
+        with torch.autocast(device, dtype=torch.bfloat16):
+            out[device] = bool(torch.is_autocast_enabled(device))
+    return out
+
+
+def first_tensor(value):
+    if torch.is_tensor(value):
+        return value
+    if isinstance(value, (tuple, list)):
+        return next((t for t in map(first_tensor, value) if t is not None), None)
+    if isinstance(value, dict):
+        return next((t for t in map(first_tensor, value.values()) if t is not None), None)
+    return None
+
+
+@contextmanager
+def fp32_numerics(policy):
+    """Diagnostic-local fp32 numerics (compute_precision: fp32). Inside the scope every non-LoRA floating parameter and
+    buffer of the DiT decoder held in a half dtype is float32 (policy.decoder_dtype follows the base parameters, so
+    velocity / guided_velocity cast their inputs and the conditioning to float32) and every autocast region is
+    disabled. On exit, also after an exception: each cast parameter gets its original dtype back (bf16 -> fp32 -> bf16
+    is exact), each buffer its original tensor object, torch.autocast its original constructor, the dtype hooks are
+    removed. The fp32 LoRA masters are never touched (same objects, so optimizer states stay valid). Yields a record
+    for the output; its half_output_* fields (filled while the scope runs) count decoder module calls whose first
+    output tensor was still bf16 / fp16 (a cast inside the vendored model that this scope cannot reach)."""
+    decoder = policy.model.decoder
+    lora = {id(p) for p in policy.lora_params}
+    params, buffers, hooks = [], [], []
+    seen = {'calls': 0, 'names': set()}
+    try:
+        for p in decoder.parameters():
+            if id(p) not in lora and p.dtype in HALF_DTYPES:
+                params.append((p, p.dtype))
+                p.data = p.data.float()
+        for module in decoder.modules():
+            for name, buffer in list(module._buffers.items()):
+                if buffer is not None and buffer.dtype in HALF_DTYPES:
+                    buffers.append((module, name, buffer))
+                    module._buffers[name] = buffer.float()
+        left = sorted({str(p.dtype) for p in decoder.parameters() if p.is_floating_point() and p.dtype != torch.float32})
+        if left or not all(p.dtype == torch.float32 for p in policy.lora_params):
+            raise RuntimeError(f'fp32 numerics: decoder dtypes {left} remain / LoRA masters are not float32')
+        dtype = getattr(policy, 'decoder_dtype', torch.float32)
+        if dtype != torch.float32:
+            raise RuntimeError(f'fp32 numerics: policy.decoder_dtype is {dtype}')
+        record = {'mode': 'fp32', 'decoder_dtype': str(dtype), 'cast_parameters': len(params),
+                  'cast_parameter_elements': sum(p.numel() for p, _ in params), 'cast_buffers': len(buffers),
+                  'original_dtypes': sorted({str(d) for _, d in params} | {str(b.dtype) for _, _, b in buffers}),
+                  'lora_dtypes': sorted({str(p.dtype) for p in policy.lora_params}), 'decoder_calls': 0,
+                  'half_output_calls': 0, 'half_output_modules': []}
+
+        def watch(name):
+            def hook(module, args, output):
+                tensor = first_tensor(output)
+                if tensor is not None and tensor.dtype in HALF_DTYPES:
+                    seen['calls'] += 1
+                    seen['names'].add(name or '<decoder>')
+                    record['half_output_calls'] = seen['calls']
+                    record['half_output_modules'] = sorted(seen['names'])[:20]
+                if module is decoder:
+                    record['decoder_calls'] += 1
+            return hook
+
+        for name, module in decoder.named_modules():
+            hooks.append(module.register_forward_hook(watch(name)))
+        with ExitStack() as stack:
+            stack.enter_context(autocast_forced_off())
+            for device in ('cpu', 'cuda') if torch.cuda.is_available() else ('cpu',):
+                stack.enter_context(torch.autocast(device, enabled=False))        # an outer region, if any
+            probe = autocast_probe()
+            if any(probe.values()):
+                raise RuntimeError(f'fp32 numerics: autocast still enabled {probe}')
+            record['autocast_in_scope'] = probe
+            yield record
+    finally:
+        for handle in hooks:
+            handle.remove()
+        for module, name, buffer in reversed(buffers):
+            module._buffers[name] = buffer
+        for p, original in params:
+            p.data = p.data.to(original)
+
+
+@contextmanager
+def diagnostic_numerics(policy, precision):
+    """bf16_autocast: nothing is entered (the formal path); fp32: fp32_numerics."""
+    if precision == 'fp32':
+        with fp32_numerics(policy) as record:
+            yield record
+    else:
+        yield None
+
+
 # ---------------------------------------------------------------------------------------------------- handler
 def validate(exp, train, method):
     indices = tuple(exp['grid_indices'])
@@ -636,6 +777,7 @@ def run(cfg, exp, out, log=print):
     target, run_dir, method, runtime, record_name = resolve_target(base, exp)
     train = target['train']
     indices, rounds, inputs, pinned = validate(exp, train, method)
+    precision = compute_precision(exp)
     if expected_counts(exp, method, inputs) != dict(exp['expected']):
         raise ValueError(f'YAML expected {exp["expected"]} differs from the design {expected_counts(exp, method, inputs)}')
     design = C.train_sequence(C.load_split(base, 'train'))[:int(exp['n_prompts'])]
@@ -669,25 +811,26 @@ def run(cfg, exp, out, log=print):
     max_grad_norm = float(train['max_grad_norm'])
     failures, reports = [], {}
     reference_flat = flat(policy.reference_state[name] for name, _ in policy.lora_named)
-    for j in rounds:
-        state, sha = states[j]
-        log(f'DDPO B3 checkpoint {j} ({method}): {", ".join(inputs)}, {len(design)} prompts')
-        rec = {'checkpoint_sha256': sha, 'current_sha256': policy.lora_sha256(state['lora']),
-               'old_sha256': policy.lora_sha256(state['old_lora']), 'reference_sha256': state['reference_sha256'],
-               'optimizer_steps_before': state['round'],
-               'lora_distance_to_reference': float((flat(state['lora'][name] for name, _ in policy.lora_named)
-                                                    - reference_flat).norm())}
-        for kind in inputs:
-            items, reused = (bank, None) if kind == 'bank' else cohorts[j]
-            if method == 'ddpo':
-                prompts = [audit_ddpo(policy, state, item, indices, train, grid, i < n_replayed, kind, max_grad_norm,
-                                      failures) for i, item in enumerate(items)]
-            else:
-                prompts = [audit_nft_bank(policy, state, item, indices, train, grid, i < n_replayed, max_grad_norm)
-                           for i, item in enumerate(items)]
-            rec[kind] = {'label': LABEL[kind], 'cohort_sha256': [item['sha256'] for item in items],
-                         'reused_bank_at_round0': reused, 'prompts': prompts}
-        reports[j] = rec
+    with diagnostic_numerics(policy, precision) as numerics:            # bf16_autocast: nothing entered
+        for j in rounds:
+            state, sha = states[j]
+            log(f'DDPO B3 checkpoint {j} ({method}): {", ".join(inputs)}, {len(design)} prompts')
+            rec = {'checkpoint_sha256': sha, 'current_sha256': policy.lora_sha256(state['lora']),
+                   'old_sha256': policy.lora_sha256(state['old_lora']), 'reference_sha256': state['reference_sha256'],
+                   'optimizer_steps_before': state['round'],
+                   'lora_distance_to_reference': float((flat(state['lora'][name] for name, _ in policy.lora_named)
+                                                        - reference_flat).norm())}
+            for kind in inputs:
+                items, reused = (bank, None) if kind == 'bank' else cohorts[j]
+                if method == 'ddpo':
+                    prompts = [audit_ddpo(policy, state, item, indices, train, grid, i < n_replayed, kind,
+                                          max_grad_norm, failures) for i, item in enumerate(items)]
+                else:
+                    prompts = [audit_nft_bank(policy, state, item, indices, train, grid, i < n_replayed, max_grad_norm)
+                               for i, item in enumerate(items)]
+                rec[kind] = {'label': LABEL[kind], 'cohort_sha256': [item['sha256'] for item in items],
+                             'reused_bank_at_round0': reused, 'prompts': prompts}
+            reports[j] = rec
     if policy.frozen_hashes() != frozen:
         raise RuntimeError('Frozen model weights changed in the diagnostic')
     every = [p for rep in reports.values() for kind in inputs for p in rep[kind]['prompts']]
@@ -732,7 +875,13 @@ def run(cfg, exp, out, log=print):
             'max_adamw_analytic_rel_error': max(adamw, default=None), 'adamw_tolerance': ADAMW_TOLERANCE,
             'max_manual_vs_real_rel_error': max(manual, default=None), 'failures': failed,
             'gpu': policy.gpu_name(), 'data_lock_sha256': base['_lock_sha256']}
+    extra = {}
+    if 'compute_precision' in exp:                  # wave 25s; absent = the unchanged formal record
+        extra['compute_precision'] = body['compute_precision'] = {
+            'requested': precision, 'numerics': numerics,
+            'scope': ('formal numerics everywhere' if numerics is None else
+                      'cohort rollouts at the formal numerics; decomposition and replays inside fp32_numerics')}
     C.write_json(path, body)
     return result(counts, exp['expected'], failed=failed, outputs=[path], max_linearity_error=max(linearity, default=None),
                   max_adamw_analytic_rel_error=max(adamw, default=None), target_method=method,
-                  trainer_code_sha256=pinned, code_differences=sorted(differences))
+                  trainer_code_sha256=pinned, code_differences=sorted(differences), **extra)
