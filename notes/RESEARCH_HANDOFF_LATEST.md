@@ -177,8 +177,8 @@ Phase 2 已完成 item 實耗(STATUS started→updated 加總，12/20 18:40):35.
 
 **wave 25s 尚未部署(獨立審查還沒做):**
 - 程式、YAML、測試已提交，見本 commit。新測試 63 個，背景 agent 跑全套是 548 passed、1 個已知失敗(handler list)。我另外重跑 25s+25r 測試，結果見 commit message。
-- build／verify-items PASS:bundle manifest `8aaf50e6…`,4 個 item,新 plan `aad83f6748b0`,base plan `5f2d9d12`。dry-run 在 14:25Z 啟動。
-- wave 目錄：本機 `tmp/expr4_phase2_wave25s/`,備份在 `<SHARED>/laptop_backup_20261220/w25s_*.tar`。
+- build／verify-items PASS:bundle manifest `8aaf50e6…`,4 個 item,新 plan `aad83f6748b0`,base plan `5f2d9d12`。dry-run PASS(14:25Z):fake deploy、拒絕重複部署、rollback 都通過；lane 1 的 gate 正確擋住 lane 0 的 fp32 item;既有 68 項的決策不變。審查報告 JSON 的 sha 前綴 `a5f308f149bf`。
+- wave 目錄：本機 `tmp/expr4_phase2_wave25s/`,備份在 `<SHARED>/laptop_backup_20261220/w25s_wavedir_20261220T142322Z.tar` 與 `w25s_scratch_20261220T142322Z.tar`(scratch 含 `numaudit/W25S_IMPL_REPORT.md`、`FACTCHECK_REPORT.md`)。
 - **接手步驟：**
   1. 重新抓 live,確認 plan sha 還是 `5f2d9d12`。若已改變(例如 controller 寫入)，重抓 live 後重新 build。
   2. 跑 `dryrun.sh 25s`。
