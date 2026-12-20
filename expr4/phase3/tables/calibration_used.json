@@ -1,0 +1,28 @@
+{
+ "audiobox_device": "cpu",
+ "ddof": 0,
+ "eps": 1e-06,
+ "m3_device": "cpu",
+ "n": 100,
+ "note": "Stage-0 placeholder; the official calibration uses Base train-split audio (later GPU item)",
+ "set": "B0 Base D100 dev clean clips (k0, CFG 1, 50 steps, RTX 5090)",
+ "stats": {
+  "ab_raw": {
+   "mean": -1.2434497875801754e-16,
+   "std": 0.8931655341623882
+  },
+  "ce": {
+   "mean": 6.24871178150177,
+   "std": 1.0232082539025447
+  },
+  "m3": {
+   "mean": -0.8280538831278682,
+   "std": 0.6812195608503034
+  },
+  "pq": {
+   "mean": 7.52473548412323,
+   "std": 0.7810811575238499
+  }
+ },
+ "status": "PROVISIONAL"
+}
