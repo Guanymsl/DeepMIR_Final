@@ -139,8 +139,15 @@ Phase 2 已完成 item 實耗(STATUS started→updated 加總，12/20 18:40):35.
 
 1. **`P2_V1_smoke_ws2` 結果檢查**(job 1756):若失敗原因只是 VRAM,要先寫 prereg amendment 並重新審查，才能改卡或改設定。
 2. **結果分析**:25n、25o、25p、`P2_OFF_light_s42`、`P2_DDPO_b02_s46`。
-3. **`build_report.py` 重跑**(遠端報告管線已每 10 分鐘自動重算 registry 內的 arm;25o/25p/25q/25r 的 arm 要等 registry 擴充完成)。
+3. **`build_report.py` 重跑**(遠端報告管線每 10 分鐘自動重算;registry 擴充已完成，25o/25p/25q/25r 的 arm 在 item PASS 後自動進表，見 §5 下方說明)。
 4. **P0 slides**。
 5. **引用 drift 前先查 `reference_deviation`**:正式 NFT s42(1686、rep2、rep3)最後的 reference_deviation 約 1.3–1.7,同設定的 s43/s44 約 0.006,差兩個數量級。目前只是照 log 記錄，原因未查；查清楚前不要拿它當 drift 證據。
 6. 盲聽(網站、音訊、資料收集、統計)由盲聽 session 負責；狀態檔在 `final_project/deliverables_20261221/BLIND_LISTENING_STATUS.md`(不含個別評分)。報告中盲聽欄位維持 PENDING,直到該檔給出結果。
 7. 移交時的補充說明在 `tmp/RESEARCH_HANDOFF_ADDENDUM_20261220.md`。其中 `tmp/expr4_ddpo_b3` 已併入並部署為 25q(`5e320d7`);`tmp/expr4_reg_math`(68c88b3、92393d2)仍是 HOLD(見 §5 第 1 點)。
+
+## 11. 12/20 21:00 台灣時間(12:59Z)進度
+
+- 已 PASS:`P2_OFF_light_s42`、`P2_WS2_strong_s44_u200`、`P2_AR_pi_d12_s43`、`P2_AR_WS2_pi_d12_s44`、`P2_V1_smoke_ws2`(所以盲聽 session 擔心的 VRAM 失敗沒有發生)、`P2_B3_DDPO_smoke`,以及 B3 的 DDPO s42_formal、s43_u600、s44_u600、s45_b04、s46_b04 和 `P2_B3_BANK_nft_s42_R03`。
+- **`P2_B3_DDPO_s42_R04` FAIL**(job 1762,RTX 5070 Ti):預註冊數值 guard `gradient_linearity` 未通過，max linearity error .107 > 容忍值 .05(B3 prereg 第 70 行)。依 25q Amendment A2/C1,這個 item 不進分析，照實列為 FAIL;**不重跑**,要重做須換新 ID、重新審查(HOLD)。影響：s42 的 R04 DDPO 對 NFT R03 bank 這一對少了 DDPO 端，其他 DDPO 點不受影響。
+- 執行中:lane 0 `P2_AR_pi_d12_s44`(1764),後面排 `P2_AR_dual_d12_s43`;lane 1 `P2_B3_BANK_nft_s43`(1776),後面排 `_s44`,之後是 25r 的 Rubric LOO。
+- 遠端報告管線最近一次建置 job 1775(12:51Z)success,沒有 BLOCKED。
