@@ -202,3 +202,21 @@ Phase 2 已完成 item 實耗(STATUS started→updated 加總，12/20 18:40):35.
 **GPU 排程上限(台灣時間):**
 - lane 0:AR prop s44 最晚 12/21 02:27 → matched LR s42 最晚 07:45 → v1 s42 最晚 12:45 → 各 gate 13:25 → 條件式複驗最晚約 12/22 06:30。
 - lane 1:Rubric LOO 最晚 12/21 10:37 → DDPO b02 s46 最晚 11:49。之後就閒置(若 25s 部署，則是 25s 跑完後閒置)。
+
+## 14. 12/21 00:20 台灣(16:20Z):25s 已部署、Phase 3 啟動
+
+- **25s 已部署**(16:07:54Z,plan aad83f67):審查 ADOPT;條件寫在 `expr4/ext/docs/PHASE2_W25S_AMENDMENT_A1.md`;部署紀錄 `notes/expr4_phase2_reviews/DEPLOY_RECORD_P25S.md`。
+- **報告**:59d014e 加入 AR dual/prop s43/s44、Rubric LOO 第一臂、六項 fact-check 修正。
+- **Phase 3(組員規格,使用者定為新研究最高優先)**:
+  - 位置:branch `codex/expr4-phase3`,worktree `expr4_phase3_wt`。
+  - 已推送的文件(`expr4/phase3/docs/`):規格、數學檢查、預註冊與修訂 A1、延長設計(不部署)、排程 `SCHEDULE_20261221.md`。
+  - 使用者決定:
+    - Phase 3 test 排在 v1 之前；目標 12/21 15:40 前完成三組訓練、raw/EMA 比較與 test。
+    - 時間不夠時，先完整做完三組公平比較。
+    - 延長到 100/200 輪要等 50 輪結果和組員確認。
+    - 18:00 凍結後 GPU 繼續跑。
+  - 進行中(背景 agent,尚未部署):
+    - 訓練程式：移植組員分支並修 F1–F4,加入 Audiobox、校正、raw/EMA、drift、梯度分解、checkpoint 評估 item。
+    - Stage 0:在實驗室 CPU 做 corruption 與 M3/Audiobox 評分，本地 4050 只做 parity。
+  - 部署流程：獨立審查 → p24 wave(新編號)→ lane 0 依序跑校正後的 S1→S2→S3→test(先 EMA u50 ×3 + B0)→ v1;lane 1 跑校正與 raw/EMA 分析。
+- **關機前提**:Phase 3 wave 必須先審查並部署，Stage 0 必須完全在叢集上執行。否則不能說可以關機。
