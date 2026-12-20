@@ -73,7 +73,24 @@
    "pass_1e3": false
   }
  ],
- "bon": {},
+ "bon": {
+  "audiobox_device": "cpu",
+  "frac_r2_equals_zm3": 0.5,
+  "m3_calibration_bon": {
+   "mean": -0.8281777978688478,
+   "std": 0.6811942613604007
+  },
+  "m3_device": "gpu (X06 EVD)",
+  "n_clips": 1600,
+  "n_prompts": 50,
+  "r0_vs_raw_m3_advantage_max_abs_diff": {
+   "float32_maxstd_1e-6": 7.152557373046875e-07,
+   "float64_maxstd_1e-6": 8.881784197001252e-16,
+   "float64_std_plus_1e-4": 0.00024101287774058733
+  },
+  "theoretical_max_abs_adv": 3.4641016151377544,
+  "within_prompt_spearman_zm3_zab_median": 0.5579178885630498
+ },
  "calibration": {
   "audiobox_device": "cpu",
   "ddof": 0,
@@ -107,7 +124,7 @@
    "all_finite": true,
    "ce_not_constant": true,
    "ce_std_B0_clean": 1.0232082539025447,
-   "n_audiobox_scores": 3059,
+   "n_audiobox_scores": 7000,
    "pq_drop_mp3_32k": {
     "ci_high": -0.5879174231290817,
     "ci_low": -0.8153556362390518,
@@ -140,7 +157,7 @@
   "spearman": 0.999998166661574,
   "tolerance": 0.001
  },
- "missing": 3292,
+ "missing": 0,
  "n_expected": 5400,
- "n_scored": 2108
+ "n_scored": 5400
 }
