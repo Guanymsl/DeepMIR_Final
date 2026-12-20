@@ -1,0 +1,34 @@
+# PHASE2_V1_VS_15_PREREG.md (wave 25m): Official-DiffusionNFT-like light NFT on ACE-Step 1.5 (G 24, pooled advantage, lr 3e-4, 16 stratified timesteps, 100 updates, c_ref 1e-4), RTX 5090
+id: P2_OFF_light_s42
+type: train_variant
+method: diffusion_nft
+question: 'Official-DiffusionNFT-like light NFT on ACE-Step 1.5 (G 24, pooled advantage, lr 3e-4, 16 stratified timesteps, 100 updates, c_ref 1e-4), RTX 5090'
+overrides:
+  group_size: 24
+  advantage: pooled
+  learning_rate: 0.0003
+  train_timesteps_per_sample: 16
+  timestep_sampling: stratified
+  rounds: 100
+expected:
+  rounds: 100
+  optimizer_steps: 100
+  training_log_rows: 100
+  backward_calls: 38400
+  generated_samples: 2400
+  checkpoints: &id001
+  - 0
+  - 50
+  - 100
+  val_rounds: *id001
+  evd: true
+minutes_estimate: 180
+controller:
+  lane: 0
+  minutes: 270
+  mem_gb: 40
+  cpus: 6
+  after:
+  - XS_smoke_train
+  - X00_devset
+  - P2_Q4_modern_base_s42
