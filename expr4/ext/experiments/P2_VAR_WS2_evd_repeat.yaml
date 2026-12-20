@@ -1,0 +1,45 @@
+# Wave 25k (PHASE2_W25K_PREREG.md): evaluation variability (B). Re-generates and re-scores the ctrl r200 checkpoint
+# with the same generation seeds (k=0: generation + evaluator nondeterminism) and fresh seeds (k=1: sampling variance).
+id: P2_VAR_WS2_evd_repeat
+type: gen_eval
+gpu_contains: '5070'
+dev_n: 100
+grid:
+- block: var
+  models:
+  - ext:P2_WS2_ctrl_weak_s42_u200:r200
+  cfg_scale:
+  - 1
+  steps:
+  - 50
+  k:
+  - 0
+  - 1
+checks:
+  dit_calls: true
+score:
+  metrics:
+  - m3
+  - clap
+  - kl
+  - fad
+  - spectral
+  embeddings: true
+  group_by:
+  - block
+  - model
+  - cfg_scale
+  - steps
+  - k
+expected:
+  clips: 200
+controller:
+  lane: 1
+  minutes: 45
+  mem_gb: 40
+  cpus: 8
+  after:
+  - XS_smoke
+  - X00_devset
+  - P2_WS2_ctrl_weak_s42_u200
+  ws2_shared_clap: true
