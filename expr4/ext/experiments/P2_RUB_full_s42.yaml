@@ -1,0 +1,57 @@
+# Rubric-paper full 6-practice aligned DiffusionNFT on ACE-Step 1.5 Base (arXiv:2610.03589 §A.5 & §A.10):
+#   1) 8 prompts x G=4 = 32 clips/update with batch-wide raw std normalization
+#   2) 99% timestep coverage (39/40) on shift=3.0 grid (~75% weight in t > 0.5)
+#   3) Adapter weight EMA (NVlabs warm-up decay -> 0.9, used for validation & EVD)
+#   4) Reference regularization c_ref = 1e-3 (with safety abort if 5-round mean refdev > 0.05)
+#   5) Fixed shorter stopping budget (125 updates; checkpoints 0/50/100/125)
+#   6) LoRA r=32, alpha=64, Gaussian init N(0, (1/r)^2), fp32 decoder, lr=3e-4, wd=1e-4
+# Note: M3 reward & 10s duration remain Expr4 formal (not a full Rubric paper reproduction).
+id: P2_RUB_full_s42
+type: train_variant
+method: diffusion_nft
+question: 'Full 6-practice Rubric-aligned DiffusionNFT on ACE-Step 1.5 Base (8x4 batch_std, 39/40 shift=3.0, EMA 0.9, c_ref 1e-3, 125 rounds, r32/a64 gaussian, fp32)'
+overrides:
+  prompts_per_round: 8
+  group_size: 4
+  advantage: batch_std
+  batch_std_mode: raw
+  acestep.steps: 40
+  acestep.shift: 3.0
+  train_timesteps_per_sample: 39
+  ema:
+    decay: 0.9
+    use_for_eval: true
+  nft.reference_coefficient: 0.001
+  rounds: 125
+  prompt_order: repeat
+  lora.r: 32
+  lora.alpha: 64
+  lora.init: gaussian
+  learning_rate: 0.0003
+  weight_decay: 0.0001
+  precision: fp32
+  abort_reference_deviation:
+    threshold: 0.05
+    window: 5
+expected:
+  rounds: 125
+  optimizer_steps: 125
+  training_log_rows: 125
+  backward_calls: 156000
+  generated_samples: 4000
+  checkpoints: &id001
+  - 0
+  - 50
+  - 100
+  - 125
+  val_rounds: *id001
+  evd: true
+minutes_estimate: 360
+controller:
+  lane: 0
+  minutes: 540
+  mem_gb: 64
+  cpus: 8
+  after:
+  - XS_smoke_train
+  - X00_devset

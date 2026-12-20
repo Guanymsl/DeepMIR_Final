@@ -30,6 +30,24 @@ TRAINER_ESTIMATORS = ("group_std", "pooled", "shrink", "rank")     # PREREG: loo
 OFFLINE_ESTIMATORS = ("loo", "robust")
 ALL_ESTIMATORS = TRAINER_ESTIMATORS + OFFLINE_ESTIMATORS
 NEEDS_POOL = ("pooled", "shrink", "loo")
+BATCH_STD_MODES = ("raw", "prompt_centered")
+
+
+def batch_std(rewards_2d, *, mode: str = "raw", eps: float = EPS, clip: float = CLIP) -> tuple[np.ndarray, float]:
+    """Rubric-aligned multi-prompt batch-wide advantage normalization (arXiv:2610.03589 §A.5 / §A.10).
+    rewards_2d: [B, G] finite rewards (B >= 1 prompts, G >= 2 clips per prompt).
+    Each prompt group is centered by its own mean, then scaled by one batch-wide population std:
+      mode='raw'             sigma = std(R.reshape(-1), ddof=0)        (paper sigma_r, includes inter-prompt variance)
+      mode='prompt_centered' sigma = std((R - mean_b).reshape(-1), ddof=0)
+    Returns (clipped advantages [B, G], sigma)."""
+    R = np.asarray(rewards_2d, dtype=np.float64)
+    if R.ndim != 2 or R.shape[0] < 1 or R.shape[1] < 2 or not np.isfinite(R).all():
+        raise ValueError(f"batch_std needs a finite [B >= 1, G >= 2] array, got shape {R.shape}")
+    if mode not in BATCH_STD_MODES:
+        raise ValueError(f"batch_std mode must be one of {BATCH_STD_MODES}, got {mode!r}")
+    centered = R - R.mean(axis=1, keepdims=True)
+    sigma = float(np.std(R.reshape(-1), ddof=0)) if mode == "raw" else float(np.std(centered.reshape(-1), ddof=0))
+    return _clip(centered / (sigma + eps), clip), sigma
 
 
 def _r(rewards) -> np.ndarray:

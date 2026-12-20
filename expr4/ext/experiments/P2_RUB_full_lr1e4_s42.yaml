@@ -1,0 +1,51 @@
+# Rubric-paper 6-practice aligned DiffusionNFT with conservative ACE-Step 1.5 LR (1e-4) & bf16 autocast:
+# Same 6 fixes as P2_RUB_full_s42, except lr=1e-4 (per RUBRIC_R2_TRACE_AUDIT_2026-12-13 finding that lr=3e-4
+# drifts ~10x faster on ACE-Step 1.5) and bf16_autocast for 16-32 GB GPU VRAM headroom.
+id: P2_RUB_full_lr1e4_s42
+type: train_variant
+method: diffusion_nft
+question: 'Full 6-practice Rubric-aligned DiffusionNFT on ACE-Step 1.5 Base with conservative lr=1e-4 & bf16 (8x4 batch_std, 39/40 shift=3.0, EMA 0.9, c_ref 1e-3, 125 rounds, r32/a64 gaussian)'
+overrides:
+  prompts_per_round: 8
+  group_size: 4
+  advantage: batch_std
+  batch_std_mode: raw
+  acestep.steps: 40
+  acestep.shift: 3.0
+  train_timesteps_per_sample: 39
+  ema:
+    decay: 0.9
+    use_for_eval: true
+  nft.reference_coefficient: 0.001
+  rounds: 125
+  prompt_order: repeat
+  lora.r: 32
+  lora.alpha: 64
+  lora.init: gaussian
+  learning_rate: 0.0001
+  weight_decay: 0.0001
+  abort_reference_deviation:
+    threshold: 0.05
+    window: 5
+expected:
+  rounds: 125
+  optimizer_steps: 125
+  training_log_rows: 125
+  backward_calls: 156000
+  generated_samples: 4000
+  checkpoints: &id001
+  - 0
+  - 50
+  - 100
+  - 125
+  val_rounds: *id001
+  evd: true
+minutes_estimate: 320
+controller:
+  lane: 0
+  minutes: 480
+  mem_gb: 48
+  cpus: 8
+  after:
+  - XS_smoke_train
+  - X00_devset

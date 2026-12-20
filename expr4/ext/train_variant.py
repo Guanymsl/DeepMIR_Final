@@ -64,6 +64,20 @@ Overrides (YAML `overrides:`; values equal to the formal ones are no-ops, so `se
                                reward_corrected (per clip, ";"-joined) and rc_phi_nan, only when RC is active.
                                Validation and EVD keep the raw M3. eval.py / eval_common.py join the checkpoint code
                                record of RC runs.
+  prompts_per_round P          train.prompts_per_round (NFT only when P > 1; accumulates P x G x t microbatches for
+                               one optimizer.step() + one update_old; Rubric paper uses P = 8, G = 4).
+  advantage: batch_std         Rubric batch-wide std normalization across all P x G rewards (optional batch_std_mode:
+                               raw | prompt_centered, default raw).
+  acestep.steps / shift        train.acestep.steps / train.acestep.shift (e.g. 40 steps, shift 3.0 -> 75% in t > 0.5).
+  ema: {decay, use_for_eval}   Adapter weight EMA with official NVlabs warm-up min((1+s)/(10+s), decay), persisted in
+                               checkpoint ext_state and used for validation & EVD when use_for_eval is true.
+  nft.beta x                   train.diffusion_nft.beta (NFT only, formal 1.0).
+  lora.{r,alpha,init,target_modules}  LoRA overrides (init: kaiming | gaussian N(0, (1/r)^2) with B = 0).
+  weight_decay / precision     train.optimizer.weight_decay; train.precision.decoder (bf16_autocast | fp32).
+  abort_reference_deviation    Optional safety guard {threshold, window}: aborts if rolling mean refdev > threshold.
+  prompt_contrastive           Optional {alpha, max_negatives} (NFT with prompts_per_round >= 2): replaces reward
+                               R(x, c_b) with R(x, c_b) - alpha * mean_{b' != b} R(x, c_{b'}) using the other prompts
+                               in the same batch (zero extra rollouts; cancels text-independent shortcuts like LPF).
 The applied overrides are recorded in train.ext, so the training fingerprint covers them; with no effective override
 the resolved train section and its fingerprint are the formal ones (tests/test_ext_train_variant.py).
 """
@@ -101,6 +115,14 @@ DUAL_RATE = 0.1
 AR_KEYS = ("delta", "controller", "c0", "lo", "hi", "rate", "k_i", "k_p", "gain", "window", "update_every")
 AR_CONTROLLERS = {"dual": ("rate",), "pi": ("k_i", "k_p"), "proportional": ("gain",)}
 AR_FIELDS = ["dual_error", "dual_controller"]           # training log, extended adaptive_reference runs only
+EMA_FIELDS = ["ema_decay", "ema_step"]                  # training log, EMA runs only
+BATCH_FIELDS = ["prompts_per_round", "batch_reward_std"]  # training log, multi-prompt / batch_std runs only
+PC_FIELDS = ["pc_match_mean", "pc_mismatch_mean", "pc_margin_mean"]  # training log, prompt_contrastive runs only
+LORA_INITS = ("kaiming", "gaussian")
+PRECISION_MODES = ("bf16_autocast", "fp32")
+EMA_KEYS = ("decay", "use_for_eval")
+ABORT_REFDEV_KEYS = ("threshold", "window")
+PC_KEYS = ("alpha", "max_negatives")
 ADAPTIVE_G = {"first": 2, "expand_to": 8, "warmup": 10, "budget": 800, "max_rounds": 400}
 PROMPT_SAMPLING = {"mix": 0.8, "ema": 0.5, "quantile": 90.0, "iw_clip": [0.2, 5.0]}
 METHOD_ALIASES = {"ddpo": "ddpo", "nft": "diffusion_nft", "diffusion_nft": "diffusion_nft"}
@@ -305,6 +327,72 @@ def adaptive_reference_replay(a: dict, deviations, guard_window: int = 20) -> li
     return out
 
 
+def ema_decay_at(step: int, max_decay: float) -> float:
+    """Official NVlabs DiffusionNFT EMAModuleWrapper warm-up decay: min((1 + s) / (10 + s), max_decay), s = 0, 1, ..."""
+    s = max(0, int(step))
+    return float(min((1.0 + s) / (10.0 + s), float(max_decay)))
+
+
+def _ema_settings(spec) -> dict | None:
+    """Validate optional adapter EMA override: True | False | None | {decay, use_for_eval}."""
+    if spec is None or spec is False:
+        return None
+    if spec is True:
+        return {"decay": 0.9, "use_for_eval": True}
+    if not isinstance(spec, dict):
+        raise ValueError(f"ema must be a boolean or mapping {list(EMA_KEYS)}, got {spec!r}")
+    unknown = sorted(set(spec) - set(EMA_KEYS))
+    if unknown:
+        raise ValueError(f"ema key(s) {unknown} unknown; allowed {list(EMA_KEYS)}")
+    d = spec.get("decay", 0.9)
+    if isinstance(d, bool) or not isinstance(d, (int, float)) or not math.isfinite(float(d)) or not (0.0 < float(d) < 1.0):
+        raise ValueError(f"ema decay must be a finite number in (0, 1), got {d!r}")
+    use_eval = spec.get("use_for_eval", True)
+    if not isinstance(use_eval, bool):
+        raise ValueError(f"ema use_for_eval must be a boolean, got {use_eval!r}")
+    return {"decay": float(d), "use_for_eval": bool(use_eval)}
+
+
+def _abort_refdev_settings(spec) -> dict | None:
+    """Validate optional reference-deviation safety abort guard: {threshold, window}."""
+    if spec is None or spec is False:
+        return None
+    if not isinstance(spec, dict):
+        raise ValueError(f"abort_reference_deviation must be a mapping {list(ABORT_REFDEV_KEYS)}, got {spec!r}")
+    unknown = sorted(set(spec) - set(ABORT_REFDEV_KEYS))
+    if unknown:
+        raise ValueError(f"abort_reference_deviation key(s) {unknown} unknown; allowed {list(ABORT_REFDEV_KEYS)}")
+    if "threshold" not in spec:
+        raise ValueError("abort_reference_deviation requires `threshold`")
+    th = spec["threshold"]
+    if isinstance(th, bool) or not isinstance(th, (int, float)) or not math.isfinite(float(th)) or not float(th) > 0:
+        raise ValueError(f"abort_reference_deviation threshold must be a finite number > 0, got {th!r}")
+    win = spec.get("window", 5)
+    if isinstance(win, bool) or not isinstance(win, int) or win < 1:
+        raise ValueError(f"abort_reference_deviation window must be an integer >= 1, got {win!r}")
+    return {"threshold": float(th), "window": int(win)}
+
+
+def _prompt_contrastive_settings(spec) -> dict | None:
+    """Validate optional prompt-contrastive reward override: True | False | None | {alpha, max_negatives}."""
+    if spec is None or spec is False:
+        return None
+    if spec is True:
+        return {"alpha": 1.0, "max_negatives": None}
+    if not isinstance(spec, dict):
+        raise ValueError(f"prompt_contrastive must be a boolean or mapping {list(PC_KEYS)}, got {spec!r}")
+    unknown = sorted(set(spec) - set(PC_KEYS))
+    if unknown:
+        raise ValueError(f"prompt_contrastive key(s) {unknown} unknown; allowed {list(PC_KEYS)}")
+    alpha = spec.get("alpha", 1.0)
+    if isinstance(alpha, bool) or not isinstance(alpha, (int, float)) or not math.isfinite(float(alpha)) or not (0.0 < float(alpha) <= 1.0):
+        raise ValueError(f"prompt_contrastive alpha must be in (0, 1], got {alpha!r}")
+    mn = spec.get("max_negatives", None)
+    if mn is not None and (isinstance(mn, bool) or not isinstance(mn, int) or mn < 1):
+        raise ValueError(f"prompt_contrastive max_negatives must be an integer >= 1 or null, got {mn!r}")
+    return {"alpha": float(alpha), "max_negatives": mn}
+
+
 def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int | None = None) -> dict:
     """The formal config with one experiment's overrides applied (a new dict; `cfg` is not modified).
     Only the keys documented in the module docstring are accepted. Values equal to the formal ones are dropped, so an
@@ -314,9 +402,12 @@ def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int
     formal_ck = [int(c) for c in cfg["train"]["checkpoint_rounds"]]
     ov = dict(overrides or {})
     x, changed = {}, []
-    known = {"seed", "learning_rate", "kl_beta", "nft.reference_coefficient", "nft.old_decay",
-             "train_timesteps_per_sample", "group_size", "rounds", "prompt_order", "advantage", "advantage_kappa",
-             "adaptive_reference", "adaptive_g", "prompt_sampling", "timestep_sampling", "reward_correction"}
+    known = {"seed", "learning_rate", "kl_beta", "nft.reference_coefficient", "nft.old_decay", "nft.beta",
+             "train_timesteps_per_sample", "group_size", "prompts_per_round", "batch_std_mode", "rounds",
+             "prompt_order", "advantage", "advantage_kappa", "adaptive_reference", "adaptive_g", "prompt_sampling",
+             "timestep_sampling", "reward_correction", "acestep.steps", "acestep.shift", "ema",
+             "lora.r", "lora.alpha", "lora.init", "lora.target_modules", "weight_decay", "precision",
+             "abort_reference_deviation", "prompt_contrastive"}
     if "uncertainty" in ov or "reward_lcb" in ov:
         raise NotImplementedError("uncertainty-aware reward (T31/T32) is pending on X07; no trainer support yet")
     bad = sorted(set(ov) - known)
@@ -346,6 +437,14 @@ def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int
         if v != float(tc["diffusion_nft"]["reference_coefficient"]):
             tc["diffusion_nft"]["reference_coefficient"] = v
             changed.append("nft.reference_coefficient")
+    if "nft.beta" in ov:
+        need("diffusion_nft", "nft.beta")
+        v = ov["nft.beta"]
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v)) or not float(v) > 0:
+            raise ValueError(f"nft.beta must be a finite number > 0, got {v!r}")
+        if float(v) != float(tc["diffusion_nft"]["beta"]):
+            tc["diffusion_nft"]["beta"] = float(v)
+            changed.append("nft.beta")
     if "nft.old_decay" in ov:
         need("diffusion_nft", "nft.old_decay")
         if str(ov["nft.old_decay"]).lower() not in ("none", "0"):
@@ -353,6 +452,20 @@ def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int
         if int(tc["diffusion_nft"]["old_decay_type"]) != 0:
             tc["diffusion_nft"]["old_decay_type"] = 0
             changed.append("nft.old_decay")
+    if "acestep.steps" in ov:
+        s = ov["acestep.steps"]
+        if isinstance(s, bool) or not isinstance(s, int) or s < 1:
+            raise ValueError(f"acestep.steps must be an integer >= 1, got {s!r}")
+        if s != int(tc["acestep"]["steps"]):
+            tc["acestep"]["steps"] = s
+            changed.append("acestep.steps")
+    if "acestep.shift" in ov:
+        sh = ov["acestep.shift"]
+        if isinstance(sh, bool) or not isinstance(sh, (int, float)) or not math.isfinite(float(sh)) or not float(sh) > 0:
+            raise ValueError(f"acestep.shift must be a finite number > 0, got {sh!r}")
+        if float(sh) != float(tc["acestep"]["shift"]):
+            tc["acestep"]["shift"] = float(sh)
+            changed.append("acestep.shift")
     if "train_timesteps_per_sample" in ov:
         n = int(ov["train_timesteps_per_sample"])
         if not 1 <= n <= int(tc["acestep"]["steps"]):
@@ -367,6 +480,17 @@ def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int
         if G != int(tc["group_size"]):
             tc["group_size"] = G
             changed.append("group_size")
+    if "prompts_per_round" in ov:
+        P = ov["prompts_per_round"]
+        if isinstance(P, bool) or not isinstance(P, int) or P < 1:
+            raise ValueError(f"prompts_per_round must be an integer >= 1, got {P!r}")
+        if P > 1:
+            need("diffusion_nft", "prompts_per_round")
+            if "adaptive_g" in ov or "prompt_sampling" in ov:
+                raise ValueError("prompts_per_round > 1 cannot combine with adaptive_g or prompt_sampling")
+        if P != int(tc["prompts_per_round"]):
+            tc["prompts_per_round"] = P
+            changed.append("prompts_per_round")
     if "rounds" in ov:
         R = int(ov["rounds"])
         if R < 1:
@@ -380,14 +504,28 @@ def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int
     if "advantage" in ov:
         name = str(ov["advantage"])
         from ext import estimators as E
-        if name not in E.TRAINER_ESTIMATORS:
-            raise ValueError(f"advantage {name!r} is not a trainer estimator {E.TRAINER_ESTIMATORS} "
-                             f"(PREREG: {E.OFFLINE_ESTIMATORS} are offline only)")
-        if name != "group_std":
-            x["advantage"] = {"name": name, "kappa": float(ov.get("advantage_kappa", E.KAPPA))}
+        if name == "batch_std":
+            need("diffusion_nft", "advantage: batch_std")
+            mode = str(ov.get("batch_std_mode", "raw"))
+            if mode not in E.BATCH_STD_MODES:
+                raise ValueError(f"batch_std_mode must be one of {E.BATCH_STD_MODES}, got {mode!r}")
+            if "advantage_kappa" in ov:
+                raise ValueError("advantage_kappa needs advantage: shrink")
+            x["advantage"] = {"name": "batch_std", "mode": mode}
             changed.append("advantage")
+        else:
+            if "batch_std_mode" in ov:
+                raise ValueError("batch_std_mode needs advantage: batch_std")
+            if name not in E.TRAINER_ESTIMATORS:
+                raise ValueError(f"advantage {name!r} is not a trainer estimator {E.TRAINER_ESTIMATORS} "
+                                 f"(PREREG: {E.OFFLINE_ESTIMATORS} are offline only)")
+            if name != "group_std":
+                x["advantage"] = {"name": name, "kappa": float(ov.get("advantage_kappa", E.KAPPA))}
+                changed.append("advantage")
     elif "advantage_kappa" in ov:
         raise ValueError("advantage_kappa needs advantage: shrink")
+    elif "batch_std_mode" in ov:
+        raise ValueError("batch_std_mode needs advantage: batch_std")
     if "adaptive_reference" in ov:
         x["adaptive_reference"] = adaptive_reference_settings(ov["adaptive_reference"], method,
                                                               int(tc["guards"]["reference_deviation_window"]))
@@ -428,10 +566,73 @@ def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int
                              "the round rewards)")
         x["reward_correction"] = _reward_correction(ov["reward_correction"])
         changed.append("reward_correction")
-    R = int(tc["rounds"])
-    if n_train is not None and R > n_train and order != "repeat" and "prompt_sampling" not in x:
-        raise ValueError(f"{R} rounds need more than the {n_train} train prompts: set prompt_order: repeat")
-    if order == "repeat" and (n_train is None or R > n_train):
+    if "ema" in ov:
+        ema_cfg = _ema_settings(ov["ema"])
+        if ema_cfg is not None:
+            x["ema"] = ema_cfg
+            changed.append("ema")
+    if "abort_reference_deviation" in ov:
+        ab_cfg = _abort_refdev_settings(ov["abort_reference_deviation"])
+        if ab_cfg is not None:
+            x["abort_reference_deviation"] = ab_cfg
+            changed.append("abort_reference_deviation")
+    if "prompt_contrastive" in ov:
+        pc_cfg = _prompt_contrastive_settings(ov["prompt_contrastive"])
+        if pc_cfg is not None:
+            need("diffusion_nft", "prompt_contrastive")
+            if int(tc["prompts_per_round"]) < 2:
+                raise ValueError("prompt_contrastive requires prompts_per_round >= 2 (uses other prompts in the batch)")
+            x["prompt_contrastive"] = pc_cfg
+            changed.append("prompt_contrastive")
+    if "lora.r" in ov:
+        r_val = ov["lora.r"]
+        if isinstance(r_val, bool) or not isinstance(r_val, int) or r_val < 1:
+            raise ValueError(f"lora.r must be an integer >= 1, got {r_val!r}")
+        if r_val != int(tc["lora"]["r"]):
+            tc["lora"]["r"] = r_val
+            changed.append("lora.r")
+    if "lora.alpha" in ov:
+        a_val = ov["lora.alpha"]
+        if isinstance(a_val, bool) or not isinstance(a_val, (int, float)) or not math.isfinite(float(a_val)) or not float(a_val) > 0:
+            raise ValueError(f"lora.alpha must be a finite number > 0, got {a_val!r}")
+        if float(a_val) != float(tc["lora"]["alpha"]):
+            tc["lora"]["alpha"] = int(a_val) if isinstance(a_val, int) else float(a_val)
+            changed.append("lora.alpha")
+    if "lora.init" in ov:
+        init_val = str(ov["lora.init"]).lower()
+        if init_val not in LORA_INITS:
+            raise ValueError(f"lora.init must be one of {LORA_INITS}, got {ov['lora.init']!r}")
+        if init_val != "kaiming":
+            tc["lora"]["init"] = init_val
+            changed.append("lora.init")
+    if "lora.target_modules" in ov:
+        tm = ov["lora.target_modules"]
+        if not isinstance(tm, (list, tuple)) or not tm or not all(isinstance(s, str) and s for s in tm):
+            raise ValueError(f"lora.target_modules must be a non-empty list of strings, got {tm!r}")
+        tm_list = list(tm)
+        if tm_list != list(tc["lora"]["target_modules"]):
+            tc["lora"]["target_modules"] = tm_list
+            changed.append("lora.target_modules")
+    if "weight_decay" in ov:
+        wd = ov["weight_decay"]
+        if isinstance(wd, bool) or not isinstance(wd, (int, float)) or not math.isfinite(float(wd)) or float(wd) < 0:
+            raise ValueError(f"weight_decay must be a finite number >= 0, got {wd!r}")
+        if float(wd) != float(tc["optimizer"]["weight_decay"]):
+            tc["optimizer"]["weight_decay"] = float(wd)
+            changed.append("weight_decay")
+    if "precision" in ov:
+        pr = str(ov["precision"]).lower()
+        if pr == "bf16":
+            pr = "bf16_autocast"
+        if pr not in PRECISION_MODES:
+            raise ValueError(f"precision must be one of {PRECISION_MODES}, got {ov['precision']!r}")
+        if pr != str(tc["precision"]["decoder"]):
+            tc["precision"]["decoder"] = pr
+            changed.append("precision")
+    R, P = int(tc["rounds"]), int(tc["prompts_per_round"])
+    if n_train is not None and R * P > n_train and order != "repeat" and "prompt_sampling" not in x:
+        raise ValueError(f"{R} rounds x {P} prompts/round need more than the {n_train} train prompts: set prompt_order: repeat")
+    if order == "repeat" and (n_train is None or R * P > n_train):
         x["prompt_order"] = "repeat"
         if "adaptive_g" not in x:
             changed.append("prompt_order")
@@ -456,10 +657,10 @@ def expected_counts(cfg: dict) -> dict:
         return {"rounds": REALISED, "optimizer_steps": REALISED, "training_log_rows": REALISED,
                 "backward_calls": b * tps, "generated_samples": b, "checkpoints": REALISED, "val_rounds": REALISED,
                 "evd": True}
-    R, G = int(tc["rounds"]), int(tc["group_size"])
+    R, P, G = int(tc["rounds"]), int(tc["prompts_per_round"]), int(tc["group_size"])
     ck = list(tc["checkpoint_rounds"])
-    return {"rounds": R, "optimizer_steps": R, "training_log_rows": R, "backward_calls": R * G * tps,
-            "generated_samples": R * G, "checkpoints": ck, "val_rounds": ck, "evd": True}
+    return {"rounds": R, "optimizer_steps": R, "training_log_rows": R, "backward_calls": R * P * G * tps,
+            "generated_samples": R * P * G, "checkpoints": ck, "val_rounds": ck, "evd": True}
 
 
 def realise(expected: dict, counts: dict, cfg: dict) -> dict:
@@ -507,17 +708,33 @@ class ExtTrainer(T.Trainer):
         self.rt = dict(cfg.get("_ext") or {})
         self.salt = self.x.get("seed")
         self.rc = self.x.get("reward_correction")
+        self.P = int(cfg["train"]["prompts_per_round"])
+        self.ema_cfg = self.x.get("ema")
+        self.abort_refdev = self.x.get("abort_reference_deviation")
+        self.pc_cfg = self.x.get("prompt_contrastive")
+        adv_name_pre = (self.x.get("advantage") or {}).get("name", "group_std")
+        self.use_batch_path = self.P > 1 or adv_name_pre == "batch_std"
+        fields = list(type(self).LOG_FIELDS)
         if self.rc is not None:
-            self.LOG_FIELDS = type(self).LOG_FIELDS + RC_FIELDS     # RC columns only in RC runs
+            fields += RC_FIELDS                                     # RC columns only in RC runs
         ar = self.x.get("adaptive_reference")
         self.ar_ext = bool(ar) and "controller" in ar               # extended controller (legacy dual: no key)
         if self.ar_ext:
             if method != "diffusion_nft":
                 raise ValueError("extended adaptive_reference controllers apply to diffusion_nft only")
-            self.LOG_FIELDS = self.LOG_FIELDS + AR_FIELDS           # only in extended-controller runs
+            fields += AR_FIELDS                                     # only in extended-controller runs
+        if self.use_batch_path:
+            fields += BATCH_FIELDS                                  # only in multi-prompt / batch_std runs
+        if self.pc_cfg is not None:
+            fields += PC_FIELDS                                     # only in prompt_contrastive runs
+        if self.ema_cfg is not None:
+            fields += EMA_FIELDS                                    # only in EMA runs
+        if fields != list(type(self).LOG_FIELDS):
+            self.LOG_FIELDS = fields
         self.dual_ctl = {"prev_error": None, "updates": 0, "last_update_round": None} if self.ar_ext else None
         super().__init__(cfg, method, policy, reward, log=log, smoke=smoke)
         self.adv_name = (self.x.get("advantage") or {}).get("name", "group_std")
+        self.adv_mode = (self.x.get("advantage") or {}).get("mode", "raw")
         self.kappa = float((self.x.get("advantage") or {}).get("kappa", E.KAPPA))
         self.pool = E.PoolState()
         ar = self.x.get("adaptive_reference")
@@ -529,20 +746,26 @@ class ExtTrainer(T.Trainer):
         ps = self.x.get("prompt_sampling")
         self.sampler = (S.PromptSampler(ps["name"], len(self.pool_rows), mix=ps["mix"], ema=ps["ema"],
                                         quantile=ps["quantile"], iw_clip=ps["iw_clip"]) if ps else None)
+        self.ema_state = policy.capture() if self.ema_cfg is not None else None
+        self.ema_step = 0
 
     # ---------------------------------------------------------------- hooks of the formal Trainer
     def _check_shape(self) -> None:
-        if int(self.tc["prompts_per_round"]) != 1 or self.G < 2:
-            raise ValueError("extension runs keep one prompt per round and need G >= 2")
+        if self.P < 1 or self.G < 2:
+            raise ValueError("extension runs need prompts_per_round >= 1 and G >= 2")
+        if self.P > 1 and self.method != "diffusion_nft":
+            raise ValueError("prompts_per_round > 1 is supported for diffusion_nft only")
 
     def _select_train_rows(self, seq: list[dict]) -> list[dict]:
         n = len(seq)
+        need_rows = self.rounds * self.P
         self.pool_rows = list(seq)                      # prompt-sampling pool (formal order)
         if self.x.get("prompt_sampling") or self.x.get("prompt_order") == "repeat":
-            return [seq[i % n] for i in range(self.rounds)]
-        if n < self.rounds:
-            raise RuntimeError(f"{n} train prompts for {self.rounds} rounds (set prompt_order: repeat)")
-        return seq[: self.rounds]
+            return [seq[i % n] for i in range(need_rows)]
+        if n < need_rows:
+            raise RuntimeError(f"{n} train prompts for {self.rounds} rounds x {self.P} prompts/round "
+                               "(set prompt_order: repeat)")
+        return seq[: need_rows]
 
     def _code_record(self) -> dict:
         rec = ext_code_record()
@@ -552,24 +775,58 @@ class ExtTrainer(T.Trainer):
                 rec[name] = hashlib.sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest() if f.is_file() else None
         return rec
 
-    def round_seeds(self, r: int, G: int | None = None) -> list[int]:
+    def round_seeds(self, r: int, G: int | None = None, b: int | None = None) -> list[int]:
         G = self.G if G is None else G
-        if self.salt is None:
-            return [C.seed_for("expr4_train", r, k) for k in range(G)]
-        return [C.seed_for("expr4_train", f"s{self.salt}", r, k) for k in range(G)]
+        salt = () if self.salt is None else (f"s{self.salt}",)
+        if b is None:
+            return [C.seed_for("expr4_train", *salt, r, k) for k in range(G)]
+        return [C.seed_for("expr4_train", *salt, r, b, k) for k in range(G)]
 
     def timesteps(self, r: int, G: int | None = None) -> list[list[int]]:
-        G = self.G if G is None else G
         steps, n = int(self.tc["acestep"]["steps"]), int(self.tc["train_timesteps_per_sample"])
         salt = () if self.salt is None else (f"s{self.salt}",)
-        gens = [torch.Generator().manual_seed(C.seed_for("expr4_train", *salt, r, k, "timestep")) for k in range(G)]
+        if self.P > 1 and G is None:
+            gens = [torch.Generator().manual_seed(C.seed_for("expr4_train", *salt, r, b, k, "timestep"))
+                    for b in range(self.P) for k in range(self.G)]
+        else:
+            G_eff = self.G if G is None else G
+            gens = [torch.Generator().manual_seed(C.seed_for("expr4_train", *salt, r, k, "timestep"))
+                    for k in range(G_eff)]
         if self.x.get("timestep_sampling") == "stratified":
             return [stratified_timesteps(steps, n, g) for g in gens]
         return [torch.randperm(steps, generator=g)[:n].tolist() for g in gens]
 
     def noise_seeds(self, r: int, ts: list[list[int]]) -> list[dict]:
         salt = () if self.salt is None else (f"s{self.salt}",)
+        if self.P > 1 and len(ts) == self.P * self.G:
+            out = []
+            for b in range(self.P):
+                for k in range(self.G):
+                    idx = b * self.G + k
+                    out.append({j: C.seed_for("expr4_train", *salt, r, b, k, j, "noise") for j in ts[idx]})
+            return out
         return [{j: C.seed_for("expr4_train", *salt, r, k, j, "noise") for j in ts[k]} for k in range(len(ts))]
+
+    def _update_ema(self) -> dict:
+        d = ema_decay_at(self.ema_step, self.ema_cfg["decay"])
+        cur = self.policy.capture()
+        for k in self.ema_state:
+            self.ema_state[k].mul_(d).add_(cur[k], alpha=1.0 - d)
+        self.ema_step += 1
+        return {"ema_decay": d, "ema_step": self.ema_step}
+
+    def _check_abort_refdev(self, r: int) -> None:
+        if self.abort_refdev is None:
+            return
+        w = int(self.abort_refdev["window"])
+        th = float(self.abort_refdev["threshold"])
+        buf = self.guards["refdev"][-w:]
+        if len(buf) >= w and (sum(buf) / len(buf)) > th:
+            from algorithms import NonRetryableError
+            raise NonRetryableError(
+                f"abort_reference_deviation triggered at round {r}: "
+                f"mean reference deviation {sum(buf) / len(buf):.6g} over {len(buf)} rounds > {th:.6g}"
+            )
 
     def budget_exhausted(self) -> bool:
         return self.two is not None and self.two.exhausted(self.counters["generated"], self.counters["round"])
@@ -592,7 +849,119 @@ class ExtTrainer(T.Trainer):
         return adv, zero_var, self.pool.sigma_pool2
 
     # ---------------------------------------------------------------- one round
+    def _run_batch_round(self, r: int) -> dict:
+        """Multi-prompt and/or batch_std DiffusionNFT round: P prompts x G clips -> batch-wide std normalization ->
+        single accumulated optimizer.step() + single update_old + optional EMA."""
+        from ext import estimators as E
+        tc = self.tc
+        t0 = time.time()
+        rows = self.train_rows[(r - 1) * self.P: r * self.P]
+        seeds_all, items_all, waves_all, rewards_groups, retries, sr = [], [], [], [], 0, None
+        t_roll = t_rew = 0.0
+        for b, row in enumerate(rows):
+            seeds_b = self.round_seeds(r, self.G) if self.P == 1 else self.round_seeds(r, self.G, b=b)
+            ta = time.time()
+            ro_b = self.rollout(r, row["gen_prompt"], seeds_b, k0=b * self.G)
+            tb = time.time()
+            rw_b = self.reward.score(torch.stack(ro_b["waves"]), ro_b["sr"], [row[self.text_field]] * len(seeds_b))
+            tc_ = time.time()
+            t_roll += tb - ta
+            t_rew += tc_ - tb
+            seeds_all.extend(seeds_b)
+            items_all.extend(ro_b["items"])
+            waves_all.extend(ro_b["waves"])
+            rewards_groups.append(np.asarray(rw_b, dtype=np.float64))
+            retries += ro_b["retries"]
+            sr = ro_b["sr"]
+        ro = {"trajs": [], "items": items_all, "waves": waves_all, "sr": sr, "retries": retries}
+        rewards_raw = np.concatenate(rewards_groups)
+        rewards_work = rewards_raw
+        pc_log = None
+        if self.pc_cfg is not None:
+            ta = time.time()
+            alpha = float(self.pc_cfg["alpha"])
+            max_neg = self.pc_cfg.get("max_negatives")
+            mismatch_groups = []
+            for b in range(self.P):
+                neg_slots = [(b + 1 + m) % self.P for m in range(self.P - 1)]
+                if max_neg is not None:
+                    neg_slots = neg_slots[: int(max_neg)]
+                w_b = torch.stack(waves_all[b * self.G: (b + 1) * self.G])
+                neg_scores = [np.asarray(self.reward.score(w_b, sr, [rows[j][self.text_field]] * self.G), dtype=np.float64)
+                              for j in neg_slots]
+                mismatch_groups.append(np.mean(neg_scores, axis=0))
+            rewards_mismatch = np.concatenate(mismatch_groups)
+            rewards_work = rewards_raw - alpha * rewards_mismatch
+            pc_log = {
+                "pc_match_mean": float(np.mean(rewards_raw)),
+                "pc_mismatch_mean": float(np.mean(rewards_mismatch)),
+                "pc_margin_mean": float(np.mean(rewards_raw - rewards_mismatch)),
+            }
+            t_rew += time.time() - ta
+        rc = None
+        if self.rc is not None:
+            ta = time.time()
+            rc = spectral_band_correction(rewards_work, log2_rolloff85(waves_all, sr, self.cfg), self.rc)
+            t_rew += time.time() - ta
+        R_eff_2d = (rewards_work if rc is None else rc["reward_corrected"]).reshape(self.P, self.G)
+        if self.adv_name == "batch_std":
+            for b in range(self.P):
+                self.pool = self.pool.after(R_eff_2d[b])
+            adv_2d, sigma_batch = E.batch_std(R_eff_2d, mode=self.adv_mode, eps=float(tc["advantage"]["eps"]),
+                                              clip=float(tc["advantage"]["clip"]))
+            adv = torch.as_tensor(adv_2d.reshape(-1), dtype=torch.float32)
+            zero_var = bool(sigma_batch == 0.0)
+            sp2 = self.pool.sigma_pool2
+        else:
+            adv_parts, zvs = [], []
+            for b in range(self.P):
+                ab, zv, sp2 = self.advantages(R_eff_2d[b])
+                adv_parts.append(ab)
+                zvs.append(zv)
+            adv = torch.cat(adv_parts)
+            zero_var = all(zvs)
+            sigma_batch = float(np.std(R_eff_2d.reshape(-1), ddof=0))
+        if zero_var and tc["zero_variance"] != "step":
+            raise ValueError("only zero_variance = step is implemented")
+        ts = self.timesteps(r) if self.P > 1 else self.timesteps(r, self.G)
+        ncfg = dict(tc["diffusion_nft"], reference_coefficient=self.dual) if self.dual is not None else None
+        dual_used = self.dual
+        t1, t2 = t0 + t_roll, t0 + t_roll + t_rew
+        m, kind = self.update(r, ro, adv, ts, nft_cfg=ncfg, loss_scale=1.0)
+        t3 = time.time()
+        comp_row = rows[0] if self.P == 1 else {"sample_id": ";".join(x["sample_id"] for x in rows)}
+        out = self.book(r, comp_row, seeds_all, ro, rewards_raw, adv, zero_var, m, kind, (t0, t1, t2, t3))
+        ext = {"group_size": self.G, "seed_salt": self.salt, "advantage_kind": self.adv_name, "sigma_pool2": sp2,
+               "advantage_values": [float(a) for a in adv], "loss_scale": 1.0, "iw_raw": None,
+               "timesteps": "|".join(",".join(map(str, t)) for t in ts), "kl_beta_used": None,
+               "reference_coefficient_used": float((ncfg or tc["diffusion_nft"])["reference_coefficient"]),
+               "prompts_per_round": self.P, "batch_reward_std": sigma_batch}
+        if rc is not None:
+            ext.update(phi_log2_rolloff85=[float(v) for v in rc["phi"]], rc_penalty=[float(v) for v in rc["penalty"]],
+                       reward_corrected=[float(v) for v in rc["reward_corrected"]], rc_phi_nan=rc["phi_nan"])
+        if pc_log is not None:
+            ext.update(pc_log)
+        if self.dual is not None and self.ar_ext:
+            ext.update(self.controller_step(r, dual_used))
+        elif self.dual is not None:
+            a = self.x["adaptive_reference"]
+            w = self.guards["refdev"]
+            D = float(sum(w) / len(w))
+            nxt = float(min(max(dual_used * math.exp(a["rate"] * (D - a["delta"]) / a["delta"]), a["lo"]), a["hi"]))
+            if not math.isfinite(nxt):
+                from algorithms import NonRetryableError
+                raise NonRetryableError(f"adaptive reference coefficient became non-finite at round {r}")
+            self.dual = nxt
+            ext.update(dual_D=D, dual_next=nxt)
+        if self.ema_cfg is not None:
+            ext.update(self._update_ema())
+        out.update(ext)
+        self._check_abort_refdev(r)
+        return out
+
     def run_round(self, r: int) -> dict:
+        if self.use_batch_path:
+            return self._run_batch_round(r)
         tc = self.tc
         t0 = time.time()
         samp = None
@@ -689,7 +1058,10 @@ class ExtTrainer(T.Trainer):
                           "entropy": sm["entropy"], "kl_to_uniform": sm["kl_to_uniform"],
                           "probs": [float(v) for v in p]}, SAMPLING_FIELDS)
             self.sampler.update(samp["index"], rewards)
+        if self.ema_cfg is not None:
+            ext.update(self._update_ema())
         out.update(ext)
+        self._check_abort_refdev(r)
         return out
 
     def controller_step(self, r: int, c: float) -> dict:
@@ -717,6 +1089,9 @@ class ExtTrainer(T.Trainer):
               "sampler": self.sampler.to_dict() if self.sampler else None, "ckpt_rounds": list(self.ckpt_rounds)}
         if self.ar_ext:                                     # extended controllers only (legacy state unchanged)
             es["dual_ctl"] = dict(self.dual_ctl)
+        if self.ema_cfg is not None:                        # EMA runs only (legacy state unchanged)
+            es["ema"] = {k: v.clone() for k, v in self.ema_state.items()}
+            es["ema_step"] = int(self.ema_step)
         return es
 
     def state_dict(self) -> dict:
@@ -724,6 +1099,12 @@ class ExtTrainer(T.Trainer):
         sd["ext_state"] = copy.deepcopy(self.ext_state())
         if self.sampler is not None:
             sd["cursor"]["next_prompt"] = None              # drawn at run time from the sampler state
+        elif self.P > 1:
+            r_done = self.counters["round"]
+            sd["cursor"]["next_prompt"] = (
+                ";".join(x["sample_id"] for x in self.train_rows[r_done * self.P: (r_done + 1) * self.P])
+                if r_done < self.rounds else None
+            )
         return sd
 
     def load_state_dict(self, sd: dict) -> None:
@@ -740,6 +1121,11 @@ class ExtTrainer(T.Trainer):
             if not isinstance(es.get("dual_ctl"), dict):
                 raise NonRetryableError("resume refused: the checkpoint has no adaptive reference controller state")
             self.dual_ctl = dict(es["dual_ctl"])
+        if self.ema_cfg is not None:
+            if not isinstance(es.get("ema"), dict) or "ema_step" not in es:
+                raise NonRetryableError("resume refused: the checkpoint has no EMA state")
+            self.ema_state = {k: v.clone() for k, v in es["ema"].items()}
+            self.ema_step = int(es["ema_step"])
         if self.two is not None:
             ag = self.x["adaptive_g"]
             self.two = S.TwoStageG(**{k: ag[k] for k in ADAPTIVE_G}, state=es["two"])
@@ -749,12 +1135,46 @@ class ExtTrainer(T.Trainer):
                                            quantile=ps["quantile"], iw_clip=ps["iw_clip"], state=es["sampler"])
         self.ckpt_rounds = sorted(set(self.ckpt_rounds) | {int(c) for c in es.get("ckpt_rounds", [])})
 
+    # ---------------------------------------------------------------- validation (EMA-aware)
+    def validate(self, r: int, state: dict) -> None:
+        if r > 0 and self.ema_cfg is not None and self.ema_cfg.get("use_for_eval", True):
+            if r == self.counters["round"] and self.ema_state is not None:
+                state = self.ema_state
+            else:
+                ck_path = self.dir / "checkpoints" / T.ckpt_name(r) / "state.pt"
+                if ck_path.is_file():
+                    sd = torch.load(ck_path, map_location="cpu", weights_only=False)
+                    ema_st = (sd.get("ext_state") or {}).get("ema")
+                    if ema_st is not None:
+                        state = ema_st
+        super().validate(r, state)
+
     # ---------------------------------------------------------------- round 0 (read-only reuse of the formal one)
     def shared_round0(self) -> None:
-        """Round 0 is the Base model (B = 0) on the formal validation seeds, identical for every variant: the formal
-        runs/_shared_round0 clips are copied (sha256-checked) instead of regenerated; nothing is written there."""
+        """Round 0 is the Base model (B = 0) on the formal validation seeds, identical for every variant unless the
+        sampler schedule (steps/shift) or decoder precision was overridden. When identical, formal runs/_shared_round0
+        clips are copied (sha256-checked); when sampler/precision differ, local round-0 validation is generated."""
         from algorithms import NonRetryableError
         p = self.policy
+        ac = self.tc["acestep"]
+        dec_prec = str((self.tc.get("precision") or {}).get("decoder", "bf16_autocast"))
+        if int(ac["steps"]) != 50 or float(ac["shift"]) != 1.0 or dec_prec != "bf16_autocast":
+            out = self.val_dir(0)
+            first = self.val_rows[0]
+            ze = p.zero_effect_check(first["gen_prompt"], C.seed_for("expr4_val", first["sample_id"]))
+            tol = float(self.cfg["smoke"]["zero_effect_tol"])
+            if not ze["lora_B_all_zero"] or ze["velocity_rel_diff"] > tol:
+                raise NonRetryableError(f"initial LoRA is not effect-free: {ze}")
+            rows = self._val_generate(out, 0, p.reference_state)
+            C.write_csv(out / "val_m3.csv", rows, T.VAL_FIELDS)
+            rec = {"lora_init_sha256": p.lora_sha256(p.reference_state), "fingerprint": self.fp, "zero_effect": ze,
+                   "ids": [v["sample_id"] for v in self.val_rows], "prompts_sha256": self._val_prompts_sha(),
+                   "data_lock_sha256": self.lock_sha, "gpu": p.gpu_name(), "generated_by": self.method,
+                   "local_round0": True, "steps": int(ac["steps"]), "shift": float(ac["shift"]), "precision": dec_prec,
+                   "sha256": {x["sample_id"]: x["wav_sha256"] for x in rows}}
+            C.write_json(out / "COMPLETE.json", rec)
+            self.log(f"round-0 validation generated locally ({len(rows)} clips, steps={ac['steps']}, shift={ac['shift']})")
+            return
         shared = Path(self.rt.get("round0_dir") or C.path(self.cfg, "runs", "_shared_round0", "val", "round_000"))
         rec = C.read_json(shared / "COMPLETE.json")
         if rec is None:
@@ -762,12 +1182,13 @@ class ExtTrainer(T.Trainer):
                                     "missing (extension runs reuse it read-only and never generate it)")
         ref = p.reference_state
         b_zero = any("lora_B" in k for k in ref) and all(not bool(v.any()) for k, v in ref.items() if "lora_B" in k)
+        lora_changed = bool(set(self.x.get("changed") or ()) & {"lora.r", "lora.alpha", "lora.init", "lora.target_modules"})
         bad = [k for k, ok in (("formal train config", rec.get("fingerprint") == self.rt.get("formal_train_fingerprint")),
                                ("val ids", rec["ids"] == [v["sample_id"] for v in self.val_rows]),
                                ("val prompts", rec.get("prompts_sha256") == self._val_prompts_sha()),
                                ("data lock", rec.get("data_lock_sha256") == self.lock_sha),
                                ("initial LoRA B = 0", b_zero),
-                               ("LoRA init", rec["lora_init_sha256"] == p.lora_sha256(ref) or self.salt is not None))
+                               ("LoRA init", rec["lora_init_sha256"] == p.lora_sha256(ref) or self.salt is not None or lora_changed))
                if not ok]
         if bad:
             raise NonRetryableError(f"formal shared round-0 validation cannot be reused by this variant: {bad}")
@@ -783,6 +1204,9 @@ class ExtTrainer(T.Trainer):
                     "checkpoint_rounds": list(self.ckpt_rounds)}
         if self.ar_ext:
             s["ext"]["dual_controller_state"] = dict(self.dual_ctl)
+        if self.ema_cfg is not None:
+            s["ext"]["ema_step"] = int(self.ema_step)
+            s["ext"]["ema_lora_sha256"] = self.policy.lora_sha256(self.ema_state)
         return s
 
 
@@ -930,11 +1354,13 @@ def _peak_vram(rd: Path, extra: float | None = None) -> float | None:
 # ---------------------------------------------------------------------------------------------------- EVD
 def default_evd(cfg: dict, spec: str, out_dir: Path, policy, log) -> dict:
     from ext import score as S                                   # inference/eval owner's module
-    return S.evd(cfg, spec, out_dir, cfg_scale=1.0, steps=50, policy=policy, log=log)
+    steps = int(cfg["train"]["acestep"]["steps"])
+    return S.evd(cfg, spec, out_dir, cfg_scale=1.0, steps=steps, policy=policy, log=log)
 
 
 def run_evd(p: dict, policy, log, evd_fn=None) -> dict:
-    """EVD of the final checkpoint with the already-loaded policy (LoRA assigned from the sha-checked checkpoint)."""
+    """EVD of the final checkpoint with the already-loaded policy (LoRA assigned from the sha-checked checkpoint;
+    uses EMA adapter weights when ema.use_for_eval is active)."""
     rd = p["run_dir"]
     R = final_round(p)
     ck = rd / "checkpoints" / T.ckpt_name(R)
@@ -946,13 +1372,23 @@ def run_evd(p: dict, policy, log, evd_fn=None) -> dict:
     policy.assign(sd["lora"])
     if policy.lora_sha256() != meta["lora_sha256"]:
         raise RuntimeError("loaded LoRA differs from the checkpoint record")
+    ema_cfg = (p["cfg"]["train"].get("ext") or {}).get("ema")
+    ema_used = False
+    if ema_cfg and ema_cfg.get("use_for_eval", True):
+        ema_st = (sd.get("ext_state") or {}).get("ema")
+        if ema_st is None:
+            raise RuntimeError("ema.use_for_eval is enabled but final checkpoint has no ext_state['ema']")
+        policy.assign(ema_st)
+        ema_used = True
+    eval_lora_sha = policy.lora_sha256()
     spec = f"ext:{p['id']}:r{R:03d}"
     ed = p["evd_dir"]
     ed.mkdir(parents=True, exist_ok=True)
     if torch.cuda.is_available():
         torch.cuda.reset_peak_memory_stats()
     t0 = time.time()
-    log(f"{p['id']}: EVD of {spec} (D100 x k0, CFG 1, 50 steps) -> {C.rel(p['cfg'], ed)}")
+    steps = int(p["cfg"]["train"]["acestep"]["steps"])
+    log(f"{p['id']}: EVD of {spec} (D100 x k0, CFG 1, {steps} steps{', EMA' if ema_used else ''}) -> {C.rel(p['cfg'], ed)}")
     res = (evd_fn or default_evd)(p.get("evd_cfg") or p["cfg"], spec, ed, policy, log)
     pcs = sorted(ed.rglob("per_clip.csv"))
     sms = sorted(ed.rglob("set_metrics.json"))
@@ -964,6 +1400,7 @@ def run_evd(p: dict, policy, log, evd_fn=None) -> dict:
         raise RuntimeError(f"EVD per_clip.csv has {len(rows)} rows, {len(m3)} finite M3 values")
     vram = torch.cuda.max_memory_allocated() / 1e9 if torch.cuda.is_available() else None
     rec = {"spec": spec, "round": R, "checkpoint_sha256": meta["state_sha256"], "lora_sha256": meta["lora_sha256"],
+           "eval_lora_sha256": eval_lora_sha, "ema_used": ema_used,
            "n_clips": len(rows), "per_clip_path": pcs[0].relative_to(p["out"]).as_posix(),
            "per_clip_sha256": C.sha256_file(pcs[0]), "set_metrics_path": sms[0].relative_to(p["out"]).as_posix(),
            "set_metrics_sha256": C.sha256_file(sms[0]), "gpu": C.gpu_name(), "seconds": time.time() - t0,
@@ -991,14 +1428,22 @@ def reset_policy(policy, cfg: dict, built_seed: int) -> None:
     GuidedPolicy.init_lora in the dtype of the build-time init, i.e. what build_policy(cfg) would give. (run_ext jobs
     build the policy from the variant's own config, so they always take the first branch.)"""
     seed = int(cfg["train"]["lora"]["init_seed"])
+    init_mode = str(cfg["train"]["lora"].get("init", "kaiming"))
     rec = getattr(policy, "_ext_init", None)
     if rec is None:
         ref = policy.reference_state
         if any(bool(v.any()) for k, v in ref.items() if "lora_B" in k):
             raise RuntimeError("policy reference state is not an initial LoRA (B != 0)")
-        rec = {"seed": int(built_seed), "state": {k: v.clone() for k, v in ref.items()}, "dtype": _init_dtype(ref)}
+        rec = {"seed": int(built_seed), "init": "kaiming", "state": {k: v.clone() for k, v in ref.items()},
+               "dtype": _init_dtype(ref)}
         policy._ext_init = rec
-    if seed == rec["seed"]:
+    if init_mode == "gaussian":
+        from algorithms.policy import gaussian_lora_init
+        gaussian_lora_init(policy, seed, int(cfg["train"]["lora"]["r"]))
+        for q in policy.lora_params:
+            q.data = q.data.float()
+        state = policy.capture()
+    elif seed == rec["seed"] and rec.get("init", "kaiming") == "kaiming":
         state = {k: v.clone() for k, v in rec["state"].items()}
     else:
         for q in policy.lora_params:
