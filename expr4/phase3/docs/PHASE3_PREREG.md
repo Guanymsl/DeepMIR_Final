@@ -1,4 +1,4 @@
-# Expr4 Phase 3 — preregistration (draft v1, 2026-12-20 16:10Z = 12/21 00:10 Taiwan)
+# Expr4 Phase 3 — preregistration (draft v1, 2026-12-20 ~16:00Z = 12/21 ~00:00 Taiwan)
 
 Status: written before any Phase 3 training, calibration, validation or test result exists. Stage 0 offline scoring
 has started on existing audio only. This file freezes the decision rules. Sections marked TBD-IMPL take item IDs,
@@ -150,3 +150,55 @@ FAIL → no Phase 3 RL; report. Ambiguous mild-LPF findings are reported, never 
   stop the others.
 - **Priority:** above not-yet-started Phase 2 items on lane 0. Running and already-submitted jobs are untouched.
 - **Minutes:** TBD-IMPL after the S1 throughput measurement.
+
+---
+
+## Amendment A1 (2026-12-20 16:05Z = 12/21 00:05 Taiwan; user request; still before any Phase 3 result)
+
+The official R0/R1/R2 settings are unchanged. Everything below is saving, logging or evaluation that does not touch the
+training trajectory. A CPU test must show that the trajectory is bit-identical with and without the diagnostics.
+
+**A1.1 Weights.** Raw and EMA LoRA weights are saved separately at every checkpoint (5, 10, 20, 25, 30, 40, 50).
+Optimizer, EMA, RNG state and counters are saved at each stage end.
+
+**A1.2 Raw/EMA validation analysis.**
+
+- **Items:** lane-1 items `P3_RAWEMA_<arm>_S2` (checkpoints 5/10/20/25) and `_S3` (30/40/50). Each runs after its
+  training stage.
+- **What they evaluate:** raw weights, EMA weights and Base, on the same RTX 5070 Ti, with the 20 val prompts and the
+  paired seeds. Metrics: M3, CE, PQ, AB_z, R1, R2, CLAP, FAD (descriptive), KL-PaSST, centroid/rolloff, and policy
+  drift (unified fixed-bank reference deviation vs Base).
+- **Status:** analysis only. These results never choose the primary or secondary test checkpoint (§7 stays as
+  written). Lane-0 in-chain validation is unchanged.
+
+**A1.3 Stop rule scope.** §5.5 (severe collapse) applies to every weight set validated in-chain on lane 0: EMA at every
+checkpoint, and raw at 25 and 50.
+
+**A1.4 Logged training magnitude** (instead of inferring it from LR × updates):
+
+- **Every update:** the AdamW update norm ‖θ_t − θ_{t−1}‖ over the trainable LoRA parameters (fp32), and the cumulative
+  drifts ‖θ_t − θ_0‖ (raw) and ‖θ^EMA_t − θ_0‖.
+- **At checkpoints:** ‖ΔW‖_F = Σ_modules ‖s·B·A‖ for raw and EMA, and their ratio.
+- **At each checkpoint, a gradient decomposition** on one fixed microbatch, with RNG and gradient buffers restored:
+  ‖g_NFT‖, ‖g_ref‖ (c_ref-weighted) and cos(g_NFT, g_ref).
+
+**A1.5 R0 invariance check in the real run.** In every R0 update, advantages are computed from raw M3 and from z_M3.
+The update passes if max|ΔA| ≤ 1e-5 and max|Δr| ≤ 1e-6 (fp32). A violation is an implementation error, and the R0
+item FAILs.
+
+**A1.6 Diagnosis if arms end near Base** (validation, update 50; single seed, so every label is DESCRIPTIVE).
+
+- **"Near Base" for an arm:** raw u50 vs Base has |ΔM3| < 0.05 with a 95% CI that includes 0, AND the ΔAB_z CI
+  includes 0.
+- **Four labels**, each assigned independently of the others, so more than one can hold:
+
+| Label | Mechanical condition (fixed now) | Reading |
+|---|---|---|
+| D-EMA (EMA dilution) | Raw u50 is NOT near Base, EMA u50 is near Base, and the EMA/raw ‖ΔW‖ ratio is ≤ 0.40 | The effect exists in the raw policy; the EMA hides it |
+| D-REF (strong-reference limit) | Raw drift grows < 10% from update 30 to 50, AND at checkpoints 40 and 50 cos(g_NFT, g_ref) ≤ −0.5 and ‖g_ref‖/‖g_NFT‖ ≥ 0.5 | NFT and reference pulls balance; more updates are unlikely to help at c_ref = 1 |
+| D-STEP (LR/updates insufficient) | Raw drift grows ≥ 25% from update 30 to 50, cos > −0.5 at checkpoints 40/50, and raw val M3 at u50 > u25 (point estimate) | Movement is still budget-limited |
+| D-ENS (ensemble has no effect) | Assessable ONLY if R0 raw u50 is NOT near Base: then the R1−R0 and R2−R0 val CIs include 0 for M3, AB_z and CLAP | If R0 does not move, the label is "ensemble effect not identifiable", never "no effect" |
+
+- If none of the four labels holds, the arm is reported as "unexplained".
+- Any extension follows `EXTENSION_DESIGN_P3.md`. Nothing is extended without the 50-update validation results and
+  the teammate's and the user's confirmation.

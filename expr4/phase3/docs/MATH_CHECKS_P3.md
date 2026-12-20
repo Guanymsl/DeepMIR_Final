@@ -1,4 +1,4 @@
-# Phase 3 正式訓練前的數學檢查(2026-12-21 00:30 台灣)
+# Phase 3 正式訓練前的數學檢查(2026-12-20 15:55Z = 12/21 ~00:00 台灣)
 
 依據：`PHASE3_SPEC_TEAMMATE.md` §5、§7、§8;現有程式 `expr4/algorithms/diffusion_nft.py:7,26-29`、`expr4/configs/expr4.yaml:43,57`。
 狀態：推導完成；第 2、5 點的數值測試由實作的 CPU 測試負責(`expr4/tests/test_phase3_*.py`),Stage 0 會補實測的變異數比例。
