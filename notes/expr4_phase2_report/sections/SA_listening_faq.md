@@ -44,5 +44,5 @@
 
 **7. 這不代表停止 Fixed Reference 與 Adaptive Reference 的研究。**
 - 盲聽只是評估方式之一。Fixed／Adaptive Reference 仍用 D100 客觀指標(CLAP、FAD、KL-PaSST、M3)與預註冊的品質門檻評估。
-- 目前 GPU 上正在跑 Adaptive Reference dual(multiplicative)s43;dual s44 與 proportional s43/s44 排隊中(見附錄 B)。
+- Adaptive Reference dual(multiplicative)s43/s44 與 proportional s43 已完成，proportional s44 正在 GPU 上跑(見第 17 章與附錄 B)。
 - Fixed reference c=1、c=3 的結果見第 16 章，Adaptive Reference 見第 17、18 章。

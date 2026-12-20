@@ -1,6 +1,6 @@
 # REPORT_ASSETS — Team AMBA DeepMIR final report (D100 dev set)
 
-Generated 2026-12-20 13:31 UTC (2026-12-20 21:31 Taiwan) by the cluster-side automated build (`build_report.py`, Slurm job 1784, mode normal); ext/ read 2026-12-20T13:31:04Z. 83 arms with complete D100 EVD loaded.
+Generated 2026-12-20 15:21 UTC (2026-12-20 23:21 Taiwan) by the cluster-side automated build (`build_report.py`, Slurm job 1792, mode normal); ext/ read 2026-12-20T15:21:04Z. 87 arms with complete D100 EVD loaded.
 
 Scope: D100 dev set only (100 prompts, one clip/prompt, CFG 1, 50 steps); the frozen final test set is not used. All 95% CIs are prompt-paired bootstraps (4,000 draws; FAD 1,000) and do **not** include training-seed variance. M3-trained audio stays internal; the spectrogram figures are for the report only.
 
@@ -47,7 +47,7 @@ Pipeline check: re-computed contrasts match the earlier `ext/analysis/p2_ar_var.
 - **Rubric-paper-like approx. (125u)** (5070Ti): CLAP -0.2322 [-0.2629,-0.2020] | FAD +13.511 [+11.402,+14.855] | KL +0.850 [+0.628,+1.088] | M3 -3.363 [-3.668,-3.031] → GQ **FAIL**
 - **official-like light (100u)** (5090): CLAP -0.1120 [-0.1420,-0.0809] | FAD +9.454 [+7.286,+10.701] | KL +0.699 [+0.444,+0.942] | M3 +1.434 [+1.294,+1.586] → GQ **FAIL**
 
-GQ verdicts among Phase-2 arms: FAIL 45; NONINF 8; PASS 4 (PASS: ddpo_b04_s43, ddpo_b04_s44, ddpo_b02_s42, ddpo_b02_s43)
+GQ verdicts among Phase-2 arms: FAIL 48; NONINF 8; PASS 4 (PASS: ddpo_b04_s43, ddpo_b04_s44, ddpo_b02_s42, ddpo_b02_s43)
 
 ### Adaptive reference − fixed c=1 (same card, seed)
 
@@ -55,17 +55,17 @@ GQ verdicts among Phase-2 arms: FAIL 45; NONINF 8; PASS 4 (PASS: ddpo_b04_s43, d
 - AR-pi d1.2e-3 s43 (5090): CLAP -0.0065 [-0.0145,+0.0011] | FAD +0.568 [+0.184,+0.933] | KL +0.047 [+0.004,+0.095] | M3 +0.181 [+0.129,+0.238]
 - AR-pi d1.2e-3 s44 (5090): CLAP +0.0124 [-0.0008,+0.0251] | FAD +0.385 [-0.125,+0.824] | KL +0.020 [-0.095,+0.143] | M3 +0.335 [+0.275,+0.398]
 - AR-dual d1.2e-3 s42 (5090): CLAP -0.0060 [-0.0163,+0.0042] | FAD -0.401 [-0.710,-0.013] | KL +0.012 [-0.045,+0.069] | M3 -0.187 [-0.231,-0.146]
-- AR-dual d1.2e-3 s43 (5090): pending
-- AR-dual d1.2e-3 s44 (5090): pending
+- AR-dual d1.2e-3 s43 (5090): CLAP -0.0091 [-0.0190,+0.0003] | FAD -0.378 [-0.691,+0.026] | KL +0.020 [-0.066,+0.101] | M3 -0.195 [-0.242,-0.149]
+- AR-dual d1.2e-3 s44 (5090): CLAP -0.0049 [-0.0134,+0.0043] | FAD -0.039 [-0.272,+0.248] | KL +0.056 [-0.002,+0.108] | M3 -0.111 [-0.155,-0.064]
 - AR-prop d1.2e-3 s42 (5090): CLAP +0.0040 [-0.0071,+0.0150] | FAD +0.716 [+0.209,+1.066] | KL -0.000 [-0.067,+0.065] | M3 +0.246 [+0.178,+0.313]
-- AR-prop d1.2e-3 s43 (5090): pending
+- AR-prop d1.2e-3 s43 (5090): CLAP -0.0094 [-0.0192,-0.0001] | FAD +0.709 [+0.264,+1.143] | KL +0.057 [+0.008,+0.111] | M3 +0.203 [+0.146,+0.264]
 - AR-prop d1.2e-3 s44 (5090): pending
 - AR-pi d6.06e-4 s42 (5070Ti): CLAP +0.0022 [-0.0030,+0.0075] | FAD -0.281 [-0.461,-0.082] | KL -0.010 [-0.033,+0.011] | M3 -0.047 [-0.068,-0.028]
 - AR-pi d2.4e-3 s42 (5070Ti): CLAP -0.0004 [-0.0107,+0.0095] | FAD -0.476 [-0.832,+0.024] | KL +0.014 [-0.034,+0.061] | M3 -0.157 [-0.209,-0.108]
 - AR-pi d1.2e-3 s43 (5070Ti): CLAP -0.0067 [-0.0165,+0.0030] | FAD +0.589 [+0.134,+1.003] | KL +0.040 [-0.010,+0.094] | M3 +0.210 [+0.161,+0.265]
 - AR-pi d1.2e-3 s44 (5070Ti): CLAP +0.0066 [-0.0040,+0.0173] | FAD +0.363 [-0.172,+0.768] | KL -0.023 [-0.125,+0.083] | M3 +0.217 [+0.164,+0.274]
 
-Controller summary (rounds 100–200): ar_pi_s42 c_final 0.641, c max/min 329, D̄/δ 1.49; ar_pi_s43 c_final 0.886, c max/min 2.13, D̄/δ 0.99; ar_pi_s44 c_final 1.07, c max/min 31.5, D̄/δ 1.51; ar_dual_s42 c_final 0.834, c max/min 1e+03, D̄/δ 1.14; ar_prop_s42 c_final 0.01, c max/min 165, D̄/δ 1.11; arws2_pi06_s42 c_final 0.732, c max/min 14.4, D̄/δ 1.15; arws2_pi24_s42 c_final 1.85, c max/min 1e+03, D̄/δ 0.96; arws2_pi12_s43 c_final 0.374, c max/min 4.32, D̄/δ 0.77; arws2_pi12_s44 c_final 0.921, c max/min 32.2, D̄/δ 1.55
+Controller summary (rounds 100–200): ar_pi_s42 c_final 0.641, c max/min 329, D̄/δ 1.49; ar_pi_s43 c_final 0.886, c max/min 2.13, D̄/δ 0.99; ar_pi_s44 c_final 1.07, c max/min 31.5, D̄/δ 1.51; ar_dual_s42 c_final 0.834, c max/min 1e+03, D̄/δ 1.14; ar_dual_s43 c_final 0.0124, c max/min 805, D̄/δ 0.23; ar_dual_s44 c_final 2.24, c max/min 782, D̄/δ 1.44; ar_prop_s42 c_final 0.01, c max/min 165, D̄/δ 1.11; ar_prop_s43 c_final 0.538, c max/min 82.1, D̄/δ 1.37; arws2_pi06_s42 c_final 0.732, c max/min 14.4, D̄/δ 1.15; arws2_pi24_s42 c_final 1.85, c max/min 1e+03, D̄/δ 0.96; arws2_pi12_s43 c_final 0.374, c max/min 4.32, D̄/δ 0.77; arws2_pi12_s44 c_final 0.921, c max/min 32.2, D̄/δ 1.55
 
 ### Q4 interaction (low−high LR × strong−weak ref; FAD)
 
@@ -145,8 +145,8 @@ Tables (`tables/`, .csv and .md): **matched_lr** (method × regularization × LR
 ### Rubric-approx leave-one-out (25r; RTX 5070 Ti, s42, 125 updates; class per prereg §3)
 
 - Rubric-paper-like approx. (125u): class **COLLAPSE**; M3 -3.363 [-3.668,-3.031] | FAD +13.511 [+11.402,+14.855] | CLAP -0.2322 [-0.2629,-0.2020]
-- Rubric-approx LOO: LR 3e-4 -> 1e-4: class **pending**; running
-- Rubric-approx LOO: advantage pooled -> group_std: class **pending**; not_started
+- Rubric-approx LOO: LR 3e-4 -> 1e-4: class **DEGRADED**; M3 +0.345 [-0.014,+0.673] | FAD +5.133 [+3.287,+7.080] | CLAP -0.0577 [-0.0870,-0.0291]
+- Rubric-approx LOO: advantage pooled -> group_std: class **pending**; running
 - Rubric-approx LOO: c_ref 1e-3 -> 1e-4: class **pending**; not_started
 - Rubric-approx LOO: timesteps/clip 39 -> 4: class **pending**; not_started
 
@@ -162,12 +162,9 @@ New-wave stage errors: none
 
 ## Missing / pending arms
 
-- P2_AR_dual_d12_s43: RUNNING (training log partial)
-- P2_AR_dual_d12_s44: NOT_STARTED
-- P2_AR_prop_d12_s43: NOT_STARTED
-- P2_AR_prop_d12_s44: NOT_STARTED
+- P2_AR_prop_d12_s44: RUNNING (training log partial)
 - P2_DDPO_b02_s46: NOT_STARTED
-- 23 new-wave arms (25o/25p/25r) not loaded yet: their state is shown in the new tables
+- 22 new-wave arms (25o/25p/25r) not loaded yet: their state is shown in the new tables
 
 ## Re-run
 

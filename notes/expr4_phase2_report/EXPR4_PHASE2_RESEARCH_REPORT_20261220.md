@@ -2,9 +2,9 @@
 
 > **如果你還沒完成線上盲聽，請先完成再閱讀本報告。** 第 4、5、7、8 章與附錄 A 含有能辨認方法的聲學特徵(例如頻譜、亮度)，先讀會影響你的盲聽判斷。
 
-**版本：進度版(2026-12-20 晚)。** 正式凍結版預計 2026-12-21 18:00(台灣)產出。本版不等待所有 GPU 實驗完成；未完成的項目一律標 **PENDING**,不當成結果。
+**版本：進度版(2026-12-20 晚；23:37 更新加入 AR dual/prop 與 Rubric LOO 第一臂)。** 正式凍結版預計 2026-12-21 18:00(台灣)產出。本版不等待所有 GPU 實驗完成；未完成的項目一律標 **PENDING**,不當成結果。
 
-**讀者：** Team AMBA 組員。**撰寫：** Claude(研究主執行對話)，數字取自 repo 內的預註冊、結果文件，以及叢集自動報告管線 12/20 13:31Z 的輸出。
+**讀者：** Team AMBA 組員。**撰寫：** Claude(研究主執行對話)，數字取自 repo 內的預註冊、結果文件，以及叢集自動報告管線 12/20 13:31Z 與 15:21Z 的輸出(圖表素材是 15:21Z 版)。
 
 **閱讀指引。**
 - 第 1 章是兩頁以內的摘要。
@@ -53,7 +53,7 @@
 - 27\. 目前研究結論
 - 28\. 尚未解決的問題及後續實驗
 - 附錄 A:組員盲聽疑問說明(「有幾段音樂非常相似」)
-- 附錄 B:實驗狀態與 GPU 排程(2026-12-20 13:51Z = 21:51 台灣時間)
+- 附錄 B:實驗狀態與 GPU 排程(2026-12-20 15:37Z = 23:37 台灣時間)
 - 附錄 C:重現方式
 - 附錄 D:GitHub 上的檔案位置(branch `codex/expr4-phase2`)
 
@@ -91,8 +91,8 @@
    - c=3(600 輪，只有 s42):比 c=1 少了約 .20 的 M3,換到約 .51 的 FAD 改善。5090 上 FAD 上界 +.541,依規則仍是 FAIL。
 6. **Adaptive Reference 沒有穩定優於 fixed c=1(DESCRIPTIVE)。**
    - PI 控制器在 s42 幾乎把模型留在 Base(ΔM3 +.03)。在 s43/s44,M3 +.47–.48,但 FAD 比 c=1 差：s43 +.57 [+.18, +.93];s44 +.39,CI 含 0。
-   - 控制器有明顯震盪：c 的 max/min 在 2 到 1,000 之間(第 17、18 章)。
-   - dual s43 執行中;dual s44、prop s43/s44 排隊中(最晚 12/21 02:27)。
+   - 描述上(DESCRIPTIVE;dual 與 prop 起始 c 不同):相對 c=1,dual 在三個 seed 都少拿 M3(−.11 至 −.20),prop 在兩個 seed 多拿 M3(+.20–.25)但 FAD 較差(+.71)。沒有任何控制器通過 GQ。
+   - 控制器有明顯震盪：c 的 max/min 在 2 到 1,000 之間(第 17、18 章)。prop s44 執行中。
 7. **重現性。**
    - 正式 NFT 的退化在兩張 GPU(5090、5070 Ti)上都重現(CONFIRMED);強 reference 臂的效果跨卡一致(c=1 的 DiD 約 0,DESCRIPTIVE)。|ΔM3| 約 .25 以下的小效果跨卡不穩定，例如 DDPO 的 M3 在兩張卡上符號相反(第 9 章)。
    - 同設定重跑的變異很大：正式 NFT s42 在 5090 上三次重跑的絕對 FAD 是 18.0/13.6/14.6(第 10 章)。所以小於約 4 FAD 的單一 seed 差異，不能解讀成方法效果。
@@ -103,7 +103,7 @@
 **目前不能下的結論。**
 - NFT 一般比 DDPO 差：只比較了特定 LR 與 reference 強度，matched LR 實驗還沒跑(第 15 章)。
 - Adaptive Reference 有效或無效：多數只有 1–3 個 seed,而且控制器在震盪。
-- 結論可以推廣到 ACE-Step v1 或 Rubric 論文設定：v1 PENDING;Rubric 近似臂同時改了 4 個旋鈕，leave-one-out PENDING。
+- 結論可以推廣到 ACE-Step v1 或 Rubric 論文設定：v1 PENDING;Rubric 近似臂同時改了 4 個旋鈕，leave-one-out 只完成 1/4。
 - 盲聽偏好：0 份完成作答，PENDING。
 
 **研究方向與狀態。**
@@ -116,10 +116,10 @@
 | Q4 LR × Reference | 11 | 已完成(200 輪)；600 輪延伸未觸發 | 200 輪內退化來自交互作用 |
 | NFT/DDPO B3 | 12–13 | 分析完成，待審查；R04 一格正式 FAIL | 正式 NFT(c=1e-4)的 reference 梯度在一步更新中可以忽略(≤ .016%);DDPO 的 KL 項讓一步位移改變約 1–1.5% |
 | Fixed c=1/c=3 | 16 | 已完成 | 200 輪內避免大幅退化；600 輪仍退化；貼著 FAD 門檻 |
-| Adaptive Reference | 17–18 | PI 三 seed 完成；dual s43 執行中，其餘排隊 | 沒有穩定優於 c=1 |
+| Adaptive Reference | 17–18 | PI、dual 三 seed 完成;prop 兩 seed 完成、s44 執行中 | 沒有穩定優於 c=1;dual 偏保守、prop 偏激進 |
 | Matched LR | 15 | 排程中(PENDING) | — |
 | ACE-Step v1 | 24 | 5070 Ti smoke PASS;其餘 PENDING | — |
-| Rubric 近似 LOO | 22 | 執行中(PENDING) | 近似臂 collapse,原因待拆解 |
+| Rubric 近似 LOO | 22 | 1/4 已出結果，其餘三臂執行中或排隊 | 只降 LR 就脫離 collapse,但仍 DEGRADED;其餘三臂 PENDING |
 | 數值稽核 | 26 | CPU 完成；GPU 驗證待部署 | 不是 logging bug |
 | 盲聽 | 25、附錄 A | 收集中(PENDING) | 音訊完整性稽核 PASS |
 
@@ -1188,7 +1188,7 @@ $$\mathrm{KL}_j=\kappa_j\,\mathrm{MSE}_j,\qquad \kappa_j=\frac{\alpha_j^2}{2\sig
 **目前狀態：**
 
 - 12/20 13:31Z 建置時，四個新格、四個複驗 gate 與 8 個複驗臂都是 `NOT_STARTED`〔REPORT_ASSETS §Matched LR〕；跨方法比較的 8 個對比全部是 PENDING〔tables/matched_lr_cross_method〕。
-- 依 12/20 13:51Z 的排程(附錄 B),25o 排在 lane 0 的 AR s43／s44 之後,s42 四格最晚 12/21 07:45 完成；複驗 gate 最晚 12/21 13:25,條件式複驗可能在凍結後。
+- 依 12/20 15:37Z 的排程(附錄 B),25o 排在 lane 0 的 AR prop s44 之後,s42 四格最晚 12/21 05:47 完成；複驗 gate 最晚 12/21 11:27,條件式複驗可能在凍結後。
 - 複驗臂能否趕在 12/21 18:00 資料凍結前完成，目前未定〔PHASE2_W25R_PREREG §6〕。
 - **本章所有新格的結果：排程中，結果 PENDING。**
 
@@ -1393,11 +1393,19 @@ $$\mathrm{KL}_j=\kappa_j\,\mathrm{MSE}_j,\qquad \kappa_j=\frac{\alpha_j^2}{2\sig
 | AR-pi | 5090 | 43 | +.855 [+.044,+1.514] | +.032 [−.064,+.131] | +.478 [+.397,+.564] | FAIL | +.568 [+.184,+.933] | +.181 [+.129,+.238] | 2.13 |
 | AR-pi | 5090 | 44 | +.164 [−.440,+.673] | −.025 [−.148,+.096] | +.474 [+.398,+.553] | FAIL | +.385 [−.125,+.824] | +.335 [+.275,+.398] | 31.5 |
 | AR-dual | 5090 | 42 | +.063 [−.030,+.152] | −.009 [−.036,+.013] | +.009 [−.002,+.020] | NONINF | −.401 [−.710,−.013] | −.187 [−.231,−.146] | 1e3 |
+| AR-dual | 5090 | 43 | −.091 [−.393,+.146] | +.005 [−.049,+.065] | +.102 [+.067,+.141] | FAIL(KL 上界 .065) | −.378 [−.691,+.026] | −.195 [−.242,−.149] | 805 |
+| AR-dual | 5090 | 44 | −.260 [−.452,−.078] | +.011 [−.030,+.054] | +.028 [−.004,+.065] | FAIL(KL 上界 .054) | −.039 [−.272,+.248] | −.111 [−.155,−.064] | 782 |
 | AR-prop | 5090 | 42 | +1.180 [+.424,+1.744] | −.022 [−.117,+.078] | +.442 [+.359,+.531] | FAIL | +.716 [+.209,+1.066] | +.246 [+.178,+.313] | 165 |
+| AR-prop | 5090 | 43 | +.996 [+.167,+1.660] | +.042 [−.053,+.143] | +.500 [+.415,+.592] | FAIL | +.709 [+.264,+1.143] | +.203 [+.146,+.264] | 82.1 |
 | AR-pi | 5070 Ti | 43 | +.877 [+.106,+1.524] | +.025 [−.063,+.121] | +.503 [+.421,+.591] | FAIL | +.589 [+.134,+1.003] | +.210 [+.161,+.265] | 4.32 |
 | AR-pi | 5070 Ti | 44 | +.149 [−.498,+.676] | −.061 [−.170,+.050] | +.371 [+.302,+.442] | FAIL | +.363 [−.172,+.768] | +.217 [+.164,+.274] | 32.2 |
 
-- **尚未完成**:AR-dual s43 執行中;AR-dual s44、AR-prop s43/s44 尚未開始，結果 PENDING〔REPORT_ASSETS.md Missing/pending〕。
+- **12/20 23:37 更新**:AR-dual s43/s44 與 AR-prop s43 已完成(報告管線 15:21Z 建置);AR-prop s44 執行中，結果 PENDING〔REPORT_ASSETS.md〕。
+- **dual 與 prop 落在取捨曲線的兩端(DESCRIPTIVE)**:
+  - 相對固定 c = 1,dual 在三個 seed 的 M3 都比較低(−.11 至 −.20,CI 都不含 0),FAD 只在 s42 顯著較好(s43 −.378,CI 剛好含 0;s44 約 0)。
+  - prop 在兩個已完成的 seed 都是 M3 較高(+.20–.25)、FAD 較差(+.71–.72,CI 不含 0)。
+  - dual s44 相對 Base 的 FAD 有改善(上界 −.078),但 KL 上界 .054 超過 .05,依規則記 FAIL;門檻不放寬。
+  - 描述上，已完成的 seed 中 dual 落在低 M3 端,prop 落在高 M3、高 FAD 端；兩者的起始 c 不同(dual c0 = 1,prop c0 = .01),所以這個差異不能只歸因於控制律(DESCRIPTIVE,依 25n 只做描述性比較)。目前沒有任何控制器同時拿到 M3 與品質。
 - **對正式 NFT**:所有 AR 臂都遠好於同 seed 的正式 NFT,例如 AR-pi s42 ΔFAD −11.278 [−13.573,−8.556]、ΔCLAP +.1518;s43 −3.717、s44 −2.547〔ar_vs_formal.md〕。但固定 c = 1 也做得到這一點，所以這不是 AR 特有的好處。
 - **跨硬體**:AR-pi s43 的 DiD 為 FAD −.022 [−.193,+.144],s44 為 FAD +.014 [−.194,+.234],FAD 方向在兩張卡上一致。s44 的 M3 DiD +.103 [+.072,+.135] 的 CI 不含 0〔REPORT_ASSETS.md Cross-GPU〕。
 - **對照預註冊規則**(以下由本章依表中數字判讀，未找到正式的 25n 判定紀錄，未查證):
@@ -1409,23 +1417,24 @@ $$\mathrm{KL}_j=\kappa_j\,\mathrm{MSE}_j,\qquad \kappa_j=\frac{\alpha_j^2}{2\sig
   - s43/s44 的 pi 則是用 FAD 換 M3:相對固定 c = 1,M3 +.18–.34,FAD +.36–.59。這和把固定 c 調小時的取捨同方向(c = .3 − c = 1:ΔFAD +.978、ΔM3 +.332〔misc_contrasts.md〕)。
 
 ![自適應 reference 控制器軌跡](assets/figures/b_ar_controller.png)
-> 圖 17-1:上排是實際使用的 c(log),下排是 10 輪平均 drift D̄ 與目標 δ(虛線)。左欄是 5090 的三種控制器(δ = 1.2e-3),右欄是 5070 Ti 的 pi 劑量臂與跨卡 s43/s44。從 c0 = 1 出發的臂，c 都先往下降，其中數臂降到 .01–.04。多數臂在第 75–150 輪之間 drift 越過 δ 後 c 回升，部分臂撞到上界 10,之後 D̄ 掉回 δ 以下(prop 從下界 .01 出發)。AR-dual s43 仍在執行，曲線不完整。
+> 圖 17-1:上排是實際使用的 c(log),下排是 10 輪平均 drift D̄ 與目標 δ(虛線)。左欄是 5090 的三種控制器(δ = 1.2e-3),右欄是 5070 Ti 的 pi 劑量臂與跨卡 s43/s44。從 c0 = 1 出發的臂，c 都先往下降，其中數臂降到 .01–.04。多數臂在第 75–150 輪之間 drift 越過 δ 後 c 回升，部分臂撞到上界 10,之後 D̄ 掉回 δ 以下(prop 從下界 .01 出發)。本圖取自 15:21Z 建置，當時 AR-prop s44 仍在執行，曲線不完整;凍結版會換成最新圖。
 
 **證據標籤**
 
 | Config | seed | GPU | checkpoint | n | CI | 狀態 | GQ 門檻 | 可支持 | 不能支持 |
 |---|---|---|---|---|---|---|---|---|---|
 | AR-pi δ=1.2e-3(25l/25n) | 42/43/44 | 5090(+5070 Ti s43/s44) | r200 | D100,100 prompt | prompt 配對 bootstrap 95% | 已完成 | s42 NONINF;s43、s44 FAIL | 品質遠好於正式 NFT;對 c=1 的取捨依 seed 而變 | 「AR 改善 NFT」;「非劣且 M3 較高」 |
-| AR-dual / AR-prop δ=1.2e-3 | 42 | 5090 | r200 | 100 | 同上 | 已完成(s42);s43 執行中;其餘 PENDING | dual NONINF;prop FAIL | 單 seed 描述 | 控制器優劣排序 |
+| AR-dual δ=1.2e-3 | 42/43/44 | 5090 | r200 | 100 | 同上 | 已完成 | s42 NONINF;s43、s44 FAIL(KL 上界) | 相對 c=1 少拿 M3(3 seeds 方向一致) | 「dual 改善品質」(FAD 相對 c=1 只有 s42 顯著；相對 Base 只有 s44 改善，但 KL 未過) |
+| AR-prop δ=1.2e-3 | 42/43(s44 執行中) | 5090 | r200 | 100 | 同上 | s42、s43 已完成；s44 PENDING | FAIL | 相對 c=1 多拿 M3、FAD 較差(2 seeds) | 第三個 seed 的方向 |
 
-證據等級:**DESCRIPTIVE**(dual 與 prop 為單一 seed;pi 有 3 個 seed,但 CI 不含訓練 seed 變異)。
+證據等級:**DESCRIPTIVE**(pi、dual 各 3 個 seed,prop 2 個;dual/prop 依 25n 只做描述性比較;CI 不含訓練 seed 變異)。
 
 ### 研究意義
 
 - **可支持**:adaptive reference 能避免正式 NFT 的崩壞，品質留在 Base 附近，但固定 c = 1 也能做到。相對固定 c = 1,它沒有穩定的好處:s42 的控制器把 policy 拉回 Base、犧牲 M3;s43/s44 則用 FAD 換 M3。兩者都像是在同一條 M3–FAD 取捨曲線上移動，而不是跳到更好的曲線上(HYPOTHESIS)。
 - **不能支持**:
   - 「自適應 reference 改善 NFT」或「有獨立品質提升」:目前 0 個 GQ PASS。
-  - 三種控制器的優劣排序:dual 與 prop 只有 s42。
+  - 三種控制器的優劣排序：三者在 M3–FAD 取捨上位置不同，但沒有一個通過 GQ,也沒有預註冊的排序檢定。
   - 400 輪或更長訓練下的行為:依 25n §6 不晉級。
 - 交接檔把 V2 方向(rate limit、hysteresis、min c、EMA drift 等)列為未實作的後續工作〔RESEARCH_HANDOFF_LATEST.md〕。
 
@@ -1796,16 +1805,16 @@ Rubric 論文在 ACE-Step v1 上用 NFT 得到正面結果，而且訓練預算�
 
 另有一個外部先驗:在 1.5 SFT(30 s、AIME reward,設定不同)上，第 10 輪的 reference velocity MSE 在 lr 3e-4 時是 .0468,降到 1e-4 後是 .0037〔NFT_OFFICIAL_RUBRIC_AUDIT.md §3.2〕。這只能當先驗，不能當本臂的證據。
 
-### 22.4 Wave 25r leave-one-out 設計(結果 PENDING)
+### 22.4 Wave 25r leave-one-out(4 臂中 1 臂已完成，其餘 PENDING)
 
 **問題:** 4 個旋鈕中，哪一個「還原成正式值」就足以讓崩潰消失?條件是同卡、同 seed、同為 125 輪〔PHASE2_W25R_RUB_LOO_PREREG.md §1〕。
 
 **共同設定:** 全部在 lane 1(RTX 5070 Ti)、s42、125 輪、G4、CFG 1、M3 凍結〔同 §2〕。
 
-| ID | 還原的旋鈕 | 其餘(與 approx 相同) | 狀態(12/20 13:31Z 建置) |
+| ID | 還原的旋鈕 | 其餘(與 approx 相同) | 狀態(12/20 15:21Z 建置) |
 |---|---|---|---|
-| `P2_RUBLOO_lr1e4_s42` | LR 3e-4 → 1e-4 | pooled、c_ref 1e-3、39 ts | 執行中 → PENDING |
-| `P2_RUBLOO_groupstd_s42` | pooled → group_std | LR 3e-4、c_ref 1e-3、39 ts | 排程中 → PENDING |
+| `P2_RUBLOO_lr1e4_s42` | LR 3e-4 → 1e-4 | pooled、c_ref 1e-3、39 ts | 已完成：DEGRADED |
+| `P2_RUBLOO_groupstd_s42` | pooled → group_std | LR 3e-4、c_ref 1e-3、39 ts | 執行中 → PENDING |
 | `P2_RUBLOO_cref1e4_s42` | c_ref 1e-3 → 1e-4 | pooled、LR 3e-4、39 ts | 排程中 → PENDING |
 | `P2_RUBLOO_ts4_s42` | 39 → 4 timesteps/clip | pooled、LR 3e-4、c_ref 1e-3 | 排程中 → PENDING |
 
@@ -1825,7 +1834,20 @@ Rubric 論文在 ACE-Step v1 上用 NFT 得到正面結果，而且訓練預算�
 - **不做的事**〔同 §4〕:
   - 不加 seed、不延長輪數;s43 複驗要另立波次(HOLD)。
   - 不使用嘉元 branch 的 RC、SpectralGuard、PromptContrast。
-- **時程:** 估計合計 8.7 GPU-h〔同 §2〕;lane 1 最晚 12/21 10:37(台灣時間)完成(附錄 B,12/20 13:51Z 排程)。
+- **時程:** 估計合計 8.7 GPU-h〔同 §2〕;lane 1 最晚 12/21 07:55(台灣時間)完成(附錄 B,12/20 15:37Z 排程)。
+
+**第一臂結果(`P2_RUBLOO_lr1e4_s42`,只把 LR 從 3e-4 降回 1e-4;5070 Ti、s42、第 125 輪)**〔rubric_loo.md,15:21Z 建置〕:
+
+| 指標 | 對同卡 Base | 減去 approx 臂 |
+|---|---|---|
+| ΔM3 | +.345 [−.014, +.673] | +3.708 [+3.274, +4.122] |
+| ΔFAD | +5.133 [+3.287, +7.080] | −8.378 [−10.289, −5.686] |
+| ΔCLAP | −.0577 [−.0870, −.0291] | +.1745 [+.1410, +.2088] |
+| ΔKL-PaSST | +.400 [+.204, +.615] | — |
+
+- **分類:DEGRADED**(不是 COLLAPSE,但非劣性邊界失敗)。依預先凍結的歸因規則，記為「LR 3e-4 是此設定下崩潰的必要條件之一」。
+- 只降 LR 就讓 M3 從 −3.36 回到約 +.35,但品質仍明顯比 Base 差(FAD +5.1),程度和同卡的正式 NFT s42 相近(FAD +6.6)。
+- **不能支持:** 「只要 LR 對了就沒問題」。另外三臂還沒跑完，可能還有其他旋鈕也符合必要條件；而且只有一個 seed(DESCRIPTIVE)。
 
 ### 22.5 為什麼不能稱為 Rubric 論文的重現或否證
 
@@ -1851,7 +1873,7 @@ Rubric 論文在 ACE-Step v1 上用 NFT 得到正面結果，而且訓練預算�
   - 在「1.5 Base + M3 + 每次更新 1 個 prompt」的近似設定下，這 4 個旋鈕一起改，會讓 s42 發生 optimization collapse:M3 與品質同時崩壞(單一 seed,DESCRIPTIVE)。
   - 這個失敗不能只用「M3 被 hack」解釋。
 - **不能支持**:
-  - 是哪個旋鈕造成的(LOO PENDING);
+  - 完整的旋鈕歸因：目前只知道 LR 3e-4 是必要條件之一，另外三臂 PENDING;
   - Rubric recipe 在 1.5 上是否可行;
   - 任何關於 Rubric 論文本身對錯的結論;
   - 跨 seed 推廣。
@@ -1861,7 +1883,8 @@ Rubric 論文在 ACE-Step v1 上用 NFT 得到正面結果，而且訓練預算�
 | Config | seed | GPU | checkpoint | n | CI | 狀態 | GQ 門檻 | 可支持 | 不能支持 |
 |---|---|---|---|---|---|---|---|---|---|
 | `P2_RUB_approx_ws2_s42`(pooled、LR 3e-4、c 1e-3、39 ts、125u) | 42 | RTX 5070 Ti | r125 | D100,100 | prompt-paired 95% | 已完成 | FAIL(COLLAPSE) | 此近似設定下發生 optimization collapse(DESCRIPTIVE) | 單一旋鈕歸因;重現或否證 Rubric 論文 |
-| `P2_RUBLOO_*_s42` ×4 | 42 | RTX 5070 Ti | r125 | D100,100 | 同上 | 執行中 / PENDING | PENDING | — | 結果出來前不做任何歸因 |
+| `P2_RUBLOO_lr1e4_s42` | 42 | RTX 5070 Ti | r125 | D100,100 | 同上 | 已完成 | FAIL(DEGRADED) | LR 3e-4 是此設定下崩潰的必要條件之一(預註冊規則，單 seed) | LR 是唯一原因 |
+| `P2_RUBLOO_groupstd/cref1e4/ts4_s42` | 42 | RTX 5070 Ti | r125 | D100,100 | 同上 | 執行中 / PENDING | PENDING | — | 結果出來前不做歸因 |
 
 ---
 
@@ -2068,7 +2091,7 @@ Rubric 論文在 ACE-Step v1 上得到正面結果，我們在 1.5 上看到穩�
 - **`P2_V1_smoke_ws2`:PASS**〔RESEARCH_HANDOFF_LATEST.md §11〕。smoke 的規則是全部檢查通過才記 PASS,所以這代表 5070 Ti 上的 S1–S3 都過了，包括 ≤15 GB 的上限〔PHASE2_V1_IMPL.md §7〕。實際峰值 VRAM 與每首生成秒數：未查證(來源沒有列出數值)。
 - **`P2_V1_smoke_5090`:** 狀態未查證(交接文件只寫排在 25o 之後)。
 - **其餘項目:** `P2_V1_base_evd`、`P2_V1_nft_formal_s42`、`P2_V1_nft_strong_s42` 在 12/20 13:31Z 建置時都是 NOT_STARTED,**排程中，結果 PENDING**〔backbone_v1_vs_15.md;REPORT_ASSETS.md「ACE-Step v1」〕。
-- **時程:** v1 smoke、Base EVD 與兩臂最晚 12/21 12:45(台灣時間)完成;擴展 gate 與 v1 s43/s44 在 12/21 18:00 凍結之後(附錄 B,12/20 13:51Z 排程)。v1 結果不阻塞主報告〔PHASE2_V1_VS_15_PREREG.md「Part B 部署紀錄」〕。
+- **時程:** v1 smoke、Base EVD 與兩臂最晚 12/21 10:47(台灣時間)完成;擴展 gate 與 v1 s43/s44 在 12/21 18:00 凍結之後(附錄 B,12/20 15:37Z 排程)。v1 結果不阻塞主報告〔PHASE2_V1_VS_15_PREREG.md「Part B 部署紀錄」〕。
 
 **表 backbone_v1_vs_15(節錄;每臂對自己骨幹的 Base,RTX 5090,D100)**
 
@@ -2233,7 +2256,7 @@ Rubric 論文在 ACE-Step v1 上得到正面結果，我們在 1.5 上看到穩�
    - FAD 上界常在 +.50 附近；門檻不放寬,+.51 視為 FAIL。
 6. **Adaptive Reference 目前沒有穩定優於 fixed c=1(DESCRIPTIVE)。**
    - 控制器有明顯震盪,s42 的結果接近 Base。
-   - dual s43 執行中;dual s44、prop s43/s44 排隊中。
+   - 已完成的 seed 中 dual 落在低 M3 端、prop 落在高 M3 高 FAD 端(DESCRIPTIVE;兩者起始 c 不同)。prop s44 執行中。
 7. **重現性。**
    - 正式 NFT 的退化跨 GPU 重現(CONFIRMED);強 reference 臂的效果跨卡一致(DESCRIPTIVE);|ΔM3| 約 .25 以下的小效果跨卡不穩定。
    - 同 seed 重新訓練的 FAD 變異可達約 4.4,prompt bootstrap CI 不包含這部分變異。
@@ -2251,10 +2274,10 @@ Rubric 論文在 ACE-Step v1 上得到正面結果，我們在 1.5 上看到穩�
 
 | 問題 | 為什麼重要 | 下一步 | 狀態／ETA(台灣時間) |
 |---|---|---|---|
-| DDPO 與 NFT 在相同有效步長下的比較 | 決定「方法差異」還是「步長差異」 | matched LR(25o)s42 四格，加上機械複驗 gate(25r) | 排程中；s42 最晚 12/21 07:45,複驗依 gate,可能在凍結後 |
-| Adaptive Reference 的 seed 穩健性 | PI 有三個 seed;dual、prop 只有 s42 | AR dual/prop s43/s44 | dual s43 執行中，其餘排隊；全部最晚 12/21 02:27 |
-| Rubric 近似臂 collapse 的歸因 | 4 個旋鈕同時改，無法歸因 | 25r leave-one-out 四臂 | lr1e4 執行中；全部最晚 12/21 10:37 |
-| ACE-Step v1 與 v1.5 的差別 | 結論能否推廣到其他 backbone | 25p v1 smoke、Base EVD、formal/strong | 排程中；最晚 12/21 12:45 |
+| DDPO 與 NFT 在相同有效步長下的比較 | 決定「方法差異」還是「步長差異」 | matched LR(25o)s42 四格，加上機械複驗 gate(25r) | 排程中；s42 最晚 12/21 05:47,複驗依 gate,可能在凍結後 |
+| Adaptive Reference 的 seed 穩健性 | PI、dual 三個 seed 完成;prop 兩個 | AR prop s44 | 執行中；最晚 12/21 00:29 |
+| Rubric 近似臂 collapse 的歸因 | 4 個旋鈕同時改 | 25r leave-one-out 四臂 | lr1e4 完成(DEGRADED,LR 是必要條件之一);groupstd 執行中；全部最晚 12/21 07:55 |
+| ACE-Step v1 與 v1.5 的差別 | 結論能否推廣到其他 backbone | 25p v1 smoke、Base EVD、formal/strong | 排程中；最晚 12/21 10:47 |
 | 統一 drift 指標與 B3 linearity 的機制 | 修正 drift 敘述；確認 R04 的 FAIL 原因 | wave 25s(已預註冊，等待獨立審查) | 部署後約 12/21 13:02;fp32 修正版在凍結後 |
 | Adaptive PI s42 為何接近 Base | 盲聽與客觀指標都看到；機制未知 | 比較 r150/r200 生成、LoRA 方向分析 | 未排程(HYPOTHESIS) |
 | DDPO β=.02 s46 | 完成 β 劑量的 5 個 seed | `P2_DDPO_b02_s46` | 排程中；最晚 12/21 11:49(若 25s 先跑則約 14:14) |
@@ -2309,16 +2332,16 @@ Rubric 論文在 ACE-Step v1 上得到正面結果，我們在 1.5 上看到穩�
 
 **7. 這不代表停止 Fixed Reference 與 Adaptive Reference 的研究。**
 - 盲聽只是評估方式之一。Fixed／Adaptive Reference 仍用 D100 客觀指標(CLAP、FAD、KL-PaSST、M3)與預註冊的品質門檻評估。
-- 目前 GPU 上正在跑 Adaptive Reference dual(multiplicative)s43;dual s44 與 proportional s43/s44 排隊中(見附錄 B)。
+- Adaptive Reference dual(multiplicative)s43/s44 與 proportional s43 已完成，proportional s44 正在 GPU 上跑(見第 17 章與附錄 B)。
 - Fixed reference c=1、c=3 的結果見第 16 章，Adaptive Reference 見第 17、18 章。
 
 
-## 附錄 B:實驗狀態與 GPU 排程(2026-12-20 13:51Z = 21:51 台灣時間)
+## 附錄 B:實驗狀態與 GPU 排程(2026-12-20 15:37Z = 23:37 台灣時間)
 
 **怎麼讀「狀態」：** controller 的 PASS 只表示「作業跑完，輸出檢查通過」，**不代表品質門檻(GQ)通過**。GQ 結果看各章的證據標籤與 `assets/tables/master_vs_base.md`。
 
 ### B.1 已完成
-- **Phase 2 共 78 項作業已結束：** 73 項 PASS(作業完成),5 項 FAIL。
+- **Phase 2 共 82 項作業已結束：** 77 項 PASS(作業完成),5 項 FAIL。13:51Z 之後新完成:AR dual s43、AR dual s44、AR prop s43、Rubric LOO lr1e4。
 - 5 項 FAIL 都保留原始紀錄，依預註冊處理，不重跑也不改判：
 
 | 作業 | 意義 |
@@ -2333,20 +2356,20 @@ ETA 是**上限**,依各作業的時間上限依序累加；實際通常較早�
 
 | lane | 作業(依序) | 狀態 | 最晚完成 |
 |---|---|---|---|
-| 0(RTX 5090) | AR dual δ1.2e-3 s43 | 執行中 | 12/20 22:36 |
-| 0 | AR dual s44 → AR prop s43 → AR prop s44 | 排隊 | 12/21 02:27 |
-| 0 | Matched LR:smoke → DDPO 1e-4 → NFT 6e-4 weak → NFT 6e-4 strong → DDPO 4e-5(s42) | 排隊 | 12/21 07:45 |
-| 0 | ACE-Step v1:smoke → Base EVD → NFT formal → NFT strong(s42) | 排隊 | 12/21 12:45 |
-| 0 | Matched LR 複驗 gate(4 個)→ 條件觸發才跑 s43/s44 複驗(最多 8 個) | 依 gate | gate 12/21 13:25;複驗最晚 12/21 23:21(在凍結後) |
+| 0(RTX 5090) | AR prop δ1.2e-3 s44 | 執行中 | 12/21 00:29 |
+| 0 | Matched LR:smoke → DDPO 1e-4 → NFT 6e-4 weak → NFT 6e-4 strong → DDPO 4e-5(s42) | 排隊 | 12/21 05:47 |
+| 0 | ACE-Step v1:smoke → Base EVD → NFT formal → NFT strong(s42) | 排隊 | 12/21 10:47 |
+| 0 | Matched LR 複驗 gate(4 個)→ 條件觸發才跑 s43/s44 複驗(最多 8 個) | 依 gate | gate 12/21 11:27;複驗最晚 12/21 21:23(在凍結後) |
 | 0 | v1 擴展 gate(2 個)→ 條件觸發才跑 s43/s44(最多 4 個) | 依 gate | 凍結後 |
-| 1(RTX 5070 Ti) | Rubric LOO lr1e4 | 執行中 | 12/21 01:07 |
-| 1 | Rubric LOO groupstd → cref1e4 → ts4 | 排隊 | 12/21 10:37 |
-| 1 | DDPO β=.02 s46 | 排隊 | 12/21 11:49(25s 部署後順延到約 14:14) |
-| 1 | (wave 25s,待審查後部署)統一 drift 指標 → B3 機制重放 → gate | 未部署 | 約 12/21 13:02 |
+| 1(RTX 5070 Ti) | Rubric LOO groupstd | 執行中 | 12/21 02:25 |
+| 1 | Rubric LOO cref1e4 → ts4 | 排隊 | 12/21 07:55 |
+| 1 | DDPO β=.02 s46 | 排隊 | 12/21 09:07(25s 部署後順延到約 11:32) |
+| 1 | (wave 25s,獨立審查中)統一 drift 指標 → B3 機制重放 → gate | 未部署 | 部署後約 12/21 10:20 |
 | 0 | (wave 25s)fp32 修正版 B3 | 未部署 | 凍結後 |
 
 - **凍結時間：** 12/21 18:00(台灣)。
-- **凍結前預計會有結果：** AR dual/prop s43/s44、matched LR s42 四格、v1 s42、Rubric LOO 四臂、25s lane 1 項目。
+- **實際速度：** Rubric LOO lr1e4 只用了約 78 分鐘(上限 240),所以下表的上限通常明顯偏晚。
+- **凍結前預計會有結果：** AR prop s44、matched LR s42 四格、v1 s42、Rubric LOO 其餘三臂、25s lane 1 項目(若部署)。
 - **凍結後才完成，屆時標 PENDING:** matched LR 與 v1 的條件式複驗、25s fp32 項目。
 - **自動化：** controller 每 10 分鐘推進一次，報告管線每 10 分鐘重建表格與圖。兩者都在叢集上執行，不依賴本機。
 
@@ -2370,7 +2393,7 @@ python -m pytest tests -q                                                    # �
 
 **重建表格與圖。**
 - `expr4/ext/report_pipeline/`(叢集 cron 版本的副本，路徑改成 placeholder):`code/build_report.py` 讀各實驗的 EVD,產生 `tables/` 與 `figures/`。
-- 本報告用的輸出放在 `notes/expr4_phase2_report/assets/`(12/20 13:31Z 建置)。
+- 本報告用的輸出放在 `notes/expr4_phase2_report/assets/`(12/20 15:21Z 建置)。
 - 所有 CI 都是 prompt-paired bootstrap(4,000 次；FAD 1,000 次)，**不包含訓練 seed 的變異**。
 
 **已知的重現限制。**

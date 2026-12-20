@@ -6,7 +6,7 @@ D100 dev set (100 prompts, one clip each, CFG 1, 50 steps). 95% CI = prompt-pair
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | rubric_like | P2_RUB_approx_ws2_s42 | none: collapsed approx arm (pooled advantage, LR 3e-4, c_ref 1e-3, 39 timesteps, 125u) | 5070Ti | 42 | 125 | PASS | -3.363 [-3.668,-3.031] | -0.2322 [-0.2629,-0.2020] | +13.511 [+11.402,+14.855] | +0.850 [+0.628,+1.088] | +262 [+64,+450] | 20.28 | -4.190 | FAIL | COLLAPSE |  |  |  |
 | nft_ctrl_70 | P2_WS2_ctrl_weak_s42_u200 | all four: formal NFT s42 on the 5070 Ti (200 rounds; anchor) | 5070Ti | 42 | 200 | PASS | -0.008 [-0.317,+0.279] | -0.1091 [-0.1361,-0.0809] | +6.626 [+4.734,+8.113] | +0.604 [+0.394,+0.830] | -1133 [-1320,-958] | 13.39 | -0.835 | FAIL | DEGRADED |  |  |  |
-| rubloo_lr1e4 | P2_RUBLOO_lr1e4_s42 | LR 3e-4 -> 1e-4 | 5070Ti | 42 | 125 | RUNNING |  |  |  |  |  |  |  |  | pending |  |  |  |
-| rubloo_groupstd | P2_RUBLOO_groupstd_s42 | advantage pooled -> group_std | 5070Ti | 42 | 125 | NOT_STARTED |  |  |  |  |  |  |  |  | pending |  |  |  |
+| rubloo_lr1e4 | P2_RUBLOO_lr1e4_s42 | LR 3e-4 -> 1e-4 | 5070Ti | 42 | 125 | PASS | +0.345 [-0.014,+0.673] | -0.0577 [-0.0870,-0.0291] | +5.133 [+3.287,+7.080] | +0.400 [+0.204,+0.615] | -877 [-1039,-732] | 11.90 | -0.482 | FAIL | DEGRADED | +3.708 [+3.274,+4.122] | -8.378 [-10.289,-5.686] | +0.1745 [+0.1410,+0.2088] |
+| rubloo_groupstd | P2_RUBLOO_groupstd_s42 | advantage pooled -> group_std | 5070Ti | 42 | 125 | RUNNING |  |  |  |  |  |  |  |  | pending |  |  |  |
 | rubloo_cref1e4 | P2_RUBLOO_cref1e4_s42 | c_ref 1e-3 -> 1e-4 | 5070Ti | 42 | 125 | NOT_STARTED |  |  |  |  |  |  |  |  | pending |  |  |  |
 | rubloo_ts4 | P2_RUBLOO_ts4_s42 | timesteps/clip 39 -> 4 | 5070Ti | 42 | 125 | NOT_STARTED |  |  |  |  |  |  |  |  | pending |  |  |  |
