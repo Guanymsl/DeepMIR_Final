@@ -121,3 +121,14 @@
 - **部署工具：** `p24.py` 原本只接受 Codex 審查者標頭。本波新增一條明確記錄的路徑：review JSON 寫為 reviewer `Claude-independent`、author `Claude`，並帶上現行 gates.py 的 2026-12-14 使用者授權字串（`gates.independent_review` 本來就接受這條路徑，且會在 reviews/ 內重驗報告 sha）。Phase 2 授權另存於 `phase2_authorization` 欄位。
 - **驗證：** 先以真實審查報告完成一次離線模擬部署（部署、重複拒絕、回復皆通過）。
 - **部署：** 2026-12-20 01:56Z 完成，plan 改為 `501d34b4`，新增 3 項，未改控制器程式。
+
+## B3 跨 seed 部署紀錄（wave 25j，2026-12-20 02:19Z）
+
+- **runtime：** bundle `expr4_phase2_b3_xseed_runtime_v1`，manifest `141e1da6…`。它是 wave 25f bundle（訓練那四個 run 的程式）的副本，`ext_code_record()` 與 checkpoint 內的 code map 逐鍵相同（record hash `71d328fa`）。改動只有以下三處：
+  - `ext/nft_checkpoint_step.py` 新增延伸 run 目標路徑：YAML 的 `run` 與 `run_overrides` 必須和該 run 的 YAML、PASS STATUS、fingerprint 一致，且不允許 retry lineage；s42 路徑行為不變；
+  - 4 個 YAML；
+  - 測試。
+- **對象：** `P2_Q4_high_{weak,strong}_s{43,44}_u200`，c=1e-4 與 c=1 兩種 replay，設計與 s42 v2 相同（4 個固定 prompt、round 0/50/200、tolerance .05）。
+- **獨立審查：** ADOPT（Claude-independent，報告 sha `f44981de…`）。審查者自行在叢集載入未被作者 helper 檢查過的 round-50 checkpoint，fingerprint 與 code map 都相符。
+- **已知風險：** c=1 replay 在真模型上的線性度尚未測過；若超出 tolerance，該 item 會明確 FAIL，不會寫入錯誤數字。
+- **repo 版本差異：** repo HEAD 的 `train_variant.py` 帶 25i hook，`ext_code_record()` 與 25f 不同，因此這四個 item 只能從 25j bundle 執行，從 HEAD 執行會被 code-map guard 拒絕。

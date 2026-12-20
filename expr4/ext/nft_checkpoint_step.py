@@ -1,9 +1,25 @@
-"""Paired one-step NFT interventions using immutable checkpoints and real AdamW moments."""
+"""Paired one-step NFT interventions using immutable checkpoints and real AdamW moments.
+
+Default target (no `run` key): the formal-config R03 run ext/R03_nft_rep5090/runs/diffusion_nft, checked against the
+formal training fingerprint and T.code_record() (P2_B3_NFT_exact_s42 / _v2, unchanged).
+
+Extension-run target (PHASE2_W25I_PREREG, B3 cross-seed): YAML keys
+  run: <ID>                 a train_variant NFT experiment; its checkpoints are read from ext/<ID>/run (read-only)
+  run_overrides: {...}      exactly the `overrides` of ext/experiments/<ID>.yaml and of the run's accepted STATUS
+The training config is train_variant.apply_overrides(formal, diffusion_nft, run_overrides, n_train) - what
+train_variant.plan() resolves for that run - so the fingerprint, the LoRA init seed (lora.init_seed = seed) and the
+replayed hyper-parameters (formal c, clip, beta, max_grad_norm) are the run's own. The policy is built and reset from
+that config exactly as train_variant.run() does before ExtTrainer trains. The checkpoint code map must equal
+train_variant.ext_code_record() of this runtime (ExtTrainer stores that record; this module is not part of it). Every
+other check (train STATUS PASS with the checkpoint sha256, META, format, method, round, data lock, reference adapter,
+smoke False, LoRA sha256, old-adapter layout, AdamW moments) is the default one. No retry lineage (prior_attempt).
+"""
 
 from __future__ import annotations
 
 import copy
 import math
+import re
 from pathlib import Path
 
 import torch
@@ -14,6 +30,7 @@ from ext import result
 
 METHOD = 'diffusion_nft'
 COEFFICIENTS = (0.0, 1e-4, 1e-3, 1e-2, 1e-1, 1.0)
+RUN_ID = re.compile(r'[A-Za-z0-9_]{1,64}')
 
 
 def flat(tensors):
@@ -32,7 +49,35 @@ def exact_gradient(loss, parameters, *, retain_graph=False):
     return flat(v if v is not None else torch.zeros_like(p) for p, v in zip(parameters, values, strict=True))
 
 
-def checked_checkpoint(cfg, run_dir, round_index, policy):
+def extension_target(base, exp):
+    """(training config, run folder) of the extension run named by exp['run'], after strict provenance checks of the
+    run's YAML and accepted experiment STATUS (no GPU work, nothing written)."""
+    from ext import run_ext
+    from ext.train_variant import METHOD_ALIASES, apply_overrides
+
+    run_id, overrides = exp.get('run'), exp.get('run_overrides')
+    if not isinstance(run_id, str) or not RUN_ID.fullmatch(run_id):
+        raise ValueError(f'Invalid target run id {run_id!r}')
+    if not isinstance(overrides, dict) or not overrides:
+        raise ValueError('run_overrides must be the non-empty overrides mapping of the target run')
+    spec = run_ext.load_experiment(run_id)
+    if (spec.get('type') != 'train_variant' or METHOD_ALIASES.get(str(spec.get('method'))) != METHOD
+            or spec.get('variants') or dict(spec.get('overrides') or {}) != overrides):
+        raise ValueError(f'{run_id} is not an NFT train_variant run with exactly these overrides')
+    cfg = apply_overrides(base, METHOD, overrides, n_train=len(C.load_split(base, 'train')))
+    fingerprint = C.train_fingerprint(cfg)
+    status = C.read_json(C.path(base, 'ext', run_id, 'STATUS.json')) or {}
+    record = status.get('result') or {}
+    if (status.get('state') != 'PASS' or status.get('experiment') != run_id or status.get('failed')
+            or status.get('mock_rm') is not False or status.get('limited') is not False
+            or record.get('method') != METHOD or record.get('train_fingerprint') != fingerprint
+            or record.get('overrides') != overrides or record.get('run_dir') != f'ext/{run_id}/run'):
+        raise ValueError(f'{run_id} has no accepted PASS record for these overrides and training fingerprint')
+    return cfg, C.path(base, 'ext', run_id, 'run')
+
+
+def checked_checkpoint(cfg, run_dir, round_index, policy, code=None):
+    """code: the expected checkpoint code map (None = T.code_record(), the formal Trainer's record)."""
     import train as T
 
     folder = run_dir / 'checkpoints' / T.ckpt_name(round_index)
@@ -43,7 +88,8 @@ def checked_checkpoint(cfg, run_dir, round_index, policy):
     state = torch.load(folder / 'state.pt', map_location='cpu', weights_only=False)
     expected = {'format': T.FORMAT, 'method': METHOD, 'round': round_index,
                 'fingerprint': C.train_fingerprint(cfg), 'data_lock_sha256': cfg['_lock_sha256'],
-                'reference_sha256': policy.lora_sha256(policy.reference_state), 'code_sha256': T.code_record()}
+                'reference_sha256': policy.lora_sha256(policy.reference_state),
+                'code_sha256': T.code_record() if code is None else code}
     failed = [key for key, value in expected.items() if state.get(key) != value]
     if failed or state.get('smoke') or policy.lora_sha256(state['lora']) != meta['lora_sha256']:
         raise ValueError(f'Checkpoint {folder.name} differs from the approved protocol: {failed}')
@@ -202,20 +248,29 @@ def run(cfg, exp, out, log=print):
     import reward as R
     from algorithms.policy import build_policy
     from ext import is_limited, run_flags
-    from ext.train_variant import formal_base, reset_policy
+    from ext.train_variant import ext_code_record, formal_base, reset_policy
 
     if is_limited(cfg) or run_flags(cfg)['mock_rm']:
         raise ValueError('This real-checkpoint run requires the approved full design and M3 scorer')
     base = formal_base(cfg)
     base['_lock_sha256'] = C.verify_lock(base)['sha256']
     prior = exp.get('prior_attempt')
+    target_id = exp.get('run')
+    if target_id is None and 'run_overrides' in exp:
+        raise ValueError('run_overrides needs run')
+    if target_id is not None and prior is not None:
+        raise ValueError('An extension-run target has no retry lineage')
     if prior is not None:
         if prior != 'P2_B3_NFT_exact_s42':
             raise ValueError('Unexpected retry lineage')
         previous = C.read_json(C.path(base, 'ext', prior, 'STATUS.json')) or {}
         if previous.get('state') != 'FAIL' or 'code_sha256' not in previous.get('error', ''):
             raise ValueError('The code-provenance retry requires the recorded pre-rollout failure')
-    train = base['train']
+    if target_id is None:
+        target, run_dir, code = base, C.path(base, 'ext', 'R03_nft_rep5090', 'runs', METHOD), None
+    else:
+        (target, run_dir), code = extension_target(base, exp), ext_code_record()
+    train = target['train']
     indices = tuple(exp['grid_indices'])
     rounds = tuple(exp['rounds'])
     if (len(indices) != train['train_timesteps_per_sample'] or len(set(indices)) != len(indices)
@@ -225,16 +280,15 @@ def run(cfg, exp, out, log=print):
     n_replayed = int(exp['replay_prompts'])
     if len(design) != exp['n_prompts'] or not 1 <= n_replayed <= len(design):
         raise ValueError('Invalid development prompt counts')
-    run_dir = C.path(base, 'ext', 'R03_nft_rep5090', 'runs', METHOD)
-    policy = build_policy(base)
-    reset_policy(policy, base, int(train['lora']['init_seed']))
+    policy = build_policy(target)
+    reset_policy(policy, target, int(train['lora']['init_seed']))
     frozen = policy.frozen_hashes()
     if frozen.get('non_lora_requires_grad', 0):
         raise RuntimeError('Frozen model exposes trainable non-LoRA parameters')
-    states = {j: checked_checkpoint(base, run_dir, j, policy) for j in rounds}
-    reward = R.build_reward(base, mock=False)
+    states = {j: checked_checkpoint(target, run_dir, j, policy, code) for j in rounds}
+    reward = R.build_reward(target, mock=False)
     try:
-        cohort = make_cohort(base, policy, reward, states[0][0], design, indices, log)
+        cohort = make_cohort(target, policy, reward, states[0][0], design, indices, log)
     finally:
         reward.close()
     reports = {}
@@ -251,10 +305,17 @@ def run(cfg, exp, out, log=print):
     tol = float(exp['linearity_tolerance'])
     passed = len(errors) == n_replayed * len(rounds) and all(math.isfinite(e) and e <= tol for e in errors)
     record = Path(out) / 'checkpoint_step.json'
-    C.write_json(record, {'design': 'Paired on fixed round-0 old-policy rollouts, M3 scores, noise and grid. Each coefficient is a separate real one-step replay from the same checkpoint and moments.',
-                          'checkpoints': reports, 'max_linearity_error': max(errors, default=None), 'tolerance': tol,
-                          'data_lock_sha256': base['_lock_sha256'], 'fixed_seeds': [v[-1] for v in cohort],
-                          'prior_attempt': prior})
+    body = {'design': 'Paired on fixed round-0 old-policy rollouts, M3 scores, noise and grid. Each coefficient is a separate real one-step replay from the same checkpoint and moments.',
+            'checkpoints': reports, 'max_linearity_error': max(errors, default=None), 'tolerance': tol,
+            'data_lock_sha256': base['_lock_sha256'], 'fixed_seeds': [v[-1] for v in cohort],
+            'prior_attempt': prior}
+    if target_id is not None:
+        body['target_run'] = {'run': target_id, 'run_dir': C.rel(base, run_dir), 'overrides': exp['run_overrides'],
+                              'train_fingerprint': C.train_fingerprint(target),
+                              'lora_init_seed': int(train['lora']['init_seed']),
+                              'formal_reference_coefficient': float(train['diffusion_nft']['reference_coefficient']),
+                              'code_record': 'train_variant.ext_code_record'}
+    C.write_json(record, body)
     counts = {'checkpoints': len(reports), 'prompts_per_checkpoint': len(cohort), 'timesteps_per_clip': len(indices),
               'replays': sum(len(item['replays']) for s in reports.values() for item in s['prompts'])}
     return result(counts, exp['expected'], failed=[] if passed else ['formal_gradient_linearity'], outputs=[record],
