@@ -25,6 +25,6 @@ Checked at 2026-12-20T11:27:27Z, just before deploy. Not one of the s42 inputs h
 
 The bundle includes the 25q amendment A2 files (`ext/analysis/p2_ddpo_b3.py`, `ext/docs/PHASE2_DDPO_B3_PREREG.md`). Their content equals commit 5e320d7; only the line endings differ.
 
-## Still open
+## Review conditions C1–C3
 
-Conditions C1–C3 from the review: prereg wording and the offline LOO analysis. Close them before anyone opens a result from the 25o/v1 s42 cells or from the LOO arms.
+Closed on 2026-12-20, after deploy and before any gated or LOO result existed: `PHASE2_W25R_PREREG.md` §9 (A1) covers C3, and `PHASE2_W25R_RUB_LOO_PREREG.md` §5 (A1) covers C1 and C2. The amendments change wording only; thresholds, code and YAMLs are unchanged.

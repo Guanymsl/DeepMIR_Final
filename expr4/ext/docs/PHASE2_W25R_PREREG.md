@@ -194,3 +194,20 @@ GQ 本身已要求 FAD 上界 ≤ +.50，所以 formal 的規則實際上等於�
 - 經 run_ext 的 STATUS 契約；
 - 18 個 YAML 都能通過 run_ext 載入，`expected` 等於 resolved plan，並與 s42 只差 seed；
 - ID 不以 `_r2`…`_r9` 結尾，且與既有 ID 及 `ORDER.json` 的 exp_prefix 不互為前綴。
+
+## 9. 審查後修訂 A1(2026-12-20 約 19:50 台灣時間；部署後、任何 gate 輸入結果產生前)
+
+本修訂只處理獨立審查(`INDEPENDENT_REVIEW_P25R.md`)的條件 C3,都是文字修正。執行中的程式、YAML、門檻和接線都不變。寫下本修訂時，25o 四格 s42 與 v1 兩個 200 輪臂都還沒有任何 STATUS(部署時的 D1 檢查見 `DEPLOY_RECORD_P25R.md`)。
+
+**C3(i):補進 §2「歧義與採用的解讀」的第 g 點。**
+
+**g. NFT weak／strong 的「同方法 LR 1e-4 格」採同列解讀。**
+- NFT 6e-4 weak 的 1e-4 格是 `P2_Q4_modern_base_s42`(1686);NFT 6e-4 strong 的 1e-4 格是 `P2_Q4_modern_highstrong_s42`。也就是 25o 矩陣同一列(同方法、同正則化強度)的 1e-4 格。
+- 理由：25o 矩陣的列定義是「方法／正則化」;第一個條件已寫明「(同方法、同正則化)」,第二個條件的「同方法」沿用同一組格最自然。若改用另一種正則化強度的 1e-4 格,LR 效應和正則化效應會混在一起，也等於多出一條原文沒有的比較。
+- §2 接線表的「同方法 LR 1e-4 格」欄本來就採這個解讀，程式常數 `LR_CELLS` 也一樣。本點只是把理由寫出來。
+
+**C3(ii):更正 §5 對 gate 原始碼 sha256 存放位置的描述。**
+- §5「輸出」最後一項寫「gate 原始碼的 sha256」在 `D100_GATE.json`。實際上程式把 `gate_source_sha256` 寫在 `ext/<gate>/STATUS.json` 的 `result` 欄位，`D100_GATE.json` 裡沒有。
+- 以 STATUS.result 為正式紀錄。`D100_GATE.json` 其餘內容照 §5 原文。
+
+**解讀注意(審查 N4,不改規則):** NFT-weak 的相鄰格 1686(FAD 18.0)落在 5090 同設定重跑全距 13.6–18.0 的上緣。6e-4 weak 若因條件 1 觸發複驗，報告時只寫「依事前規則觸發」,不能當作 LR 有效應的證據。

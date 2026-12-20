@@ -79,7 +79,7 @@ GQ(正式品質門檻，不可放寬):對同卡 Base,CLAP 下界 ≥ −.01、FA
 
 **Wave 25r 已部署(2026-12-20T11:28:01Z,rc=0;使用者離線後，審查完成才部署)。** 獨立審查 ADOPT 6/6(`notes/expr4_phase2_reviews/INDEPENDENT_REVIEW_P25R.md`);部署紀錄、D1 檢查與 N2 見 `notes/expr4_phase2_reviews/DEPLOY_RECORD_P25R.md`。plan 0995e459 → 5f2d9d12,沒有改到任何現有 code hash;22 個 item 部署後都在 WAIT。
 
-**仍待處理(只動文字和離線分析，不改門檻):審查條件 C1–C3。** 打開任何 25o/v1 s42 或 LOO 結果前要先關掉:
+**審查條件 C1–C3 已在結果產生前以 prereg 修訂關閉**(W25R prereg §9 A1、RUB_LOO prereg §5 A1;只改文字，不改門檻和程式)。內容摘要:
 - C1:RUB_LOO 第 3 節的分類有重疊。改成 COLLAPSE > DEGRADED(任一非劣性邊界失敗)> NONINF(邊界都守住、沒有獨立進步)> PASS(strict GQ)。
 - C2:RUB_LOO 第 3 節要寫明 5070 Ti 同卡 Base EVD 用 `P2_WS2_recover_X01b`、bootstrap 用 default_rng(42) 4,000/1,000,以及分類用的是各 arm 的 r125 EVD。
 - C3:W25R prereg 的 (i) 在第 2 節「歧義」補上 NFT weak/strong「同方法 LR 1e-4 格」採同列解讀及理由;(ii) 第 5 節把 gate_source_sha256 的位置改成 STATUS.result。

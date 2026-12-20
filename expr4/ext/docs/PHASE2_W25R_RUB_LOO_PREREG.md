@@ -39,3 +39,21 @@ wave 25m 的 `P2_RUB_approx_ws2_s42`(RTX 5070 Ti、s42、125 updates)相對同�
 - 不加 seed、不延長輪數；若結果有價值，s43 複驗另立波次並重新審查(HOLD)。
 - 不把任何結果稱為 Rubric 論文的重現或否證(RM、資料、backbone 設定都不同)。
 - 不使用嘉元的 RC／SpectralGuard／PromptContrast(RC 已未通過 O2 gate)。
+
+## 5. 審查後修訂 A1(2026-12-20 約 19:50 台灣時間；部署後、任何 LOO 結果產生前)
+
+本修訂只處理獨立審查(`INDEPENDENT_REVIEW_P25R.md`)的條件 C1、C2。動到的只有本節的分類定義與離線分析的寫法；YAML、訓練設定、GQ 門檻都不變。寫下本修訂時，4 個 LOO 臂都還沒開始(它們要等 `P2_B3_DDPO_smoke` 結束才會啟動)。
+
+**C1:§3 的分類改成互斥，依序判定(先符合者為準):**
+1. **COLLAPSE**:ΔM3 點估計 < −1.0(與 §3 原文相同)。
+2. **DEGRADED**:不是 COLLAPSE,且至少一項非劣性邊界不成立(CLAP 下界 < −.01、FAD 上界 > +.50、KL-PaSST 上界 > +.05 任一)。
+3. **NONINF**:三項非劣性邊界都成立，但沒有任何一項獨立改善。
+4. **PASS**:strict GQ(三項邊界都成立，且至少一項獨立改善)。
+
+原文的 DEGRADED「非 COLLAPSE，但 GQ FAIL」包含了「邊界都成立、沒有獨立改善」的情形，和 NONINF 重疊；本修訂取代原文的 DEGRADED 與 NONINF/PASS 兩行。歸因規則不變：還原臂不是 COLLAPSE,就記為「該旋鈕在此設定下是崩潰的必要條件之一」。
+
+**C2:寫明比較基準、bootstrap 與 checkpoint。**
+- **同卡 Base**:RTX 5070 Ti 的 D100 Base EVD 是 `P2_WS2_recover_X01b`(即 `ext/analysis/p2_ws2_same_card.py` 的 `base5070`)。§1 引用的 approx 數字(FAD +13.5、CLAP −.23、M3 −3.36)也是對這個 Base 算的。
+- **Bootstrap**:prompt-paired bootstrap,`numpy.random.default_rng(42)`;均值類指標(CLAP、KL-PaSST、M3)抽 4,000 次，FAD 抽 1,000 次，與 25r gate 及既有 GQ 程式(`ext/phase2_quality_gate.py` 的 `bootstrap_draws`)相同。
+- **Checkpoint**:每個臂只用它在第 125 輪(最後一輪)產生的 EVD。這是每個臂唯一的 EVD,不挑 checkpoint。
+- 任何臂若 STATUS 不是 PASS(guard 觸發、FAIL、REVIEW、缺檔),記為 FAIL 並照實報告，不重跑、不放進分類表的 PASS 行。
