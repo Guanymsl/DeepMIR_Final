@@ -1,5 +1,7 @@
 # Expr4 Phase 2 研究報告:DDPO 與 DiffusionNFT 在 ACE-Step 上的偏好微調(12/15–12/20)
 
+> **如果你還沒完成線上盲聽，請先完成再閱讀本報告。** 第 4、5、7、8 章與附錄 A 含有能辨認方法的聲學特徵(例如頻譜、亮度)，先讀會影響你的盲聽判斷。
+
 **版本：進度版(2026-12-20 晚)。** 正式凍結版預計 2026-12-21 18:00(台灣)產出。本版不等待所有 GPU 實驗完成；未完成的項目一律標 **PENDING**,不當成結果。
 
 **讀者：** Team AMBA 組員。**撰寫：** Claude(研究主執行對話)，數字取自 repo 內的預註冊、結果文件，以及叢集自動報告管線 12/20 13:31Z 的輸出。
@@ -68,33 +70,34 @@
 
 **主要發現(依證據強度排列)。**
 
-1. **原始 NFT 的退化需要「高學習率 × 弱 reference」同時成立(CONFIRMED,3 seeds,預註冊 Q4)。**
+1. **在 200 輪內，原始 NFT 的退化需要「高學習率 × 弱 reference」同時成立(CONFIRMED,3 seeds,預註冊 Q4)。**
    - 這是 LR 1e-4 × reference 係數 c 1e-4 的 2×2 交互作用。FAD 的交互作用項在 s42/s43/s44 分別是 +10.8 [+8.2, +13.0]、+4.4 [+3.1, +5.5]、+2.9 [+1.8, +4.0],三個 CI 都不含 0。
    - 只降低 LR(4e-5)或只加強 reference(c=1),FAD 變化都在 −.22 至 +.46 之間(第 11 章)。
-2. **同樣是退化，不同 seed 的型態不同(CONFIRMED 分類；機制屬 DESCRIPTIVE)。**
+2. **同樣是退化，不同 seed 的型態不同(DESCRIPTIVE;分類準則是本報告事後訂的操作定義)。**
    - s43/s44 是 reward hacking:M3 +1.17/+1.09,FAD +4.6/+2.7。
-   - s42 是 optimization collapse:M3 反而 −.55,FAD +11.3。
-   - 所以**不能把所有問題都歸因於 M3**:collapse 是最佳化本身的問題(第 6 章)。
+   - s42 的 7 次同設定重跑品質都明顯退化(ΔFAD ≥ +6.6),但 M3 沒有顯著上升(−.55 至 +.25,其中 2 次顯著下降)，依第 6 章準則歸為 optimization collapse。
+   - 所以**不能把所有問題都歸因於 M3**:collapse 時 M3 本身沒有上升，而且 Q4 顯示最佳化設定(LR × reference)是必要條件之一。collapse 在沒有 M3 偏差時是否也會發生，還沒用其他 reward 檢驗(HYPOTHESIS,第 6 章)。
 3. **M3 有可以被利用的偏差(CONFIRMED,對照實驗)。**
-   - 對真實音訊做 4 kHz 低通(響度補回)會讓 M3 上升、CLAP 下降：交互作用 M3 +.304 [+.217, +.397]、CLAP −.055 [−.081, −.031](X05,第 7 章)。
-   - 用 M3 從 32 個樣本中挑最好的，Base 的 M3 從 −.82 升到 .24,CLAP 幾乎不變(X06,第 8 章)。
+   - 4 kHz 低通(響度補回)讓生成音訊的 M3 上升，幅度明顯大於對真實音樂做同樣處理(來源交互 +.304 [+.217, +.397]);CLAP 的交互方向相反(−.056 [−.081, −.031])。響度、RMS、增益都已排除(X05,68 題不重疊複驗，第 7 章)。
+   - 用 M3 從 32 個樣本中挑最好的，Base 的 M3 從 −.82 升到 .24,CLAP 幾乎不變(X06,第 8 章，DESCRIPTIVE)。
    - 換句話說，M3 和品質指標並不總是一致，但 M3 也不是只會被欺騙(第 5 章)。
 4. **DDPO 在 200 輪內穩定但幅度小，延長訓練也會退化。**
-   - 全部 Phase 2 設定中，只有 4 個 DDPO 臂通過品質門檻 GQ:β=.04 s43/s44、β=.02 s42/s43,M3 增幅 +.02 至 +.14。其餘 DDPO 臂多半因為 CLAP 下界或 KL 未達門檻而 FAIL。
+   - 全部 Phase 2 設定中，只有 4 個 DDPO 臂通過品質門檻 GQ:β=.04 s43/s44、β=.02 s42/s43,M3 變化 +.02 至 +.14(s44 β=.04 不顯著)。其餘 DDPO 臂多半因為 CLAP 下界或 KL 未達門檻而 FAIL。
    - 同樣的 β=.04 延長到 600 輪後,s43/s44 的 FAD 是 +3.36/+1.16、CLAP −.057/−.054,GQ FAIL。所以「DDPO 不會退化」只在 200 輪內成立。
-   - 對稱 B3 顯示 DDPO 的 KL 項確實在每一步把模型往 reference 拉回，但只讓一步位移改變約 1–1.5%;正式 NFT 的 reference 項在一步更新中可以忽略(DESCRIPTIVE,第 12–13 章)。
-5. **強 reference 讓 NFT 安全，但仍沒有任何 NFT 設定通過 GQ。**
-   - c=1:M3 +.14 至 +.30,FAD −.22 至 +.46,FAD 上界常常超過 +.50(第 16 章)。
-   - c=3(600 輪):比 c=1 少了約 .20 的 M3,換到約 .51 的 FAD 改善。5090 上 FAD 上界 +.541,依規則仍是 FAIL。
+   - 對稱 B3 顯示，在量測的 checkpoint 上,DDPO 的 KL 項確實在一步更新中把模型往 reference 拉回，但只讓位移改變約 1–1.5%;正式 NFT 的 reference 項在一步更新中可以忽略(DESCRIPTIVE,第 12–13 章)。
+5. **強 reference 在 200 輪內避免了大幅退化，但沒有任何 NFT 設定通過 GQ(DESCRIPTIVE)。**
+   - c=1(200 輪，3 seeds × 2 GPU 方向一致):M3 +.14 至 +.30,FAD −.22 至 +.46,FAD 上界常常超過 +.50。
+   - c=1 延長到 600 輪仍會退化(ΔFAD +.86 [+.35, +1.28],FAIL),所以強 reference 只是延緩退化(第 16 章)。
+   - c=3(600 輪，只有 s42):比 c=1 少了約 .20 的 M3,換到約 .51 的 FAD 改善。5090 上 FAD 上界 +.541,依規則仍是 FAIL。
 6. **Adaptive Reference 沒有穩定優於 fixed c=1(DESCRIPTIVE)。**
-   - PI 控制器在 s42 幾乎把模型留在 Base(ΔM3 +.03)。在 s43/s44,M3 +.47,但 FAD 比 c=1 差：s43 +.57 [+.18, +.93];s44 +.39,CI 含 0。
+   - PI 控制器在 s42 幾乎把模型留在 Base(ΔM3 +.03)。在 s43/s44,M3 +.47–.48,但 FAD 比 c=1 差：s43 +.57 [+.18, +.93];s44 +.39,CI 含 0。
    - 控制器有明顯震盪：c 的 max/min 在 2 到 1,000 之間(第 17、18 章)。
-   - dual、proportional 的 s43/s44 正在 GPU 上跑。
+   - dual s43 執行中;dual s44、prop s43/s44 排隊中(最晚 12/21 02:27)。
 7. **重現性。**
-   - 換 GPU(5090 ↔ 5070 Ti)幾乎不影響主要結論：c=1 的 DiD 約 0。但小的 M3 效果不能跨卡解讀：DDPO 的 M3 在兩張卡上符號相反(第 9 章)。
-   - 同設定重跑的變異很大：正式 NFT s42 三次重跑的 FAD 是 18.0/13.6/14.6(第 10 章)。所以小於約 4 FAD 的單一 seed 差異，不能解讀成方法效果。
+   - 正式 NFT 的退化在兩張 GPU(5090、5070 Ti)上都重現(CONFIRMED);強 reference 臂的效果跨卡一致(c=1 的 DiD 約 0,DESCRIPTIVE)。|ΔM3| 約 .25 以下的小效果跨卡不穩定，例如 DDPO 的 M3 在兩張卡上符號相反(第 9 章)。
+   - 同設定重跑的變異很大：正式 NFT s42 在 5090 上三次重跑的絕對 FAD 是 18.0/13.6/14.6(第 10 章)。所以小於約 4 FAD 的單一 seed 差異，不能解讀成方法效果。
 8. **數值稽核(第 26 章)。**
-   - 「s42 reference deviation 1.47 對 s43/s44 .006」不是 logging bug。這個量每輪只用 1 個 prompt,而且是在模型自己的樣本上量的；在固定輸入上，三個 seed 只差 1.35–2.4 倍。
+   - 「s42 reference deviation 1.47 對 s43/s44 .006」不是 logging bug。這個量每輪只用 1 個 prompt,而且是在模型自己的樣本上量的；在固定輸入上，三個 seed 只差 1.35–2.4 倍(固定 bank 的 s42 用同 seed 的重跑 R03)。
    - DDPO B3 R04 的 linearity FAIL 維持；初步原因是 bf16 backward 的非線性，放大機制待 GPU 重放確認。
 
 **目前不能下的結論。**
@@ -109,13 +112,13 @@
 |---|---|---|---|
 | Base/DDPO/NFT 主結果 | 4 | 已完成 | NFT 品質退化，DDPO 幾乎不動 |
 | X05 低通／音量、X06 BoN | 7–8 | 已完成 | M3 偏好低通音訊；挑樣本可以提高 M3 而不傷 CLAP |
-| 跨 GPU、重跑變異 | 9–10 | 已完成 | 跨卡一致；同 seed 重跑 FAD 差到約 4.4 |
-| Q4 LR × Reference | 11 | 已完成(200 輪)；600 輪延伸未觸發 | 退化來自交互作用 |
-| NFT/DDPO B3 | 12–13 | 已完成；R04 一格正式 FAIL | 正式 NFT(c=1e-4)的 reference 梯度在一步更新中可以忽略(≤ .016%);DDPO 的 KL 項讓一步位移改變約 1–1.5% |
-| Fixed c=1/c=3 | 16 | 已完成 | 安全，但貼著 FAD 門檻 |
-| Adaptive Reference | 17–18 | s42 完成；dual/prop s43/s44 執行中 | 沒有穩定優於 c=1 |
+| 跨 GPU、重跑變異 | 9–10 | 已完成 | 退化跨卡重現；小 M3 效果跨卡不穩；同 seed 重跑 FAD 差到約 4.4 |
+| Q4 LR × Reference | 11 | 已完成(200 輪)；600 輪延伸未觸發 | 200 輪內退化來自交互作用 |
+| NFT/DDPO B3 | 12–13 | 分析完成，待審查；R04 一格正式 FAIL | 正式 NFT(c=1e-4)的 reference 梯度在一步更新中可以忽略(≤ .016%);DDPO 的 KL 項讓一步位移改變約 1–1.5% |
+| Fixed c=1/c=3 | 16 | 已完成 | 200 輪內避免大幅退化；600 輪仍退化；貼著 FAD 門檻 |
+| Adaptive Reference | 17–18 | PI 三 seed 完成；dual s43 執行中，其餘排隊 | 沒有穩定優於 c=1 |
 | Matched LR | 15 | 排程中(PENDING) | — |
-| ACE-Step v1 | 24 | smoke PASS;其餘 PENDING | — |
+| ACE-Step v1 | 24 | 5070 Ti smoke PASS;其餘 PENDING | — |
 | Rubric 近似 LOO | 22 | 執行中(PENDING) | 近似臂 collapse,原因待拆解 |
 | 數值稽核 | 26 | CPU 完成；GPU 驗證待部署 | 不是 logging bug |
 | 盲聽 | 25、附錄 A | 收集中(PENDING) | 音訊完整性稽核 PASS |
@@ -385,7 +388,7 @@ M3 是學習型 reward,本身是人類偏好的代理(proxy)。如果訓練讓 M
 ### 5.3 結果
 
 **(a)大幅更新時:M3 上升、品質下降**
-- Expr4 正式 NFT:驗證 M3 +0.677,但 test set 的 CLAP、FAD、KL-PaSST 全部顯著變差(第 4 章)〔final_report §7〕。
+- Expr4 正式 NFT:第 0→150 輪驗證 M3 +0.795 [+0.55, +1.03](hacking 型);到第 200 輪 M3 變化的 CI 已跨 0(+0.677 [−0.017, +1.29]),而 test set 的 CLAP、FAD、KL-PaSST 全部顯著變差，第 6 章因此把第 200 輪歸為 collapse 型〔P1A §1;final_report §7〕。
 - 正式 NFT s43 / s44:ΔM3 +1.170 / +1.094,ΔFAD +4.572 / +2.711,ΔKL +0.360 / +0.177〔master_vs_base〕。
 - official-like light(第 21 章):ΔM3 +1.434 [+1.294, +1.586],ΔFAD +9.454 [+7.286, +10.701],ΔCLAP −0.1120〔master_vs_base〕。
 
@@ -506,7 +509,7 @@ drift 與梯度範數**不當判準**,只作輔助描述:log 裡的 `reference_d
 
 ### 7.1 動機
 
-正式 NFT 的輸出頻寬大幅縮減(test 重心 2167 → 632 Hz),同時 M3 上升。合理的懷疑是:**M3 是否偏好低通(變暗)的音訊?** 但低通也會改變響度與能量,所以必須排除「其實只是音量變了」這個混淆。
+正式 NFT 的輸出頻寬大幅縮減(test 重心 2167 → 632 Hz),同時訓練中期的驗證 M3 上升。合理的懷疑是:**M3 是否偏好低通(變暗)的音訊?** 但低通也會改變響度與能量,所以必須排除「其實只是音量變了」這個混淆。
 
 ### 7.2 方法與控制變因
 
@@ -1185,7 +1188,7 @@ $$\mathrm{KL}_j=\kappa_j\,\mathrm{MSE}_j,\qquad \kappa_j=\frac{\alpha_j^2}{2\sig
 **目前狀態：**
 
 - 12/20 13:31Z 建置時，四個新格、四個複驗 gate 與 8 個複驗臂都是 `NOT_STARTED`〔REPORT_ASSETS §Matched LR〕；跨方法比較的 8 個對比全部是 PENDING〔tables/matched_lr_cross_method〕。
-- 依 12/20 約 20:30 的排程，25o 排在 lane 0 的 AR s43／s44 之後，s42 四格預估 12/21 05:30 前後完成；複驗 gate 預估 ≤ 12/21 16:15〔RESEARCH_HANDOFF §2〕。
+- 依 12/20 13:51Z 的排程(附錄 B),25o 排在 lane 0 的 AR s43／s44 之後,s42 四格最晚 12/21 07:45 完成；複驗 gate 最晚 12/21 13:25,條件式複驗可能在凍結後。
 - 複驗臂能否趕在 12/21 18:00 資料凍結前完成，目前未定〔PHASE2_W25R_PREREG §6〕。
 - **本章所有新格的結果：排程中，結果 PENDING。**
 
@@ -1536,7 +1539,7 @@ Wave 25i 要檢驗：**用分層抽樣降低 timestep 抽樣變異，能不能�
 
 - 在正式 NFT 設定下，單純讓 4 個 timestep 分散到各區段，不能阻止品質退化。
 - 依預註冊，本項的結論是「無證據顯示分層有益」，此方向不再投入正式軌跡〔PHASE2_INCREMENT §6〕；wave 25k 也明列不重做這個方向〔PHASE2_W25K_PREREG §不做的事〕。
-- 這和第 11 章一致：退化主要由步長與約束強度決定，不是由 timestep 抽樣的細節決定。
+- 目前沒有證據顯示 timestep 分層能減輕退化(只有 1 個 seed、1 次 run,檢定力不足)。
 
 **尚不能支持：**
 
@@ -1635,7 +1638,7 @@ NFT 的退化有一致的頻譜特徵〔PHASE2_W25I_PREREG §依據〕：
 
 ### 21.1 動機
 
-Expr4 正式 NFT 在 ACE-Step 1.5 Base 上的品質明顯退化。正式 A3 第 200 輪 ΔFAD +5.89 [4.07, 7.18]、ΔKL-PaSST +0.523 [+0.343, +0.710]〔NFT_OFFICIAL_RUBRIC_AUDIT.md §5〕;Phase 2 的正式 NFT s42(1686,RTX 5090)ΔFAD +11.306 [+8.624, +13.618]〔REPORT_ASSETS.md「Master table」〕。可是 Rubric 論文用同一個演算法在 ACE-Step v1 上報告了正面結果。所以要先回答兩個問題:
+Expr4 正式 NFT 在 ACE-Step 1.5 Base 上的品質明顯退化。正式 A3 第 200 輪 ΔFAD +5.89 [4.07, 7.18]、ΔKL-PaSST +0.523 [+0.336, +0.712]〔final_report;與第 4 章一致〕;Phase 2 的正式 NFT s42(1686,RTX 5090)ΔFAD +11.306 [+8.624, +13.618]〔REPORT_ASSETS.md「Master table」〕。可是 Rubric 論文用同一個演算法在 ACE-Step v1 上報告了正面結果。所以要先回答兩個問題:
 
 1. 我們是不是把官方公式移植錯了?
 2. 如果公式沒錯，我們和官方、和 Rubric 論文到底差在哪裡?
@@ -1822,7 +1825,7 @@ Rubric 論文在 ACE-Step v1 上用 NFT 得到正面結果，而且訓練預算�
 - **不做的事**〔同 §4〕:
   - 不加 seed、不延長輪數;s43 複驗要另立波次(HOLD)。
   - 不使用嘉元 branch 的 RC、SpectralGuard、PromptContrast。
-- **時程:** 估計合計 8.7 GPU-h〔同 §2〕;lane 1 預估 12/21 07:20(台灣時間)完成〔RESEARCH_HANDOFF_LATEST.md §2〕。
+- **時程:** 估計合計 8.7 GPU-h〔同 §2〕;lane 1 最晚 12/21 10:37(台灣時間)完成(附錄 B,12/20 13:51Z 排程)。
 
 ### 22.5 為什麼不能稱為 Rubric 論文的重現或否證
 
@@ -2065,7 +2068,7 @@ Rubric 論文在 ACE-Step v1 上得到正面結果，我們在 1.5 上看到穩�
 - **`P2_V1_smoke_ws2`:PASS**〔RESEARCH_HANDOFF_LATEST.md §11〕。smoke 的規則是全部檢查通過才記 PASS,所以這代表 5070 Ti 上的 S1–S3 都過了，包括 ≤15 GB 的上限〔PHASE2_V1_IMPL.md §7〕。實際峰值 VRAM 與每首生成秒數：未查證(來源沒有列出數值)。
 - **`P2_V1_smoke_5090`:** 狀態未查證(交接文件只寫排在 25o 之後)。
 - **其餘項目:** `P2_V1_base_evd`、`P2_V1_nft_formal_s42`、`P2_V1_nft_strong_s42` 在 12/20 13:31Z 建置時都是 NOT_STARTED,**排程中，結果 PENDING**〔backbone_v1_vs_15.md;REPORT_ASSETS.md「ACE-Step v1」〕。
-- **時程:** 預估 v1 兩臂 12/21 09:00(台灣時間)左右完成;v1 s43/s44 的 gate 最晚約 12/21 21:30,多半在 12/21 18:00 凍結之後〔RESEARCH_HANDOFF_LATEST.md §2〕。v1 結果不阻塞主報告〔PHASE2_V1_VS_15_PREREG.md「Part B 部署紀錄」〕。
+- **時程:** v1 smoke、Base EVD 與兩臂最晚 12/21 12:45(台灣時間)完成;擴展 gate 與 v1 s43/s44 在 12/21 18:00 凍結之後(附錄 B,12/20 13:51Z 排程)。v1 結果不阻塞主報告〔PHASE2_V1_VS_15_PREREG.md「Part B 部署紀錄」〕。
 
 **表 backbone_v1_vs_15(節錄;每臂對自己骨幹的 Base,RTX 5090,D100)**
 
@@ -2128,9 +2131,9 @@ Rubric 論文在 ACE-Step v1 上得到正面結果，我們在 1.5 上看到穩�
 | LoRA 沒有啟用 | 排除 | Adaptive PI 的 LoRA sha 等於生成時登記的 sha;‖BA‖ = 1.41,不是 0 |
 | GPU 隨機性 | 排除 | 同一張 5090 上重複生成 Base,6 個 prompt 的 sha256 完全相同，所以差異只能來自 LoRA |
 
-- **相似的兩段：** 9/12 組裡最相似的一對都是 **Base 與 Adaptive Reference PI**(δ = 1.2e-3,s42,第 200 輪)。這 9 組的 waveform correlation 是 .995–.999,12 組平均 .985、最小 .935,差異 SNR 中位數 22.4 dB。
+- **相似的兩段(只和舊版五方法題組有關，新版 `web3` 不含 Adaptive PI):** 9/12 組裡最相似的一對都是 **Base 與 Adaptive Reference PI**(δ = 1.2e-3,s42,第 200 輪)。這 9 組的 waveform correlation 是 .995–.999,12 組平均 .985、最小 .935,差異 SNR 中位數 22.4 dB。
 - **噪聲底：** 同一個 Base 換 GPU(5090 對 5070 Ti)的差異 SNR 是 11.5–36.0 dB,和上面同一個數量級。也就是說，Adaptive PI 對 Base 的改變，大約和換一張 GPU 的影響差不多大。
-- **尾段：** 有一個方法在 8/12 組會把最後 1 秒填滿聲音(> −40 dBFS),其他四個方法在 12 組都以近乎靜音結束(≤ −57 dBFS)。這是模型的真實行為，不是處理錯誤。**是哪一個方法，以及逐組數字，放在研究者專用附錄，盲聽收集結束後再公開**(理由見附錄 A)。
+- **尾段：** 稽核也檢查了各方法的尾段音量與長度。所有檔案都是完整的 10.000 秒，沒有補零、裁切或編碼錯誤；各方法之間觀察到的差異都是模型的真實輸出。逐方法的尾段結果涉及可辨識的聽感特徵，放在研究者專用附錄，盲聽收集結束後公開(理由見附錄 A)。
 
 **和客觀指標一致。** D100 上，Adaptive PI s42(5090)相對 Base 的變化是所有 NFT 設定中最小的:ΔCLAP +.0011 [−.0038, +.0060]、ΔFAD +.028 [−.099, +.156]、ΔM3 +.032 [+.014, +.050]。但同樣設定換成 s43、s44,ΔM3 是 +.478 與 +.474,模型明顯離開了 Base〔assets/tables/master_vs_base〕。**所以「接近 Base」是 s42 這個 checkpoint 的現象，不是 Adaptive Reference 的一般性質。**
 
@@ -2206,32 +2209,33 @@ Rubric 論文在 ACE-Step v1 上得到正面結果，我們在 1.5 上看到穩�
 | Config | seed | GPU | checkpoint | n | 狀態 | 可支持 | 不能支持 |
 |---|---|---|---|---|---|---|---|
 | NFT c=1e-4 LR 1e-4(5 runs)log 與既有 bank | 42×4、43、44 | 5090 | r0–r200 | 200 輪；bank 2 prompt × 4 clip | 已完成(描述性) | 不是 logging bug;差距來自 on-policy 輸入分布 | 參數 drift 的 seed 間差異大小(等 25s) |
-| B3 DDPO R04 r200 `e4_train_066` | 42 | 5090 | r200 | 1 格 × 6 係數 | 正式 FAIL;根因 PENDING | bf16 有約 1.3% 的固有非線性誤差 | .107 的放大機制；修正後是否通過 |
+| B3 DDPO R04 r200 `e4_train_066` | 42 | 訓練 5090;診斷 5070 Ti | r200 | 1 格 × 6 係數 | 正式 FAIL;根因 PENDING | bf16 有約 1.3% 的固有非線性誤差 | .107 的放大機制；修正後是否通過 |
 
 
 ## 27. 目前研究結論
 
 證據等級標在每條結論後；「不能支持」的部分同樣重要。
 
-1. **原始 NFT 的品質退化，是最佳化設定的交互作用，不是單一原因(CONFIRMED)。**
-   - 高 LR(1e-4)與弱 reference(c=1e-4)同時成立才會退化，三個 seed 的交互作用 CI 都不含 0。
+1. **原始 NFT 的品質退化，是最佳化設定的交互作用，不是單一原因(CONFIRMED,200 輪內)。**
+   - 在 200 輪內，高 LR(1e-4)與弱 reference(c=1e-4)同時成立才會大幅退化，三個 seed 的交互作用 CI 都不含 0。
    - **不能支持：** 「NFT 本身比 DDPO 差」。兩者的有效步長不同，matched LR 實驗還沒跑。
-2. **reward hacking 與 optimization collapse 要分開看(CONFIRMED 分類)。**
-   - s43/s44 是 M3 上升、品質下降(hacking)。s42 是 M3 與品質一起下降(collapse)。
-   - **不能支持：** 「所有問題都是 M3 造成」。collapse 不需要 reward model 的偏差就能發生。
+2. **reward hacking 與 optimization collapse 要分開看(DESCRIPTIVE;分類準則是事後的操作定義)。**
+   - s43/s44 是 M3 上升、品質下降(hacking)。s42 是品質下降而 M3 沒有上升(collapse)。
+   - **不能支持：** 「所有問題都是 M3 造成」。collapse 不需要 reward 上升就會發生，最佳化設定至少是原因之一；但它是否與 M3 偏差完全無關，還沒用其他 reward 檢驗。
 3. **M3 有可以被利用的偏差(CONFIRMED,對照實驗)。**
-   - 低通濾波可以讓 M3 上升、CLAP 下降。
-   - **不能支持：** 「M3 沒用」。用 M3 挑樣本(BoN)能提高 M3 而 CLAP 不變，說明 M3 仍帶有部分有用訊號。
+   - 4 kHz 低通讓生成音訊的 M3 上升幅度大於真實音樂，CLAP 方向相反。
+   - **不能支持：** 「M3 沒用」。用 M3 挑樣本(BoN)能提高 M3 而 CLAP 不變(DESCRIPTIVE),說明 M3 仍帶有部分有用訊號。
 4. **DDPO β=.04 在 200 輪內穩定，延長到 600 輪也會退化(CONFIRMED,s43/s44)。**
-   - 目前通過 GQ 的 4 個臂全是 200 輪的 DDPO,但 M3 增幅只有 +.02 至 +.14。
+   - 目前通過 GQ 的 4 個臂全是 200 輪的 DDPO,但 M3 變化只有 +.02 至 +.14(其中 s44 不顯著)。
    - **不能支持：** 「DDPO 天生不會 reward hacking」。
-5. **強 reference(c=1、c=3)讓 NFT 不再退化，但還沒有 NFT 設定通過 GQ(CONFIRMED,3 seeds × 2 GPU)。**
+5. **強 reference(c=1)在 200 輪內避免了正式 NFT 的大幅退化(3 seeds × 2 GPU 方向一致),但還沒有 NFT 設定通過 GQ(DESCRIPTIVE)。**
+   - c=1 延長到 600 輪仍退化(ΔFAD 約 +.8,FAIL),c=3 只有 s42。
    - FAD 上界常在 +.50 附近；門檻不放寬,+.51 視為 FAIL。
 6. **Adaptive Reference 目前沒有穩定優於 fixed c=1(DESCRIPTIVE)。**
    - 控制器有明顯震盪,s42 的結果接近 Base。
-   - dual/prop 的 s43/s44 仍在 GPU 上跑。
-7. **重現性(CONFIRMED)。**
-   - 跨 GPU 的結論一致。
+   - dual s43 執行中;dual s44、prop s43/s44 排隊中。
+7. **重現性。**
+   - 正式 NFT 的退化跨 GPU 重現(CONFIRMED);強 reference 臂的效果跨卡一致(DESCRIPTIVE);|ΔM3| 約 .25 以下的小效果跨卡不穩定。
    - 同 seed 重新訓練的 FAD 變異可達約 4.4,prompt bootstrap CI 不包含這部分變異。
 8. **數值稽核(CPU 階段已完成，GPU 驗證 PENDING)。**
    - `reference_deviation` 的 seed 間差異不是 logging bug,而是 on-policy 單輪指標本身不穩定。
@@ -2239,7 +2243,7 @@ Rubric 論文在 ACE-Step v1 上得到正面結果，我們在 1.5 上看到穩�
    - B3 在 bf16 下有約 1.3% 的固有非線性誤差。
 
 **報告與簡報應採用的說法(對外)。**
-- 「在我們的設定下(ACE-Step 1.5、M3、200 輪、D100),原始 NFT 的退化來自高學習率與弱 reference 的交互作用。加強 reference 可以避免退化，但 reward 增幅也隨之變小；DDPO 在 200 輪內穩定，但幅度同樣很小。」
+- 「在我們的設定下(ACE-Step 1.5、M3、200 輪、D100),原始 NFT 的退化來自高學習率與弱 reference 的交互作用。加強 reference 可以在 200 輪內避免大幅退化，但 reward 增幅也隨之變小，延長訓練仍會退化；DDPO 在 200 輪內穩定，但幅度同樣很小。」
 - 不使用「DiffusionNFT 失敗」或「M3 是所有問題的根源」這類說法。
 
 
@@ -2248,7 +2252,7 @@ Rubric 論文在 ACE-Step v1 上得到正面結果，我們在 1.5 上看到穩�
 | 問題 | 為什麼重要 | 下一步 | 狀態／ETA(台灣時間) |
 |---|---|---|---|
 | DDPO 與 NFT 在相同有效步長下的比較 | 決定「方法差異」還是「步長差異」 | matched LR(25o)s42 四格，加上機械複驗 gate(25r) | 排程中；s42 最晚 12/21 07:45,複驗依 gate,可能在凍結後 |
-| Adaptive Reference 的 seed 穩健性 | 目前只有 s42 完整 | AR dual/prop s43/s44 | dual s43 執行中；全部最晚 12/21 02:27 |
+| Adaptive Reference 的 seed 穩健性 | PI 有三個 seed;dual、prop 只有 s42 | AR dual/prop s43/s44 | dual s43 執行中，其餘排隊；全部最晚 12/21 02:27 |
 | Rubric 近似臂 collapse 的歸因 | 4 個旋鈕同時改，無法歸因 | 25r leave-one-out 四臂 | lr1e4 執行中；全部最晚 12/21 10:37 |
 | ACE-Step v1 與 v1.5 的差別 | 結論能否推廣到其他 backbone | 25p v1 smoke、Base EVD、formal/strong | 排程中；最晚 12/21 12:45 |
 | 統一 drift 指標與 B3 linearity 的機制 | 修正 drift 敘述；確認 R04 的 FAIL 原因 | wave 25s(已預註冊，等待獨立審查) | 部署後約 12/21 13:02;fp32 修正版在凍結後 |
@@ -2273,7 +2277,7 @@ Rubric 論文在 ACE-Step v1 上得到正面結果，我們在 1.5 上看到穩�
 同一個 prompt 下，五個模型用同一個 generation seed,全部在 RTX 5090 上生成(CFG 1,50 步，每段 10 秒)，響度對齊到 −19.5 LUFS。
 
 **2. Base 與 Adaptive PI 高度相似的稽核結果。**
-- 12 組裡有 9 組最相似的一對是 Base 與 Adaptive PI,waveform correlation .995–.999。
+- (只和舊版五方法題組有關，新版不含 Adaptive PI)12 組裡有 9 組最相似的一對是 Base 與 Adaptive PI,waveform correlation .995–.999。
 - 兩者的差異大約和「同一個 Base 換一張 GPU 生成」一樣大。
 - D100 客觀指標也一致:Adaptive PI s42 相對 Base 的變化是所有 NFT 設定中最小的(ΔFAD +.028、ΔM3 +.032)。詳見第 25 章。
 
@@ -2291,10 +2295,8 @@ Rubric 論文在 ACE-Step v1 上得到正面結果，我們在 1.5 上看到穩�
 - 另外，同樣設定的 s43、s44 都明顯離開了 Base(ΔM3 約 +.47),所以這不是 Adaptive Reference 的一般性質。
 
 **5. 尾段音訊的差異。**
-- 稽核發現：五個方法中，只有一個方法在多數題組(8/12)會把最後 1 秒填滿聲音；其他方法都以模型生成的近乎靜音結束。
-- 這是真實的模型行為，不是補零或編碼錯誤。
-- **是哪一個方法，以及逐組的音量數字，盲聽結束後才公開。** 正式盲聽現在只有三個方法，公開「哪一個方法有聲音結尾」就等於告訴受試者怎麼認出那個方法。
-- 這個線索會造成部分破盲，已寫入盲聽 protocol 的限制。
+- 稽核檢查了各方法的尾段音量與長度。所有檔案都是完整的 10.000 秒，沒有補零、裁切或編碼錯誤；各方法之間觀察到的差異都是模型的真實輸出。
+- 逐方法的尾段結果涉及可辨識的聽感特徵，放在研究者專用附錄，盲聽收集結束後公開。正式盲聽每組只有三段，公開這類特徵等於告訴受試者怎麼認出某個方法。
 
 **6. 為什麼正式課堂盲聽改回 Base、DDPO、Original NFT 三組?**
 - 團隊決定(2026-12-20 晚)：期末報告要比較的是 baseline、DDPO、DiffusionNFT 三個方法。每組 5 段讓問卷太長，現在約 20–25 分鐘。
@@ -2307,7 +2309,7 @@ Rubric 論文在 ACE-Step v1 上得到正面結果，我們在 1.5 上看到穩�
 
 **7. 這不代表停止 Fixed Reference 與 Adaptive Reference 的研究。**
 - 盲聽只是評估方式之一。Fixed／Adaptive Reference 仍用 D100 客觀指標(CLAP、FAD、KL-PaSST、M3)與預註冊的品質門檻評估。
-- 目前 GPU 上正在跑 Adaptive Reference dual(multiplicative)s43/s44,接著是 proportional s43/s44(見附錄 B)。
+- 目前 GPU 上正在跑 Adaptive Reference dual(multiplicative)s43;dual s44 與 proportional s43/s44 排隊中(見附錄 B)。
 - Fixed reference c=1、c=3 的結果見第 16 章，Adaptive Reference 見第 17、18 章。
 
 

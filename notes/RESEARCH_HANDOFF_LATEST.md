@@ -158,7 +158,7 @@ Phase 2 已完成 item 實耗(STATUS started→updated 加總，12/20 18:40):35.
   - 章節原稿在 `sections/`,用 `build_report.py` 組裝並轉 PDF(Edge headless)。
   - 圖表素材是 `assets/`,取自報告管線 12/20 13:31Z 的建置。
   - **12/21 18:00 要產出凍結版：** 先換成凍結快照的 assets,更新各章的 PENDING 項目，再重建。
-- **盲聽相關：** 研究者專用的音訊診斷附錄只放本機 `final_project/deliverables_20261221/PRIVATE_KEY_DO_NOT_SHARE/RESEARCHER_ONLY_APPENDIX_AUDIO_20261220.md`。公開報告不寫是哪個方法有聲音結尾，因為那是 `web3` 的破盲線索。
+- **盲聽相關：** 研究者專用的音訊診斷附錄只放本機 `final_project/deliverables_20261221/PRIVATE_KEY_DO_NOT_SHARE/RESEARCHER_ONLY_APPENDIX_AUDIO_20261220.md`。公開報告不寫逐方法的尾段聽感結果，因為那是 `web3` 的破盲線索。
 - **報告管線程式副本：** `expr4/ext/report_pipeline/`(路徑改成 placeholder)。
 - **數值稽核：** `expr4/ext/docs/NUMERICAL_AUDIT_2026-12-20.md`。
 - **wave 25s:** 程式由背景 agent 實作中，`num_*.py`、`ddpo_checkpoint_step.py`、`run_ext.py` 的修改都還沒提交。部署流程依序是：驗收 → build/dry-run → 獨立審查 → 部署。部署前要再確認 live plan sha;目前是 `5f2d9d12`。
