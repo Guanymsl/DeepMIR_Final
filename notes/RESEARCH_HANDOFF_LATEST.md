@@ -85,7 +85,10 @@ GQ(正式品質門檻，不可放寬):對同卡 Base,CLAP 下界 ≥ −.01、FA
 - C3:W25R prereg 的 (i) 在第 2 節「歧義」補上 NFT weak/strong「同方法 LR 1e-4 格」採同列解讀及理由;(ii) 第 5 節把 gate_source_sha256 的位置改成 STATUS.result。
 - 解讀時要注意(N4):NFT-weak 相鄰格(FAD 18.0)落在 5090 重跑區間 13.6–18.0 的上緣，所以 6e-4 若觸發複驗，只能寫成「依規則觸發」,不能當作 LR 有效應的證據。
 
-**報告 registry 擴充(25o/25p/25q/25r arm 加進遠端 `code/registry.py`)由一個 agent 進行中，可能因斷線中途停止。** 它被要求先備份 `code/` 為 `code.bak.<stamp>/`。若之後遠端建置的 RECEIPT 出現 failure 或 `BLOCKED_*`,把 `code/` 換回最新的 `code.bak.*`(或比對差異修好)並刪掉 BLOCKED 檔;凍結建置最多重試 3 次，失敗會寫 `BLOCKED_FREEZE`——回來後第一件事先檢查。
+**報告 registry 擴充已完成(12/20 約 19:40 台灣時間)。** 遠端報告管線現在會產出 25o/25p/25r 的表格(`matched_lr`、`matched_lr_cross_method`、`backbone_v1_vs_15`、`rubric_loo`,圖 `figures/i_matched_lr.png`)和 25q B3 stage(`b3_ddpo/`);各 item PASS 後會自動補進來。驗證：正式建置 job 1759 success、`stage_errors` 為空,GQ 計數 {FAIL 41, NONINF 8, PASS 4} 不變，舊表 22/24 個檔案逐位元相同(差異只在仍在跑的 AR_WS2_pi_s44 那一列);隔離測試 job 1757 包含刻意弄壞新 stage 的情形，建置仍 success,只把錯誤記進 RECEIPT。我另外查過：最新 RECEIPT 有 `new_waves`、沒有 `BLOCKED_*` 檔、crontab 原有各行都在、程式裡沒有憑證字串。driver、凍結/重試邏輯、GQ 門檻和 bootstrap 次數沒動。舊程式備份在 `<SHARED>/expr4_report_auto/code.bak.20261220T112419Z/`,出問題時換回即可。
+
+- **設計選擇(預設保留，可改):** 為了讓舊表維持逐位元相同，新波次的 arm 不放進 `master_vs_base`、`absolute_metrics` 和舊的 GQ 計數，只出現在新表裡；它們的 GQ 計數在 `RECEIPT.new_waves`。要併進總表是一行修改，但總表會多出列。
+- **v1 配對**:程式依同一 evaluator、同 100 個 D100 prompt、10 秒裁切判斷可配對，但 `P2_V1_base_evd` 還沒跑，尚未用真實資料確認。每次建置都會重新檢查；不可配對時該 arm 標 INVALID、只列描述性平均，建置不會失敗。
 
 ## 5. 已實作但未部署 / 未實作
 
@@ -138,5 +141,6 @@ Phase 2 已完成 item 實耗(STATUS started→updated 加總，12/20 18:40):35.
 2. **結果分析**:25n、25o、25p、`P2_OFF_light_s42`、`P2_DDPO_b02_s46`。
 3. **`build_report.py` 重跑**(遠端報告管線已每 10 分鐘自動重算 registry 內的 arm;25o/25p/25q/25r 的 arm 要等 registry 擴充完成)。
 4. **P0 slides**。
-5. 盲聽(網站、音訊、資料收集、統計)由盲聽 session 負責；狀態檔在 `final_project/deliverables_20261221/BLIND_LISTENING_STATUS.md`(不含個別評分)。報告中盲聽欄位維持 PENDING,直到該檔給出結果。
-6. 移交時的補充說明在 `tmp/RESEARCH_HANDOFF_ADDENDUM_20261220.md`。其中 `tmp/expr4_ddpo_b3` 已併入並部署為 25q(`5e320d7`);`tmp/expr4_reg_math`(68c88b3、92393d2)仍是 HOLD(見 §5 第 1 點)。
+5. **引用 drift 前先查 `reference_deviation`**:正式 NFT s42(1686、rep2、rep3)最後的 reference_deviation 約 1.3–1.7,同設定的 s43/s44 約 0.006,差兩個數量級。目前只是照 log 記錄，原因未查；查清楚前不要拿它當 drift 證據。
+6. 盲聽(網站、音訊、資料收集、統計)由盲聽 session 負責；狀態檔在 `final_project/deliverables_20261221/BLIND_LISTENING_STATUS.md`(不含個別評分)。報告中盲聽欄位維持 PENDING,直到該檔給出結果。
+7. 移交時的補充說明在 `tmp/RESEARCH_HANDOFF_ADDENDUM_20261220.md`。其中 `tmp/expr4_ddpo_b3` 已併入並部署為 25q(`5e320d7`);`tmp/expr4_reg_math`(68c88b3、92393d2)仍是 HOLD(見 §5 第 1 點)。
