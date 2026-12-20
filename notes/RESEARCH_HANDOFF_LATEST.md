@@ -220,3 +220,18 @@ Phase 2 已完成 item 實耗(STATUS started→updated 加總，12/20 18:40):35.
     - Stage 0:在實驗室 CPU 做 corruption 與 M3/Audiobox 評分，本地 4050 只做 parity。
   - 部署流程：獨立審查 → p24 wave(新編號)→ lane 0 依序跑校正後的 S1→S2→S3→test(先 EMA u50 ×3 + B0)→ v1;lane 1 跑校正與 raw/EMA 分析。
 - **關機前提**:Phase 3 wave 必須先審查並部署，Stage 0 必須完全在叢集上執行。否則不能說可以關機。
+
+## 15. 12/21 01:20 台灣(17:20Z):Phase 3 wave 26a 已部署(可關機)
+
+- **已部署**:2026-12-20T17:19:08Z。plan `aad83f67` → `58b19d2d569f3605`,bundle `expr4_phase3_w26a_v1`(manifest `717ec596…`),共 23 個 `e4x_P3_*` items。62 個既有 items 決策完全相同。獨立審查 ADOPT,0 blocker。實驗室 CPU 測試 58 passed、1 skipped,全部 rc 0。紀錄在 `codex/expr4-phase3` 分支 `05b6543` 的 `expr4/phase3/reviews/DEPLOY_RECORD_P26A.md`。
+- **自動接續**(既有 after10 controller,不需本地 Claude):
+  - lane 1:目前的 RUBLOO ts4 → 已排隊的 refdev_unified → P3_CAL → P3_VALREF → RAWEMA(各自等 S2/S3)。
+  - lane 0:LR nft6e4 weak(執行中)→ strong → DDPO 4e-5 → P3 S1×3 → S2×3 → S3×3 → TEST_B0 → TEST_R0/R1/R2 → TEST_B123 → ACE-Step v1。
+- **預估**:S1 約 05:40 台灣;S2 約 08:20;S3 約 11:20;100-prompt test 約 15:40(12/21);v1 約 20:40。S1 量到每輪秒數後要重算。
+- **要盯的審查備註**:
+  - N1:S2/S3 只檢查前一階段的 checkpoint,不檢查前一階段是否 PASS。
+  - N3:S1 每輪若大於約 3.5 分,S2/S3 會逾時,需要審查過的 `_r2`。
+- **剩下的本地依賴**(實驗本身沒有):
+  - (a) Stage 0 最終表格:遠端 s0driver 仍在跑,結果在叢集 `<SHARED>/phase3_stage0/`,需下個 session 收回並 push。
+  - (b) 結果同步 GitHub 與 12/21 18:00 凍結版報告:需要下個 session。
+- 100/200-update extensions 未部署,要等 50-update validation 與組員、使用者確認。
