@@ -1,0 +1,40 @@
+# Wave 25n (PHASE2_W25N_PREREG.md): adaptive reference controller arm.
+id: P2_AR_pi_d12_s44
+type: train_variant
+method: diffusion_nft
+question: 'Adaptive reference, log-PI controller, drift target 1.2e-3 (2x the c=1 equilibrium), s44, RTX 5090 (wave 25n confirmatory seed)'
+overrides:
+  seed: 44
+  adaptive_reference:
+    controller: pi
+    c0: 1.0
+    lo: 0.01
+    hi: 10.0
+    k_i: 0.05
+    k_p: 0.3
+    window: 10
+    delta: 0.0012
+expected:
+  rounds: 200
+  optimizer_steps: 200
+  training_log_rows: 200
+  backward_calls: 3200
+  generated_samples: 800
+  checkpoints: &id001
+  - 0
+  - 50
+  - 100
+  - 150
+  - 200
+  val_rounds: *id001
+  evd: true
+minutes_estimate: 51
+controller:
+  lane: 0
+  minutes: 77
+  mem_gb: 40
+  cpus: 6
+  after:
+  - XS_smoke_train
+  - X00_devset
+  - P2_AR_hook_smoke

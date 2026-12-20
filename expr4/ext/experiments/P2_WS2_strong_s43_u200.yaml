@@ -1,0 +1,37 @@
+id: P2_WS2_strong_s43_u200
+type: train_variant
+method: diffusion_nft
+question: Same-card fixed c_ref 1.0 baseline at seed 43 on the RTX 5070 Ti for the wave-25n cross-hardware adaptive-reference arms; PHASE2_W25N_PREREG.md.
+overrides:
+  seed: 43
+  nft.reference_coefficient: 1.0
+minutes_estimate: 42
+expected:
+  rounds: 200
+  optimizer_steps: 200
+  training_log_rows: 200
+  backward_calls: 3200
+  generated_samples: 800
+  checkpoints:
+  - 0
+  - 50
+  - 100
+  - 150
+  - 200
+  val_rounds:
+  - 0
+  - 50
+  - 100
+  - 150
+  - 200
+  evd: true
+controller:
+  lane: 1
+  minutes: 77
+  mem_gb: 40
+  cpus: 6
+  after:
+  - P2_WS2_hook_smoke
+  - P2_WS2_rep_evd
+  - P2_WS2_clap_parity
+  ws2_shared_clap: true
