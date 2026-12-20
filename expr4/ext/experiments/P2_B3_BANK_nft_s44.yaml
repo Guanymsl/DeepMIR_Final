@@ -1,0 +1,26 @@
+# DDPO B3 (ext/ddpo_checkpoint_step.py, ext/docs/PHASE2_DDPO_B3_PREREG.md). minutes_estimate from the NFT B3 timings
+# (190-195 s per 3-checkpoint item on the RTX 5090, 11.0 GB peak), the DDPO round timings (5090 ~9 s, 5070 Ti ~10 s per
+# round incl. rollouts) and 4 checkpoints x (rollouts + 3 backward per clip and grid index + 6 real replays);
+# controller.minutes = ceil(3 x estimate).
+# Amendment A1 (2026-12-20, before any B3 GPU result): hardware-only move to lane 1 (RTX 5070 Ti); estimate x1.3 for the slower card.
+id: P2_B3_BANK_nft_s44
+type: ddpo_checkpoint_step
+question: "PHASE2_DDPO_B3_PREREG - the shared OFF-POLICY bank on the formal-config NFT s44 run P2_Q4_high_weak_s44_u200 (RTX 5090; target of P2_B3_xseed_s44_weak)."
+target_method: diffusion_nft
+run: P2_Q4_high_weak_s44_u200
+run_overrides: {seed: 44}
+trainer_code_sha256: 71d328fa86317373fb814b4d01c0034be0ecb422c286c99f39d574464598d953
+inputs: [bank]
+n_prompts: 4
+replay_prompts: 2
+rounds: [0, 50, 100, 200]
+grid_indices: [4, 17, 31, 43]
+linearity_tolerance: 0.05
+expected: {checkpoints: 4, prompts_per_checkpoint: 4, timesteps_per_clip: 4, onpolicy_replays: 0, bank_replays: 48, manual_checks: 8}
+minutes_estimate: 9
+controller:
+  lane: 1
+  minutes: 27
+  mem_gb: 40
+  cpus: 6
+  after: [P2_Q4_high_weak_s44_u200, P2_B3_DDPO_smoke]

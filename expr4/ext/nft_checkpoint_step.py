@@ -49,9 +49,10 @@ def exact_gradient(loss, parameters, *, retain_graph=False):
     return flat(v if v is not None else torch.zeros_like(p) for p, v in zip(parameters, values, strict=True))
 
 
-def extension_target(base, exp):
+def extension_target(base, exp, method=METHOD):
     """(training config, run folder) of the extension run named by exp['run'], after strict provenance checks of the
-    run's YAML and accepted experiment STATUS (no GPU work, nothing written)."""
+    run's YAML and accepted experiment STATUS (no GPU work, nothing written). method: the trained algorithm (default
+    diffusion_nft; ext/ddpo_checkpoint_step.py passes its target method)."""
     from ext import run_ext
     from ext.train_variant import METHOD_ALIASES, apply_overrides
 
@@ -61,23 +62,26 @@ def extension_target(base, exp):
     if not isinstance(overrides, dict) or not overrides:
         raise ValueError('run_overrides must be the non-empty overrides mapping of the target run')
     spec = run_ext.load_experiment(run_id)
-    if (spec.get('type') != 'train_variant' or METHOD_ALIASES.get(str(spec.get('method'))) != METHOD
+    if (spec.get('type') != 'train_variant' or METHOD_ALIASES.get(str(spec.get('method'))) != method
             or spec.get('variants') or dict(spec.get('overrides') or {}) != overrides):
-        raise ValueError(f'{run_id} is not an NFT train_variant run with exactly these overrides')
-    cfg = apply_overrides(base, METHOD, overrides, n_train=len(C.load_split(base, 'train')))
+        name = 'an NFT' if method == METHOD else f'a {method}'
+        raise ValueError(f'{run_id} is not {name} train_variant run with exactly these overrides')
+    cfg = apply_overrides(base, method, overrides, n_train=len(C.load_split(base, 'train')))
     fingerprint = C.train_fingerprint(cfg)
     status = C.read_json(C.path(base, 'ext', run_id, 'STATUS.json')) or {}
     record = status.get('result') or {}
     if (status.get('state') != 'PASS' or status.get('experiment') != run_id or status.get('failed')
             or status.get('mock_rm') is not False or status.get('limited') is not False
-            or record.get('method') != METHOD or record.get('train_fingerprint') != fingerprint
+            or record.get('method') != method or record.get('train_fingerprint') != fingerprint
             or record.get('overrides') != overrides or record.get('run_dir') != f'ext/{run_id}/run'):
         raise ValueError(f'{run_id} has no accepted PASS record for these overrides and training fingerprint')
     return cfg, C.path(base, 'ext', run_id, 'run')
 
 
-def checked_checkpoint(cfg, run_dir, round_index, policy, code=None):
-    """code: the expected checkpoint code map (None = T.code_record(), the formal Trainer's record)."""
+def checked_checkpoint(cfg, run_dir, round_index, policy, code=None, method=METHOD):
+    """code: the expected checkpoint code map (None = T.code_record(), the formal Trainer's record), or a callable
+    record -> list of problems (the pinned-trainer rule of ext/ddpo_checkpoint_step.py; [] = accepted). method: the
+    trained algorithm (default diffusion_nft)."""
     import train as T
 
     folder = run_dir / 'checkpoints' / T.ckpt_name(round_index)
@@ -86,13 +90,18 @@ def checked_checkpoint(cfg, run_dir, round_index, policy, code=None):
     if not meta or status.get('state') != 'PASS' or status.get('checkpoints', {}).get(folder.name) != meta['state_sha256']:
         raise ValueError(f'Checkpoint {folder.name} has no matching PASS and checksum')
     state = torch.load(folder / 'state.pt', map_location='cpu', weights_only=False)
-    expected = {'format': T.FORMAT, 'method': METHOD, 'round': round_index,
+    expected = {'format': T.FORMAT, 'method': method, 'round': round_index,
                 'fingerprint': C.train_fingerprint(cfg), 'data_lock_sha256': cfg['_lock_sha256'],
-                'reference_sha256': policy.lora_sha256(policy.reference_state),
-                'code_sha256': T.code_record() if code is None else code}
+                'reference_sha256': policy.lora_sha256(policy.reference_state)}
+    if not callable(code):
+        expected['code_sha256'] = T.code_record() if code is None else code
     failed = [key for key, value in expected.items() if state.get(key) != value]
+    problems = code(state.get('code_sha256')) if callable(code) else []
+    if problems:
+        failed.append('code_sha256')
     if failed or state.get('smoke') or policy.lora_sha256(state['lora']) != meta['lora_sha256']:
-        raise ValueError(f'Checkpoint {folder.name} differs from the approved protocol: {failed}')
+        raise ValueError(f'Checkpoint {folder.name} differs from the approved protocol: {failed}'
+                         + (f' ({"; ".join(problems)})' if problems else ''))
     if set(state['old_lora']) != set(state['lora']):
         raise ValueError('The checkpoint old adapter has a different parameter layout')
     return state, meta['state_sha256']
