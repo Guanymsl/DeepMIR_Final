@@ -60,7 +60,7 @@ P3_OVERRIDES = {"learning_rate": 4e-5, "nft.reference_coefficient": 1.0, "prompt
 CHECKPOINT_ROUNDS = [0, *M.SAVE_ROUNDS]
 GDIAG_KEY, GDIAG_NOISE = "expr4_p3_gdiag", "expr4_p3_gdiag_noise"
 GDIAG_CLIPS, GDIAG_TIMESTEPS = 4, 4
-KEYS = {"id", "type", "question", "arm", "stage", "calibration", "calibration_sha256", "val_refs", "run_name",
+KEYS = {"id", "type", "question", "arm", "stage", "seed", "calibration", "calibration_sha256", "val_refs", "run_name",
         "minutes_estimate", "controller", "expected", "notes"}
 LIST_KEYS = ("m3", "ce", "pq", "z_m3", "z_ce", "z_pq", "ab_raw", "z_ab", "R0", "R1", "R2")
 P3_FIELDS = (["p3_arm", "p3_prompts", "p3_R_mean", "p3_reward_std_batch"]
@@ -76,8 +76,9 @@ CKPT_FIELDS = ["round", "lora_raw_sha256", "lora_ema_sha256", "delta_w_raw", "de
                "gd_terms", "gd_batch_sha256"]
 
 
-def run_name(arm: str) -> str:
-    return f"P3_{arm}_run"
+def run_name(arm: str, seed: int = 42) -> str:
+    """Run folder of one arm; seed 42 keeps the original name (A4: s43 / s44 replications get their own folder)."""
+    return f"P3_{arm}_run" if int(seed) == 42 else f"P3_{arm}_s{int(seed)}_run"
 
 
 # ---------------------------------------------------------------------------------------------------- trainer
@@ -526,10 +527,11 @@ def check_keys(exp: dict) -> None:
         raise ValueError(f"{exp.get('id')}: stage must be one of {sorted(M.STAGES)}")
 
 
-def resolve_train(base: dict, arm: str, cal: dict, n_train: int | None = 200) -> dict:
+def resolve_train(base: dict, arm: str, cal: dict, n_train: int | None = 200, seed: int = 42) -> dict:
     """The training config of one arm (identical for the three stages; the arm and the calibration enter the train
     fingerprint through train.ext.p3)."""
-    tcfg = TV.apply_overrides(base, "diffusion_nft", P3_OVERRIDES, n_train=n_train)
+    ov = dict(P3_OVERRIDES) if int(seed) == 42 else dict(P3_OVERRIDES, seed=int(seed))   # A4: seed salts rollouts / timesteps / LoRA init
+    tcfg = TV.apply_overrides(base, "diffusion_nft", ov, n_train=n_train)
     tc = tcfg["train"]
     tc["checkpoint_rounds"] = list(CHECKPOINT_ROUNDS)
     tc["ext"]["p3"] = {"arm": arm, "version": 1, "calibration": {"sha256": cal.get("_sha256"), "stats": {
@@ -562,8 +564,9 @@ def plan(cfg: dict, exp: dict, out: Path, cal: dict | None = None) -> dict:
     cal_path = root / exp["calibration"]
     cal = cal or PR.load_calibration(cal_path, exp.get("calibration_sha256"))
     n_train = len(C.load_split(base, "train"))
-    tcfg = resolve_train(base, exp["arm"], cal, n_train=n_train)
-    arm_dir = root / "ext" / (exp.get("run_name") or run_name(exp["arm"]))
+    seed = int(exp.get("seed", 42))
+    tcfg = resolve_train(base, exp["arm"], cal, n_train=n_train, seed=seed)
+    arm_dir = root / "ext" / (exp.get("run_name") or run_name(exp["arm"], seed))
     until = M.STAGES[exp["stage"]]
     tcfg["_run_dir"] = str(arm_dir / "run")
     formal_fp = C.train_fingerprint(base)

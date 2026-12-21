@@ -30,9 +30,9 @@ import train as T
 from ext import p3_math as M
 from ext import result
 
-CK_KEYS = {"id", "type", "question", "arm", "split", "checkpoints", "weights", "calibration", "calibration_sha256",
+CK_KEYS = {"id", "type", "question", "arm", "seed", "split", "checkpoints", "weights", "calibration", "calibration_sha256",
            "val_refs", "run_name", "minutes_estimate", "controller", "expected", "notes"}
-TEST_KEYS = {"id", "type", "question", "arm", "picks", "baselines", "reuse_formal", "calibration", "calibration_sha256", "run_name",
+TEST_KEYS = {"id", "type", "question", "arm", "seed", "picks", "baselines", "reuse_formal", "calibration", "calibration_sha256", "run_name",
              "test_refs_dir", "seed_rule", "minutes_estimate", "controller", "expected", "notes"}
 SEED_RULES = {"formal_test": lambda sid: C.seed_for("expr4_test", sid),          # the formal outputs/<model> clips
               "evd_k0": lambda sid: C.seed_for("expr4x_gen", sid, "0")}          # ext gen_set / EVD clip k = 0
@@ -107,8 +107,9 @@ def _arm_setup(base: dict, exp: dict, cal: dict):
     arm = exp["arm"]
     if arm not in M.ARMS:
         raise ValueError(f"arm must be one of {M.ARMS}")
-    tcfg = P3.resolve_train(base, arm, cal, n_train=len(C.load_split(base, "train")))
-    arm_run = C.root(base) / "ext" / (exp.get("run_name") or P3.run_name(arm)) / "run"
+    seed = int(exp.get("seed", 42))
+    tcfg = P3.resolve_train(base, arm, cal, n_train=len(C.load_split(base, "train")), seed=seed)
+    arm_run = C.root(base) / "ext" / (exp.get("run_name") or P3.run_name(arm, seed)) / "run"
     return arm, arm_run, C.train_fingerprint(tcfg)
 
 

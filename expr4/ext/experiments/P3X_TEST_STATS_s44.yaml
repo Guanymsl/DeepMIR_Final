@@ -1,0 +1,24 @@
+# Expr4 Phase 3, prereg Amendment A4 (cross-seed replication; full R0/R1/R2 triplets, unchanged protocol).
+# Lane 1, priority 84 (CPU-only statistics): paired deltas of the seed-44 arms vs the shared B0 and vs R0 (A4).
+id: P3X_TEST_STATS_s44
+type: p3_test_stats
+question: 'Phase 3 seed-44 test statistics vs B0 (same card, formal_test seeds) and vs R0 EMA u50 (A4)'
+items:
+- P3_TEST_B0
+- P3X_TEST_R0_s44
+- P3X_TEST_R1_s44
+- P3X_TEST_R2_s44
+test_refs_dir: ext/P3_TEST_shared
+minutes_estimate: 10
+controller:
+  lane: 1
+  priority: 84
+  minutes: 30
+  mem_gb: 16
+  cpus: 4
+  after: []
+  after_ended:
+  - P3_TEST_B0
+  - P3X_TEST_R0_s44
+  - P3X_TEST_R1_s44
+  - P3X_TEST_R2_s44

@@ -246,3 +246,31 @@ Phase 3 test result. Stage 0 offline results (B0–B2 existing clips) were known
 - Evaluation sample (A2.4 restated): the 20th VAL prompt (`e4_val_006`) has no clip in the course MusicCaps archive.
   KL / FAD therefore use the other 19 prompts, and every other metric uses all 20. The sample is fixed and the same for
   all arms and checkpoints, and the 19-prompt restriction is stated next to every KL / FAD value.
+
+## Amendment A4 — cross-seed replication s43 / s44 (2026-12-21 ~03:20Z, before any seed-42 u50 validation or test result was read)
+
+- **Scope.** Full triplets R0/R1/R2 at seed 43 and at seed 44: 6 arms × S1/S2/S3 (50 updates). The protocol is
+  identical to seed 42: calibration file, LR 4e-5, c_ref 1, LoRA r8/α8, 4 × 4, 50 steps, 4 timesteps, CFG 1, 10 s,
+  EMA .99, checkpoints/validation rounds, stop rules. Only the seed differs. Through the existing `overrides.seed`
+  path (as in the Phase 2 s43/s44 replications) the seed salts the rollout and timestep seeds and sets the LoRA init
+  seed. Seed-42 resolution is byte-identical (regression test `test_a4_seed_path`). Each seed-arm has its own run
+  folder (`P3_<arm>_s<seed>_run`) and never resumes from another arm or seed.
+- **Unconditional, both seeds, all three arms.** No single favourable arm or seed is chosen. Replication is needed for
+  any arm comparison whatever seed 42 shows, so no release gate depends on seed-42 results.
+- **Order (RTX 5090, lane 0, priority 119).** The s43 S1 items start only after the formal seed-42 test chain ended
+  (`after_ended: P3_TEST_B123`). Then s43 S1×3 → S2×3 → S3×3 → s43 tests ×3. The s44 S1 items start only after the
+  three s43 tests ended, and s44 follows the same pattern. The seed-42 schedule and test are not delayed.
+- **Evaluation.** Each seed-arm is tested like seed 42 on the same card with `formal_test` seeds: EMA u50 (primary per
+  seed), raw u50, validation-selected EMA. The shared B0 is `P3_TEST_B0` (same card, same seeds), so seed-42 B0 is
+  reused, not regenerated. Statistics per seed: `P3X_TEST_STATS_s43/s44` (lane 1). Raw/EMA validation analyses:
+  `P3X_RAWEMA_*` (lane 1, analysis only).
+- **Reporting rule.** Seed 42 stays the preregistered primary result (§7). s43 and s44 are reported per seed and
+  pooled descriptively (mean and range of the per-seed paired deltas vs B0). An arm difference is called replicated
+  only if its sign matches in all three seeds and the seed-42 CI excludes 0. Test results never select checkpoints,
+  extensions or further runs.
+- **Not deployed (HOLD):**
+  - A1 extensions 100/200 updates: need the teammate's agreement.
+  - R3 = z_Audiobox: needs the teammate to approve the scope.
+  - v1 DDPO: not implemented for v1.
+  - v1 reward-ensemble arms, DDPO/NFT matched-regularization controls, Rubric single-factor controls, adaptive
+    reference V2: each needs new code, a prereg and its own review.

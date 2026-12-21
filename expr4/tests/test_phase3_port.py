@@ -147,3 +147,24 @@ def test_phase3_ids_are_prefix_unambiguous():
     ids = sorted(p.stem for p in EXP.glob("*.yaml"))
     p3 = [i for i in ids if i.startswith("P3_")]
     assert [(a, b) for a in p3 for b in ids if a != b and (b.startswith(a) or a.startswith(b))] == []
+
+
+def test_a4_seed_path():
+    """A4: seed 42 resolves exactly as before; s43 / s44 change only the seed salt, the LoRA init seed and the run folder."""
+    from ext import p3_train as P3
+    from ext import train_variant as TV
+    base = TV.formal_base(__import__("common").load_config())
+    cal = {"_sha256": "x" * 64, "n": 200, "stats": {k: {"mean": 0.0, "std": 1.0} for k in ("m3", "ce", "pq", "ab_raw")}}
+    t0 = P3.resolve_train(base, "R0", cal, n_train=200)
+    t42 = P3.resolve_train(base, "R0", cal, n_train=200, seed=42)
+    t43 = P3.resolve_train(base, "R0", cal, n_train=200, seed=43)
+    C = __import__("common")
+    assert C.train_fingerprint(t0) == C.train_fingerprint(t42)
+    assert C.train_fingerprint(t43) != C.train_fingerprint(t42)
+    assert t43["train"]["lora"]["init_seed"] == 43 and t43["train"]["ext"].get("seed") == 43
+    assert t42["train"]["lora"]["init_seed"] == 42
+    strip = lambda t: {k: v for k, v in t["train"].items() if k not in ("lora", "ext")}
+    assert strip(t43) == strip(t42)                       # nothing else in the training config moves
+    assert {k: v for k, v in t43["train"]["lora"].items() if k != "init_seed"} == \
+        {k: v for k, v in t42["train"]["lora"].items() if k != "init_seed"}
+    assert P3.run_name("R1") == "P3_R1_run" and P3.run_name("R1", 44) == "P3_R1_s44_run"

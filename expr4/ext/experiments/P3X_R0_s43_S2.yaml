@@ -1,0 +1,23 @@
+# Expr4 Phase 3, prereg Amendment A4 (cross-seed replication; full R0/R1/R2 triplets, unchanged protocol).
+# Lane 0 (RTX 5090), priority 119: starts only after the formal seed-42 test chain ended.
+id: P3X_R0_s43_S2
+type: p3_train
+question: Phase 3 arm R0 seed 43 stage S2 (A4 replication of the seed-42 run; only the seed differs)
+arm: R0
+stage: S2
+seed: 43
+calibration: ext/P3_CAL/calibration.json
+calibration_sha256: null
+val_refs: ext/P3_VALREF/val_refs
+minutes_estimate: 25
+controller:
+  lane: 0
+  priority: 119
+  minutes: 75
+  mem_gb: 48
+  cpus: 8
+  after: []
+  after_ended:
+  - P3X_R0_s43_S1
+  - P3X_R1_s43_S1
+  - P3X_R2_s43_S1
