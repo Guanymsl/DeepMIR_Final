@@ -20,8 +20,9 @@ checkpoint diagnostics (ext/nft_checkpoint_step.py, ext/ddpo_checkpoint_step.py)
 refdev_unified / b3_linearity_replay (wave 25s numerics audit): ext/num_refdev_unified.py, ext/num_b3_linearity.py. A gen_eval YAML may set
 `backend: acestep_v1` (cfg["train"] -> algorithms/policy_v1.v1_train_section before anything else; PHASE2_V1_IMPL.md).
 reg_ckpt_diag (PHASE2X_REG_PREREG.md): ext/reg_ckpt_diag.py. A train_variant experiment with an overrides.reference_term
-(also inside `variants`) adds ext/reg_match.py to its code_sha256 (optional_code); every other experiment keeps the
-file list CODE_FILES + TRAINER_CODE[type].
+(also inside `variants`) adds ext/reg_match.py to its code_sha256 (optional_code), a gen_eval experiment with
+p3:<ID>:<pick> models adds P3_GEN_CODE (the Phase 3 checkpoint loader); every other experiment keeps the file list
+CODE_FILES + TRAINER_CODE[type].
 """
 from __future__ import annotations
 
@@ -114,6 +115,9 @@ _P3E = ["ext/p3e.py", "ext/p3_eval.py", "ext/p3_train.py"] + _P3_COMMON      # P
 TRAINER_CODE.update({"p3e_train": _P3E + ["algorithms/diffusion_nft.py"], "p3e_fork": _P3E,
                      "p3e_gate": ["ext/p3e.py"], "p3e_ckpt_eval": _P3E, "p3e_test": _P3E,
                      "p3e_test_stats": _P3E, "p3e_matched": ["ext/p3e_matched.py", "ext/p3_math.py"]})
+# gen_eval with a Phase 3 model spec p3:<ID>:<pick> (ext/gen.resolve_p3, P3D_EVD_*): the Phase 3 loader code it runs,
+# the same file list as the p3_test items (optional_code; every other gen_eval item keeps CODE_FILES alone)
+P3_GEN_CODE = ["ext/p3_eval.py", "ext/p3_train.py"] + _P3_COMMON
 BACKEND_TYPES = ("gen_eval",)          # types that accept a top-level `backend:` (train_variant: overrides.backend)
 
 
@@ -137,9 +141,19 @@ def load_experiment(exp_id: str) -> dict:
     return exp
 
 
+def p3_gen_models(exp: dict | None) -> list[str]:
+    """The p3:<ID>:<pick> model specs of a gen_eval experiment's grid ([] for every other experiment)."""
+    if not exp or exp.get("type") != "gen_eval":
+        return []
+    return [m for g in exp.get("grid") or [] for m in g.get("models") or [] if str(m).startswith("p3:")]
+
+
 def optional_code(exp: dict | None) -> list[str]:
     """Extra code files of a train_variant experiment whose overrides (or any variant's) use an opt-in module
-    (OPTIONAL_TRAINER_CODE); [] for every other experiment."""
+    (OPTIONAL_TRAINER_CODE) or of a gen_eval experiment with p3:<ID>:<pick> models (P3_GEN_CODE); [] for every
+    other experiment."""
+    if p3_gen_models(exp):
+        return list(P3_GEN_CODE)
     if not exp or exp.get("type") != "train_variant":
         return []
     keys = set(exp.get("overrides") or {})
