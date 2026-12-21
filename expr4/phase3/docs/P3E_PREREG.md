@@ -177,3 +177,8 @@ M3 + Audiobox, checkpoint / validation / stop-rule code of the extended config, 
 arm progresses" (the design says only "all arms are extended together or none"). 3. R3 follows the triplet's gates. 4. Cycled prompt
 pool (§2). 5. The consent file mechanism (§0.1). 6. Seeds 43 / 44 extension is gated on the seed-42 extension having run (S4)
 and, for S5, on the seed-42 S5 gate being open.
+
+
+## Amendment W26J-1 (2026-12-21, before any P3E item ran; independent review of wave 26j, resume blocker)
+
+The nine R0-R2 forks (`P3E_FORK_R{0,1,2}_s{42,43,44}`) set `allow_code_diff: [ext/p3e.py, ext/p3_train.py, ext/train_variant.py]`. Measured on the cluster: the source round-050 `state.pt` code records differ from the deployed tree only in `ext/p3_train.py` (s42 chain; seed plumbing added later, default 42) and `ext/train_variant.py` (all chains; later changes are opt-in only: `reference_term`, AR-V2 controllers, v1 DDPO backend, none used by P3 configs). Both diffs leave the P3 training path (LR 4e-5, c_ref 1, EMA .99, 4x4, 4 timesteps) unchanged. The allow-list is not widened beyond these two files; `code_diff` is still written to each P3E_FORK.json. The R3 forks keep the default.

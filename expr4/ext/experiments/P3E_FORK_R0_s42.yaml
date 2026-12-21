@@ -11,6 +11,7 @@ src_round: 50
 copy_audio: false
 calibration: ext/P3_CAL/calibration.json
 calibration_sha256: null
+allow_code_diff: [ext/p3e.py, ext/p3_train.py, ext/train_variant.py]   # wave 26j review: the u50 sources predate these two files
 minutes_estimate: 10
 controller:
   lane: 1
