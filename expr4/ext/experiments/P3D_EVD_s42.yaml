@@ -1,0 +1,84 @@
+# Phase 3 EVD, training seed 42: the u50 EMA and raw LoRA of the three Phase 3 arms R0 / R1 / R2 on the public D100 dev
+# set (the confidential Phase 3 TEST set is not touched), CFG 1, 50 steps, k0 = 600 clips on the RTX 5090. Purpose: dev-set
+# audio for the human-listening study, and an independent-prompt replication of the Phase 3 test finding (raw u50 drifts
+# low-pass: centroid down, FAD up; EMA u50 stays at Base).
+# Models p3:<stage-S3 item>:<pick> (ext/gen.resolve_p3): loaded by the Phase 3 test loader (ext/p3_eval._arm_setup +
+# checkpoint_weights: lora_<tag>.pt sha256 == WEIGHTS.json, META fingerprint == the arm's resolved training config), item and
+# run-folder STATUS PASS, LoRA keys / shapes / rank / alpha equal to this item's policy. Everything else is gen_eval as in
+# X01_cfg_1v7 / X09_rep_evd: seeds seed_for("expr4x_gen", prompt_id, k) (independent of the model), so every clip is prompt-
+# and seed-paired with the X01_cfg_1v7 Base clip on the same card; no same-run Base (as in X09 / P2_WS2_rep_evd).
+# Id P3D_* (not P3_*): the P3_* set is the frozen Phase 3 deploy table (tests/test_phase3_port.py).
+# Estimate: X01 1.42 s and X09 1.47 s per CFG-1 50-step clip on the 5090 -> ~15 min generation for 600 clips, + ~2.5 min
+# scoring with embeddings (X01: 600 clips) + model load = ~20 min; controller.minutes = 3 x estimate.
+# Priority 900 (lowest): runs only when no other lane-0 item is ready. Lane-0 barrier: after_ended P3X_TEST_*_s44.
+id: P3D_EVD_s42
+type: gen_eval
+gpu_contains: '5090'
+dev_n: 100
+grid:
+- block: p3evd
+  models:
+  - p3:P3_R0_S3:ema_u50
+  - p3:P3_R0_S3:raw_u50
+  - p3:P3_R1_S3:ema_u50
+  - p3:P3_R1_S3:raw_u50
+  - p3:P3_R2_S3:ema_u50
+  - p3:P3_R2_S3:raw_u50
+  cfg_scale:
+  - 1
+  steps:
+  - 50
+  k:
+  - 0
+checks:
+  dit_calls: true
+score:
+  metrics:
+  - m3
+  - clap
+  - kl
+  - fad
+  - spectral
+  embeddings: true
+  group_by:
+  - block
+  - model
+  - cfg_scale
+  - steps
+compare:
+- - p3evd|p3:P3_R0_S3:ema_u50|cfg1|s50
+  - X01_cfg_1v7:main|base|cfg1|s50
+- - p3evd|p3:P3_R0_S3:raw_u50|cfg1|s50
+  - X01_cfg_1v7:main|base|cfg1|s50
+- - p3evd|p3:P3_R1_S3:ema_u50|cfg1|s50
+  - X01_cfg_1v7:main|base|cfg1|s50
+- - p3evd|p3:P3_R1_S3:raw_u50|cfg1|s50
+  - X01_cfg_1v7:main|base|cfg1|s50
+- - p3evd|p3:P3_R2_S3:ema_u50|cfg1|s50
+  - X01_cfg_1v7:main|base|cfg1|s50
+- - p3evd|p3:P3_R2_S3:raw_u50|cfg1|s50
+  - X01_cfg_1v7:main|base|cfg1|s50
+- - p3evd|p3:P3_R0_S3:raw_u50|cfg1|s50
+  - p3evd|p3:P3_R0_S3:ema_u50|cfg1|s50
+- - p3evd|p3:P3_R1_S3:raw_u50|cfg1|s50
+  - p3evd|p3:P3_R1_S3:ema_u50|cfg1|s50
+- - p3evd|p3:P3_R2_S3:raw_u50|cfg1|s50
+  - p3evd|p3:P3_R2_S3:ema_u50|cfg1|s50
+expected:
+  clips: 600
+minutes_estimate: 20
+controller:
+  lane: 0
+  priority: 900
+  minutes: 60
+  mem_gb: 40
+  cpus: 8
+  after:
+  - X01_cfg_1v7
+  - P3_TEST_R0
+  - P3_TEST_R1
+  - P3_TEST_R2
+  after_ended:
+  - P3X_TEST_R0_s44
+  - P3X_TEST_R1_s44
+  - P3X_TEST_R2_s44

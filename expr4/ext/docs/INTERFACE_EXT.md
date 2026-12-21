@@ -63,6 +63,7 @@ python3 ext/run_ext.py --exp <ID> [--root $EXPR4_ROOT] [--mock-rm] [--limit-prom
 | `base` | Base, no LoRA |
 | `ddpo_u200`, `nft_u200`, `ddpo_r050`, … | `$EXPR4_ROOT/runs/<method>/checkpoints/round_XXX`. The checkpoint sha256 must equal the one recorded in that run's `STATUS.json` / checkpoint record. Otherwise FAIL. |
 | `ext:<ID>:rXXX` | a checkpoint of an extension training run, also sha-checked |
+| `p3:<ID>:ema_u50`, `p3:<ID>:raw_u50` | the u50 EMA / raw LoRA of the Phase 3 arm trained by stage-S3 item `<ID>` (e.g. `P3_R0_S3`), loaded by the Phase 3 test loader (`ext/p3_eval.checkpoint_weights`); item and run STATUS PASS, sha256 vs `WEIGHTS.json`, training fingerprint, LoRA keys / shapes / rank / alpha equal to the policy (`ext/gen.py::resolve_p3`) |
 
 ## Function contracts
 

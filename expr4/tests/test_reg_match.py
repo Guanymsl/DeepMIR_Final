@@ -457,6 +457,9 @@ def test_reg_match_not_in_any_existing_trainer_digest():
             uses = "reference_term" in json.dumps(e.get("overrides") or {}) + json.dumps(e.get("variants") or [])
             assert extra == (["ext/reg_match.py"] if uses else []), p.stem
             continue
+        if R.p3_gen_models(e):                                      # P3D_EVD_*: gen_eval with p3:<ID>:<pick> models
+            assert e["type"] == "gen_eval" and extra == R.P3_GEN_CODE and "ext/reg_match.py" not in extra, p.stem
+            continue
         assert extra == [], p.stem
         assert R.code_sha256(e.get("type"), extra) == old_formula(e.get("type")), p.stem
 
