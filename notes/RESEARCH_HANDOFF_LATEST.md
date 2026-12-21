@@ -202,3 +202,114 @@ Phase 2 已完成 item 實耗(STATUS started→updated 加總，12/20 18:40):35.
 **GPU 排程上限(台灣時間):**
 - lane 0:AR prop s44 最晚 12/21 02:27 → matched LR s42 最晚 07:45 → v1 s42 最晚 12:45 → 各 gate 13:25 → 條件式複驗最晚約 12/22 06:30。
 - lane 1:Rubric LOO 最晚 12/21 10:37 → DDPO b02 s46 最晚 11:49。之後就閒置(若 25s 部署，則是 25s 跑完後閒置)。
+
+## 14. 12/21 00:20 台灣(16:20Z):25s 已部署、Phase 3 啟動
+
+- **25s 已部署**(16:07:54Z,plan aad83f67):審查 ADOPT;條件寫在 `expr4/ext/docs/PHASE2_W25S_AMENDMENT_A1.md`;部署紀錄 `notes/expr4_phase2_reviews/DEPLOY_RECORD_P25S.md`。
+- **報告**:59d014e 加入 AR dual/prop s43/s44、Rubric LOO 第一臂、六項 fact-check 修正。
+- **Phase 3(組員規格,使用者定為新研究最高優先)**:
+  - 位置:branch `codex/expr4-phase3`,worktree `expr4_phase3_wt`。
+  - 已推送的文件(`expr4/phase3/docs/`):規格、數學檢查、預註冊與修訂 A1、延長設計(不部署)、排程 `SCHEDULE_20261221.md`。
+  - 使用者決定:
+    - Phase 3 test 排在 v1 之前；目標 12/21 15:40 前完成三組訓練、raw/EMA 比較與 test。
+    - 時間不夠時，先完整做完三組公平比較。
+    - 延長到 100/200 輪要等 50 輪結果和組員確認。
+    - 18:00 凍結後 GPU 繼續跑。
+  - 進行中(背景 agent,尚未部署):
+    - 訓練程式：移植組員分支並修 F1–F4,加入 Audiobox、校正、raw/EMA、drift、梯度分解、checkpoint 評估 item。
+    - Stage 0:在實驗室 CPU 做 corruption 與 M3/Audiobox 評分，本地 4050 只做 parity。
+  - 部署流程：獨立審查 → p24 wave(新編號)→ lane 0 依序跑校正後的 S1→S2→S3→test(先 EMA u50 ×3 + B0)→ v1;lane 1 跑校正與 raw/EMA 分析。
+- **關機前提**:Phase 3 wave 必須先審查並部署，Stage 0 必須完全在叢集上執行。否則不能說可以關機。
+
+## 15. 12/21 01:20 台灣(17:20Z):Phase 3 wave 26a 已部署(可關機)
+
+- **已部署**:2026-12-20T17:19:08Z。plan `aad83f67` → `58b19d2d569f3605`,bundle `expr4_phase3_w26a_v1`(manifest `717ec596…`),共 23 個 `e4x_P3_*` items。62 個既有 items 決策完全相同。獨立審查 ADOPT,0 blocker。實驗室 CPU 測試 58 passed、1 skipped,全部 rc 0。紀錄在 `codex/expr4-phase3` 分支 `05b6543` 的 `expr4/phase3/reviews/DEPLOY_RECORD_P26A.md`。
+- **自動接續**(既有 after10 controller,不需本地 Claude):
+  - lane 1:目前的 RUBLOO ts4 → 已排隊的 refdev_unified → P3_CAL → P3_VALREF → RAWEMA(各自等 S2/S3)。
+  - lane 0:LR nft6e4 weak(執行中)→ strong → DDPO 4e-5 → P3 S1×3 → S2×3 → S3×3 → TEST_B0 → TEST_R0/R1/R2 → TEST_B123 → ACE-Step v1。
+- **預估**:S1 約 05:40 台灣;S2 約 08:20;S3 約 11:20;100-prompt test 約 15:40(12/21);v1 約 20:40。S1 量到每輪秒數後要重算。
+- **要盯的審查備註**:
+  - N1:S2/S3 只檢查前一階段的 checkpoint,不檢查前一階段是否 PASS。
+  - N3:S1 每輪若大於約 3.5 分,S2/S3 會逾時,需要審查過的 `_r2`。
+- **剩下的本地依賴**(實驗本身沒有):
+  - (a) Stage 0 已完成並 push(gate PASS;`expr4/phase3/docs/offline_report.md`)。正式 calibration 等 P3_CAL 跑完後，用 `run_job.sh aggregate --calibration calibration.json` 套用，不需重新評分。
+  - (b) 結果同步 GitHub 與 12/21 18:00 凍結版報告:需要下個 session。
+- 100/200-update extensions 未部署,要等 50-update validation 與組員、使用者確認。
+
+## 16. 12/21 09:50 台灣(01:50Z):Phase 3 修復後重新啟動
+
+- 12/20 23:45Z–12/21 01:47Z 兩張 GPU 空轉：原因是 P3_CAL 與 P3_VALREF 在 5070 Ti 載入不到只存在於 5090 主機 /home 的檔案。已改用共享路徑，並在 ws2 補上 HF cache 修復環境。修復批次 wave 26b 已部署(plan `9051bedb`,審查 ADOPT)。retry 1885、1886 皆 PASS,200 段 calibration 音訊直接重用。紀錄在 `codex/expr4-phase3` 分支 `1987bb1` 的 `expr4/phase3/reviews/DEPLOY_RECORD_P26B.md`。
+- 01:47Z 起 5090 開始跑 S1:R0_S1 = 1887(執行中),R1_S1 = 1888,R2_S1 隨後。預估:S1 約 11:00 台灣，三組 u25 約 14:00,三組 u50 約 17:30,100-prompt test 約 22:00。實測速度出來後要重算。
+- 新增監控:`<EXPR4_ROOT>/ext/phase3_monitor/BLOCKED_REPORT.md`,每 20 分鐘更新一次。
+- 待查(Phase 2 完整性):4 個 matched-LR 複驗 gate FAIL,原因是 `_features.npz differs from accepted STATUS`(P2_DDPO_lr3e4、P2_Q4_modern_base_s42、P2_Q4_modern_highstrong_s42)。要查是什麼覆寫了已接受的 features 檔，不可放寬 gate。
+- Phase 2 昨晚完成的重點(5090,D100,相對各自 backbone 的 Base):
+  - ACE-Step v1 NFT formal s42/s43/s44:ΔM3 +0.75/+0.88/+1.06,ΔFAD −0.77/−1.14/−0.86,GQ 皆 PASS。1.5 上同設定則是 FAD 爆增。
+  - v1 NFT c=1 s42/43/44:ΔM3 +0.45/+0.52/+0.70,ΔFAD −0.69/−0.91/−1.00,GQ 為 PASS/FAIL/PASS。
+  - matched LR:DDPO 1e-4 與 4e-5 幾乎不動(ΔM3 ≈ +0.01);NFT 6e-4 weak 崩壞(ΔM3 −2.79、ΔFAD +10.6);NFT 6e-4 strong ΔM3 +0.24、ΔFAD +0.64(GQ FAIL)。
+  - Rubric LOO:cref1e4 ΔM3 +1.96、ΔFAD +9.85;ts4 ΔM3 +1.00、ΔFAD +6.10,皆 GQ FAIL。
+  - 25s 數值稽核三項 PASS。
+
+## 17. 12/21 11:30–12:10 台灣(03:30–04:10Z):48 小時延伸，第一批部署
+
+- **Wave 26d(已部署,03:28:36Z,plan `da6e89fa`):** Phase 3 A4 跨 seed 複現。
+  - 範圍:s43、s44 各跑完整 R0/R1/R2 三組(S1→S2→S3,共 50 updates),之後在同一張卡上 test,與共用的 P3_TEST_B0 比較。
+  - 5070 Ti 另跑 raw/EMA 分析與各 seed 的統計。
+  - 排程:s43 等 seed-42 的 test 鏈結束才開始,s44 等 s43 的 test 結束才開始。
+  - 審查 ADOPT。紀錄在 codex/expr4-phase3 的 f23d84d。
+- **Wave 26e(已部署,03:54:38Z,plan `32ce2f2e`):** Phase 2 matched-LR 複驗 gate 的相容性 lineage。
+  - 背景:三個 gate 因舊 STATUS 沒有登記 `_features.npz` 而 FAIL。新規則只適用這三個名稱，而且 key 必須是不存在(不是 hash 不同)。
+  - 接受條件：檔案不晚於 STATUS 寫入，並且要能由它的 VGGish frames 重算出已簽署的 FAD(門檻 1e-4,未修改)。
+  - `_r2` 重試的 gate 必須等 s44 三組 test 都結束才開始，不會插隊到 Phase 3 前面。這是第一輪審查 REJECT(B1)後的修正，第二輪 ADOPT。
+  - 原 FAIL 紀錄保留。紀錄在 codex/expr4-phase3 的 b1ba8eb。
+- **Phase 3 s42 validation(20 prompts;KL/FAD 用 19 首;與同卡 Base 比較):** 三組在 u5–u50 都幾乎沒有離開 Base。
+  - |ΔM3| ≤ 0.02、|Δz_AB| ≤ 0.02、|ΔCLAP| ≤ 0.006、|ΔKL| ≤ 0.02、|ΔFAD| ≤ 0.11。
+  - LoRA 相對 drift 約 2e-4。
+  - R0 依 validation 選到 EMA u30。
+  - 結論是近 Base:這組設定(LR 4e-5、c_ref 1、50 updates)在 u50 還沒有可量測的變化，這與 Phase 2 的 DDPO 情況相似。
+  - 100/200-update 延長(A1)仍需組員同意，目前 HOLD。
+- **仍需授權或實作:**
+  - A1 延長、A3 R3 = z_Audiobox:需組員同意。
+  - v1 DDPO:尚未實作。
+  - v1 ensemble、C 的 regularization 對照、D 的 Rubric 單因素、E 的 adaptive reference V2:都需要新程式、prereg 與審查。
+
+## 18. 2026-12-21 05:30Z:Phase 3 s42 完成;26f/26g 部署;P3E 待組員同意
+- **Phase 3 s42:** 正式 100-prompt test 全部 PASS。R0/R1/R2 都接近 Base(|ΔM3| ≤ 0.015);只有 R0 EMA u50 的 GQ 判 PASS,效果 +0.005。結果見 phase3 分支的 `expr4/phase3/docs/P3_S42_TEST_RESULTS_20261221.md`。s43/s44 複驗(A4)執行中。
+- **26f(05:00Z):** 5070 Ti 跑 Rubric 單因素 `P2_RSF_*`(4 個短臂 + smoke,ts39/p8bstd 排在 P3X stats 之後);5090 跑 cross-matched regularization `P2_XM_*`(排在 P3X s44 test 之後)。EMA 臂因審查 blocker 移除:train_variant 不評估 EMA 權重。
+- **26g(05:17:38Z):** Adaptive Reference V2(`pi_rl`、`pi_ema_db`),5070 Ti 7 項。gate 修正 A1 在任何結果出來之前完成。Live plan `1c68be13`(381 項)。
+- **P3E(延長到 100/200、R3 Audiobox-only、多 seed、raw/EMA、matched update):** 已實作，在 `codex/x-p3ext` 303b0ea。**未部署，等組員同意**(`expr4/phase3/docs/TEAMMATE_NOTICE_P3E_20261221.md`)。另有機械閘 `ext/P3E_CONSENT/consent.json`。注意：26g 改了 `train_variant.py`;如果 P3E fork 的程式碼紀錄比對到它，會刻意拒絕，到時要由 lead 決定 `allow_code_diff`。
+- **進行中的支線(未完成，各自的分支已推或會推):** `codex/x-reg`(matched-shape regularization)、`codex/x-v1ddpo`、`codex/x-rubric`(EMA evaluation 留待後續批次)。
+- **排程:** phase3 分支 `expr4/phase3/docs/SCHEDULE_48H_20261221.md`。
+
+## 19. 2026-12-21 12:30Z(20:30 台灣):26h–26j 已部署;Phase 3 三 seed 完成;P3E 執行中
+
+- **部署:**
+
+  | Wave | 部署時間(UTC) | 內容 | 審查紀錄 |
+  | --- | --- | --- | --- |
+  | 26h | 05:57Z | v1 DDPO | |
+  | 26i | 06:16Z | REG matched-shape + Rubric port,16 項 | `phase3/reviews/DEPLOY_RECORD_P26I.md` |
+  | 26j | 09:53:20Z | Part A:XM/RSF/Rubric 單因素 s43/s44 複驗 22 項(s42 臂 PASS 才跑，無指標條件);P3E 102 項 | `phase3/reviews/DEPLOY_RECORD_P26J.md`,含三份審查:wave ADOPT、P3E 第一版 REJECT → 修正 W26J-1 → delta ADOPT |
+
+  - 26j 部署後 live plan 為 `d19b19a5`,525 項。
+- **組員同意 P3E A–E:** 紀錄在 `phase3/docs/P3E_CONSENT_RECORD_20261221.md`;叢集 `<EXPR4_ROOT>/ext/P3E_CONSENT/consent.json`,09:34Z。
+- **Phase 3 三 seed(A4 規則)完成:** `phase3/docs/P3_THREE_SEED_RESULTS_20261221.md`,表 `phase3/tables/p3_three_seed_*`。
+  - 所有臂三個 seed 都「非劣、無獨立改善」;s42 的 R0 EMA PASS 沒有重現。
+  - raw u50 三個 seed 都朝低通方向小幅移動(FAD +0.04–0.06,centroid 下降)。
+- **P3E 進度(12:00Z):**
+  - 9 個 R0–R2 fork 全 PASS:審查時唯一沒驗的 R1/R2 s43/s44 來源紀錄也沒問題。
+  - `GATE_ENT_s42` OPEN;R3 s42/s43 S1–S3 PASS。
+- **26f 初步(單 seed、描述性，尚待正式 bootstrap/GQ):** RSF 單加 LR 3e-4 就崩壞。
+  - FAD 26.1 vs base 8.5,CLAP 0.059 vs 0.231。
+  - approx − LOO_lr1e4 同號(FAD 20.3 vs 11.9)。
+  - pooled、c_ref 1e-3 單加無害。
+  - ts39/p8bstd 仍在跑。
+- **簡報:** 18:00 快照 = `496c7c2`;s44 與三 seed 以「18:00 快照後追加」標示加入，在 `a2e4b93`(phase3 分支)。
+- **進行中、尚未部署(預計合併成 26k,每項都要測試 + 獨立審查):**
+  1. 26j Part B(AR2 §5 / REG §7 複驗 gate):`codex/w26j-partb-wip`。
+  2. 報告管線登錄 26f–26j:`codex/report-26fj`。先在隔離目錄 `<SHARED>/report_registry_test_26fj` 試跑，通過審查後才換 live code。
+  3. 盲聽 session 請求的 Phase 3 s42 checkpoint D100 evd(dev set,不碰 TEST):`codex/p3-evd`。lane 0 priority 900,只在沒有其他工作時跑。
+- **GPU 儲備(12:00Z,plan 時限加總，實際約 50–70%):**
+  - lane 0:無條件 45 項 81 h;另有 gate 條件 20 項 80 h(P3E S4/S5)。
+  - lane 1:無條件 49 項 147 h;另有 gate 條件 20 項 34 h。
+  - 舊的 blocked 項目(gate 已 FAIL)不計入。
+- **入口:** 從本分支轉到 `codex/expr4-phase3`(整合分支，所有 wave 已合併)。部署工具在 `tmp/expr4_phase3_wave26j/phase24_candidate/`。
