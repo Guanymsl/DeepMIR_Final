@@ -1,0 +1,25 @@
+# Wave 26j (PHASE2X_AR2_PREREG.md section 5 + amendment A1): mechanical s43/s44 replication gate of V2 arm B
+# P2X_AR2_piemadb_d12_s42. Calls ext/analysis/p2x_ar2_gate.py gate() on the accepted s42 records (run/training_log.csv,
+# run/val_m3.csv); delta / lo / hi / step_max come from the arm YAML's overrides.adaptive_reference. PASS (iff G1, G2
+# and G3) releases P2X_AR2_piemadb_d12_s43/_s44; NOT_QUALIFIED ends FAIL and they never start.
+id: P2X_AR2_rep_gate_piemadb
+type: collect
+phase2_quality_gate: true
+mode: ar2_replication
+arm: P2X_AR2_piemadb_d12_s42
+pi_control: P2X_AR2_ctl_pi_d12_s42
+c1_control: P2_WS2_strong_s42_u200
+gpu_contains: '5070'
+expected:
+  runs: 3
+  conditions: 3
+controller:
+  lane: 1
+  priority: 215
+  minutes: 10
+  mem_gb: 24
+  cpus: 6
+  after:
+  - P2X_AR2_piemadb_d12_s42
+  - P2X_AR2_ctl_pi_d12_s42
+  - P2_WS2_strong_s42_u200

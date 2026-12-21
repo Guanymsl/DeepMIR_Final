@@ -457,6 +457,9 @@ def test_reg_match_not_in_any_existing_trainer_digest():
             uses = "reference_term" in json.dumps(e.get("overrides") or {}) + json.dumps(e.get("variants") or [])
             assert extra == (["ext/reg_match.py"] if uses else []), p.stem
             continue
+        if R.p3_gen_models(e):                                      # P3D_EVD_*: gen_eval with p3:<ID>:<pick> models
+            assert e["type"] == "gen_eval" and extra == R.P3_GEN_CODE and "ext/reg_match.py" not in extra, p.stem
+            continue
         assert extra == [], p.stem
         assert R.code_sha256(e.get("type"), extra) == old_formula(e.get("type")), p.stem
 
@@ -547,7 +550,9 @@ def test_new_yaml_ids_conventions_and_barrier(tmp_path):
     ids = {p.stem for p in EXP.glob("*.yaml")}
     order = json.loads((EXP / "ORDER.json").read_text(encoding="utf-8"))
     prefixes = {x["exp_prefix"] for x in order["items"]}
-    assert set(NEW) <= ids and sorted(i for i in ids if i.startswith("P2X_REG_")) == sorted(NEW)
+    # wave 26j Part B adds the two REG gates and their s43/s44 replicates (tested in test_w26j_rep_gates.py)
+    partb = re.compile(r"P2X_REG_(rep_gate_(ddpo|nft)|(ddpo_mse|ddpo_kl|nft_wmse|nft_mse)_s4[34])")
+    assert set(NEW) <= ids and sorted(i for i in ids if i.startswith("P2X_REG_") and not partb.fullmatch(i)) == sorted(NEW)
     old = (ids - set(NEW)) | prefixes
     for i in NEW:
         assert len(i) <= 48 and re.fullmatch(r"[A-Za-z0-9_]+", i) and not re.search(r"_r[2-9]$", i), i

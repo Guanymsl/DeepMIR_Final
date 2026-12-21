@@ -1,0 +1,39 @@
+# Phase 2X-REG (PHASE2X_REG_PREREG.md section 7), wave 26j: seed-44 replicate of P2X_REG_ddpo_mse_s42, RTX 5090 lane 0.
+# Arm (b) - ablation: constant-weight velocity MSE, not a KL.
+# Only seed, id, question, this comment, the gate in `after` and the priority differ from s42; starts only
+# after P2X_REG_rep_gate_ddpo PASS (a NOT_QUALIFIED gate ends FAIL: never started).
+id: P2X_REG_ddpo_mse_s44
+type: train_variant
+method: ddpo
+question: 'ABLATION: DDPO s44 with the KL replaced by a constant-weight velocity MSE at the DDPO state, c = 4.428e-3 = the uniform-grid mean of 0.04 w_k (not a KL); vs (a); seed-44 replicate of P2X_REG_ddpo_mse_s42, started only after P2X_REG_rep_gate_ddpo PASS (wave 26j)'
+overrides:
+  seed: 44
+  reference_term:
+    form: velocity_mse
+    coefficient: 4.428e-3
+expected:
+  rounds: 200
+  optimizer_steps: 200
+  training_log_rows: 200
+  backward_calls: 3200
+  generated_samples: 800
+  checkpoints: &id001
+  - 0
+  - 50
+  - 100
+  - 150
+  - 200
+  val_rounds: *id001
+  evd: true
+minutes_estimate: 42
+controller:
+  lane: 0
+  priority: 208
+  minutes: 126
+  mem_gb: 40
+  cpus: 6
+  after:
+  - P2X_REG_rep_gate_ddpo
+  - XS_smoke_train
+  - X00_devset
+  - P2X_REG_smoke

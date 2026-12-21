@@ -1,0 +1,36 @@
+# Phase 2X-REG (PHASE2X_REG_PREREG.md section 7), wave 26j: seed-43 replicate of P2X_REG_nft_mse_s42, RTX 5090 lane 0.
+# Arm (d) - reproduction / same-code control.
+# Only seed, id, question, this comment, the gate in `after` and the priority differ from s42; starts only
+# after P2X_REG_rep_gate_nft PASS (a NOT_QUALIFIED gate ends FAIL: never started).
+id: P2X_REG_nft_mse_s43
+type: train_variant
+method: diffusion_nft
+question: 'REPRODUCTION (same-code control): formal NFT s43 with its constant-weight velocity MSE (c_ref 1e-4), 200 rounds, D100 EVD; control of arm (e); seed-43 replicate of P2X_REG_nft_mse_s42, started only after P2X_REG_rep_gate_nft PASS (wave 26j)'
+overrides:
+  seed: 43
+expected:
+  rounds: 200
+  optimizer_steps: 200
+  training_log_rows: 200
+  backward_calls: 3200
+  generated_samples: 800
+  checkpoints: &id001
+  - 0
+  - 50
+  - 100
+  - 150
+  - 200
+  val_rounds: *id001
+  evd: true
+minutes_estimate: 40
+controller:
+  lane: 0
+  priority: 211
+  minutes: 120
+  mem_gb: 40
+  cpus: 6
+  after:
+  - P2X_REG_rep_gate_nft
+  - XS_smoke_train
+  - X00_devset
+  - P2X_REG_smoke

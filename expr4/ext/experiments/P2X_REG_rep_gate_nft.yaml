@@ -1,0 +1,36 @@
+# Wave 26j (PHASE2X_REG_PREREG.md section 7): mechanical s43/s44 replication gate of the NFT pair, X = (e)
+# P2X_REG_nft_wmse_s42 vs N = (d) P2X_REG_nft_mse_s42 (no G1). PASS if any of T1-T4 releases P2X_REG_nft_wmse_s43/_s44
+# and P2X_REG_nft_mse_s43/_s44; NOT_QUALIFIED ends FAIL and they never start.
+id: P2X_REG_rep_gate_nft
+type: collect
+phase2_quality_gate: true
+mode: reg_replication
+pair: nft
+ablation: P2X_REG_nft_wmse_s42
+control: P2X_REG_nft_mse_s42
+base: X01_cfg_1v7
+gpu_contains: '5090'
+runs:
+  P2X_REG_nft_wmse_s42:
+    method: diffusion_nft
+    overrides:
+      reference_term:
+        form: ddpo_weighted_mse
+        grid_mean: 1.0e-4
+  P2X_REG_nft_mse_s42:
+    method: diffusion_nft
+    overrides: {}
+reference_features_sha256: 349c5e1b73ed52f4ade78ca0971b36ee823e0fbe057df7217da46c819299ffa1
+expected:
+  prompts: 100
+  training_seeds: 1
+controller:
+  lane: 0
+  priority: 205
+  minutes: 10
+  mem_gb: 24
+  cpus: 6
+  after:
+  - X01_cfg_1v7
+  - P2X_REG_nft_wmse_s42
+  - P2X_REG_nft_mse_s42

@@ -257,7 +257,10 @@ def test_trainer_follows_the_v2_controller_and_resumes(tmp_path, monkeypatch, na
 
 # ---------------------------------------------------------------------------------------------------- YAML load
 def _yamls():
-    return sorted(EXP.glob("P2X_AR2_*.yaml")) + sorted(GATED.glob("P2X_AR2_*.yaml"))
+    # wave 26j Part B: the four s43/s44 files moved from ext/gated/ to ext/experiments/ (still counted here); its two
+    # P2X_AR2_rep_gate_* collect items are not training YAMLs and are tested in test_w26j_rep_gates.py
+    return sorted(f for f in EXP.glob("P2X_AR2_*.yaml") if not f.stem.startswith("P2X_AR2_rep_gate_")) + sorted(
+        GATED.glob("P2X_AR2_*.yaml"))
 
 
 def test_yaml_load_and_ids():
@@ -276,6 +279,8 @@ def test_yaml_load_and_ids():
 W26G_PRIORITY = {"P2X_AR2_smoke": 160, "P2X_AR2_pirl_d12_s42": 161, "P2X_AR2_piemadb_d12_s42": 162,
                  "P2X_AR2_ctl_c3_s42_u200": 163, "P2X_AR2_ctl_pi_d12_s42": 164, "P2X_AR2_ctl_dual_d12_s42": 165,
                  "P2X_AR2_ctl_prop_d12_s42": 166}
+W26J_PRIORITY = {"P2X_AR2_pirl_d12_s43": 216, "P2X_AR2_pirl_d12_s44": 217, "P2X_AR2_piemadb_d12_s43": 218,
+                 "P2X_AR2_piemadb_d12_s44": 219}                  # wave 26j Part B: released by the AR2 gate items
 
 
 def test_yaml_resolve_and_plan(tmp_path):
@@ -284,7 +289,7 @@ def test_yaml_resolve_and_plan(tmp_path):
         exp = yaml.safe_load(f.read_text(encoding="utf-8"))
         ctl = exp["controller"]
         assert ctl["lane"] == 1 and isinstance(ctl["after"], list)
-        assert ctl["priority"] == W26G_PRIORITY.get(exp["id"], 150)    # deployed in wave 26g; gated stay placeholder
+        assert ctl["priority"] == {**W26G_PRIORITY, **W26J_PRIORITY}.get(exp["id"], 150)    # deployed 26g / gated 26j
         if exp["id"].endswith("smoke"):
             assert [v["name"] for v in exp["variants"]] == ["nft_ar2_pirl", "nft_ar2_piemadb"]
             for v in exp["variants"]:
