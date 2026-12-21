@@ -22,9 +22,29 @@ EXPR4 = HERE.parent
 EXP = EXPR4 / "ext" / "experiments"
 FORBIDDEN = ("bach" + "elor1", "icc" + "id")              # cluster account / host names (spelled split on purpose)
 BARRIER = ["P3X_TEST_R0_s44", "P3X_TEST_R1_s44", "P3X_TEST_R2_s44"]
-# sha256 of the two files every existing method path records, at b1ba8eb (the port must leave them byte-identical)
+# sha256 of the two files every existing method path records. The Rubric port edits neither (git diff b1ba8eb
+# codex/x-rubric is empty for both). policy.py is still the b1ba8eb file; train_variant.py is the wave-26i tree
+# (AR2 + v1 DDPO + matched-regularization edits, merged before the port), so the pin is that tree's file.
 B1BA8EB_SHA256 = {"algorithms/policy.py": "3ceb8c7a08521320a7a48808fb6d259e8a90f8f72fac8acc9980be304fff4b9a",
-                  "ext/train_variant.py": "f84a243aa404dbfe591f82f5a7d66a79fc33e521e9e264d4850b7433e14ecd26"}
+                  "ext/train_variant.py": "96c2ee01aae88388958431abf9d872bb953cf4dc624f5554a1a4421339f88748"}
+W26I_PRIORITY = {"P2X_REG_smoke": 180,
+                 "P2X_REG_ddpo_kl_s42": 181,
+                 "P2X_REG_ddpo_mse_s42": 182,
+                 "P2X_REG_ddpo_wmse_s42": 183,
+                 "P2X_REG_nft_mse_s42": 184,
+                 "P2X_REG_nft_wmse_s42": 185,
+                 "P2X_REG_ckpt_diag": 186,
+                 "P2X_RUB_smoke_full": 187,
+                 "P2X_RUB_base4030_5090": 188,
+                 "P2X_RUB_full_pilot25_s42": 189,
+                 "P2X_RUB_full_gate": 190,
+                 "P2X_RUB_full_lr1e4_s42": 191,
+                 "P2X_RUB_smoke_ws2": 192,
+                 "P2X_RUB_base4030_ws2": 193,
+                 "P2X_RUB_r32a64g_s42": 194,
+                 "P2X_RUB_k40s3_s42": 195,
+                 "P2X_RUB_ema09_s42": 196}
+
 needs_gcca = pytest.mark.skipif(not H.READY, reason="GCCA project (gcca_experiment) not found; set GCCA_ROOT")
 
 
@@ -210,7 +230,7 @@ def test_rubric_yamls(tmp_path):
         assert e["id"] == i and len(i) <= 48 and not re.search(r"_r[2-9]$", i)
         assert e.get("label") in ("smoke", "control", "ablation", "full", "gate", "full (pilot: 25 of the 125 updates)")
         c = e["controller"]
-        assert c["priority"] == 150 and c["minutes"] == math.ceil(3 * e["minutes_estimate"])
+        assert c["priority"] == W26I_PRIORITY[i] and c["minutes"] == math.ceil(3 * e["minutes_estimate"])   # wave 26i
         assert isinstance(c["after"], list) and c["lane"] in (0, 1) and c["mem_gb"] <= (100 if c["lane"] == 0 else 50)
         if c["lane"] == 0:
             assert c["after_ended"] == BARRIER, i                       # lane-0 barrier (wave 26e review B1)

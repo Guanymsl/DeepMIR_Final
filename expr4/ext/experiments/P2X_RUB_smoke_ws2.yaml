@@ -37,7 +37,7 @@ expected:
 minutes_estimate: 15
 controller:
   lane: 1
-  priority: 150
+  priority: 192
   minutes: 45
   mem_gb: 40
   cpus: 6

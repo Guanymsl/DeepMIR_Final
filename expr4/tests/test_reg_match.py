@@ -559,7 +559,10 @@ def test_new_yaml_ids_conventions_and_barrier(tmp_path):
         R.handler(e["type"])
         c = e["controller"]
         assert set(c) <= {"lane", "minutes", "mem_gb", "cpus", "after", "after_ended", "priority"}
-        assert c["lane"] == 0 and c["priority"] == 150 and c["mem_gb"] == 40 and c["cpus"] == 6
+        assert c["lane"] == 0 and c["mem_gb"] == 40 and c["cpus"] == 6
+        assert c["priority"] == {"P2X_REG_smoke": 180, "P2X_REG_ddpo_kl_s42": 181, "P2X_REG_ddpo_mse_s42": 182,
+                                 "P2X_REG_ddpo_wmse_s42": 183, "P2X_REG_nft_mse_s42": 184, "P2X_REG_nft_wmse_s42": 185,
+                                 "P2X_REG_ckpt_diag": 186}[i]                   # wave 26i priorities
         assert c["minutes"] == 3 * e["minutes_estimate"]
     smoke = R.load_experiment("P2X_REG_smoke")
     assert smoke["controller"]["after"] == ["XS_smoke_train", "X00_devset"]
