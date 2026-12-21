@@ -1,0 +1,34 @@
+# Adaptive Reference V2 (PHASE2X_AR2_PREREG.md): same-card fixed c=3 control
+id: P2X_AR2_ctl_c3_s42_u200
+type: train_variant
+method: diffusion_nft
+question: Same-card fixed-reference control c_ref 3.0, s42, 200 rounds, RTX 5070 Ti
+  (V2 control; PHASE2X_AR2_PREREG.md)
+overrides:
+  nft.reference_coefficient: 3.0
+expected:
+  rounds: 200
+  optimizer_steps: 200
+  training_log_rows: 200
+  backward_calls: 3200
+  generated_samples: 800
+  checkpoints: &id001
+  - 0
+  - 50
+  - 100
+  - 150
+  - 200
+  val_rounds: *id001
+  evd: true
+minutes_estimate: 51
+controller:
+  lane: 1
+  minutes: 77
+  mem_gb: 40
+  cpus: 6
+  priority: 150
+  after:
+  - P2_WS2_hook_smoke
+  - P2_WS2_rep_evd
+  - P2_WS2_clap_parity
+  ws2_shared_clap: true

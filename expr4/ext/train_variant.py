@@ -131,6 +131,7 @@ DUAL = {"diffusion_nft": {"param": "reference_coefficient", "init": 1e-4, "lo": 
 DUAL_RATE = 0.1
 AR_KEYS = ("delta", "controller", "c0", "lo", "hi", "rate", "k_i", "k_p", "gain", "window", "update_every")
 AR_CONTROLLERS = {"dual": ("rate",), "pi": ("k_i", "k_p"), "proportional": ("gain",)}
+AR_V2_CONTROLLERS = ("pi_rl", "pi_ema_db")              # ext/adaptive_ref_v2.py, imported only when one is used
 AR_FIELDS = ["dual_error", "dual_controller"]           # training log, extended adaptive_reference runs only
 EMA_FIELDS = ["ema_decay", "ema_step"]                  # training log, EMA runs only
 BATCH_FIELDS = ["prompts_per_round", "batch_reward_std", "zero_signal_skipped"]   # multi-prompt / batch_std runs only
@@ -251,6 +252,11 @@ def adaptive_reference_settings(spec, method: str, guard_window: int) -> dict:
     spec = {} if spec is None else spec
     if not isinstance(spec, dict):
         raise ValueError(f"adaptive_reference must be a mapping, got {spec!r}")
+    if spec.get("controller") in AR_V2_CONTROLLERS:                       # Adaptive Reference V2 (opt-in)
+        if method != "diffusion_nft":
+            raise ValueError(f"adaptive_reference controller {spec['controller']} applies to diffusion_nft only")
+        from ext import adaptive_ref_v2 as V2
+        return V2.settings(spec, int(guard_window))
     unknown = sorted(set(spec) - set(AR_KEYS))
     if unknown:
         raise ValueError(f"adaptive_reference key(s) {unknown} unknown; allowed {list(AR_KEYS)}")
@@ -320,6 +326,9 @@ def adaptive_reference_replay(a: dict, deviations, guard_window: int = 20) -> li
     list of the last `guard_window` values, this round included; Dbar over the last `window`; update after rounds
     r % update_every == 0). Legacy settings use the PREREG dual every round. One dict per round:
     {round, c_used, D, error, updated, c_next}. Offline design / tests only: the deviations do not react to c."""
+    if a.get("controller") in AR_V2_CONTROLLERS:
+        from ext import adaptive_ref_v2 as V2
+        return V2.replay(a, deviations, guard_window)
     ext = "controller" in a
     w, k = int(a["window"]), int(a.get("update_every", 1))
     c, prev, guard, out = float(a["init"]), None, [], []
@@ -668,6 +677,8 @@ class ExtTrainer(T.Trainer):
         if self.ema_cfg is not None:
             self.LOG_FIELDS = self.LOG_FIELDS + EMA_FIELDS          # only in EMA runs
         self.dual_ctl = {"prev_error": None, "updates": 0, "last_update_round": None} if self.ar_ext else None
+        if self.ar_ext and ar["controller"] in AR_V2_CONTROLLERS:   # V2 keeps its EMA state beside the legacy fields
+            self.dual_ctl["ema_D"] = None
         super().__init__(cfg, method, policy, reward, log=log, smoke=smoke)
         # EMA of the trainable LoRA, initialised from the INITIAL adapter (reference_state = the shared init); restored
         # from the checkpoint on resume (load_state_dict)
@@ -713,6 +724,10 @@ class ExtTrainer(T.Trainer):
         if self.x.get("backend") == "acestep_v1":                  # v1 runs: policy_v1.py + pinned upstream / weights
             from algorithms import policy_v1 as V1
             rec.update(V1.code_record())
+        ar = self.x.get("adaptive_reference")
+        if ar and ar.get("controller") in AR_V2_CONTROLLERS:        # V2 controllers: record the module (only then)
+            f = HERE / "adaptive_ref_v2.py"
+            rec[C._code_name(f)] = hashlib.sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
         if self.rc is not None:                                     # RC training reads eval.spectral_metrics
             for name in RC_SPECTRAL_CODE:
                 f = C.HERE / name
@@ -999,6 +1014,14 @@ class ExtTrainer(T.Trainer):
         D = float(sum(w) / len(w))
         if not math.isfinite(D):
             raise NonRetryableError(f"adaptive reference: non-finite mean reference deviation at round {r}")
+        if a["controller"] in AR_V2_CONTROLLERS:
+            from ext import adaptive_ref_v2 as V2
+            nxt, self.dual_ctl, info = V2.step(a, c, float(self.guards["refdev"][-1]), D, self.dual_ctl, r)
+            if not math.isfinite(nxt) or not math.isfinite(info["signal"]):
+                raise NonRetryableError(f"adaptive reference coefficient became non-finite at round {r}")
+            self.dual = float(nxt)
+            return {"dual_D": info["signal"], "dual_next": self.dual, "dual_error": info["error"],
+                    "dual_controller": a["controller"]}
         err = (D - a["delta"]) / a["delta"]
         nxt = c
         if r % int(a["update_every"]) == 0:
