@@ -325,3 +325,20 @@ Phase 2 已完成 item 實耗(STATUS started→updated 加總，12/20 18:40):35.
 - **gate 結束後要做的事:** 確認 `D100_GATE.json` / `AR2_GATE.json` 存在。沒有這個檔的 FAIL 是當掉，不是「沒有重現」;要另做 `_r2`(經審查)。
 - **報告管線擴充(26f–26j 表):** `codex/report-26fj` 1e675f2,試建置 Slurm 2041 成功，既有表/圖逐 byte 相同。獨立審查中，**尚未安裝**。安裝步驟在 `tmp/report_registry_26fj/CHANGE_NOTES.md`(本機)。
 - **公開 repo 衛生:** 兩份審查報告曾含叢集帳號路徑，已補 commit 遮掉(c57b346)。歷史中仍有，要清除需 force push(待使用者決定)。
+
+## 21. 2026-12-21 13:35Z(21:35 台灣):26l 部署、報告管線擴充上線、Phase 3 規格核對
+
+- **26l(13:22:17Z):** plan `c5e36596`,551 項。
+  - 內容:LR 3e-4 + c_ref 1 / 1e-2、LR 2e-4,每臂 s42–s44,lane 1、priority 238–246,約 7.5 h,無條件執行。
+  - 審查 ADOPT;分析規則以修正案 W26L-1 為準(13:30Z 寫成，早於任何 26l 結果)。
+  - 紀錄:`phase3/reviews/DEPLOY_RECORD_P26L.md`。
+- **報告管線 26f–26j 擴充(13:18Z 安裝):**
+  - 審查 ADOPT after fixes;既有表/圖逐 byte 相同;build 2045 成功。
+  - 新表:`rsf_single_factor`、`xm_cross_matched`、`ar2`、`reg_shape`、`rubric_port`、`w26j_replication`。
+  - live code 備份在 `<SHARED>/expr4_report_auto/code.bak.20261221T131826Z`;rollback 步驟見 `ext/report_pipeline/reviews/CHANGE_NOTES.md`。
+  - 26f 的 cause 規則只列條件，不貼原因標籤。
+- **Phase 3 規格核對:** `phase3/docs/P3_SPEC_STATUS_AUDIT_20261221.md`。
+  - GPU 工作全部完成。
+  - 標準化表 01/03–06、圖 03–08、`final_report.md` 由分支 `codex/p3-deliverables` 產生中。
+  - 真人評測尚未開始。
+- **盲聽音檔 `P3D_EVD_s42`:** priority 900,預估 12/23 晚–12/25 才會跑。部署工具不能改既有項目的 priority,要提前需使用者決定。
