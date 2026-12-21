@@ -1,0 +1,42 @@
+# Adaptive Reference V2 (PHASE2X_AR2_PREREG.md): same-card legacy pi control (25l parameters)
+id: P2X_AR2_ctl_pi_d12_s42
+type: train_variant
+method: diffusion_nft
+question: Same-card legacy pi adaptive-reference control (the 25l recipe, unchanged),
+  delta 1.2e-3, s42, RTX 5070 Ti (V2 control)
+overrides:
+  adaptive_reference:
+    controller: pi
+    c0: 1.0
+    lo: 0.01
+    hi: 10.0
+    k_i: 0.05
+    k_p: 0.3
+    window: 10
+    delta: 0.0012
+expected:
+  rounds: 200
+  optimizer_steps: 200
+  training_log_rows: 200
+  backward_calls: 3200
+  generated_samples: 800
+  checkpoints: &id001
+  - 0
+  - 50
+  - 100
+  - 150
+  - 200
+  val_rounds: *id001
+  evd: true
+minutes_estimate: 51
+controller:
+  lane: 1
+  minutes: 77
+  mem_gb: 40
+  cpus: 6
+  priority: 150
+  after:
+  - XS_smoke_train
+  - X00_devset
+  - P2_AR_hook_smoke
+  ws2_shared_clap: true
