@@ -271,3 +271,11 @@ Phase 2 已完成 item 實耗(STATUS started→updated 加總，12/20 18:40):35.
   - A1 延長、A3 R3 = z_Audiobox:需組員同意。
   - v1 DDPO:尚未實作。
   - v1 ensemble、C 的 regularization 對照、D 的 Rubric 單因素、E 的 adaptive reference V2:都需要新程式、prereg 與審查。
+
+## 18. 2026-12-21 05:30Z:Phase 3 s42 完成;26f/26g 部署;P3E 待組員同意
+- **Phase 3 s42:** 正式 100-prompt test 全部 PASS。R0/R1/R2 都接近 Base(|ΔM3| ≤ 0.015);只有 R0 EMA u50 的 GQ 判 PASS,效果 +0.005。結果見 phase3 分支的 `expr4/phase3/docs/P3_S42_TEST_RESULTS_20261221.md`。s43/s44 複驗(A4)執行中。
+- **26f(05:00Z):** 5070 Ti 跑 Rubric 單因素 `P2_RSF_*`(4 個短臂 + smoke,ts39/p8bstd 排在 P3X stats 之後);5090 跑 cross-matched regularization `P2_XM_*`(排在 P3X s44 test 之後)。EMA 臂因審查 blocker 移除:train_variant 不評估 EMA 權重。
+- **26g(05:17:38Z):** Adaptive Reference V2(`pi_rl`、`pi_ema_db`),5070 Ti 7 項。gate 修正 A1 在任何結果出來之前完成。Live plan `1c68be13`(381 項)。
+- **P3E(延長到 100/200、R3 Audiobox-only、多 seed、raw/EMA、matched update):** 已實作，在 `codex/x-p3ext` 303b0ea。**未部署，等組員同意**(`expr4/phase3/docs/TEAMMATE_NOTICE_P3E_20261221.md`)。另有機械閘 `ext/P3E_CONSENT/consent.json`。注意：26g 改了 `train_variant.py`;如果 P3E fork 的程式碼紀錄比對到它，會刻意拒絕，到時要由 lead 決定 `allow_code_diff`。
+- **進行中的支線(未完成，各自的分支已推或會推):** `codex/x-reg`(matched-shape regularization)、`codex/x-v1ddpo`、`codex/x-rubric`(EMA evaluation 留待後續批次)。
+- **排程:** phase3 分支 `expr4/phase3/docs/SCHEDULE_48H_20261221.md`。
