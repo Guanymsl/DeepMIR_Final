@@ -1,0 +1,70 @@
+# Phase 2X-REG (PHASE2X_REG_PREREG.md): DDPO vs NFT matched regularization, RTX 5090 lane 0.
+# Real-model smoke of every new path: 3 G4 rounds per variant with checkpoint restore, no EVD, then the checkpoint
+# diagnostic (ext/reg_ckpt_diag.smoke) on the round-3 checkpoints of the five sub-runs.
+id: P2X_REG_smoke
+type: train_variant
+question: 'SMOKE (not a result): 3 real G4 rounds each of DDPO constant velocity MSE (c 4.428e-3), DDPO KL as weighted
+  MSE (kl_beta 0.04, per-round parity with the exact KL), formal DDPO, NFT DDPO-shaped weights (grid_mean 1e-4) and
+  formal NFT, with checkpoint restore, no EVD, then reg_ckpt_diag on the round-3 checkpoints; PHASE2X_REG_PREREG.md.'
+limits:
+  trainer_vram_reserved_gb: 15.0
+  gpu_used_gb: 15.5
+variants:
+- name: ddpo_mse
+  method: ddpo
+  resume_test: true
+  resume_after: 2
+  overrides:
+    rounds: 3
+    reference_term:
+      form: velocity_mse
+      coefficient: 4.428e-3
+- name: ddpo_wmse
+  method: ddpo
+  resume_test: true
+  resume_after: 2
+  overrides:
+    rounds: 3
+    reference_term:
+      form: ddpo_weighted_mse
+      kl_beta: 0.04
+- name: ddpo_formal
+  method: ddpo
+  resume_test: true
+  resume_after: 2
+  overrides:
+    rounds: 3
+- name: nft_wmse
+  method: diffusion_nft
+  resume_test: true
+  resume_after: 2
+  overrides:
+    rounds: 3
+    reference_term:
+      form: ddpo_weighted_mse
+      grid_mean: 1.0e-4
+- name: nft_formal
+  method: diffusion_nft
+  resume_test: true
+  resume_after: 2
+  overrides:
+    rounds: 3
+reg_ckpt_diag:
+  rounds:
+  - 3
+  n_prompts: 1
+expected: {}
+minutes_estimate: 25
+controller:
+  lane: 0
+  priority: 150
+  minutes: 75
+  mem_gb: 40
+  cpus: 6
+  after:
+  - XS_smoke_train
+  - X00_devset
+  after_ended:
+  - P3X_TEST_R0_s44
+  - P3X_TEST_R1_s44
+  - P3X_TEST_R2_s44

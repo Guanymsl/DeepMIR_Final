@@ -1,0 +1,48 @@
+# Phase 2X-REG (PHASE2X_REG_PREREG.md): DDPO vs NFT matched regularization, RTX 5090 lane 0.
+# ANALYSIS ONLY: reads the five arm checkpoints (read-only), no training (ext/reg_ckpt_diag.py).
+id: P2X_REG_ckpt_diag
+type: reg_ckpt_diag
+question: 'ANALYSIS ONLY (no training; GPU gradient diagnostic on the saved checkpoints of the five P2X_REG arms):
+  matched gradient ratio, gradient cosine, true AdamW displacement on a common OFF-POLICY Base trajectory bank, and
+  drift, for the constant vs DDPO-profile reference term at each method''s matched mean; PHASE2X_REG_PREREG.md section 6.'
+targets:
+- P2X_REG_ddpo_kl_s42
+- P2X_REG_ddpo_mse_s42
+- P2X_REG_ddpo_wmse_s42
+- P2X_REG_nft_mse_s42
+- P2X_REG_nft_wmse_s42
+rounds:
+- 50
+- 100
+- 150
+- 200
+n_prompts: 4
+matched:
+  ddpo:
+    kl_beta: 0.04
+    constant: 4.428e-3
+  diffusion_nft:
+    grid_mean: 1.0e-4
+    constant: 1.0e-4
+parity_tolerance: 1.0e-3
+expected:
+  targets: 5
+  checkpoints: 20
+  pairs: 4000
+  manual_steps: 240
+  gradient_parity_checks: 12
+minutes_estimate: 30
+controller:
+  lane: 0
+  priority: 150
+  minutes: 90
+  mem_gb: 40
+  cpus: 6
+  after:
+  - P2X_REG_smoke
+  after_ended:
+  - P2X_REG_ddpo_kl_s42
+  - P2X_REG_ddpo_mse_s42
+  - P2X_REG_ddpo_wmse_s42
+  - P2X_REG_nft_mse_s42
+  - P2X_REG_nft_wmse_s42
