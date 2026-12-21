@@ -231,3 +231,18 @@ Phase 3 test result. Stage 0 offline results (B0–B2 existing clips) were known
 - **A2.7 CPU tests.** The laptop's Windows torch build crashes (access violation in its CUDA probe) inside
   `test_phase3_trainer.py`. This is an environmental crash, not a test failure. The Phase 3 suites therefore run on the lab
   CPU in the training venv (job record in the deploy record). A real test failure blocks deployment.
+
+## Amendment A3 — early raw/EMA at update 5 on the 5070 Ti (2026-12-21 ~02:00Z, before any S1 result was read)
+
+- New analysis-only items `P3_RAWEMA_R{0,1,2}_S1` (lane 1, priority 82). Each runs after its own arm's S1 and evaluates
+  raw and EMA at u5 plus same-card Base on the 20 VAL prompts. The code and protocol are identical to the A1.2 RAWEMA
+  items: paired seeds; M3, CE, PQ, AB_z, CLAP on 20 prompts; KL-PaSST / FAD on the 19 prompts that have a MusicCaps
+  reference.
+- Purpose: (1) raw/EMA evidence from u5 a few hours earlier, while the 5070 Ti would otherwise be idle; (2) a live
+  check of the lane-1 evaluator chain on real Phase 3 checkpoints before the official RAWEMA items run.
+- Each item writes only into its own experiment folder and reads the arm checkpoints read-only. It never selects a
+  checkpoint and does not change S2/S3, the official RAWEMA items (`P3_RAWEMA_*_S2` remains the official u5 record),
+  or any test.
+- Evaluation sample (A2.4 restated): the 20th VAL prompt (`e4_val_006`) has no clip in the course MusicCaps archive.
+  KL / FAD therefore use the other 19 prompts, and every other metric uses all 20. The sample is fixed and the same for
+  all arms and checkpoints, and the 19-prompt restriction is stated next to every KL / FAD value.

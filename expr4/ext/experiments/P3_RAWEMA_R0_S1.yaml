@@ -1,0 +1,26 @@
+# Expr4 Phase 3, prereg Amendment A3 (early raw/EMA at update 5; analysis only). Lane 1 (RTX 5070 Ti), priority 82.
+# Raw + EMA u5 + same-card Base, 20 VAL prompts (KL/FAD on 19 refs), paired seeds; writes only ext/P3_RAWEMA_R0_S1.
+# Never selects a test checkpoint; the official u5 record stays P3_RAWEMA_R0_S2. Also a live-environment check of the
+# lane-1 evaluator chain (M3, Audiobox, CLAP, FAD, KL-PaSST, checkpoint loading, GPU memory) before the official items.
+id: P3_RAWEMA_R0_S1
+type: p3_ckpt_eval
+question: Early raw vs EMA validation analysis of R0 at update 5 (A3; analysis only)
+arm: R0
+split: val
+checkpoints:
+- 5
+weights:
+- raw
+- ema
+calibration: ext/P3_CAL/calibration.json
+calibration_sha256: null
+val_refs: ext/P3_VALREF/val_refs
+minutes_estimate: 15
+controller:
+  lane: 1
+  priority: 82
+  minutes: 45
+  mem_gb: 40
+  cpus: 6
+  after:
+  - P3_R0_S1

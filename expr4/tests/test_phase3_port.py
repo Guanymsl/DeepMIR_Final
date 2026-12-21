@@ -113,7 +113,7 @@ def test_f2_policy_config_guard():
 def test_phase3_yamls(tmp_path):
     from ext import run_ext as R
     ids = sorted(p.stem for p in EXP.glob("P3_*.yaml"))
-    assert len(ids) == 23
+    assert len(ids) == 26                                                             # 23 (A2) + 3 RAWEMA_S1 (A3)
     for i in ids:
         e = R.load_experiment(i)
         c = e["controller"]
@@ -130,7 +130,7 @@ def test_phase3_yamls(tmp_path):
         assert s2["controller"]["after"] == [] and s3["controller"]["after"] == []      # a stopped arm never blocks
         assert s2["controller"]["after_ended"] == ["P3_R0_S1", "P3_R1_S1", "P3_R2_S1"]
         assert s3["controller"]["after_ended"] == ["P3_R0_S2", "P3_R1_S2", "P3_R2_S2"]
-        for s in ("S2", "S3"):
+        for s in ("S1", "S2", "S3"):
             assert R.load_experiment(f"P3_RAWEMA_{arm}_{s}")["controller"] == dict(
                 R.load_experiment(f"P3_RAWEMA_{arm}_{s}")["controller"], lane=1, after=[f"P3_{arm}_{s}"])
         t = R.load_experiment(f"P3_TEST_{arm}")
