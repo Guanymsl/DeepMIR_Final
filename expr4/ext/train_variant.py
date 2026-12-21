@@ -90,6 +90,17 @@ Overrides (YAML `overrides:`; values equal to the formal ones are no-ops, so `se
   zero_signal: skip            batch path only: an update whose advantages are all exactly 0 (every prompt group has
                                constant reward) does no backward, no optimizer step, no old / EMA update; it is logged
                                (skipped = 1) and its prompts are consumed. Default (absent) = formal `step`.
+  --- matched regularization (ext/reg_match.py, PHASE2X_REG_PREREG.md, DDPO_NFT_REGULARIZATION_MATH.md) ---
+  reference_term: {form, ...}  replaces the method's reference term (prompts_per_round 1; combinable only with
+                               reg_match.COMPATIBLE: seed, learning_rate, rounds, prompt_order):
+                                 DDPO {form: velocity_mse, coefficient: c}   beta KL_k -> c mean (v - v_ref)^2 at the
+                                      DDPO state, the same c for every grid index (not a KL);
+                                 {form: ddpo_weighted_mse, kl_beta: b | grid_mean: m}   per-grid-index coefficient
+                                      c_k = b w_k or m w_k / mean(w), w_k = b_k^2 / (2 sigma_k^2) of the flow-SDE grid:
+                                      DDPO = the formal KL computed as weighted MSE (equivalence arm); NFT = c_ref -> c_k
+                                      on the forward-noised x_t (not a policy KL).
+                               The training log gains reference_term_form, reg_coef_mean, reg_velocity_mse, reg_term and
+                               ext/reg_match.py joins the checkpoint code record, both only in these runs.
   Not ported (not needed by Phase 3): nft.beta, acestep.steps / shift, lora.*, weight_decay, precision (fp32 decoder;
   F1 = the read-only decoder_dtype assignment therefore does not exist here), abort_reference_deviation,
   prompt_contrastive, RC in the batch path (F5). backend acestep_v1 refuses every ported override (F4). reset_policy
@@ -385,7 +396,7 @@ def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int
     known = {"seed", "learning_rate", "kl_beta", "nft.reference_coefficient", "nft.old_decay",
              "train_timesteps_per_sample", "group_size", "rounds", "prompt_order", "advantage", "advantage_kappa",
              "adaptive_reference", "adaptive_g", "prompt_sampling", "timestep_sampling", "reward_correction",
-             "backend"} | set(PORTED_KEYS)                  # F3: union of this branch (backend) and the port
+             "backend", "reference_term"} | set(PORTED_KEYS)     # F3: union of this branch (backend) and the port
     if "uncertainty" in ov or "reward_lcb" in ov:
         raise NotImplementedError("uncertainty-aware reward (T31/T32) is pending on X07; no trainer support yet")
     bad = sorted(set(ov) - known)
@@ -560,6 +571,10 @@ def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int
                                  "advantage: batch_std)")
             x["zero_signal"] = "skip"
             changed.append("zero_signal")
+    if "reference_term" in ov:                          # matched regularization (ext/reg_match.py; opt-in)
+        from ext import reg_match as RM
+        x["reference_term"] = RM.resolve_reference_term(ov["reference_term"], method, tc, ov)
+        changed.append("reference_term")
     R, P = int(tc["rounds"]), int(tc["prompts_per_round"])
     if n_train is not None and R * P > n_train and order != "repeat" and "prompt_sampling" not in x:
         raise ValueError(f"{R} rounds x {P} prompts per round need more than the {n_train} train prompts: set "
@@ -668,7 +683,16 @@ class ExtTrainer(T.Trainer):
         if self.ema_cfg is not None:
             self.LOG_FIELDS = self.LOG_FIELDS + EMA_FIELDS          # only in EMA runs
         self.dual_ctl = {"prev_error": None, "updates": 0, "last_update_round": None} if self.ar_ext else None
+        self.reg = self.x.get("reference_term")                     # matched regularization (ext/reg_match.py)
+        self.reg_w = self.reg_coefs = None
+        if self.reg is not None:
+            from ext import reg_match as RM
+            if self.use_batch_path or self.ema_cfg is not None or ar:
+                raise ValueError("reference_term runs take the single-prompt path without EMA / adaptive reference")
+            self.LOG_FIELDS = self.LOG_FIELDS + RM.REG_FIELDS        # only in reference_term runs
         super().__init__(cfg, method, policy, reward, log=log, smoke=smoke)
+        if self.reg is not None:                                    # c_k from the runtime transition (= the config grid)
+            self.reg_w, self.reg_coefs = RM.trainer_coefficients(policy, self.reg, self.tc)
         # EMA of the trainable LoRA, initialised from the INITIAL adapter (reference_state = the shared init); restored
         # from the checkpoint on resume (load_state_dict)
         self.ema_state = ({k: v.detach().float().cpu().clone() for k, v in policy.reference_state.items()}
@@ -717,7 +741,17 @@ class ExtTrainer(T.Trainer):
             for name in RC_SPECTRAL_CODE:
                 f = C.HERE / name
                 rec[name] = hashlib.sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest() if f.is_file() else None
+        if self.x.get("reference_term") is not None:               # reference_term runs train through ext/reg_match.py
+            from ext import reg_match as RM
+            rec.update(RM.code_record())
         return rec
+
+    def update(self, r: int, ro: dict, adv, ts, *, ddpo_cfg=None, nft_cfg=None, loss_scale: float = 1.0):
+        """The formal Trainer.update, unless train.ext has a reference_term (then ext/reg_match.trainer_update)."""
+        if self.reg is None:
+            return super().update(r, ro, adv, ts, ddpo_cfg=ddpo_cfg, nft_cfg=nft_cfg, loss_scale=loss_scale)
+        from ext import reg_match as RM
+        return RM.trainer_update(self, r, ro, adv, ts, ddpo_cfg=ddpo_cfg, nft_cfg=nft_cfg, loss_scale=loss_scale)
 
     def round_seeds(self, r: int, G: int | None = None, b: int | None = None) -> list[int]:
         """Rollout seeds of round r (prompt slot b of a multi-prompt round: (.., r, b, k); b None: the formal (.., r, k))."""
@@ -987,6 +1021,9 @@ class ExtTrainer(T.Trainer):
             self.sampler.update(samp["index"], rewards)
         if self.ema_cfg is not None:                        # EMA runs only (the formal path is unchanged)
             ext.update(self._update_ema())
+        if self.reg is not None:                            # reference_term runs only (ext/reg_match.py)
+            from ext import reg_match as RM
+            ext.update(RM.log_row(self.method, self.reg, m, self.reg_w))
         out.update(ext)
         return out
 
@@ -1215,6 +1252,10 @@ def verify_run(p: dict) -> tuple[dict, list[str]]:
         failed.append("checkpoint_sha256")
     counts["val_rounds"] = sorted(int(d.name[6:]) for d in (rd / "val").glob("round_*")
                                   if (d / "COMPLETE.json").is_file()) if (rd / "val").is_dir() else []
+    reg = (p["cfg"]["train"].get("ext") or {}).get("reference_term")
+    if reg is not None and rows:                        # reference_term runs only (ext/reg_match.log_checks)
+        from ext import reg_match as RM
+        failed += [f"reference_term_{k}" for k, ok in RM.log_checks(rows, reg, p["cfg"]["train"]).items() if not ok]
     return counts, failed
 
 
@@ -1555,6 +1596,9 @@ def _log_checks(rd: Path, tc: dict) -> dict:
         hooks["timesteps_stratified"] = bool(rows) and all(
             [stratum(int(t), steps, n) for t in clip.split(",")] == list(range(n))
             for x in rows for clip in x["timesteps"].split("|"))
+    if x_.get("reference_term"):                        # matched regularization (ext/reg_match.log_checks)
+        from ext import reg_match as RM
+        hooks.update(RM.log_checks(rows, x_["reference_term"], tc))
     return {**hooks, "grad_finite_nonzero": all(math.isfinite(g) and g > 0 for g in gn),
             "rewards_finite": bool(rw) and all(math.isfinite(v) for v in rw),
             "one_step_per_round": [int(x["optimizer_steps"]) for x in rows] == [1] * len(rows),
@@ -1585,6 +1629,7 @@ def run_smoke(cfg: dict, exp: dict, out: Path, log, *, policy=None, reward=None,
             import reward as R
             reward = R.build_reward(base, mock=flags["mock_rm"])
         sflags = dict(flags, limit_rounds=None, limit_prompts=None)
+        plans = {}
         for v in exp["variants"]:
             name = str(v["name"])
             sub = {"id": exp_id, "method": v["method"], "overrides": v.get("overrides") or {}}
@@ -1617,6 +1662,7 @@ def run_smoke(cfg: dict, exp: dict, out: Path, log, *, policy=None, reward=None,
             T.train(p["cfg"], p["method"], mock_rm=p["mock_rm"], policy=policy, reward=reward, log=log,
                     trainer_cls=ExtTrainer)
             cnt, bad = verify_run(p)
+            plans[name] = p
             want = realise({k: x for k, x in p["expected"].items() if k != "evd"}, cnt, p["cfg"])
             counts[name], expected[name] = cnt, want
             checks[f"{name}_run_verified"] = not bad
@@ -1652,6 +1698,13 @@ def run_smoke(cfg: dict, exp: dict, out: Path, log, *, policy=None, reward=None,
             checks["gradbank_pass"] = gst["state"] == "PASS"
             counts["gradbank"], expected["gradbank"] = gst["counts"], gst["expected"]
             report["gradbank"] = {"linearity": gst.get("linearity"), "peak_rss_gb": gst.get("peak_rss_gb")}
+        rspec = exp.get("reg_ckpt_diag")
+        if rspec:                                       # opt-in (P2X_REG_smoke): the checkpoint diagnostic on sub-runs
+            from ext import reg_ckpt_diag as RD
+            rres = RD.smoke(cfg, rspec, plans, out / "reg_ckpt_diag", policy=policy, reward=reward, log=log)
+            checks["reg_ckpt_diag_pass"] = not rres["failed"]
+            counts["reg_ckpt_diag"], expected["reg_ckpt_diag"] = rres["counts"], rres["expected"]
+            report["reg_ckpt_diag"] = {"failed": rres["failed"], **(rres.get("extra") or {})}
         peaks = monitor.stop()
         report["peaks"] = peaks
         C.write_json(out / "SMOKE_REPORT.json", report)
