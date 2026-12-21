@@ -515,3 +515,63 @@ def test_replication_yaml_changes_only_seed(i, tmp_path):
     a["ext"]["changed"].remove("seed")
     a["ext"].pop("seed", None)
     assert a == b                                                        # nothing but the seed differs from s42
+
+
+# ---------------------------------------------------------------------------------------------------- wave 26e
+def _unregister_features(t, name):
+    d = t.root / "ext" / name
+    st = C.read_json(d / "STATUS.json")
+    st["outputs"] = {k: v for k, v in st["outputs"].items() if not k.endswith("_features.npz")}
+    C.write_json(d / "STATUS.json", st)                  # written after the features file, as in the real runs
+    return d
+
+
+def test_w26e_legacy_unregistered_features_verified_by_fad(tree):
+    """Legacy names with the key absent: accepted, reported apart from STATUS outputs, content checked through
+    draws_for's unchanged FAD reproduction; the gate decision equals the one with registered features."""
+    tree.arm("P2_LR_nft_lr6e4_weak_s42", **GQ_PASS)
+    tree.arm("P2_Q4_modern_base_s42", **GQ_FAIL)
+    _, registered = _gate(tree, "P2_LR_rep_gate_nft_lr6e4_weak")
+    d = _unregister_features(tree, "P2_Q4_modern_base_s42")
+    _, legacy = _gate(tree, "P2_LR_rep_gate_nft_lr6e4_weak")
+    assert legacy["decision"] == registered["decision"] and legacy["conditions"] == registered["conditions"]
+    rec = legacy["legacy_unregistered_features"]
+    assert list(rec) == ["P2_Q4_modern_base_s42"]
+    assert rec["P2_Q4_modern_base_s42"]["sha256"] == C.sha256_file(d / "run" / "evd" / "_features.npz")
+    assert not any(k.endswith("_features.npz") for k in legacy["inputs"]["P2_Q4_modern_base_s42"]["verified_outputs"])
+    assert registered["legacy_unregistered_features"] == {}
+
+
+@pytest.mark.parametrize("problem", ["wrong_frames", "registered_mismatch", "not_listed", "newer_than_status"])
+def test_w26e_legacy_rule_does_not_relax_anything_else(tree, problem):
+    import os
+    tree.arm("P2_LR_nft_lr6e4_weak_s42", **GQ_PASS)
+    tree.arm("P2_Q4_modern_base_s42", **GQ_FAIL)
+    name = "P2_LR_nft_lr6e4_weak_s42" if problem == "not_listed" else "P2_Q4_modern_base_s42"
+    d = tree.root / "ext" / name
+    feat = d / "run" / "evd" / "_features.npz"
+    if problem == "registered_mismatch":                    # key present with another hash: fails as before
+        np.savez(feat, keys=np.load(feat)["keys"], vggish=tree.frames + 1.0)
+        why = "differs from accepted STATUS"
+    else:
+        _unregister_features(tree, name)
+        if problem == "wrong_frames":                       # unregistered but different content: FAD check refuses
+            with np.load(feat) as a:
+                keys = a["keys"]
+            np.savez(feat, keys=keys, vggish=tree.frames + 0.5)
+            st = d / "STATUS.json"
+            os.utime(feat, ns=(st.stat().st_mtime_ns - 10**6,) * 2)
+            why = "do not reproduce the accepted FAD"
+        elif problem == "not_listed":                       # absent key on a non-legacy name: fails as before
+            why = "differs from accepted STATUS"
+        else:
+            st = d / "STATUS.json"
+            os.utime(feat, ns=(st.stat().st_mtime_ns + 10**6,) * 2)
+            why = "newer than the accepted STATUS"
+    with pytest.raises(ValueError, match=why):
+        _gate(tree, "P2_LR_rep_gate_nft_lr6e4_weak")
+    assert not (tree.root / "ext" / "P2_LR_rep_gate_nft_lr6e4_weak" / "D100_GATE.json").exists()
+
+
+def test_w26e_legacy_list_is_exactly_the_three_registered_inputs():
+    assert Q.LEGACY_UNREGISTERED_FEATURES == {"P2_DDPO_lr3e4", "P2_Q4_modern_base_s42", "P2_Q4_modern_highstrong_s42"}

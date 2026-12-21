@@ -12,6 +12,18 @@ LRS = ('low', 'high')
 CELLS = ('low_weak', 'low_strong', 'high_weak', 'high_strong')
 
 
+# Wave 26e (expr4/phase3/docs/PHASE2_W26E_FEATURES_COMPAT.md): three accepted trainer EVDs whose STATUS predates the
+# registration of `_features.npz` in `outputs` (key absent; never a different hash). For these names only, and only
+# when the key is absent, the features file is accepted without a STATUS hash if it is not newer than the accepted
+# STATUS.json (no tolerance). Its content is then verified by every gate that reads frames: draws_for recomputes the
+# FAD point estimate from these VGGish frames and must reproduce the signed set_metrics.json FAD within the
+# unchanged 1e-4. A registered but different hash still fails. The observed sha256 is reported as
+# `legacy_unregistered_features`, never written into or presented as a STATUS output.
+LEGACY_UNREGISTERED_FEATURES = frozenset({'P2_DDPO_lr3e4', 'P2_Q4_modern_base_s42', 'P2_Q4_modern_highstrong_s42'})
+LEGACY_FEATURES_CHECK = ('features file not newer than the accepted STATUS.json; content verified by reproducing the '
+                         'signed FAD point estimate from its VGGish frames (draws_for, |difference| <= 1e-4)')
+
+
 def signed_eval(root, name, *, require_features, base=None):
     # `base` (wave 25r): a gen_eval Base EVD other than X01_cfg_1v7 (P2_V1_base_evd). Omitted = the original rule.
     directory = root / 'ext' / name
@@ -25,9 +37,19 @@ def signed_eval(root, name, *, require_features, base=None):
     files = ['per_clip.csv', 'set_metrics.json']
     if require_features:
         files.append(feature_file)
+    outputs, legacy = status.get('outputs', {}), None
     for filename in files:
         path = evd / filename
-        if status.get('outputs', {}).get(path.relative_to(root).as_posix()) != C.sha256_file(path):
+        key = path.relative_to(root).as_posix()
+        if (filename == '_features.npz' and not base and name in LEGACY_UNREGISTERED_FEATURES and key not in outputs
+                and path.is_file()):
+            status_file = directory / 'STATUS.json'
+            if path.stat().st_mtime_ns > status_file.stat().st_mtime_ns:
+                raise ValueError(f'{name}: unregistered _features.npz is newer than the accepted STATUS')
+            legacy = {'path': key, 'sha256': C.sha256_file(path), 'mtime_ns': path.stat().st_mtime_ns,
+                      'status_mtime_ns': status_file.stat().st_mtime_ns, 'check': LEGACY_FEATURES_CHECK}
+            continue
+        if outputs.get(key) != C.sha256_file(path):
             raise ValueError(f'{name}: {filename} differs from accepted STATUS')
     groups = C.read_json(evd / 'set_metrics.json') or {}
     group = status['result']['evd']['returned_groups'][0] if not base else next(
@@ -52,7 +74,14 @@ def signed_eval(root, name, *, require_features, base=None):
             frames = archive['vggish_frames' if base else 'vggish'][[index[score.clip_key(row)] for row in rows]]
         if frames.shape != (100, 10, 128) or not np.isfinite(frames).all():
             raise ValueError(f'{name}: invalid VGGish frames')
+    if legacy is not None:
+        status = {**status, '_legacy_unregistered_features': legacy}
     return ids, values, frames, fad, status
+
+
+def _legacy_features(statuses):
+    return {name: s['_legacy_unregistered_features'] for name, s in statuses.items()
+            if s.get('_legacy_unregistered_features')}
 
 
 def check_pair_metadata(pair, statuses, lr, seed):
@@ -210,7 +239,8 @@ def run(cfg, exp, out, log=print):
                                                    if Path(key).name in ('per_clip.csv', 'set_metrics.json')
                                                    or (require_features and Path(key).name in ('embeddings.npz', '_features.npz'))}
                                             for name, status in statuses.items()},
-                       'trainer_sha256': {name: status.get('code_sha256') for name, status in statuses.items()}})
+                       'trainer_sha256': {name: status.get('code_sha256') for name, status in statuses.items()},
+                       'legacy_unregistered_features': _legacy_features(statuses)})
     return result({'prompts': 100, 'training_seeds': len(groups)}, exp['expected'],
                   failed=[] if accepted else ['scientific_gate_not_qualified'], outputs=[out],
                   gate_source_sha256=C.sha256_file(Path(__file__)))
@@ -457,7 +487,8 @@ def run_mechanical(cfg, exp, out, log=print):
         'reference_features_sha256': exp['reference_features_sha256'],
         'inputs': {name: {'type': status.get('type'), 'gpu': status.get('gpu'), 'code_sha256': status.get('code_sha256'),
                           'status_sha256': C.sha256_file(root / 'ext' / name / 'STATUS.json'),
-                          'verified_outputs': _verified_files(status)} for name, status in statuses.items()}})
+                          'verified_outputs': _verified_files(status)} for name, status in statuses.items()},
+        'legacy_unregistered_features': _legacy_features(statuses)})
     log(f"{exp['id']}: {decision_name} ({mode}; triggered: "
         f"{sorted(key for key, c in conditions.items() if c['triggered'])})")
     return result({'prompts': len(ordered), 'training_seeds': 1}, exp['expected'],
