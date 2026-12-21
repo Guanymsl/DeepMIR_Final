@@ -23,6 +23,8 @@ GATED = EXP.parent / "gated"
 IDS = [f"D{i:03d}" for i in range(100)]
 GPU90, GPU70 = "NVIDIA GeForce RTX 5090", "NVIDIA GeForce RTX 5070 Ti"
 FP = "a" * 64
+FORBIDDEN = ("bach" + "elor1", "icc" + "id")              # cluster account / host names (spelled split on purpose)
+BARRIER = ["P3X_TEST_R0_s44", "P3X_TEST_R1_s44", "P3X_TEST_R2_s44"]
 REF_SHA = "349c5e1b73ed52f4ade78ca0971b36ee823e0fbe057df7217da46c819299ffa1"
 
 AR2_GATES = {"P2X_AR2_rep_gate_pirl": "P2X_AR2_pirl_d12_s42", "P2X_AR2_rep_gate_piemadb": "P2X_AR2_piemadb_d12_s42"}
@@ -126,6 +128,8 @@ def test_ar2_pass(ar2, gate):
     g2 = rec["gate_result"]["G2_drift_tracking"]
     assert g2["arm_max_drift_ratio"] == pytest.approx(1.5) and g2["pi_control_max_drift_ratio"] == pytest.approx(7.5)
     assert rec["gate_result"]["G3_m3_non_inferior_to_c1"]["mean_diff_vs_c1"] == pytest.approx(-0.01)
+    assert rec["g3_round200_samples"] == {"arm": 4, "c1_control": 4} == {
+        k: rec["gate_result"]["G3_m3_non_inferior_to_c1"]["n_paired"] for k in ("arm", "c1_control")}
     assert rec["roles"] == {"arm": arm, "pi_control": AR2_PI, "c1_control": AR2_C1}
     assert rec["thresholds"]["DRIFT_CEILING"] == 5.0 and rec["thresholds"]["HI_RAIL_FRAC"] == 0.999
     assert rec["gate_script_sha256"] == C.sha256_file(Q.AR2_SCRIPT) == res["extra"]["ar2_gate_script_sha256"]
@@ -516,8 +520,8 @@ def test_new_ids_are_unambiguous():
     prefixes = {x["exp_prefix"] for x in order["items"]}
     assert set(NEW_IDS) <= ids and len(NEW_IDS) == 16 and set(PRIORITY) == set(NEW_IDS)
     old = (ids - set(NEW_IDS)) | prefixes
-    for i in NEW_IDS:
-        assert len(i) <= 48 and re.fullmatch(r"[A-Za-z0-9_]+", i) and not re.search(r"_r[2-9]$", i), i
+    for i in NEW_IDS:                       # <= 44: the controller item id adds a 4-character prefix (48 max)
+        assert len(i) <= 44 and re.fullmatch(r"[A-Za-z0-9_]+", i) and not re.search(r"_r[2-9]$", i), i
         assert not [o for o in old if o.startswith(i) or i.startswith(o)], i
         assert not [o for o in NEW_IDS if o != i and (o.startswith(i) or i.startswith(o))], i
     assert not [f for f in GATED_SHA256 if (GATED / f"{f}.yaml").exists()]          # moved, not copied
@@ -530,8 +534,9 @@ def test_yaml_loads_and_resolves_through_run_ext(i, tmp_path):
     cfg, exp = R.resolve(i, root=str(tmp_path))
     assert exp == e and cfg["ext"] is exp and "final_eval" not in json.dumps(e)
     c = e["controller"]
-    assert set(c) <= {"lane", "priority", "minutes", "mem_gb", "cpus", "after", "after_ended"}
+    assert set(c) <= {"lane", "priority", "minutes", "mem_gb", "cpus", "after", "after_ended", "ws2_shared_clap"}
     assert {"lane", "priority", "minutes", "mem_gb", "cpus", "after"} <= set(c)
+    assert c.get("ws2_shared_clap", True) is True and ("ws2_shared_clap" not in c or c["lane"] == 1)
     assert all(isinstance(c[k], int) and not isinstance(c[k], bool) for k in ("lane", "priority", "minutes", "mem_gb", "cpus"))
     assert c["priority"] == PRIORITY[i] and c["lane"] == (1 if i.startswith("P2X_AR2_") else 0)
     bounds = {0: (600, 100), 1: (1200, 50)}[c["lane"]]
@@ -539,8 +544,27 @@ def test_yaml_loads_and_resolves_through_run_ext(i, tmp_path):
     deps = c["after"] + c.get("after_ended", [])
     assert all((EXP / f"{a}.yaml").is_file() for a in deps) and len(set(deps)) == len(deps)
     text = _text(i)
-    assert not re.search(r"/home/|/scratch/|/shared/|/mnt/|/Users/|[A-Za-z]:[\\/]|youtube|ytid|bachelor|iccid", text, re.I)
+    assert not re.search(r"/home/|/scratch/|/shared/|/mnt/|/Users/|[A-Za-z]:[\\/]|youtube|ytid", text, re.I)
+    assert not any(w in text.lower() for w in FORBIDDEN)
     assert "26j" in text.split("\nid:")[0]                                          # header comment names the wave
+
+
+def _barrier_reached(i, seen=None):
+    """True if item i carries the lane-0 P3X s44 barrier in after_ended, directly or through its `after` chain."""
+    seen = set() if seen is None else seen
+    if i in seen or not (EXP / f"{i}.yaml").is_file():
+        return False
+    seen.add(i)
+    c = _load(i).get("controller") or {}
+    return set(BARRIER) <= set(c.get("after_ended") or []) or any(_barrier_reached(a, seen) for a in c.get("after") or [])
+
+
+@pytest.mark.parametrize("i", [i for i in NEW_IDS if not i.startswith("P2X_AR2_")])
+def test_lane0_items_inherit_the_p3x_barrier(i):
+    c = _load(i)["controller"]
+    assert c["lane"] == 0 and _barrier_reached(i)
+    assert not (set(c.get("after_ended") or []) & set(BARRIER))          # inherited through `after`, never restated
+    assert not _barrier_reached("X00_devset") and _barrier_reached("P2X_REG_smoke")     # the walk can say no
 
 
 @pytest.mark.parametrize("gate", sorted(AR2_GATES))

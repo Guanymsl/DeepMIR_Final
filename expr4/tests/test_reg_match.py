@@ -547,7 +547,9 @@ def test_new_yaml_ids_conventions_and_barrier(tmp_path):
     ids = {p.stem for p in EXP.glob("*.yaml")}
     order = json.loads((EXP / "ORDER.json").read_text(encoding="utf-8"))
     prefixes = {x["exp_prefix"] for x in order["items"]}
-    assert set(NEW) <= ids and sorted(i for i in ids if i.startswith("P2X_REG_")) == sorted(NEW)
+    # wave 26j Part B adds the two REG gates and their s43/s44 replicates (tested in test_w26j_rep_gates.py)
+    partb = re.compile(r"P2X_REG_(rep_gate_(ddpo|nft)|(ddpo_mse|ddpo_kl|nft_wmse|nft_mse)_s4[34])")
+    assert set(NEW) <= ids and sorted(i for i in ids if i.startswith("P2X_REG_") and not partb.fullmatch(i)) == sorted(NEW)
     old = (ids - set(NEW)) | prefixes
     for i in NEW:
         assert len(i) <= 48 and re.fullmatch(r"[A-Za-z0-9_]+", i) and not re.search(r"_r[2-9]$", i), i

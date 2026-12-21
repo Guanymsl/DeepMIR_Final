@@ -767,6 +767,8 @@ def run_ar2_replication(cfg, exp, out, log=print):
     if accepted != bool(verdict['deploy_s43_s44']):
         raise ValueError('p2x_ar2_gate.py: deploy_s43_s44 is not G1 and G2 and G3')
     decision_name = 'PASS' if accepted else 'NOT_QUALIFIED'
+    # G3 also requires n_paired == both round-200 sample counts; recorded with the script's own reader (descriptive)
+    g3_samples = {role: len(G.val_m3(runs[role], 200)) for role in ('arm', 'c1_control')}
     path = Path(out) / 'AR2_GATE.json'
     C.write_json(path, {
         'decision': decision_name, 'mode': AR2_MODE, 'gate': exp['id'], 'arm': arm,
@@ -774,6 +776,7 @@ def run_ar2_replication(cfg, exp, out, log=print):
         'prereg': 'ext/docs/PHASE2X_AR2_PREREG.md', 'roles': roles, 'conditions': conditions,
         'parameters': dict(params, source=f'ext/experiments/{arm}.yaml overrides.adaptive_reference'),
         'thresholds': {key: getattr(G, key) for key in AR2_THRESHOLDS}, 'gate_result': verdict,
+        'g3_round200_samples': g3_samples,
         'gate_script': 'ext/analysis/p2x_ar2_gate.py', 'gate_script_sha256': C.sha256_file(AR2_SCRIPT),
         'inputs': {name: {'role': role, 'type': statuses[name].get('type'), 'gpu': statuses[name].get('gpu'),
                           'code_sha256': statuses[name].get('code_sha256'),
