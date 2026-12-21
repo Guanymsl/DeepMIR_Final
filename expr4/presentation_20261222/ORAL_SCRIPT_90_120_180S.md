@@ -59,13 +59,13 @@
 ### A3｜改善嘗試與現況（26 秒）
 
 - **核心訊息：** 加強正則只做到「不退化」；組員的 ensemble 在規格設定下接近 Base；實驗還在跑。
-- **圖：** 直接做表格，取自 `expr4_phase3_wt/expr4/phase3/docs/P3_S42_TEST_RESULTS_20261221.md`：R0/R1/R2 的 EMA u50 三列，加 B2 一列。目前沒有現成圖檔。
+- **圖：** 直接做表格，取自 `expr4_phase3_wt/expr4/phase3/docs/P3_S42_TEST_RESULTS_20261221.md`（s42）與 `P3X_TEST_STATS_s43`（`p3_test_stats.json`，s43）：R0/R1/R2 的 EMA u50 三列 × s42/s43 兩欄，加 B2 一列。目前沒有現成圖檔。
 - **必要數字：**
-  - c = 1：ΔFAD −0.22 ~ +0.46；Phase 2 在 1.5 上沒有 NFT 臂 GQ PASS（Phase 3 R0 EMA 的 PASS 只有 ΔM3 +0.005，口頭稿已帶到）；
-  - Phase 3 三組 |ΔM3| ≤ 0.015；
+  - c = 1：ΔFAD −0.22 ~ +0.46；Phase 2 在 1.5 上沒有 NFT 臂 GQ PASS；
+  - Phase 3 三組 |ΔM3| ≤ 0.015；R0 EMA u50 的 GQ PASS 是 s42 單一 seed 通過（ΔM3 +0.005），s43 沒有重現（9 個比較全為 NONINF，R0 EMA u50 ΔM3 +0.0003 [−0.0055, +0.0060]）；等 s44；
   - 盲聽尚未有正式分析。
 - **口頭稿：**
-  > 加強 reference，品質能回到 Base 附近，但 Phase 2 沒有 NFT 設定通過品質門檻。組員的 M3 加 Audiobox ensemble，50 次更新後三組都幾乎沒動，唯一過門檻的一組 M3 只多 0.005。盲聽還沒有正式結果，實驗仍在進行。謝謝。
+  > 加強 reference，品質能回到 Base 附近，但 Phase 2 沒有 NFT 設定通過品質門檻。組員的 M3 加 Audiobox ensemble，50 次更新後三組都幾乎沒動；seed 42 唯一過門檻的一組，在 seed 43 沒有重現。盲聽還沒有正式結果，實驗仍在進行。謝謝。
 - **英文術語：** regularization、quality gate、ensemble、Audiobox、update、seed。
 
 **A 版合計：29 + 35 + 26 = 90 秒。**
@@ -130,14 +130,14 @@
   - 盲聽尚未有正式分析。
 - **圖：** 一張三列小表（目前沒有現成圖檔），各列分別取自：
   - c = 1：`tmp/report_latest_20261221_0531/tables/master_vs_base.md`；
-  - Phase 3 R0/R1/R2 EMA u50：`expr4_phase3_wt/expr4/phase3/docs/P3_S42_TEST_RESULTS_20261221.md`；
+  - Phase 3 R0/R1/R2 EMA u50：`expr4_phase3_wt/expr4/phase3/docs/P3_S42_TEST_RESULTS_20261221.md`（s42）、`P3X_TEST_STATS_s43`（s43）；
   - v1 formal s42–s44：`tmp/report_latest_20261221_0531/tables/backbone_v1_vs_15.md`。
 - **必要數字：**
   - c = 1：ΔM3 +0.14 ~ +0.30、ΔFAD −0.22 ~ +0.46；Phase 2 在 1.5 上沒有 NFT 臂 GQ PASS；
-  - Phase 3：|ΔM3| ≤ 0.015；
+  - Phase 3：|ΔM3| ≤ 0.015；s43 九個比較全為 NONINF，s42 的 R0 EMA PASS 沒有重現；等 s44；
   - v1 正式設定 GQ 3/3 PASS（c=1 為 2/3；都相對 v1 Base）。
 - **口頭稿：**
-  > 加強 reference 能把品質拉回 Base 附近，但 Phase 2 沒有 NFT 設定通過門檻；組員的 M3 加 Audiobox ensemble，50 次更新後也幾乎沒動，唯一過門檻的一組 M3 只多 0.005。正式 NFT 換到 ACE-Step v1，三個 seed 都過門檻，但兩版差異太多，原因未定。盲聽和延長實驗仍在進行。謝謝。
+  > 加強 reference 能把品質拉回 Base 附近，但 Phase 2 沒有 NFT 設定通過門檻；組員的 M3 加 Audiobox ensemble，50 次更新後也幾乎沒動，seed 42 唯一過門檻的一組在 seed 43 沒有重現。正式 NFT 換到 ACE-Step v1，三個 seed 都過門檻，但兩版差異太多，原因未定。盲聽和延長實驗仍在進行。謝謝。
 - **英文術語：** quality gate、ensemble、backbone、ACE-Step v1。
 
 **B 版合計：26 + 29 + 34 + 31 = 120 秒。**
@@ -213,18 +213,18 @@
 
 - **核心訊息：**
   - Audiobox 能補 M3 的低通偏差，但抓不到 hacking；
-  - Phase 3 在組員規格下是 null；
+  - Phase 3 在組員規格下是 null（s42、s43 都貼近 Base；s44 待出）；
   - v1 的正面結果待歸因；
   - 盲聽尚未有正式分析。
 - **圖：**
   - `expr4_phase3_wt/expr4/phase3/figures/fig01_offline_corruption.png`（Stage 0：M3 與 Audiobox 對 corruption 的反應）；
-  - 加一個 Phase 3 小表：R0/R1/R2 EMA u50 的 ΔM3 與 ΔFAD。
+  - 加一個 Phase 3 小表：R0/R1/R2 EMA u50 的 ΔM3 與 ΔFAD（s42、s43 兩欄）。
 - **必要數字：**
   - Stage 0：6 kHz 低通讓 Base 的 M3 +0.131、z_AB −0.517；hacking 樣本的 R1 仍 +0.99 / +1.11；
-  - Phase 3：|ΔM3| ≤ 0.015、LoRA drift ≈ 2e-4；
+  - Phase 3：|ΔM3| ≤ 0.015、LoRA drift ≈ 2e-4；s43 九個比較全為 NONINF（R0 EMA u50 ΔM3 +0.0003 [−0.0055, +0.0060]）；
   - v1 正式設定 GQ 3/3 PASS（c=1 為 2/3）。
 - **口頭稿：**
-  > 最後是組員設計的 reward ensemble。離線測試中，Audiobox 會懲罰低通，補上 M3 的偏差，但抓不到 hacking 樣本。訓練 50 次更新後，三組 M3 差異都小於 0.015，過門檻的那組也只是貼著 Base。正式 NFT 換到 ACE-Step v1，三個 seed 都通過門檻，原因還在分析。盲聽尚無正式結果，延長訓練正在跑。謝謝。
+  > 最後是組員設計的 reward ensemble。離線測試中，Audiobox 會懲罰低通，補上 M3 的偏差，但抓不到 hacking 樣本。訓練 50 次更新後，三組 M3 差異都小於 0.015；seed 42 過門檻的那組，seed 43 沒有重現。正式 NFT 換到 ACE-Step v1，三個 seed 都通過門檻，原因還在分析。盲聽尚無正式結果；組員已同意延長訓練，今晚部署。謝謝。
 - **英文術語：** Audiobox Aesthetics、mean ensemble、min ensemble、EMA、backbone。
 
 **C 版合計：30 + 35 + 40 + 40 + 35 = 180 秒。**
@@ -250,8 +250,8 @@
 | 同樣是 1e-4，DDPO 幾乎不動，NFT 已經退化 | s42、5090、單 seed：DDPO β=.04 LR 1e-4 ΔM3 +.008 [−.003, +.021]、ΔFAD +.007；NFT 弱 reference LR 1e-4（正式 1686）ΔFAD +11.306；成對差 DDPO − NFT 弱 ΔFAD −11.298 [−13.674, −8.576]。表頭註明：名目 LR 相同 ≠ 有效步長相同 | `tables/matched_lr.md`、`tables/matched_lr_cross_method.md` |
 | Audiobox 懲罰低通 | Base 6 kHz 低通（響度補回）：M3 +0.131 [0.094, 0.169]，z_AB −0.517 [−0.600, −0.437] | `expr4_phase3_wt/expr4/phase3/docs/offline_report.md` §5.2 |
 | 抓不到 hacking 樣本 | B2s43 / B2s44 的 R1 +0.986 / +1.112；Audiobox CE 隨 M3 上升 | 同上 §1、§5.3 |
-| 唯一過門檻的一組只多 0.005 | R0 EMA u50 ΔM3 +.0054，GQ PASS（單 seed） | `P3_S42_TEST_RESULTS_20261221.md` |
-| 三組差異小於 0.015 | R0/R1/R2 EMA u50 ΔM3 +.0054 / +.0034 / +.0053；raw +.0127 / +.0147 / +.0123；LoRA 相對 drift ≈ 2e-4 | `P3_S42_TEST_RESULTS_20261221.md` |
+| seed 42 唯一過門檻的一組，seed 43 沒有重現 | s42 R0 EMA u50 ΔM3 +.0054，GQ PASS（單 seed）；s43 R0 EMA u50 ΔM3 +.0003 [−.0055, +.0060]，9 個比較全為 NONINF；s44 待出 | `P3_S42_TEST_RESULTS_20261221.md`；`P3X_TEST_STATS_s43`（`p3_test_stats.json`） |
+| 三組差異小於 0.015 | s42 R0/R1/R2 EMA u50 ΔM3 +.0054 / +.0034 / +.0053；raw +.0127 / +.0147 / +.0123；LoRA 相對 drift ≈ 2e-4。s43 EMA u50 +.0003 / +.0016 / +.0027；raw +.0129 / −.0041 / +.0081 | `P3_S42_TEST_RESULTS_20261221.md`；`P3X_TEST_STATS_s43` |
 | v1 三個 seed 都通過 | v1 正式 NFT s42/43/44：ΔM3 +.748 / +.880 / +1.059，ΔFAD −.766 / −1.138 / −.860，GQ 皆 PASS；c=1 為 PASS / FAIL / PASS；v1 Base 絕對 FAD 8.88（1.5 Base 為 6.70） | `tables/backbone_v1_vs_15.md` |
 | 盲聽尚無正式結果 | 12/20 晚：正式完成 0 份，統計 PENDING | `final_project/deliverables_20261221/BLIND_LISTENING_STATUS.md` |
 

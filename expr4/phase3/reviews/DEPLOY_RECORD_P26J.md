@@ -1,0 +1,23 @@
+# Deploy record — wave 26j (seed replication Part A + Phase 3 Extension P3E)
+
+- **Deployed:** 2026-12-21T09:53:20Z. Plan `5cddaf88` → `d19b19a5852722e1…`, 525 items, verified on the live controller. Bundle `expr4_phase3_w26j_v1`, manifest `37c39447…` (698 files), from `codex/w26j-deploy` 1270823. No controller change. Precheck, verify-items, fake deploy, duplicate refusal and rollback dry run all PASS.
+- **Items (124):**
+  - **Part A** (`ext/docs/PHASE2X_W26J_PREREG.md`), 22 items. Each replicate runs only after its own s42 arm PASS, with no metric condition.
+    - XM: 2 arms × s43/s44 on lane 0, priorities 200–203.
+    - Rubric single factors and RSF: 9 arms × s43/s44 on lane 1, priorities 220–237.
+  - **P3E** (`phase3/docs/P3E_PREREG.md` + amendment W26J-1), 102 items. Lane 0 at priority 120 (after P3X 119); lane 1 at priority 85 (after P3X 84).
+- **Teammate consent:** the user relayed the teammates' reply 「大家同意」, covering items A–E (`phase3/docs/P3E_CONSENT_RECORD_20261221.md`). The consent file `<EXPR4_ROOT>/ext/P3E_CONSENT/consent.json` was written at 09:34Z, before the plan was installed, as review D1 requires.
+- **Reviews:**
+  - `REVIEW_P26J_WAVE_v1.md`: plan, Part A and merge. ADOPT.
+  - `REVIEW_P26J_P3E_v1_REJECT.md`: P3E. REJECT on resume. The nine R0–R2 forks would refuse, because the u50 source code records predate `ext/p3_train.py` (s42) and `ext/train_variant.py`.
+  - Fix 1270823: those two files only are added to `allow_code_diff` of the nine forks. The lead measured the source records on the cluster; the reviewer recomputed the hashes (s42 = 05b6543 code, s43/s44 = f23d84d code).
+  - Delta review `INDEPENDENT_REVIEW_P26J.md` (sha256 b4dd48ed…): ADOPT, no blockers. Not checked by the reviewer: the R1/R2 s43/s44 source records were not loaded. If they differ, the fork refuses (fail-closed) and nothing is corrupted.
+- **Other fixes before deployment:**
+  - The six P3E gate items' limit raised from 9 to 10 min, because the controller rejects limits under 10.
+  - The `run_ext.py` merge keeps both handler sets.
+- **Lab Linux CPU:** all rc 0 except one pre-existing failure.
+  - Passing: phase3_ext 15 (at the fix), w26j_seed_reps 45, rubric_port 52, v1_ddpo 11, reg_match 21, adaptive_reference_v2 43, adaptive_reference_ctrl 55, ext_train_yaml 135, phase2_w25r_gates 76, phase2_w25s_numerics 63, phase3_port 7, phase3_math 11, phase3_trainer 6, reg_ckpt_diag 6, policy_v1 15, ext_train_variant 14 + 1 skipped.
+  - test_ext_infer: 1 pre-existing failure, identical on b1ba8eb.
+- **Ready at deploy:** the 9 R0–R2 forks, `P3E_GATE_ENT_s42`, and 8 RSF replicates.
+- **Effect:** the P3E lane-0 chain runs ahead of the pending 26e–26i items on the 5090. At its time limits it could take up to about 125 GPU-h; the prereg estimate is 21.7–41.7 h.
+- **Not deployed:** 26j Part B (AR2/REG replication gates). It is work in progress on `codex/w26j-partb-wip`, untested and unreviewed.

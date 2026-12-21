@@ -27,17 +27,17 @@
 | **26h** ACE-Step v1 DDPO | v1 先前只有 NFT;補上 DDPO 才能做 v1 vs 1.5 的完整比較 | Flow-SDE DDPO 移植到 v1 後端;smoke(rollout/replay parity = 0)→ s42 → s43/s44 | 已部署(05:57:47Z) | 排在 Phase 3 s44、26e gate、26f XM 之後，約 2.9 GPU-h(12/21 夜間) | v1 上 DDPO 是否同樣穩定;backbone 差異是否與方法有交互作用 |
 | **26i** Matched-shape regularization | 把 DDPO 的 KL 改寫成加權 velocity MSE 後，差別在權重形狀還是強度 | DDPO 用 KL / 不加權 MSE / 加權 MSE;NFT 用不加權 / 加權 MSE;另有 checkpoint 梯度診斷 | 已部署(wave 26i,06:16:31Z,獨立審查 ADOPT) | 審查通過後部署，約 4.4 GPU-h | 時間步權重 w_k 的形狀是否影響穩定性 |
 | **26i** Rubric 完整移植 | 26f 只測得到現有程式支援的因素;論文 recipe 還有 LoRA r32/α64、40 步/shift 3、EMA 評估 | 組員分支的移植與修正：5070 Ti 單因素(r32α64、40/3、EMA 0.9 含 EMA 評估);5090 full recipe pilot(25 updates)→ gate → 全程 | 已部署(wave 26i,06:16:31Z,獨立審查 ADOPT) | 審查通過後部署;full 全程(520 分)超出 lane 0 的 600 分上限，只在 pilot gate 通過時才另批以可續跑分段部署 | 在忠實重現 Rubric recipe 時，崩壞是否仍然發生 |
-| **P3E**:延長到 100/200 updates | Phase 3 在 u50 幾乎沒動，是否只是訓練量不足 | 從 u50 狀態複製後繼續訓練，設定完全不變;機械式 plateau gate 決定是否延長到 200 | 已實作並測試(`codex/x-p3ext`),待授權 | 組員同意後約 21.7–41.7 GPU-h | reward 改善會不會隨訓練量出現，品質是否同時守住 |
-| **P3E**:Audiobox-only(R3) | 判斷 R1/R2 的效果來自 M3 還是 Audiobox | R3 = z_Audiobox,協定同 R0–R2,seed 42/43/44 | 待授權 | 同上 | Audiobox 單獨作 reward 的行為 |
-| **P3E**:raw/EMA、matched effective update | EMA .99 是否掩蓋了 raw 權重的移動;不同設定是否只是有效步長不同 | 延長段的 raw/EMA 檢查點評估;以 LoRA 位移與 AdamW 有效步長對齊比較 Phase 3 與 Phase 2 | 待授權 | 同上 | 「接近 Base」是 LR/EMA/步數造成的，還是 reward 定義造成的 |
+| **P3E**:延長到 100/200 updates | Phase 3 在 u50 幾乎沒動，是否只是訓練量不足 | 從 u50 狀態複製後繼續訓練，設定完全不變;機械式 plateau gate 決定是否延長到 200 | 組員已同意(12/21),隨 wave 26j 部署中(獨立審查中) | 組員同意後約 21.7–41.7 GPU-h | reward 改善會不會隨訓練量出現，品質是否同時守住 |
+| **P3E**:Audiobox-only(R3) | 判斷 R1/R2 的效果來自 M3 還是 Audiobox | R3 = z_Audiobox,協定同 R0–R2,seed 42/43/44 | 組員已同意(12/21),隨 wave 26j 部署中(獨立審查中) | 同上 | Audiobox 單獨作 reward 的行為 |
+| **P3E**:raw/EMA、matched effective update | EMA .99 是否掩蓋了 raw 權重的移動;不同設定是否只是有效步長不同 | 延長段的 raw/EMA 檢查點評估;以 LoRA 位移與 AdamW 有效步長對齊比較 Phase 3 與 Phase 2 | 組員已同意(12/21),隨 wave 26j 部署中(獨立審查中) | 同上 | 「接近 Base」是 LR/EMA/步數造成的，還是 reward 定義造成的 |
 | **EMA evaluation(train_variant)** | `train_variant` 目前不評估 EMA 權重(26f 審查發現) | Rubric 移植已實作自己的 EMA 評估;train_variant 版本留待後續批次 | 待實作(train_variant 版) | 下週 | — |
 | **B3 診斷補完** | 目前 B3 不支援 rubric 與 v1 checkpoint,也沒有 on-policy NFT B3 | 需要新程式 | 待實作 | 下週 | collapse checkpoint 的梯度組成 |
 | **Phase 3 真人盲聽(20 prompts)** | Phase 3 的模型在人耳上是否有差異 | 獨立的後續研究;不更動已部署的三模型正式問卷 | 待實作 | 下週 | 真人偏好 |
 
 ## 3. 時程摘要
 - **12/21 18:00:** 口頭報告資料的正式快照(自動凍結 + 本資料夾更新)。
-- **12/21 夜間:** Phase 3 s43/s44 結果出來;26e gate、26f cross-matched 執行;5070 Ti 執行 RSF 與 AR2。
-- **12/21 夜間–12/22:** 26h 與 26i(皆已部署)在 5090 上接續;P3E 等組員回覆。
+- **12/21 夜間:** Phase 3 s43 已出(9 個比較全為 NONINF,s42 的 R0 PASS 未重現)、s44 預計 18:30–19:00 出;26e gate、26f cross-matched 執行;5070 Ti 執行 RSF 與 AR2。
+- **12/21 夜間–12/22:** 26h、26i(已部署)在 5090 上接續;26j(XM/RSF/Rubric 單因素 s43/s44 複驗 22 項 + P3E 102 項)獨立審查通過後部署;AR2/REG 的複驗 gate(26j Part B)尚在實作。
 - **下週書面報告:** 整合 Phase 3 多 seed、26f–26i 結果;Rubric 完整移植的 pilot gate 結論。
 
 ## 4. 不會做的事
