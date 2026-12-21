@@ -99,7 +99,7 @@ All hits are listed. No secret values were found, so nothing needed masking.
 | Tokens (`sk-`, `ghp_`, `gho_`, `github_pat_`, `hf_`, `AKIA`, `xox*`), private-key blocks | 0 real hits. The only match is the detector pattern list in `research/study10s/code/export_bundle10s.py:19-20`. | keep |
 | `password=` / `passphrase` / `api_key=` / `token=` assignments with a value | 0. Code identifiers only (`expr4/ext/collect.py:58` `scrub(..., secret)`). | keep |
 | `.env`, `credentials*.json`, cookies, `.pem`/`.key`, `.netrc` | none tracked. `tokenizer_provenance.json` matched by name only; it holds public HF hashes. | keep |
-| Cluster user name, cluster host name, `gpu-ws` | **0 hits** in text files and in the extracted text of all 21 PDFs | — |
+| Cluster user name and cluster host name strings | **0 hits** in text files and in the extracted text of all 21 PDFs | — |
 | Absolute home/shared paths | No real paths. There are generic mentions only: `INDEPENDENT_REVIEW_P26D.md:53` (`/shared/users/...` convention), `EXPR4_EXTENSION_STATUS.md:46` (`/home/x` example), and `~/claude_eval/...` in `research/local_2026-12-14/rm_robustness/eval_cluster/*.py`. `ssh 5090` is a host alias in review text. | keep |
 | IPv4 addresses | none. The 7 dotted-quad strings in `research/study10s/env/requirements_*.txt` are NVIDIA package versions. | keep |
 | Personal e-mail addresses | none in the tree. `+@torch.no` is the decorator `@torch.no_grad`. Commit metadata keeps the authors' e-mails, as in all git history. | keep |
@@ -164,3 +164,13 @@ change any code.
    teammate's `feat/nft-rubric-alignment` (conflicts in `estimators.py` and `train_variant.py`) are not in this merge.
 5. **README.** The root README describes the 11/29–12/16 work but does not yet point to `expr4/` (team spec, Phase 2/3,
    `expr4/phase3/final_report.md`). The team may want a short index section before or after publishing.
+
+## Update (2026-12-21, before the push to main)
+
+- **Third commit.** After the notes above, the integration branch merged P3 again at `8833555`, which fixes `test_v1_ddpo` by treating the 26l `P2_RSL_` YAMLs as later additions. That test now passes 11/11, run on the lab workstation CPU and re-run by the reviewer on an export of the integration head.
+- **Final state.** The tree equals `origin/codex/expr4-phase3` at `8833555` plus this file: 2,679 tracked files. The figures above that name `2414fa3` and 2,678 files describe the earlier tip.
+- **Independent review.** ADOPT, no blockers. The reviewer re-ran its own scans over all 2,679 files, the full history diffs and the extracted text of all 21 PDFs. It found no credentials, audio or weights, held-out or confirmation lists, `LOCK.json`, blind-test keys or mappings, rater data or `.wrangler/`.
+  - The push to `main` is a pure fast-forward of the teammate's `Init`. The `**/.DS_Store` line is kept.
+  - `feat/nft-rubric-alignment` is not touched.
+- **Residual risk accepted.** Two older commits carry an absolute cluster path in their history. It was redacted at the tip. Removing it from history would need a force push, which is not done.
+- **Side effect.** Because `add-code-and-release` is contained in this tree, GitHub marks PR #1 (`add-code-and-release` → `main`) as merged. PR #2 is unaffected.
