@@ -184,7 +184,9 @@ def test_plan_refusals(tmp_path):
                 tmp_path / "s")
     assert p["evd_cfg"]["ext_run"]["limit_prompts"] == 4 and p["cfg"].get("ext_run") is None
     assert (p["primary_tag"], p["alt_tag"]) == ("ema", "raw") and p["expected"]["val_raw_rounds"] == [3]
-    p = RV.plan(full, _rexp("T00_e", {"ema": {"decay": 0.9}}), tmp_path / "e")
+    p = RV.plan(full, _rexp("T00_e", {"ema": {"decay": 0.9}}), tmp_path / "e")     # use_for_eval defaults to true
+    assert (p["primary_tag"], p["alt_tag"]) == ("ema", "raw")
+    p = RV.plan(full, _rexp("T00_f", {"ema": {"decay": 0.9, "use_for_eval": False}}), tmp_path / "f")
     assert (p["primary_tag"], p["alt_tag"]) == ("raw", "ema") and p["expected"]["evd_ema"] is True
 
 
