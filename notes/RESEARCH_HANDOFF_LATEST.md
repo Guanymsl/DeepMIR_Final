@@ -313,3 +313,15 @@ Phase 2 已完成 item 實耗(STATUS started→updated 加總，12/20 18:40):35.
   - lane 1:無條件 49 項 147 h;另有 gate 條件 20 項 34 h。
   - 舊的 blocked 項目(gate 已 FAIL)不計入。
 - **入口:** 從本分支轉到 `codex/expr4-phase3`(整合分支，所有 wave 已合併)。部署工具在 `tmp/expr4_phase3_wave26j/phase24_candidate/`。
+
+## 20. 2026-12-21 12:47Z(20:47 台灣):wave 26k 已部署
+
+- **Plan:** `d19b19a5` → `fa4c2a84`,542 項。Bundle `expr4_phase3_w26k_v1`(manifest `8db39583`)。紀錄:`phase3/reviews/DEPLOY_RECORD_P26K.md`。
+- **內容:**
+  - REG §7 複驗 gate(lane 0,204–205)→ 8 個 s43/s44 複驗(206–213)。
+  - AR2 §5 複驗 gate(lane 1,214–215)→ 4 個複驗(216–219)。
+  - `P3D_EVD_s42`:Phase 3 s42 R0–R2 EMA/raw u50 的 D100 dev evd。lane 0、priority 900;同時是盲聽 session 的請求 R1。
+- **審查:** Part B 程式審查 ADOPT、wave 審查 ADOPT。
+- **gate 結束後要做的事:** 確認 `D100_GATE.json` / `AR2_GATE.json` 存在。沒有這個檔的 FAIL 是當掉，不是「沒有重現」;要另做 `_r2`(經審查)。
+- **報告管線擴充(26f–26j 表):** `codex/report-26fj` 1e675f2,試建置 Slurm 2041 成功，既有表/圖逐 byte 相同。獨立審查中，**尚未安裝**。安裝步驟在 `tmp/report_registry_26fj/CHANGE_NOTES.md`(本機)。
+- **公開 repo 衛生:** 兩份審查報告曾含叢集帳號路徑，已補 commit 遮掉(c57b346)。歷史中仍有，要清除需 force push(待使用者決定)。
