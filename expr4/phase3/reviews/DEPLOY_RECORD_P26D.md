@@ -1,0 +1,21 @@
+# Deploy record — wave 26d (prereg A4: cross-seed replication s43 / s44)
+
+- **Deployed:** 2026-12-21T03:28:36Z. plan `e6864330` → `da6e89fa91c0a9eb…` (362 items), bundle `expr4_phase3_w26d_v1` (manifest `6d917fc1…`, 477 files). Precheck, verify-items, fake deploy, duplicate refusal and rollback dry run all PASS. No controller change.
+- **Items (38):**
+  - Lane 0 (RTX 5090), priority 119:
+    - `e4x_P3X_{R0,R1,R2}_s{43,44}_{S1,S2,S3}`;
+    - `e4x_P3X_TEST_{R0,R1,R2}_s{43,44}`.
+  - Lane 1 (RTX 5070 Ti), priority 84:
+    - `e4x_P3X_RAWEMA_{R0,R1,R2}_s{43,44}_{S2,S3}`;
+    - `e4x_P3X_TEST_STATS_s{43,44}`.
+- **Ordering, verified by the live decision after deploy:**
+  - The s43 S1 items wait for `e4x_P3_TEST_B123` to end, so the seed-42 chain stays first.
+  - The s44 S1 items wait for the s43 tests.
+  - Within each seed: S1 → S2 → S3 → tests, each step waiting for all three arms to end (PASS or FAIL).
+- **Code:**
+  - `p3_train` and `p3_eval` take an optional `seed`. Seed 42 resolves byte-identically; regression test `test_a4_seed_path`.
+  - Lab Linux CPU results: test_phase3_port 7 passed, test_phase3_math 11 passed, test_phase3_trainer 6 passed, all rc 0.
+- **Review:** `INDEPENDENT_REVIEW_P26D.md` (sha256 4337e407…), ADOPT, 0 blockers. Notes N1–N7 apply:
+  - The train prompt order is the same across seeds.
+  - The P3X items delay deployed P2 lane-0 items at priorities 120–140. Those are currently blocked by gates.
+- **Estimate:** after the seed-42 chain ends (about 05:20Z), the 5090 needs about 6 h at measured speed (≈35 s/update; YAML estimates give 8.5 h). The 5070 Ti needs about 4.3 h, spread over the same window. A4 should complete around 12/21 11:20–13:50Z (19:20–21:50 TW).

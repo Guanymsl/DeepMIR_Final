@@ -1,2 +1,46 @@
 **/.DS_Store
 
+# --- Python / editors ---
+__pycache__/
+*.py[cod]
+.venv/
+.ipynb_checkpoints/
+.vscode/
+.idea/
+
+# --- Downloaded / generated at the project root (see README "Setup") ---
+/ACE-Step-1.5/
+/checkpoints/
+/data/
+/runs/
+/rm_runs/
+/report/
+/release_assets/
+/logs/
+/.cache/
+
+# --- Large or binary artifacts, wherever they are ---
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.bin
+*.npz
+*.npy
+*.parquet
+*.wav
+*.mp3
+*.flac
+
+# --- Slurm logs and scratch ---
+*.out
+tmp_*
+
+# --- Personal job-queue plumbing (cluster-specific, kept local only) ---
+scripts/submit_*.sh
+scripts/wait_*.sh
+scripts/launch_*.sh
+scripts/q_*.txt
+scripts/q5090_*.txt
+scripts/run_5090.sh
+scripts/overnight_status.sh

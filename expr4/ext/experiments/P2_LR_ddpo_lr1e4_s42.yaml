@@ -1,0 +1,22 @@
+# Wave 25o (PHASE2_W25O_PREREG.md): matched learning-rate cell, RTX 5090, s42, 200 rounds.
+id: P2_LR_ddpo_lr1e4_s42
+type: train_variant
+method: ddpo
+question: Matched-LR matrix cell, DDPO beta .04 at learning rate 0.0001 (formal DDPO LR is 6e-4), s42, RTX 5090.
+overrides: {learning_rate: 0.0001}
+expected:
+  rounds: 200
+  optimizer_steps: 200
+  training_log_rows: 200
+  backward_calls: 3200
+  generated_samples: 800
+  checkpoints: [0, 50, 100, 150, 200]
+  val_rounds: [0, 50, 100, 150, 200]
+  evd: true
+minutes_estimate: 48
+controller:
+  lane: 0
+  minutes: 72
+  mem_gb: 40
+  cpus: 6
+  after: [XS_smoke_train, X00_devset]

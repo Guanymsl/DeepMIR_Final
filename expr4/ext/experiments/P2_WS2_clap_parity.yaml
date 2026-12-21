@@ -1,0 +1,14 @@
+id: P2_WS2_clap_parity
+type: collect
+ws2_mode: scorer_parity
+expected:
+  clips: 32
+controller:
+  lane: 1
+  minutes: 18
+  mem_gb: 24
+  cpus: 4
+  after:
+  - P2_WS2_recover_X01b
+  - X01_cfg_1v7
+  ws2_shared_clap: true

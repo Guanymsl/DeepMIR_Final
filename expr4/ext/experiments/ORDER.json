@@ -1,0 +1,301 @@
+{
+ "note": "Controller priority order for wave 1 (lower runs first within a lane). exp_prefix matches the start of the experiment ID / YAML file name. Phase 24f (2026-12-17): the 27 lane-1 training variants moved to lane 0 (RTX 5090) while ws2 is down; X01b stays on lane 1. Phase 24g (2026-12-17, PREREG amendment A2): T41-T45 on lane 0, priorities 60-64 (after T40, before X99b). X09_rep_evd (R03/R04 EVD) lane 0, priority 65. Wave 25i (2026-12-20, PHASE2_W25I_PREREG.md): P2_WS2_hook_smoke and the four same-card s42 u200 arms on lane 1, priorities 57-61 (lane-1 P2_WS2 entries 51-56 are set by the wave-25g/h spec order_add). Wave 25i: P2_WS2_RC_s42_u200 and P2_WS2_strong_s42_u200 are implemented but not queued: RC failed its pre-registered offline gate O2 (PHASE2_W25I_PREREG.md).",
+ "wave": "24a",
+ "items": [
+  {
+   "exp_prefix": "XS_smoke",
+   "lane": 0,
+   "priority": 10
+  },
+  {
+   "exp_prefix": "XS_smoke_train",
+   "lane": 0,
+   "priority": 11
+  },
+  {
+   "exp_prefix": "X00_devset",
+   "lane": 0,
+   "priority": 12
+  },
+  {
+   "exp_prefix": "T03",
+   "lane": 0,
+   "priority": 13
+  },
+  {
+   "exp_prefix": "X01_cfg_1v7",
+   "lane": 0,
+   "priority": 14
+  },
+  {
+   "exp_prefix": "T05",
+   "lane": 0,
+   "priority": 15
+  },
+  {
+   "exp_prefix": "X05_m3probe",
+   "lane": 0,
+   "priority": 16
+  },
+  {
+   "exp_prefix": "T07",
+   "lane": 0,
+   "priority": 17
+  },
+  {
+   "exp_prefix": "X04_lcurve",
+   "lane": 0,
+   "priority": 18
+  },
+  {
+   "exp_prefix": "T01",
+   "lane": 0,
+   "priority": 19
+  },
+  {
+   "exp_prefix": "X08_gradbank",
+   "lane": 0,
+   "priority": 20
+  },
+  {
+   "exp_prefix": "T11",
+   "lane": 0,
+   "priority": 21
+  },
+  {
+   "exp_prefix": "X02_cfg_grid",
+   "lane": 0,
+   "priority": 22
+  },
+  {
+   "exp_prefix": "X01b_ctrl_5070",
+   "lane": 1,
+   "priority": 23
+  },
+  {
+   "exp_prefix": "X03_steps",
+   "lane": 0,
+   "priority": 24
+  },
+  {
+   "exp_prefix": "T13",
+   "lane": 0,
+   "priority": 25
+  },
+  {
+   "exp_prefix": "X06_bonpool",
+   "lane": 0,
+   "priority": 26
+  },
+  {
+   "exp_prefix": "T14",
+   "lane": 0,
+   "priority": 27
+  },
+  {
+   "exp_prefix": "X07_m3uncert",
+   "lane": 0,
+   "priority": 28
+  },
+  {
+   "exp_prefix": "T06",
+   "lane": 0,
+   "priority": 29
+  },
+  {
+   "exp_prefix": "T04",
+   "lane": 0,
+   "priority": 30
+  },
+  {
+   "exp_prefix": "T08",
+   "lane": 0,
+   "priority": 31
+  },
+  {
+   "exp_prefix": "T02",
+   "lane": 0,
+   "priority": 32
+  },
+  {
+   "exp_prefix": "T15",
+   "lane": 0,
+   "priority": 33
+  },
+  {
+   "exp_prefix": "T12",
+   "lane": 0,
+   "priority": 34
+  },
+  {
+   "exp_prefix": "T16",
+   "lane": 0,
+   "priority": 35
+  },
+  {
+   "exp_prefix": "T09",
+   "lane": 0,
+   "priority": 36
+  },
+  {
+   "exp_prefix": "T17",
+   "lane": 0,
+   "priority": 37
+  },
+  {
+   "exp_prefix": "T10",
+   "lane": 0,
+   "priority": 38
+  },
+  {
+   "exp_prefix": "T18",
+   "lane": 0,
+   "priority": 39
+  },
+  {
+   "exp_prefix": "T19",
+   "lane": 0,
+   "priority": 40
+  },
+  {
+   "exp_prefix": "T21",
+   "lane": 0,
+   "priority": 41
+  },
+  {
+   "exp_prefix": "T20",
+   "lane": 0,
+   "priority": 42
+  },
+  {
+   "exp_prefix": "T22",
+   "lane": 0,
+   "priority": 43
+  },
+  {
+   "exp_prefix": "T23",
+   "lane": 0,
+   "priority": 44
+  },
+  {
+   "exp_prefix": "T25",
+   "lane": 0,
+   "priority": 45
+  },
+  {
+   "exp_prefix": "T24",
+   "lane": 0,
+   "priority": 46
+  },
+  {
+   "exp_prefix": "T26",
+   "lane": 0,
+   "priority": 47
+  },
+  {
+   "exp_prefix": "T29",
+   "lane": 0,
+   "priority": 48
+  },
+  {
+   "exp_prefix": "T27",
+   "lane": 0,
+   "priority": 49
+  },
+  {
+   "exp_prefix": "T30",
+   "lane": 0,
+   "priority": 50
+  },
+  {
+   "exp_prefix": "T28",
+   "lane": 0,
+   "priority": 51
+  },
+  {
+   "exp_prefix": "T33",
+   "lane": 0,
+   "priority": 52
+  },
+  {
+   "exp_prefix": "T34",
+   "lane": 0,
+   "priority": 53
+  },
+  {
+   "exp_prefix": "T35",
+   "lane": 0,
+   "priority": 54
+  },
+  {
+   "exp_prefix": "T36",
+   "lane": 0,
+   "priority": 55
+  },
+  {
+   "exp_prefix": "T37",
+   "lane": 0,
+   "priority": 56
+  },
+  {
+   "exp_prefix": "T38",
+   "lane": 0,
+   "priority": 57
+  },
+  {
+   "exp_prefix": "T39",
+   "lane": 0,
+   "priority": 58
+  },
+  {
+   "exp_prefix": "T40",
+   "lane": 0,
+   "priority": 59
+  },
+  {
+   "exp_prefix": "T41",
+   "lane": 0,
+   "priority": 60
+  },
+  {
+   "exp_prefix": "T42",
+   "lane": 0,
+   "priority": 61
+  },
+  {
+   "exp_prefix": "T43",
+   "lane": 0,
+   "priority": 62
+  },
+  {
+   "exp_prefix": "T44",
+   "lane": 0,
+   "priority": 63
+  },
+  {
+   "exp_prefix": "T45",
+   "lane": 0,
+   "priority": 64
+  },
+  {
+   "exp_prefix": "X09_rep_evd",
+   "lane": 0,
+   "priority": 65
+  },
+  {
+   "exp_prefix": "P2_WS2_hook_smoke",
+   "lane": 1,
+   "priority": 57
+  },
+  {
+   "exp_prefix": "P2_WS2_ctrl_weak_s42_u200",
+   "lane": 1,
+   "priority": 58
+  },
+  {
+   "exp_prefix": "P2_WS2_TS_s42_u200",
+   "lane": 1,
+   "priority": 61
+  }
+ ]
+}

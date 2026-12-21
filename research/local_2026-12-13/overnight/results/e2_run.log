@@ -1,0 +1,19 @@
+Traceback (most recent call last):
+  File "<WORKSPACE>\overnight_local_2026-12-13\scripts\e2_muq_quality.py", line 80, in <module>
+    main()
+  File "<WORKSPACE>\overnight_local_2026-12-13\scripts\e2_muq_quality.py", line 40, in main
+    model = MuQMuLan.from_pretrained("OpenMuQ/MuQ-MuLan-large").to(a.device).eval()
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON>\Lib\site-packages\muq\muq_mulan\muq_mulan.py", line 91, in from_pretrained
+    return super().from_pretrained(*args, cache_dir=cache_dir, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON>\Lib\site-packages\huggingface_hub\utils\_validators.py", line 114, in _inner_fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON>\Lib\site-packages\huggingface_hub\hub_mixin.py", line 566, in from_pretrained
+    instance = cls._from_pretrained(
+               ^^^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON>\Lib\site-packages\huggingface_hub\hub_mixin.py", line 789, in _from_pretrained
+    model = cls(**model_kwargs)
+            ^^^^^^^^^^^^^^^^^^^
+TypeError: MuQMuLan.__init__() missing 1 required positional argument: 'config'

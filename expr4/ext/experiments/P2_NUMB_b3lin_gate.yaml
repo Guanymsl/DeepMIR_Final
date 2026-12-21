@@ -1,0 +1,22 @@
+# Wave 25s B gate (ext/docs/PHASE2_W25S_NUMERICS_PREREG.md; ext/phase2_quality_gate.py mode b3_numerical). Reads
+# P2_NUMB_b3lin_replay and the formal FAIL record of P2_B3_DDPO_s42_R04 (its failing-cell error must equal the
+# registered .10692835304374099). PASS (NUMERICAL_CONFIRMED) = C1 replayed failing-cell e_sep within +-20 % of the
+# formal value, C2 e_comb <= 1e-3 everywhere, C3 e_sep(beta = 0) <= 1e-6 everywhere; it releases the corrected
+# diagnostic P2_B3FP32_DDPO_s42_R04. Otherwise NOT_CONFIRMED = FAIL(scientific_gate_not_qualified) and that item never
+# starts. CPU only; estimate 3 min (spec table), controller.minutes 10.
+id: P2_NUMB_b3lin_gate
+type: collect
+phase2_quality_gate: true
+mode: b3_numerical
+question: "PHASE2_W25S_NUMERICS_PREREG B gate - Is the formal DDPO B3 linearity FAIL reproduced at the formal numerics while the combined per-term gradient is linear (numerical artefact of the separate decomposition)?"
+replay: P2_NUMB_b3lin_replay
+formal: P2_B3_DDPO_s42_R04
+cell: {target: P2_B3_DDPO_s42_R04, checkpoint: 200, input: on_policy, sample_id: e4_train_066, coefficient: 4.0}
+expected: {conditions: 3, cells: 6}
+controller:
+  lane: 1
+  priority: 87
+  minutes: 10
+  mem_gb: 24
+  cpus: 6
+  after: [P2_NUMB_b3lin_replay]

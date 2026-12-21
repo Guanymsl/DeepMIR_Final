@@ -1,0 +1,41 @@
+id: P2_Q4_low_strong_s45_u600
+type: train_variant
+method: diffusion_nft
+question: Matched modern-runtime comparison; all allocation and EVD settings are fixed.
+overrides:
+  seed: 45
+  learning_rate: 4.0e-05
+  nft.reference_coefficient: 1.0
+  rounds: 600
+  prompt_order: repeat
+minutes_estimate: 126
+expected:
+  rounds: 600
+  optimizer_steps: 600
+  training_log_rows: 600
+  backward_calls: 9600
+  generated_samples: 2400
+  checkpoints:
+  - 0
+  - 50
+  - 100
+  - 150
+  - 200
+  - 600
+  val_rounds:
+  - 0
+  - 50
+  - 100
+  - 150
+  - 200
+  - 600
+  evd: true
+controller:
+  lane: 0
+  minutes: 186
+  mem_gb: 40
+  cpus: 6
+  after:
+  - XS_smoke_train
+  - X00_devset
+  - P2_Q4_low_s45_gate

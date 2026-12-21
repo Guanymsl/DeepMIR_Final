@@ -1,0 +1,28 @@
+# Expr4 Phase 3, prereg Amendment A4 (cross-seed replication; full R0/R1/R2 triplets, unchanged protocol).
+# Lane 1 (RTX 5070 Ti), priority 84; raw + EMA + same-card Base on VAL (A1.2 protocol), analysis only.
+id: P3X_RAWEMA_R0_s44_S2
+type: p3_ckpt_eval
+question: Raw vs EMA validation analysis of R0 seed 44, checkpoints [5, 10, 20, 25] (A4; analysis only)
+arm: R0
+seed: 44
+split: val
+checkpoints:
+- 5
+- 10
+- 20
+- 25
+weights:
+- raw
+- ema
+calibration: ext/P3_CAL/calibration.json
+calibration_sha256: null
+val_refs: ext/P3_VALREF/val_refs
+minutes_estimate: 20
+controller:
+  lane: 1
+  priority: 84
+  minutes: 60
+  mem_gb: 40
+  cpus: 6
+  after:
+  - P3X_R0_s44_S2

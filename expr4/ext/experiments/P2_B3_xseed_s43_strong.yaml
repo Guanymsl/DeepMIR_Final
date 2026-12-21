@@ -1,0 +1,17 @@
+id: P2_B3_xseed_s43_strong
+type: nft_checkpoint_step
+question: PHASE2_W25I_PREREG B3 cross-seed - the B3 real-model gradient decomposition of P2_B3_NFT_exact_s42_v2 on the PASS 200-round run P2_Q4_high_strong_s43_u200 (high LR, c=1, training seed 43).
+run: P2_Q4_high_strong_s43_u200
+run_overrides: {seed: 43, nft.reference_coefficient: 1.0}
+n_prompts: 4
+replay_prompts: 2
+rounds: [0, 50, 200]
+grid_indices: [4, 17, 31, 43]
+linearity_tolerance: 0.05
+expected: {checkpoints: 3, prompts_per_checkpoint: 4, timesteps_per_clip: 4, replays: 36}
+controller:
+  lane: 0
+  minutes: 20
+  mem_gb: 40
+  cpus: 6
+  after: [P2_Q4_high_strong_s43_u200, P2_B3_NFT_exact_s42_v2]

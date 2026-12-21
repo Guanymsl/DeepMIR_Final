@@ -1,0 +1,44 @@
+# Wave 26f (ext/docs/PHASE2X_W26F_PREREG.md): SMOKE gating the never-deployed train_variant P>1 batch-std and EMA paths on the 5070 Ti.
+id: P2_RSF_smoke
+type: train_variant
+question: 'SMOKE (not a result): 3 real NFT rounds on the 5070 Ti of (a) P=8 x G=4 batch_std (raw) + EMA 0.9 and (b)
+  EMA 0.9 alone, each with a checkpoint-restore test, no EVD; wave 26f.'
+limits:
+  trainer_vram_reserved_gb: 15.0
+  gpu_used_gb: 15.5
+variants:
+- name: nft_p8_bstd_ema
+  method: diffusion_nft
+  resume_test: true
+  resume_after: 2
+  overrides:
+    rounds: 3
+    prompts_per_round: 8
+    group_size: 4
+    advantage: batch_std
+    batch_std_mode: raw
+    ema:
+      decay: 0.9
+      use_for_eval: true
+- name: nft_ema
+  method: diffusion_nft
+  resume_test: true
+  resume_after: 2
+  overrides:
+    rounds: 3
+    ema:
+      decay: 0.9
+      use_for_eval: true
+expected: {}
+minutes_estimate: 25
+controller:
+  lane: 1
+  priority: 150
+  minutes: 75
+  mem_gb: 40
+  cpus: 6
+  after:
+  - P2_WS2_rep_evd
+  - P2_WS2_resume_smoke
+  - P2_WS2_clap_parity
+  ws2_shared_clap: true

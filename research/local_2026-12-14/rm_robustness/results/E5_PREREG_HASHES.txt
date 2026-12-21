@@ -1,0 +1,14 @@
+registered 2026-12-14T06:54:33Z (before any E5 result; header time corrected from 15:05 to 14:54, the time the pool started)
+d01b4c8cb3c1109a664bd216a827e4422c3eb73d4a1fccf62b96cf2410b2c502 *E5_BA_PREREG.md
+a6ddad4d5201d7b400d89343961bd7f5e9fb20f062dde2efe2e6de30409b21b8 *code/synth_e5_ba.py
+502b6b482ede5e3608d27e3507994b6413ebfd77b2a683a816565b0ccad80c4a *code/run_e5_pool.py
+515d2a24b58be2f4698735338ea49ded893ed0f0e890b479dcac47ddc5a03252 *code/synth_e4.py
+evaluator pinned 2026-12-14T06:55:05Z (before any E5 result)
+b3c66c0069ce10a1c4dca33b645544decc4758dc30f8586d613fae3fa1c7aac8 *code/eval_e5.py
+
+LF-normalized sha256 of the same files (added for publication; correction: the pinned files were already LF, an earlier CR check was faulty, so this block is identical to the original pins above):
+d01b4c8cb3c1109a664bd216a827e4422c3eb73d4a1fccf62b96cf2410b2c502 *E5_BA_PREREG.md
+a6ddad4d5201d7b400d89343961bd7f5e9fb20f062dde2efe2e6de30409b21b8 *code/synth_e5_ba.py
+502b6b482ede5e3608d27e3507994b6413ebfd77b2a683a816565b0ccad80c4a *code/run_e5_pool.py
+515d2a24b58be2f4698735338ea49ded893ed0f0e890b479dcac47ddc5a03252 *code/synth_e4.py
+b3c66c0069ce10a1c4dca33b645544decc4758dc30f8586d613fae3fa1c7aac8 *code/eval_e5.py

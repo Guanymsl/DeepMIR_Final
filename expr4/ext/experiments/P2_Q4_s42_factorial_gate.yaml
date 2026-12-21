@@ -1,0 +1,25 @@
+id: P2_Q4_s42_factorial_gate
+type: collect
+phase2_quality_gate: true
+mode: factorial_entry
+selected_lr: null
+cohorts:
+  42:
+    low_weak: P2_Q4_modern_lowweak_s42
+    low_strong: P2_Q4_lr4e5_ref1
+    high_weak: P2_Q4_modern_base_s42
+    high_strong: P2_Q4_modern_highstrong_s42
+expected:
+  prompts: 100
+  training_seeds: 1
+controller:
+  lane: 0
+  minutes: 10
+  mem_gb: 24
+  cpus: 6
+  after:
+  - X01_cfg_1v7
+  - P2_Q4_lr4e5_ref1
+  - P2_Q4_modern_base_s42
+  - P2_Q4_modern_highstrong_s42
+  - P2_Q4_modern_lowweak_s42

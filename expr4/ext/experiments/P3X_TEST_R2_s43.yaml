@@ -1,0 +1,27 @@
+# Expr4 Phase 3, prereg Amendment A4 (cross-seed replication; full R0/R1/R2 triplets, unchanged protocol).
+# Lane 0 (RTX 5090), priority 119; same test protocol as P3_TEST_R2 (formal_test seeds, shared refs, same card).
+id: P3X_TEST_R2_s43
+type: p3_test
+question: 'Phase 3 test of R2 seed 43: EMA u50, raw u50, validation-selected EMA (A4)'
+arm: R2
+seed: 43
+picks:
+- ema_u50
+- raw_u50
+- valsel
+calibration: ext/P3_CAL/calibration.json
+calibration_sha256: null
+test_refs_dir: ext/P3_TEST_shared
+seed_rule: formal_test
+minutes_estimate: 20
+controller:
+  lane: 0
+  priority: 119
+  minutes: 60
+  mem_gb: 40
+  cpus: 6
+  after: []
+  after_ended:
+  - P3X_R0_s43_S3
+  - P3X_R1_s43_S3
+  - P3X_R2_s43_S3

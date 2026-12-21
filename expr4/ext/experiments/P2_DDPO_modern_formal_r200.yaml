@@ -1,0 +1,42 @@
+id: P2_DDPO_modern_formal_r200
+type: gen_eval
+gpu_contains: '5090'
+dev_n: 100
+grid:
+- block: modern
+  models:
+  - ext:P2_DDPO_formal_s43_u600:r200
+  - ext:P2_DDPO_formal_s44_u600:r200
+  cfg_scale:
+  - 1
+  steps:
+  - 50
+  k:
+  - 0
+checks:
+  dit_calls: true
+score:
+  metrics:
+  - m3
+  - clap
+  - kl
+  - fad
+  - spectral
+  embeddings: false
+  group_by:
+  - block
+  - model
+  - cfg_scale
+  - steps
+expected:
+  clips: 200
+controller:
+  lane: 0
+  minutes: 32
+  mem_gb: 40
+  cpus: 8
+  after:
+  - XS_smoke
+  - X00_devset
+  - P2_DDPO_formal_s43_u600
+  - P2_DDPO_formal_s44_u600

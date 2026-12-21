@@ -1,0 +1,32 @@
+# Expr4 Phase 3 EXTENSION (P3E; phase3/docs/P3E_PREREG.md). Independent study: the teammate's Phase 3 runs and results are
+# never written to. DEPLOY ONLY AFTER the teammate has agreed (P3E_PREREG section 0). priority 150 is a placeholder (the lead
+# sets the final value); controller.minutes = 3 x estimate. Lane-0 items carry the lane-0 barrier (after_ended).
+id: P3E_CK_R3_s43_S5
+type: p3e_ckpt_eval
+question: Raw vs EMA validation analysis of R3 seed 43, checkpoints [125, 150, 175,
+  200] (analysis only)
+arm: R3
+seed: 43
+source: ext
+split: val
+checkpoints:
+- 125
+- 150
+- 175
+- 200
+weights:
+- raw
+- ema
+gate: P3E_GATE_S5_s43
+calibration: ext/P3_CAL/calibration.json
+calibration_sha256: null
+val_refs: ext/P3_VALREF/val_refs
+minutes_estimate: 40
+controller:
+  lane: 1
+  priority: 85
+  minutes: 120
+  mem_gb: 40
+  cpus: 6
+  after:
+  - P3E_R3_s43_S5

@@ -1,0 +1,39 @@
+{
+ "mode": "overlay",
+ "python": "<cluster>/gcca/.venv/bin/python",
+ "PYTHONPATH": "<cluster>/m3_rm_overlay_py312",
+ "versions": {
+  "torch": "2.10.0+cu128",
+  "transformers": "4.57.6",
+  "numpy": "2.3.5",
+  "laion_clap": "1.1.7"
+ },
+ "adapter_version": "robust_rm_087c9469_M3_adapter_r2",
+ "official_protocol": {
+  "version": 3,
+  "clap": "fae3e9c087f2909c28a09dc31c8dfcdacbc42ba44c70e972b58c1bd1caf6dedd",
+  "mert": "0c03774d821a6ad972cb48220b128a10ebea2c790116bd0fd35e5a013f8017f6",
+  "mert_source": {
+   "configuration_MERT.py": "ae0ec2bab8f59c724ba9878a7c20b67210189536ea62d34a56775968e9decb03",
+   "modeling_MERT.py": "6c3ee73cef6f0c30ef494f88d96f891fa6925ffe663fa391b512f4b57abecc6c"
+  },
+  "upstream": "9dd8ea3e4a72f358ce311a6a856194ca6932c89e",
+  "roberta": "e2da8e2f811d1448a5b465c236feacd80ffbac7b",
+  "clap_package": "1.1.7",
+  "torch": "2.10.0+cu128",
+  "transformers": "4.57.6",
+  "sample_rates": "mono mean; CLAP source->16k->48k per training script; MERT source->24k",
+  "pooling": "MERT last hidden layer temporal mean; no heterogeneous-length padding",
+  "clip_limit_seconds": 30.0,
+  "clap_crop": "seeded official rand_trunc; same crop across transforms",
+  "clap_input": "float tensor (official feature extraction); no int16 quantization",
+  "mert_dtype": "float32 with CUDA fp16 autocast"
+ },
+ "n": 320,
+ "finite": true,
+ "max_abs_vs_csv_r1_b8": 0.0030698747210693433,
+ "mean_abs_vs_csv_r1_b8": 0.0002479461072048679,
+ "tolerance": 0.005,
+ "within_tolerance": true,
+ "status": "PASS"
+}

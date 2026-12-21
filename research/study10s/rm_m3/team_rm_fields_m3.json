@@ -1,0 +1,23 @@
+{
+ "_instructions": "Filled by hand from the team's delivery message (2026-12-15) and the Robust_RM repository at the pinned commit. UNKNOWN = not stated in the delivery; counts as missing in rm_validation.py check 1.",
+ "source": "Team delivery (組員): Robust_RM repository, model M3 (TuneJury architecture fine-tuned with a robustness-aware criterion)",
+ "code_repository_commit": "087c9469983385c6066f32139e672bbfa43f5a62",
+ "format": "PyTorch state_dict of the TuneJury MLP head (2048->1024->512->256->128->1, dropout 0.5, BatchNorm with frozen running statistics) + frozen encoders: LAION-CLAP music_audioset_epoch_15_esc_90.14.pt (audio and text, 512 each), MERT-v1-330M last hidden layer mean (1024)",
+ "weights_files": "study/checkpoints/M3_best.pt; encoder files as listed with sha256 in study/sources.json (core)",
+ "weights_sha256": "07e44165321f00bb3d8dfe221d4ee342739929268a2a42504bde9294c9a070aa",
+ "licence_weights": "UNKNOWN: not stated in the delivery or the repository",
+ "licence_backbone": "UNKNOWN: not stated in the delivery (CLAP / MERT / TuneJury upstream licences not recorded by the team)",
+ "licence_training_data": "UNKNOWN: not stated in the delivery",
+ "training_data": "Fine-tuning split in study/split_manifest.json: Music Arena train 308 / validation 77 pairs; held-out test: Music Arena 256, MusicPrefs 206, CMI-Pref 406 pairs. Initialised from the official TuneJury checkpoint (final_configuration.json input_identity.official_checkpoint_sha256); lr 1e-5, AdamW, L2-SP 0.01, alpha = beta = 1.0, selected by the robustness-aware rule",
+ "preference_type": "pairwise preference (A/B), Bradley-Terry-type training with robustness-aware selection",
+ "overlap_with_aime_test": "No AIME pairs in study/split_manifest.json (datasets: MusicArena, MusicPrefs, CMI-Pref). The TuneJury pre-training data were not checked",
+ "overlap_with_study_prompts": "UNKNOWN: RM training sources are not MusicCaps, but overlap of prompts/captions was not checked",
+ "input_sample_rate": "any; official processing resamples (CLAP: source->16 kHz->48 kHz; MERT: source->24 kHz)",
+ "input_channels": "any; channel mean (mono)",
+ "input_duration_s": "first 30 s of the file; 10-s clips are used as-is (no padding to 30 s; CLAP repeat-pads only below 10 s and crops only above 10 s)",
+ "loudness_normalisation": "none",
+ "prompt_conditioned": true,
+ "output_semantics": "unnormalised whole-clip scalar preference score",
+ "higher_is_better": true,
+ "evaluator_version": "Robust_RM score.py / robust_rm.features protocol version 3 at commit 087c9469"
+}

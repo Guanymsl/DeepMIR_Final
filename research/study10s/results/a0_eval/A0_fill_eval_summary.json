@@ -1,0 +1,293 @@
+{
+ "label": "REAL: A0 dev_panel_instr_new 10 prompts x 16 candidates (k=0 = Baseline), generated on RTX 5070 Ti job 1502; evaluated on laptop RTX 4050; HW3 CLAP on cluster CPU",
+ "created": "2026-12-15 23:45:08",
+ "clips_dir": "<local-path>",
+ "n_clips": 160,
+ "n_prompts": 10,
+ "groups": [
+  "signal",
+  "audiobox",
+  "clap_unfused",
+  "muq",
+  "refaudio"
+ ],
+ "metrics": {
+  "inference_s": {
+   "mean": 1.5073250000000002,
+   "sd": 0.046708725431620815,
+   "n": 160
+  },
+  "sig_rms": {
+   "mean": 0.12827207584670072,
+   "sd": 0.03561879320983822,
+   "n": 160
+  },
+  "sig_peak": {
+   "mean": 0.8912479400634765,
+   "sd": 1.5070491144545731e-05,
+   "n": 160
+  },
+  "sig_crest_db": {
+   "mean": 17.196777997447903,
+   "sd": 2.587273324533032,
+   "n": 160
+  },
+  "sig_clipping_ratio": {
+   "mean": 0.0,
+   "sd": 0.0,
+   "n": 160
+  },
+  "sig_silence_fraction": {
+   "mean": 0.0898125,
+   "sd": 0.13139298141848268,
+   "n": 160
+  },
+  "sig_trailing_silence_s": {
+   "mean": 0.8800000000000001,
+   "sd": 1.3080928553581332,
+   "n": 160
+  },
+  "sig_trailing_silent_seconds_1s": {
+   "mean": 0.75,
+   "sd": 1.1547005383792515,
+   "n": 160
+  },
+  "sig_last_active_s": {
+   "mean": 7.3256250000000005,
+   "sd": 1.1983739966509022,
+   "n": 160
+  },
+  "sig_flatness_all": {
+   "mean": 0.02965267629749645,
+   "sd": 0.08391449996703736,
+   "n": 160
+  },
+  "sig_hf_ratio_all": {
+   "mean": 0.010236032203504376,
+   "sd": 0.035343224801431296,
+   "n": 160
+  },
+  "sig_uhf_ratio_all": {
+   "mean": 9.098916701706152e-05,
+   "sd": 0.0005888349576064619,
+   "n": 160
+  },
+  "sig_body_db_10s": {
+   "mean": -18.120130808570657,
+   "sd": 2.9105867378372094,
+   "n": 160
+  },
+  "sig_last1_db": {
+   "mean": -58.09083642705082,
+   "sd": 6.802744781145844,
+   "n": 160
+  },
+  "sig_last1_rel_db_10s": {
+   "mean": -39.97070561848017,
+   "sd": 6.707100068666335,
+   "n": 160
+  },
+  "ab_CE": {
+   "mean": 6.466387183964253,
+   "sd": 1.2477382316706487,
+   "n": 160
+  },
+  "ab_CU": {
+   "mean": 7.680780366063118,
+   "sd": 0.8942075272688415,
+   "n": 160
+  },
+  "ab_PC": {
+   "mean": 4.454537123441696,
+   "sd": 1.3341402956063428,
+   "n": 160
+  },
+  "ab_PQ": {
+   "mean": 7.710401086509227,
+   "sd": 0.8440215862026837,
+   "n": 160
+  },
+  "clap_laion_unfused": {
+   "mean": 0.3968026175396517,
+   "sd": 0.14667013172950455,
+   "n": 160
+  },
+  "clap_laion_larger_general": {
+   "mean": null,
+   "sd": null,
+   "n": 0
+  },
+  "clap_hw3_music_audioset": {
+   "mean": 0.25583502238150685,
+   "sd": 0.1310655896744982,
+   "n": 160
+  },
+  "muq_mulan": {
+   "mean": 0.15857437379308975,
+   "sd": 0.1472341429939281,
+   "n": 160
+  },
+  "kl_passt_softmax": {
+   "mean": 1.0464040093801574,
+   "sd": 0.6926385310349281,
+   "n": 160
+  },
+  "kl_passt_sigmoid_avbench": {
+   "mean": 5.092662429945056,
+   "sd": 3.5037596221268337,
+   "n": 160
+  },
+  "mqascore": {
+   "mean": null,
+   "sd": null,
+   "n": 0
+  },
+  "newRM": {
+   "mean": null,
+   "sd": null,
+   "n": 0
+  },
+  "gen10_oldRM_mean": {
+   "mean": -0.6627473378088325,
+   "sd": 0.5373086551354673,
+   "n": 160
+  },
+  "gen10_CLAP_center10s": {
+   "mean": 0.3899316871073097,
+   "sd": 0.1536944754366078,
+   "n": 160
+  }
+ },
+ "set_metrics": {
+  "diversity_mean_pairwise_cosine_distance": {
+   "clap_laion_unfused": {
+    "across_prompts": 0.4229405022342059,
+    "across_prompts_n_k": 16,
+    "within_prompt": 0.34004618422819366,
+    "within_prompt_n_prompts": 10
+   },
+   "muq_mulan": {
+    "across_prompts": 0.516757976877086,
+    "across_prompts_n_k": 16,
+    "within_prompt": 0.4338195264043071,
+    "within_prompt_n_prompts": 10
+   },
+   "vggish_clipmean": {
+    "across_prompts": 0.2572285876394095,
+    "across_prompts_n_k": 16,
+    "within_prompt": 0.20425502244956437,
+    "within_prompt_n_prompts": 10
+   }
+  },
+  "fd_vggish_whole10s": {
+   "value": 5.941604344617106,
+   "label": "FD on 160 clips, not standard FAD (small-n FD is biased upward and unreliable)",
+   "n_gen_clips": 160,
+   "n_gen_clips_without_reference": 0,
+   "n_gen_frames": 1600,
+   "n_ref_clips": 10,
+   "n_ref_frames": 100,
+   "reference_set": "MusicCaps 10-s labelled segments (course archive HW3/musiccaps-1.zip) of the evaluated prompts' ytids, one per prompt",
+   "version": "whole_clip_10s_v1"
+  }
+ },
+ "not_available": {
+  "mqascore": "MQAScore code is vendored (HW3/vendor/MQAScore) but its LALM weights (Qwen3-Omni-30B or Music Flamingo, tens of GB, >=24 GB GPU) are not local; supply --mqascore-csv from the cluster.",
+  "newRM": "placeholder: the new team reward model has not been delivered."
+ },
+ "provenance": {
+  "sources_sha256": {
+   "eval10.py": "7c427e898cd715d1297deee40952ad4a1c097a4c67b8caa21060496e2c1e1e2f",
+   "eval_std/core.py": "06a5c40eca83bff5f784cf1b05774f52f79ba92ba62e0ac6fe9e0da66466cfb7",
+   "eval_std/extract.py": "294261716abe971d2df84f7b1a42fc9a27d430f41183add24227020c160ce94b",
+   "eval_std/metrics.py": "45c42b9a71742f2891577d1c0862730d0df0e0ef457d926d4ff3ead1f85174ba",
+   "TNFT/scripts/eval_extension_signal.py": "34fa01ab57db45ce7d15c325beb7ec58a5278426693814098d24d6a26f38a0fe",
+   "gcca/evaluation/clap.py": "82ab5667026f5ab9568fb1bd877091a635dcb0088e59ba8239cabe3ec76edb10",
+   "gcca/evaluation/refmetrics.py": "df4889439d6029e66bc8a99ca492c3010e44dcb9050eeef3e2a8e32ac36f2215",
+   "gcca/evaluation/metrics.py": "7eb30ccd2973d7c9e7f1fb2dd643d58cce29c33a20d2739ccfd62c80fff6d7f8",
+   "gcca/common.py": "92a0b1b4b421f3f282a04136990f87db6d075426ef68b5072b04460bf2cc404e",
+   "final_project/rm/audiobox_features.py": "6142e09a56df22243a7f13154e198d1833410e8d6e84895f038fdd4953f62581",
+   "study10s/code/splits10.py": "c01bbd14d240318a4aa68c124b859c03b3292b1b62eaeaf63c0f3c35e692c6fa",
+   "audiobox_aesthetics vendor (*.py, combined)": "b6caa3db1737230436339add87e9ad31f048de415482f8009d439f37ae79859a",
+   "gcca third_party/metrics (vendored av_bench + hear21passt)": {
+    "av_bench/metrics/__init__.py": "e219b12eba9fc73ce1a59c6f7cfdf706977ab1eb42d6e9e4f97d8a67fdf03804",
+    "av_bench/metrics/fad.py": "d933188046dfdd389d0410a122e314f6a9e355a158e67f473a3dc5341a57f614",
+    "av_bench/metrics/isc.py": "d3d03123b8da3e349c8d0530f6234ceaa46cfa6de2bfdbb99d1b8a74a357118a",
+    "av_bench/metrics/kid.py": "9d7a83060a50c89e7926479845df95b725414652472551ca35e6818d4102c868",
+    "av_bench/metrics/kl.py": "96dbae84891e9155870495b831139988227b5432661756328f90ee64c139a23f",
+    "av_bench/vggish/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "av_bench/vggish/mel_features.py": "28cc413a5a3f09b2b0bd099612804e9c2fc467bf800c0c156329944f6cb7915b",
+    "av_bench/vggish/vggish.py": "0c072b3989a028ebee6941efb3221ed97da7c331554bfa0726d15888d2dd6d0f",
+    "hear21passt/__init__.py": "28ec6828089e508e26a3e167812cc5a222e5faa9fd6867b1caff8d02974f47e7",
+    "hear21passt/api.py": "79998786ed789b7e39768ae15f0ef7cb624719332eff3b2d7e645cf679c63d89",
+    "hear21passt/base.py": "6b7f9ce1bce3e626c9279f29c8d5ac87fe907b11885b512a68b8a8921b801a53",
+    "hear21passt/base20sec.py": "401db8b8f193ffbc6444e40a933df98b0fac47595a48869647fc963be02a8dea",
+    "hear21passt/base2level.py": "cbb1ec057b26eb590b39d8b57a4fc6309884455809c533c93d88ae1efde6f3f6",
+    "hear21passt/base2levelmel.py": "adc4f5610bb11af1a6eb6d884c02b214878a9c3dbfee1e812cd9cd6cabe275ed",
+    "hear21passt/base30sec.py": "c10ce518e7cc5507614e99d47467ac4b5fc2009b63bf81369daca3f620441a5e",
+    "hear21passt/hop100base.py": "a6acd80611856aaf2bd01c6f45ed676f75e06044c9a71ce7ea626ab60f9f057e",
+    "hear21passt/hop100base2lvl.py": "604ecaa198511f0c36643eb5b13dbcbe33e799fdd72c5858102090405f58db2c",
+    "hear21passt/hop100base2lvlmel.py": "265eefc33a3f0ea766d44e4d960e97f4b01849b9f41dc7d3c2c4be7132c42037",
+    "hear21passt/hop160base.py": "f199772985e2e70eb4062eccd5aa70393efa4485a9263746d79e7e19fa32e1a3",
+    "hear21passt/hop160base2lvl.py": "47aa3dd400a9b6f5785eeef3d29801f136d251f4c5998cbae427bea92e994c1a",
+    "hear21passt/hop160base2lvlmel.py": "c3bc176228f24a98861c3fde696eb03072eb5a03136c5d936c1758fa9674c265",
+    "hear21passt/models/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "hear21passt/models/helpers/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "hear21passt/models/helpers/vit_helpers.py": "c46cc302dd270b607c9ed5e0b6608d88aaf49621fb45345193d297acb5595ab5",
+    "hear21passt/models/passt.py": "a9f2a2ae14e0b30de716de192f8c2bbec02388ab64748a9c601e692f3cbab42a",
+    "hear21passt/models/preprocess.py": "a7d17de3f86df473384a590d6b7278cdc049e50332ea68bccc03cc95a100021c",
+    "hear21passt/openmic2008.py": "691468c4f8ca10516e891a39b05f3087e9d662c5f710243c3b9bf587c7d14273",
+    "hear21passt/wrapper.py": "745f4d2a55f3e045483438bc43b0e354d554c399a0ecd0e9839ea4f0dba6f986"
+   }
+  },
+  "evaluators": {
+   "signal": {
+    "definition": "eval_extension_signal.signal_metrics keys rms,peak,crest_db,clipping_ratio,silence_fraction,trailing_silence_s,trailing_silent_seconds_1s,last_active_s,flatness_all,hf_ratio_all,uhf_ratio_all; body_db_10s = level [1.0, 9.0) s; last1 = [9, 10) s"
+   },
+   "audiobox": {
+    "model_dir": "<local-path>",
+    "model_sha256": "a5a3c2412649cc2384ec525ffd5180ce6c4778f43bed6108e0a1303de04d014e",
+    "vendor": "<local-path>"
+   },
+   "clap_unfused": {
+    "repo": "laion/clap-htsat-unfused",
+    "revision": "8fa0f1c6d0433df6e97c127f64b2a1d6c0dcda8a",
+    "weights": "pytorch_model.bin",
+    "weights_sha256": "1cd3c601bc4afe0fa87be3de4c13dd2cfadd249fac1e29acf74a9b296c3219bb"
+   },
+   "muq": {
+    "repo": "OpenMuQ/MuQ-MuLan-large",
+    "revision": "2e01c796b71dca71b45251384c04cd7b237c9020",
+    "weights_sha256": "d42ae3f7cb9b66759ee0089ddc70e2f28b130c2d8ba621457358272d32dd0444"
+   },
+   "refaudio": {
+    "vggish": {
+     "weights": "vggish-10086976.pth",
+     "weights_sha256_pinned": "10086976245803799d9194e9a73d9b6c1549c71d1b80106f5cade5608a561f4b"
+    },
+    "passt": {
+     "weights": "passt-s-f128-p16-s10-ap.476-swa.pt",
+     "weights_sha256_pinned": "302903fa8c4aee817b11dc982da0b29aaf8d11a3e722420476d0a12c9db70c2c"
+    },
+    "version": "whole_clip_10s_v1: mono, DC removed, resample 16 k / 32 k, exactly 10 s, no window (the standard refmetrics version crops [5, 15) of a 20-s track; unchanged, not used for 10-s clips)",
+    "reference": {
+     "zip": "<local-path>",
+     "zip_sha256": "06784ceb9c5da1df9c4a03cb45a4f9d3e111038d70dd98206400bf1d73a241cc",
+     "zip_sha256_pinned_gcca": "06784ceb9c5da1df9c4a03cb45a4f9d3e111038d70dd98206400bf1d73a241cc"
+    }
+   }
+  },
+  "packages": {
+   "numpy": "2.2.6",
+   "scipy": "1.16.1",
+   "soundfile": "0.13.1",
+   "torch": "2.7.1+cu126",
+   "torchaudio": "2.7.1+cu126",
+   "transformers": "4.56.1",
+   "muq": "0.1.0",
+   "timm": "1.0.30",
+   "audiobox_aesthetics": "0.0.4",
+   "timm(eval/weights/site)": "timm-1.0.30.dist-info"
+  }
+ }
+}

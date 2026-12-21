@@ -1,0 +1,16 @@
+L s42_30s budget2560_A3: 420 scored, 0.556s/score
+L s42_30s budget2560_A6: 844 scored, 0.485s/score
+L s42_30s base: 1266 scored, 0.461s/score
+L s45_30s budget2560_A3: 1686 scored, 0.448s/score
+L s45_30s budget2560_A6: 2106 scored, 0.441s/score
+L s45_30s base: 2526 scored, 0.435s/score
+F s42_30s budget2560_A6: 2986 scored, 0.441s/score
+F s42_30s base: 3446 scored, 0.435s/score
+F s45_30s budget2560_A6: 3906 scored, 0.431s/score
+F s45_30s base: 4366 scored, 0.428s/score
+N s42_30s budget2560_A3: 4746 scored, 0.443s/score
+N s42_30s base: 5126 scored, 0.456s/score
+N s45_30s budget2560_A3: 5506 scored, 0.468s/score
+N s45_30s base: 5886 scored, 0.481s/score
+I s42_30s budget2560_A3: 6486 scored, 0.488s/score
+I s45_30s budget2560_A3: 7086 scored, 0.500s/score

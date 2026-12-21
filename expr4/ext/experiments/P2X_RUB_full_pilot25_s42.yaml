@@ -1,0 +1,55 @@
+# Rubric port track (ext/docs/PHASE2X_RUBRIC_PREREG.md, ext/docs/PHASE2X_RUBRIC_IMPL.md): 25-update pilot of the full Rubric recipe (input of the pilot gate).
+id: P2X_RUB_full_pilot25_s42
+type: rubric_variant
+method: diffusion_nft
+label: 'full (pilot: 25 of the 125 updates)'
+question: 'Pilot: the full Rubric recipe (lr 1e-4, bf16; not a reproduction of the paper: ACE-Step 1.5, M3 reward, 10-s
+  clips) for 25 updates on the RTX 5090, s42; raw + EMA validation and D100 EVD; input of P2X_RUB_full_gate.'
+overrides:
+  rounds: 25
+  prompts_per_round: 8
+  group_size: 4
+  advantage: batch_std
+  batch_std_mode: raw
+  train_timesteps_per_sample: 39
+  acestep.steps: 40
+  acestep.shift: 3.0
+  ema:
+    decay: 0.9
+    use_for_eval: true
+  nft.reference_coefficient: 0.001
+  lora.r: 32
+  lora.alpha: 64
+  lora.init: gaussian
+  learning_rate: 0.0001
+  weight_decay: 0.0001
+  prompt_order: repeat
+expected:
+  rounds: 25
+  optimizer_steps: 25
+  training_log_rows: 25
+  backward_calls: 31200
+  generated_samples: 800
+  checkpoints: &id001
+  - 0
+  - 25
+  val_rounds: *id001
+  evd: true
+  val_raw_rounds:
+  - 25
+  evd_raw: true
+minutes_estimate: 125
+controller:
+  lane: 0
+  priority: 189
+  minutes: 375
+  mem_gb: 48
+  cpus: 8
+  after:
+  - XS_smoke_train
+  - X00_devset
+  - P2X_RUB_smoke_full
+  after_ended:
+  - P3X_TEST_R0_s44
+  - P3X_TEST_R1_s44
+  - P3X_TEST_R2_s44

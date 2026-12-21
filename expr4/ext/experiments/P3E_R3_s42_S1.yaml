@@ -1,0 +1,27 @@
+# Expr4 Phase 3 EXTENSION (P3E; phase3/docs/P3E_PREREG.md). Independent study: the teammate's Phase 3 runs and results are
+# never written to. DEPLOY ONLY AFTER the teammate has agreed (P3E_PREREG section 0). priority 150 is a placeholder (the lead
+# sets the final value); controller.minutes = 3 x estimate. Lane-0 items carry the lane-0 barrier (after_ended).
+id: P3E_R3_s42_S1
+type: p3e_train
+question: P3E arm R3 (z_Audiobox control) seed 42 stage S1 (original 50-update protocol)
+arm: R3
+stage: S1
+seed: 42
+calibration: ext/P3_CAL/calibration.json
+calibration_sha256: null
+val_refs: ext/P3_VALREF/val_refs
+minutes_estimate: 15
+controller:
+  lane: 0
+  priority: 120
+  minutes: 45
+  mem_gb: 48
+  cpus: 8
+  after:
+  - P3_CAL
+  - P3_VALREF
+  - P3E_SMOKE_R3
+  after_ended:
+  - P3X_TEST_R0_s44
+  - P3X_TEST_R1_s44
+  - P3X_TEST_R2_s44

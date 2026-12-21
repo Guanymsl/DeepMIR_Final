@@ -1,0 +1,35 @@
+id: P2_Q4_high_u600_gate
+type: collect
+phase2_quality_gate: true
+mode: long_entry
+selected_lr: high
+cohorts:
+  43:
+    low_weak: P2_Q4_low_weak_s43_u200
+    low_strong: P2_Q4_low_strong_s43_u200
+    high_weak: P2_Q4_high_weak_s43_u200
+    high_strong: P2_Q4_high_strong_s43_u200
+  44:
+    low_weak: P2_Q4_low_weak_s44_u200
+    low_strong: P2_Q4_low_strong_s44_u200
+    high_weak: P2_Q4_high_weak_s44_u200
+    high_strong: P2_Q4_high_strong_s44_u200
+reference_features_sha256: 349c5e1b73ed52f4ade78ca0971b36ee823e0fbe057df7217da46c819299ffa1
+expected:
+  prompts: 100
+  training_seeds: 2
+controller:
+  lane: 0
+  minutes: 10
+  mem_gb: 24
+  cpus: 6
+  after:
+  - X01_cfg_1v7
+  - P2_Q4_high_strong_s43_u200
+  - P2_Q4_high_strong_s44_u200
+  - P2_Q4_high_weak_s43_u200
+  - P2_Q4_high_weak_s44_u200
+  - P2_Q4_low_strong_s43_u200
+  - P2_Q4_low_strong_s44_u200
+  - P2_Q4_low_weak_s43_u200
+  - P2_Q4_low_weak_s44_u200

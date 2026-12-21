@@ -1,0 +1,47 @@
+# Wave 26j: Adaptive Reference V2 (PHASE2X_AR2_PREREG.md): V2 arm A (pi_rl), s44 replicate. Moved from
+# ext/gated/; only this comment, the gate in `after` and the priority changed. Starts only after
+# P2X_AR2_rep_gate_pirl PASS (a NOT_QUALIFIED gate ends FAIL: never started).
+id: P2X_AR2_pirl_d12_s44
+type: train_variant
+method: diffusion_nft
+question: 'Adaptive Reference V2 arm A (APPROX bundle: log-PI + floor 0.1 + rate limit
+  0.25/update), delta 1.2e-3, s44, RTX 5070 Ti'
+overrides:
+  seed: 44
+  adaptive_reference:
+    controller: pi_rl
+    lo: 0.1
+    k_i: 0.05
+    k_p: 0.3
+    step_max: 0.25
+    c0: 1.0
+    hi: 10.0
+    window: 10
+    delta: 0.0012
+expected:
+  rounds: 200
+  optimizer_steps: 200
+  training_log_rows: 200
+  backward_calls: 3200
+  generated_samples: 800
+  checkpoints: &id001
+  - 0
+  - 50
+  - 100
+  - 150
+  - 200
+  val_rounds: *id001
+  evd: true
+minutes_estimate: 51
+controller:
+  lane: 1
+  minutes: 77
+  mem_gb: 40
+  cpus: 6
+  priority: 217
+  after:
+  - P2X_AR2_rep_gate_pirl
+  - P2X_AR2_smoke
+  - P2_WS2_rep_evd
+  - P2_WS2_clap_parity
+  ws2_shared_clap: true

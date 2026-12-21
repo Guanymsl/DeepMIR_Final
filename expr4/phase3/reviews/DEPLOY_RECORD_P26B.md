@@ -1,0 +1,22 @@
+# Deploy record — wave 26b (Phase 3 infrastructure retries)
+
+- **Failure (kept on record):** `e4x_P3_CAL` (job 1844) and `e4x_P3_VALREF` (job 1846) ran on the 5070 Ti node and FAILED at environment loading. Neither produced a result.
+  - P3_CAL: the Audiobox pylib path in the site file lived under the 5090 host's node-local /home. The 200 Base train-split clips had already been generated; none were scored.
+  - P3_VALREF: the CLAP checkpoint was missing from the 5070 node's default HF cache (offline mode).
+  - Consequence: the deployed S1 items stopped (dependency without an accepted PASS), and both GPUs sat idle from 2026-12-20 23:45Z to 2026-12-21 01:47Z.
+- **Environment fix (outside the bundle):**
+  - Site file → identical `/shared` copy of the pylib.
+  - 5070 node default HF cache seeded with the sha-pinned CLAP checkpoint (blob fae3e9c0…).
+  - Text-encoder caches (roberta/bert/bart) on that node: snapshot hashes identical to the reviewed `/shared` w25g cache.
+  - Verified through Slurm on both nodes: Audiobox on fixed noise gives [2.937, 6.105, 2.06, 5.18] on both; CLAP default-cache load and sha OK.
+  - 5090 node precheck: all 100 test refs, B0–B2 formal outputs and the B3 r200 checkpoint present.
+- **Deployed:** 2026-12-21T01:27:24Z. plan `58b19d2d` → `9051bedb`, bundle `expr4_phase3_w26b_v1` (manifest `47b796cf…`, 431 files).
+  - Items: `e4x_P3_CAL_r2` and `e4x_P3_VALREF_r2`, exact copies of the originals (same experiment folder, lane, env, resources).
+  - Simulation: 64 pre-existing items, 64 identical decisions. Wave tool: the 25h same-target retry was generalized to the spec key `same_target_retries`. No controller or experiment-code change.
+- **Review:** `INDEPENDENT_REVIEW_P26B.md` (sha256 3ae7fd70…), ADOPT, 0 blockers.
+- **Result:**
+  - `e4x_P3_CAL_r2` (job 1885) PASS at 01:37Z: 200 clips reused (seed + sha256 match), 200 scored, 0 problems.
+  - `e4x_P3_VALREF_r2` (job 1886) PASS: 19 refs, CLAP + PaSST features.
+- **Monitor:** `expr4/phase3/monitor/blocked_monitor.py` runs from cron every 20 min (:05/:25/:45) and writes `<EXPR4_ROOT>/ext/phase3_monitor/BLOCKED_REPORT.{md,json}` and `history.log`.
+  - It flags a lane that is idle while never-started items wait on a dependency without an accepted PASS, and classifies the failure (environment / gate / resources / code).
+  - Read-only: it never submits, cancels or bypasses anything.

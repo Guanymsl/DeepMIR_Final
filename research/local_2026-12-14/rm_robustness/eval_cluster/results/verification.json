@@ -1,0 +1,110 @@
+{
+ "set": "fact_r0_a6_*_s46",
+ "n_clips": 72,
+ "muq_audio_rel_l2": {
+  "full": {
+   "max": 7.85106037959077e-06,
+   "median": 1.4669293020189787e-06,
+   "n": 72
+  },
+  "win": {
+   "max": 1.0424202275804251e-05,
+   "median": 1.9531871082648117e-06,
+   "n": 72
+  },
+  "criterion": "< 1e-3"
+ },
+ "muq_text_rel_l2": {
+  "max": 1.5098064518451904e-06,
+  "median": 7.674147623253833e-07,
+  "n": 24
+ },
+ "muq_text_sim_abs_diff_using_laptop_text_emb": {
+  "max": 3.1952319329286993e-07,
+  "median": 4.4714548425028866e-08,
+  "n": 24
+ },
+ "audiobox_rel_diff": {
+  "CE": {
+   "max": 3.85740203047471e-07,
+   "median": 7.415905639063049e-08,
+   "n": 72
+  },
+  "CU": {
+   "max": 2.1608096121454787e-07,
+   "median": 0.0,
+   "n": 72
+  },
+  "PC": {
+   "max": 2.2857428466153786e-07,
+   "median": 0.0,
+   "n": 72
+  },
+  "PQ": {
+   "max": 2.0712985136085694e-07,
+   "median": 6.074691252979343e-08,
+   "n": 72
+  },
+  "criterion": "< 1e-3"
+ },
+ "signal_abs_diff": {
+  "last1_rel_db": {
+   "max": 1.4210854715202004e-14,
+   "median": 0.0,
+   "n": 72
+  },
+  "trailing_silence_s": {
+   "max": 0.0,
+   "median": 0.0,
+   "n": 72
+  },
+  "body_db": {
+   "max": 3.552713678800501e-15,
+   "median": 0.0,
+   "n": 72
+  },
+  "last1_db": {
+   "max": 1.4210854715202004e-14,
+   "median": 0.0,
+   "n": 72
+  }
+ },
+ "signal_fade_cancel_agreement": 1.0,
+ "sidecar_clap_reproduction_A3": {
+  "model": "laion/clap-htsat-unfused@8fa0f1c6 (transformers), from the 16-bit WAV (sidecar used the float waveform before writing)",
+  "CLAP_center10s_abs_diff": {
+   "max": 0.00022077560424804688,
+   "median": 3.650784492492676e-05,
+   "n": 24
+  },
+  "CLAP_windows_abs_diff": {
+   "max": 0.01648002862930298,
+   "median": 0.002325594425201416,
+   "n": 24
+  }
+ },
+ "clap_music_vs_sidecar": {
+  "note": "different definitions: sidecar = laion/clap-htsat-unfused (general audio, HTSAT-tiny, transformers); ours = laion_clap music_audioset_epoch_15_esc_90.14 (HTSAT-base); same [10, 20) s window",
+  "A3_mean_music": 0.19921415128434697,
+  "A3_mean_sidecar": 0.4563373867034291,
+  "A3_pearson_r": 0.7524213069728644,
+  "all_clips_mean_diff_music_minus_sidecar": -0.2495766914346152,
+  "all_clips_pearson_r": 0.7570628568906534,
+  "n": 72
+ },
+ "retrieval_sanity_A3": {
+  "MuQ": {
+   "top1_audio_to_text": 0.20833333333333334,
+   "chance": 0.041666666666666664,
+   "diag_mean": 0.20375357175933864,
+   "offdiag_mean": 0.0743290325806965
+  },
+  "CLAP_music_center": {
+   "top1_audio_to_text": 0.25,
+   "chance": 0.041666666666666664,
+   "diag_mean": 0.19921414312481192,
+   "offdiag_mean": 0.09205531795171035
+  }
+ },
+ "caption_file_sha256_prefix_match_laptop": true
+}

@@ -1,0 +1,32 @@
+# Wave 25k (PHASE2_W25K_PREREG.md): DDPO beta .02 vs .04 seed reversal (E)
+id: P2_DDPO_b04_s46
+type: train_variant
+method: ddpo
+question: 'DDPO beta seed-reversal study: formal beta .04 at seed 46'
+overrides:
+  seed: 46
+expected:
+  rounds: 200
+  optimizer_steps: 200
+  training_log_rows: 200
+  backward_calls: 3200
+  generated_samples: 800
+  checkpoints: &id001
+  - 0
+  - 50
+  - 100
+  - 150
+  - 200
+  val_rounds: *id001
+  evd: true
+minutes_estimate: 48
+controller:
+  lane: 1
+  minutes: 72
+  mem_gb: 40
+  cpus: 6
+  after:
+  - XS_smoke_train
+  - X00_devset
+  - P2_DDPO_kl02_s44
+  ws2_shared_clap: true

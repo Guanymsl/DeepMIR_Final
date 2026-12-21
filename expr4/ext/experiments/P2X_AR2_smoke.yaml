@@ -1,0 +1,56 @@
+# Adaptive Reference V2 (PHASE2X_AR2_PREREG.md): real-model smoke of the V2 controllers
+id: P2X_AR2_smoke
+type: train_variant
+question: 'SMOKE (not a result): 3 real G4 NFT rounds each of the Adaptive Reference
+  V2 controllers pi_rl and pi_ema_db on the RTX 5070 Ti, with checkpoint restore,
+  no EVD; PHASE2X_AR2_PREREG.md.'
+limits:
+  trainer_vram_reserved_gb: 15.0
+  gpu_used_gb: 15.5
+variants:
+- name: nft_ar2_pirl
+  method: diffusion_nft
+  resume_test: true
+  resume_after: 2
+  overrides:
+    rounds: 3
+    adaptive_reference:
+      controller: pi_rl
+      lo: 0.1
+      k_i: 0.05
+      k_p: 0.3
+      step_max: 0.25
+      c0: 1.0
+      hi: 10.0
+      window: 10
+      delta: 0.0012
+- name: nft_ar2_piemadb
+  method: diffusion_nft
+  resume_test: true
+  resume_after: 2
+  overrides:
+    rounds: 3
+    adaptive_reference:
+      controller: pi_ema_db
+      lo: 0.1
+      k_i: 0.05
+      k_p: 0.3
+      step_max: 0.25
+      ema_alpha: 0.3
+      deadband: 0.25
+      c0: 1.0
+      hi: 10.0
+      window: 10
+      delta: 0.0012
+expected: {}
+minutes_estimate: 9
+controller:
+  lane: 1
+  minutes: 20
+  mem_gb: 40
+  cpus: 6
+  priority: 160
+  after:
+  - XS_smoke_train
+  - X00_devset
+  ws2_shared_clap: true

@@ -1,0 +1,61 @@
+﻿2026-12-13 11:40:18 runner start pid 42624 queue <TMP>\tmpoyfsxssq\queue.json
+2026-12-13 11:40:18 ok: start pid 46744 (attempt 1)
+2026-12-13 11:40:19 ok: ok exit=0
+2026-12-13 11:40:19 fail: start pid 31132 (attempt 1)
+2026-12-13 11:40:20 fail: failed exit=3
+2026-12-13 11:40:20 after_fail: blocked by ['fail']
+2026-12-13 11:40:20 timeout: start pid 42044 (attempt 1)
+2026-12-13 11:40:22 timeout: timeout exit=None
+2026-12-13 11:40:22 stale: start pid 6268 (attempt 1)
+2026-12-13 11:40:24 stale: stale exit=None
+2026-12-13 11:40:24 retry: start pid 36644 (attempt 1)
+2026-12-13 11:40:25 retry: failed exit=5
+2026-12-13 11:40:25 retry: start pid 38724 (attempt 2)
+2026-12-13 11:40:25 retry: ok exit=0
+2026-12-13 11:40:25 after_ok: start pid 27848 (attempt 1)
+2026-12-13 11:40:26 after_ok: ok exit=0
+2026-12-13 11:40:27 runner done: {'ok': 'ok', 'fail': 'failed', 'after_fail': 'blocked', 'timeout': 'timeout', 'stale': 'stale', 'retry': 'ok', 'after_ok': 'ok'}
+2026-12-13 11:40:27 runner start pid 42624 queue <TMP>\tmpoyfsxssq\queue.json
+2026-12-13 11:40:27 fail: start pid 33880 (attempt 2)
+2026-12-13 11:40:28 fail: failed exit=3
+2026-12-13 11:40:28 after_fail: blocked by ['fail']
+2026-12-13 11:40:28 timeout: start pid 16228 (attempt 2)
+2026-12-13 11:40:30 timeout: timeout exit=None
+2026-12-13 11:40:30 stale: start pid 3736 (attempt 2)
+2026-12-13 11:40:32 stale: stale exit=None
+2026-12-13 11:40:33 runner done: {'ok': 'ok', 'fail': 'failed', 'after_fail': 'blocked', 'timeout': 'timeout', 'stale': 'stale', 'retry': 'ok', 'after_ok': 'ok'}
+2026-12-13 11:40:33 runner start pid 42624 queue <TMP>\tmpd70sjdna\queue.json
+2026-12-13 11:40:33 real: start pid 30508 (attempt 1)
+2026-12-13 11:40:35 real: ok exit=0
+2026-12-13 11:40:35 runner done: {'real': 'ok'}
+2026-12-13 11:40:37 runner start pid 42624 queue <TMP>\tmpb2yjaaw3\queue.json
+2026-12-13 11:40:37 long: adopting live pid 35300
+2026-12-13 11:40:40 next: start pid 39608 (attempt 1)
+2026-12-13 11:40:40 next: ok exit=0
+2026-12-13 11:40:41 runner done: {'long': 'ok', 'next': 'ok'}
+2026-12-13 11:40:43 runner start pid 42624 queue <TMP>\tmpr0xrx9af\queue.json
+2026-12-13 11:40:43 long: previous attempt interrupted (pid 24140 gone)
+2026-12-13 11:40:44 long: start pid 42620 (attempt 2)
+2026-12-13 11:40:48 long: ok exit=0
+2026-12-13 11:40:48 next: start pid 22672 (attempt 1)
+2026-12-13 11:40:48 next: ok exit=0
+2026-12-13 11:40:49 runner done: {'long': 'ok', 'next': 'ok'}
+2026-12-13 11:40:49 runner start pid 42624 queue <TMP>\tmpmv5fv0z3\queue.json
+2026-12-13 11:40:50 gpu: GPU lock held by someone else; deferred
+2026-12-13 11:40:50 cpu: start pid 24348 (attempt 1)
+2026-12-13 11:40:50 cpu: ok exit=0
+2026-12-13 11:40:51 runner done: {'gpu': 'deferred', 'cpu': 'ok'}
+2026-12-13 11:40:51 runner start pid 42624 queue <TMP>\tmpmv5fv0z3\queue.json
+2026-12-13 11:40:51 lock taken
+2026-12-13 11:40:51 gpu: start pid 38672 (attempt 1)
+2026-12-13 11:40:52 gpu: ok exit=0
+2026-12-13 11:40:52 lock released
+2026-12-13 11:40:52 runner done: {'gpu': 'ok', 'cpu': 'ok'}
+ALL PASSED:
+  isolation/timeout/stale/retry/deps (8.9s)
+  skip completed on rerun
+  PID wait ignores same-script decoy (1.7s)
+  interrupted runner: live child adopted
+  interrupted runner: dead child rerun
+  GPU deferral + lock take/release
+

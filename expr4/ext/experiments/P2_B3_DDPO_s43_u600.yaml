@@ -1,0 +1,26 @@
+# DDPO B3 (ext/ddpo_checkpoint_step.py, ext/docs/PHASE2_DDPO_B3_PREREG.md). minutes_estimate from the NFT B3 timings
+# (190-195 s per 3-checkpoint item on the RTX 5090, 11.0 GB peak), the DDPO round timings (5090 ~9 s, 5070 Ti ~10 s per
+# round incl. rollouts) and 4 checkpoints x (rollouts + 3 backward per clip and grid index + 6 real replays);
+# controller.minutes = ceil(3 x estimate).
+# Amendment A1 (2026-12-20, before any B3 GPU result): hardware-only move to lane 1 (RTX 5070 Ti); estimate x1.3 for the slower card.
+id: P2_B3_DDPO_s43_u600
+type: ddpo_checkpoint_step
+question: "PHASE2_DDPO_B3_PREREG - DDPO B3 of the formal-config DDPO s43 run P2_DDPO_formal_s43_u600 (RTX 5090), checkpoints 0-200 (round 200 of the 600-round run)."
+target_method: ddpo
+run: P2_DDPO_formal_s43_u600
+run_overrides: {seed: 43, rounds: 600, prompt_order: repeat}
+trainer_code_sha256: 5fd0a2427ed931c42f5c01131dd10a188e034720c28306049bb11a3279bb88db
+inputs: [on_policy, bank]
+n_prompts: 4
+replay_prompts: 2
+rounds: [0, 50, 100, 200]
+grid_indices: [4, 17, 31, 43]
+linearity_tolerance: 0.05
+expected: {checkpoints: 4, prompts_per_checkpoint: 4, timesteps_per_clip: 4, onpolicy_replays: 48, bank_replays: 48, manual_checks: 8}
+minutes_estimate: 13
+controller:
+  lane: 1
+  minutes: 39
+  mem_gb: 40
+  cpus: 6
+  after: [P2_DDPO_formal_s43_u600, P2_B3_DDPO_smoke]

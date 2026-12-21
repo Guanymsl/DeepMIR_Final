@@ -1,0 +1,254 @@
+[
+{
+"cfg": {
+"env": "E0",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"band": 1,
+"name": "band1"
+}
+},
+"out": "results/p4/E0_band1_N1500_s0.json"
+},
+{
+"cfg": {
+"env": "E2",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"band": 1,
+"name": "band1"
+}
+},
+"out": "results/p4/E2_band1_N1500_s0.json"
+},
+{
+"cfg": {
+"env": "E3",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"band": 1,
+"name": "band1"
+}
+},
+"out": "results/p4/E3_band1_N1500_s0.json"
+},
+{
+"cfg": {
+"env": "E0",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"band": 2,
+"name": "band2"
+}
+},
+"out": "results/p4/E0_band2_N1500_s0.json"
+},
+{
+"cfg": {
+"env": "E2",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"band": 2,
+"name": "band2"
+}
+},
+"out": "results/p4/E2_band2_N1500_s0.json"
+},
+{
+"cfg": {
+"env": "E3",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"band": 2,
+"name": "band2"
+}
+},
+"out": "results/p4/E3_band2_N1500_s0.json"
+},
+{
+"cfg": {
+"env": "E0",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"band": 4,
+"name": "band4"
+}
+},
+"out": "results/p4/E0_band4_N1500_s0.json"
+},
+{
+"cfg": {
+"env": "E2",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"band": 4,
+"name": "band4"
+}
+},
+"out": "results/p4/E2_band4_N1500_s0.json"
+},
+{
+"cfg": {
+"env": "E3",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"band": 4,
+"name": "band4"
+}
+},
+"out": "results/p4/E3_band4_N1500_s0.json"
+},
+{
+"cfg": {
+"env": "E0",
+"seed": 1,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"band": 1,
+"name": "band1"
+}
+},
+"out": "results/p4/E0_band1_N1500_s1.json"
+},
+{
+"cfg": {
+"env": "E2",
+"seed": 1,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"band": 1,
+"name": "band1"
+}
+},
+"out": "results/p4/E2_band1_N1500_s1.json"
+},
+{
+"cfg": {
+"env": "E3",
+"seed": 1,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"band": 1,
+"name": "band1"
+}
+},
+"out": "results/p4/E3_band1_N1500_s1.json"
+},
+{
+"cfg": {
+"env": "E0",
+"seed": 1,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"band": 2,
+"name": "band2"
+}
+},
+"out": "results/p4/E0_band2_N1500_s1.json"
+},
+{
+"cfg": {
+"env": "E2",
+"seed": 1,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"band": 2,
+"name": "band2"
+}
+},
+"out": "results/p4/E2_band2_N1500_s1.json"
+},
+{
+"cfg": {
+"env": "E3",
+"seed": 1,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"band": 2,
+"name": "band2"
+}
+},
+"out": "results/p4/E3_band2_N1500_s1.json"
+},
+{
+"cfg": {
+"env": "E0",
+"seed": 1,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"band": 4,
+"name": "band4"
+}
+},
+"out": "results/p4/E0_band4_N1500_s1.json"
+},
+{
+"cfg": {
+"env": "E2",
+"seed": 1,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"band": 4,
+"name": "band4"
+}
+},
+"out": "results/p4/E2_band4_N1500_s1.json"
+},
+{
+"cfg": {
+"env": "E3",
+"seed": 1,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"band": 4,
+"name": "band4"
+}
+},
+"out": "results/p4/E3_band4_N1500_s1.json"
+}
+]

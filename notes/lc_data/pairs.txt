@@ -1,0 +1,13 @@
+LC0 - base (pairs 2212)  rm_ab +0.1001*  rm_dragon +0.1075*  rm_dragon_so +0.1072*  clap_text -0.0064*  PQ +0.0894*  CE +0.1501*  CU +0.1128*  PC -0.0513*  rms_db +0.2033*  silence_frac -0.0244*
+LC1 - base (pairs 2212)  rm_ab +0.1129*  rm_dragon +0.0970*  rm_dragon_so +0.0907*  clap_text -0.0033*  PQ +0.0622*  CE +0.0961*  CU +0.0771*  PC -0.1275*  rms_db +0.1315*  silence_frac -0.0241*
+LC2 - base (pairs 2212)  rm_ab +0.1097*  rm_dragon +0.1289*  rm_dragon_so +0.1172*  clap_text -0.0042*  PQ +0.0792*  CE +0.1209*  CU +0.0925*  PC -0.0759*  rms_db +0.1373*  silence_frac -0.0246*
+B - base (pairs 2212)  rm_ab +0.0524*  rm_dragon +0.0773*  rm_dragon_so +0.0760*  clap_text -0.0062*  PQ +0.0492*  CE +0.0667*  CU +0.0428*  PC -0.0262*  rms_db +0.2030*  silence_frac +0.0043*
+B1 - base (pairs 2212)  rm_ab +0.0434*  rm_dragon +0.0554*  rm_dragon_so +0.0507*  clap_text -0.0051*  PQ +0.0475*  CE +0.0312*  CU +0.0376*  PC -0.0119  rms_db -0.0871*  silence_frac +0.0056*
+G1 - base (pairs 2212)  rm_ab +0.0610*  rm_dragon +0.0828*  rm_dragon_so +0.0765*  clap_text -0.0056*  PQ +0.0381*  CE +0.0465*  CU +0.0357*  PC -0.0701*  rms_db +0.1898*  silence_frac -0.0171*
+G2 - base (pairs 2212)  rm_ab +0.0381*  rm_dragon +0.0527*  rm_dragon_so +0.0478*  clap_text -0.0025*  PQ +0.0287*  CE +0.0581*  CU +0.0245*  PC +0.0097  rms_db +0.1275*  silence_frac -0.0387*
+LC0 - B (pairs 2212)  rm_ab +0.0477*  rm_dragon +0.0302*  rm_dragon_so +0.0312*  clap_text -0.0002  PQ +0.0402*  CE +0.0834*  CU +0.0700*  PC -0.0251*  rms_db +0.0002  silence_frac -0.0287*
+LC1 - B1 (pairs 2212)  rm_ab +0.0696*  rm_dragon +0.0417*  rm_dragon_so +0.0401*  clap_text +0.0018*  PQ +0.0147*  CE +0.0650*  CU +0.0395*  PC -0.1156*  rms_db +0.2186*  silence_frac -0.0297*
+LC1 - G1 (pairs 2212)  rm_ab +0.0520*  rm_dragon +0.0142*  rm_dragon_so +0.0142*  clap_text +0.0023*  PQ +0.0241*  CE +0.0496*  CU +0.0413*  PC -0.0574*  rms_db -0.0584*  silence_frac -0.0070*
+LC2 - G2 (pairs 2212)  rm_ab +0.0716*  rm_dragon +0.0762*  rm_dragon_so +0.0693*  clap_text -0.0017*  PQ +0.0505*  CE +0.0628*  CU +0.0680*  PC -0.0856*  rms_db +0.0098  silence_frac +0.0141*
+LC2 - B1 (pairs 2212)  rm_ab +0.0663*  rm_dragon +0.0736*  rm_dragon_so +0.0665*  clap_text +0.0009  PQ +0.0317*  CE +0.0898*  CU +0.0549*  PC -0.0640*  rms_db +0.2244*  silence_frac -0.0303*
+wrote <project>/report_lc/pairs.json

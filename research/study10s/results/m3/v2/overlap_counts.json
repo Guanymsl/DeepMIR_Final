@@ -1,0 +1,155 @@
+{
+ "study_splits_version": "study10s_instrumental_splits_v2",
+ "split_check": {
+  "train_instr": {
+   "n": 1314,
+   "expected_n": 1314,
+   "sha256_matches": true,
+   "matched_by": [
+    "in_order",
+    "sorted"
+   ]
+  },
+  "dev_screen_instr": {
+   "n": 78,
+   "expected_n": 78,
+   "sha256_matches": true,
+   "matched_by": [
+    "seed_for_weekend_validation_order"
+   ]
+  },
+  "dev_panel_instr": {
+   "n": 20,
+   "expected_n": 20,
+   "sha256_matches": true,
+   "matched_by": [
+    "in_order",
+    "seed_for_weekend_validation_order"
+   ]
+  }
+ },
+ "rm_split_manifest_sha256": "e106d7935cce2fe8c016da591fe7426881a95b2c4bb5241a10cea402b64fac4f",
+ "rm_groups": {
+  "CMI-Pref:test": {
+   "n_pairs": 406,
+   "n_unique_prompts": 381,
+   "n_empty_prompts": 1,
+   "train_instr": {
+    "n_study_prompts": 1314,
+    "exact_matches": 0,
+    "normalized_matches": 0
+   },
+   "dev_screen_instr": {
+    "n_study_prompts": 78,
+    "exact_matches": 0,
+    "normalized_matches": 0
+   },
+   "dev_panel_instr": {
+    "n_study_prompts": 20,
+    "exact_matches": 0,
+    "normalized_matches": 0
+   }
+  },
+  "MusicArena:test": {
+   "n_pairs": 256,
+   "n_unique_prompts": 80,
+   "n_empty_prompts": 0,
+   "train_instr": {
+    "n_study_prompts": 1314,
+    "exact_matches": 0,
+    "normalized_matches": 0
+   },
+   "dev_screen_instr": {
+    "n_study_prompts": 78,
+    "exact_matches": 0,
+    "normalized_matches": 0
+   },
+   "dev_panel_instr": {
+    "n_study_prompts": 20,
+    "exact_matches": 0,
+    "normalized_matches": 0
+   }
+  },
+  "MusicPrefs:test": {
+   "n_pairs": 206,
+   "n_unique_prompts": 101,
+   "n_empty_prompts": 0,
+   "train_instr": {
+    "n_study_prompts": 1314,
+    "exact_matches": 0,
+    "normalized_matches": 0
+   },
+   "dev_screen_instr": {
+    "n_study_prompts": 78,
+    "exact_matches": 0,
+    "normalized_matches": 0
+   },
+   "dev_panel_instr": {
+    "n_study_prompts": 20,
+    "exact_matches": 0,
+    "normalized_matches": 0
+   }
+  },
+  "MusicArena:train": {
+   "n_pairs": 308,
+   "n_unique_prompts": 184,
+   "n_empty_prompts": 0,
+   "train_instr": {
+    "n_study_prompts": 1314,
+    "exact_matches": 0,
+    "normalized_matches": 0
+   },
+   "dev_screen_instr": {
+    "n_study_prompts": 78,
+    "exact_matches": 0,
+    "normalized_matches": 0
+   },
+   "dev_panel_instr": {
+    "n_study_prompts": 20,
+    "exact_matches": 0,
+    "normalized_matches": 0
+   }
+  },
+  "MusicArena:validation": {
+   "n_pairs": 77,
+   "n_unique_prompts": 63,
+   "n_empty_prompts": 0,
+   "train_instr": {
+    "n_study_prompts": 1314,
+    "exact_matches": 0,
+    "normalized_matches": 0
+   },
+   "dev_screen_instr": {
+    "n_study_prompts": 78,
+    "exact_matches": 0,
+    "normalized_matches": 0
+   },
+   "dev_panel_instr": {
+    "n_study_prompts": 20,
+    "exact_matches": 0,
+    "normalized_matches": 0
+   }
+  },
+  "M3_training_and_validation (MusicArena train+validation)": {
+   "n_pairs": 385,
+   "n_unique_prompts": 225,
+   "n_empty_prompts": 0,
+   "train_instr": {
+    "n_study_prompts": 1314,
+    "exact_matches": 0,
+    "normalized_matches": 0
+   },
+   "dev_screen_instr": {
+    "n_study_prompts": 78,
+    "exact_matches": 0,
+    "normalized_matches": 0
+   },
+   "dev_panel_instr": {
+    "n_study_prompts": 20,
+    "exact_matches": 0,
+    "normalized_matches": 0
+   }
+  }
+ },
+ "note": "counts only; no prompt text stored. A study prompt counts once if it matches any prompt of the RM group. Empty RM prompts are ignored."
+}

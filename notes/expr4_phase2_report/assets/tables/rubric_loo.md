@@ -1,0 +1,12 @@
+# Rubric-paper-like approx: leave-one-out attribution (RTX 5070 Ti, s42, 125 updates, Δ vs same-card Base)
+
+D100 dev set (100 prompts, one clip each, CFG 1, 50 steps). 95% CI = prompt-paired bootstrap (4,000 draws; FAD 1,000 draws, cohort re-estimated); it does not include training-seed variance (same-config reruns differ by up to ~4.4 FAD on the 5090, 13.4-15.4 on the 5070 Ti). GQ: CLAP lower >= -.01, FAD upper <= +.50, KL upper <= +.05 and >= 1 independent improvement; NONINF = non-inferior without improvement. class (PHASE2_W25R_RUB_LOO_PREREG.md §3): COLLAPSE = ΔM3 point < −1.0; DEGRADED = not COLLAPSE but GQ FAIL; otherwise the GQ verdict (NONINF / PASS). Attribution rule: a knob whose revert arm is not COLLAPSE is one necessary condition of the collapse in this setting (several or none may qualify). Single seed: DESCRIPTIVE. The approx arm is an approximation on ACE-Step 1.5 with M3, not a reproduction of the Rubric paper.
+
+| key | arm_id | knob_reverted_to_formal | card | seed | rounds | state | dM3_95CI | dCLAP_95CI | dFAD_95CI | dKL_95CI | dcentroid_Hz_95CI | abs_FAD | abs_M3 | GQ | class_prereg | LOO_minus_approx_dM3_95CI | LOO_minus_approx_dFAD_95CI | LOO_minus_approx_dCLAP_95CI |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| rubric_like | P2_RUB_approx_ws2_s42 | none: collapsed approx arm (pooled advantage, LR 3e-4, c_ref 1e-3, 39 timesteps, 125u) | 5070Ti | 42 | 125 | PASS | -3.363 [-3.668,-3.031] | -0.2322 [-0.2629,-0.2020] | +13.511 [+11.402,+14.855] | +0.850 [+0.628,+1.088] | +262 [+64,+450] | 20.28 | -4.190 | FAIL | COLLAPSE |  |  |  |
+| nft_ctrl_70 | P2_WS2_ctrl_weak_s42_u200 | all four: formal NFT s42 on the 5070 Ti (200 rounds; anchor) | 5070Ti | 42 | 200 | PASS | -0.008 [-0.317,+0.279] | -0.1091 [-0.1361,-0.0809] | +6.626 [+4.734,+8.113] | +0.604 [+0.394,+0.830] | -1133 [-1320,-958] | 13.39 | -0.835 | FAIL | DEGRADED |  |  |  |
+| rubloo_lr1e4 | P2_RUBLOO_lr1e4_s42 | LR 3e-4 -> 1e-4 | 5070Ti | 42 | 125 | RUNNING |  |  |  |  |  |  |  |  | pending |  |  |  |
+| rubloo_groupstd | P2_RUBLOO_groupstd_s42 | advantage pooled -> group_std | 5070Ti | 42 | 125 | NOT_STARTED |  |  |  |  |  |  |  |  | pending |  |  |  |
+| rubloo_cref1e4 | P2_RUBLOO_cref1e4_s42 | c_ref 1e-3 -> 1e-4 | 5070Ti | 42 | 125 | NOT_STARTED |  |  |  |  |  |  |  |  | pending |  |  |  |
+| rubloo_ts4 | P2_RUBLOO_ts4_s42 | timesteps/clip 39 -> 4 | 5070Ti | 42 | 125 | NOT_STARTED |  |  |  |  |  |  |  |  | pending |  |  |  |

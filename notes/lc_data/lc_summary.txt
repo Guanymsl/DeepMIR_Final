@@ -1,0 +1,42 @@
+== sanity: rms_split ('first half louder'), clip reward = mean window reward; lambda 0 vs 1 vs 1 with the local credit shuffled in the group
+SAN_rms_lam0: epochs 30  train R first5 +6.63  last5 +6.31  rms_db last5 -18.74  masked 0.000 masked_first 0.0000 seg_dev_first 0.00e+00
+   val ep  0 win_mean +8.18 +- 0.94  win_r [-17.39332, -19.72129, 24.45362, 45.38708]  rms_db -19.53 silence 0.188 rm_ab +0.782 clap 0.257
+   val ep 10 win_mean +8.46 +- 0.95  win_r [-17.27912, -19.76158, 24.63034, 46.25821]  rms_db -19.55 silence 0.178 rm_ab +0.749 clap 0.256
+   val ep 20 win_mean +8.38 +- 0.92  win_r [-17.08579, -19.83265, 24.60414, 45.83326]  rms_db -19.42 silence 0.126 rm_ab +0.714 clap 0.248
+   val ep 30 win_mean +8.52 +- 0.89  win_r [-17.00266, -19.74235, 24.80473, 46.03749]  rms_db -19.40 silence 0.084 rm_ab +0.699 clap 0.252
+SAN_rms_lam1: epochs 30  train R first5 +6.64  last5 +7.04  rms_db last5 -18.86  masked 0.180 masked_first 0.0000 seg_dev_first 0.00e+00
+   val ep  0 win_mean +8.18 +- 0.94  win_r [-17.39332, -19.72129, 24.45362, 45.38708]  rms_db -19.53 silence 0.188 rm_ab +0.782 clap 0.257
+   val ep 10 win_mean +8.40 +- 0.93  win_r [-17.49176, -20.03377, 24.98449, 46.15213]  rms_db -19.76 silence 0.158 rm_ab +0.675 clap 0.263
+   val ep 20 win_mean +9.10 +- 0.92  win_r [-17.22101, -19.94769, 25.21086, 48.36835]  rms_db -19.58 silence 0.158 rm_ab +0.461 clap 0.265
+   val ep 30 win_mean +10.33 +- 0.92  win_r [-17.20316, -19.927, 26.50606, 51.95093]  rms_db -19.65 silence 0.188 rm_ab +0.256 clap 0.265
+SAN_rms_shuf: epochs 30  train R first5 +6.61  last5 +6.23  rms_db last5 -19.05  masked 0.176 masked_first 0.0000 seg_dev_first 0.00e+00
+   val ep  0 win_mean +8.18 +- 0.94  win_r [-17.39332, -19.72129, 24.45362, 45.38708]  rms_db -19.53 silence 0.188 rm_ab +0.782 clap 0.257
+   val ep 10 win_mean +8.21 +- 0.93  win_r [-17.23195, -19.58951, 24.12935, 45.52468]  rms_db -19.37 silence 0.154 rm_ab +0.764 clap 0.255
+   val ep 20 win_mean +8.38 +- 0.90  win_r [-17.20953, -19.80067, 24.59593, 45.93427]  rms_db -19.54 silence 0.123 rm_ab +0.758 clap 0.252
+   val ep 30 win_mean +8.39 +- 0.89  win_r [-17.56076, -20.08465, 24.99695, 46.22466]  rms_db -19.78 silence 0.106 rm_ab +0.727 clap 0.257
+
+== LC main runs (val: 64 prompts x 2 seeds)
+LC0_rmab_kl004_lam1_s0: epochs 60 wall 3.03h  last10: adv_loc_rms 0.518 clipfrac 0.342 masked 0.173 masked_first 0.0000 seg_dev 7.75e-04 seg_dev_first 0.00e+00 kl 0.0219 win_within_sd 0.156 between_sd 0.225 mem 10.11G
+   val ep  0 rm_ab +0.6390 win_mean +0.6037 win_r [0.77592, 0.6867, 0.3486] clap 0.2686 PQ 7.683
+   val ep 10 rm_ab +0.6231 win_mean +0.5914 win_r [0.75893, 0.67298, 0.34225] clap 0.2680 PQ 7.690
+   val ep 20 rm_ab +0.6272 win_mean +0.5962 win_r [0.77461, 0.673, 0.34103] clap 0.2662 PQ 7.708
+   val ep 30 rm_ab +0.6810 win_mean +0.6511 win_r [0.83576, 0.74072, 0.37684] clap 0.2635 PQ 7.711
+   val ep 40 rm_ab +0.6906 win_mean +0.6601 win_r [0.84363, 0.75837, 0.37838] clap 0.2620 PQ 7.694
+   val ep 50 rm_ab +0.7237 win_mean +0.6856 win_r [0.88824, 0.78442, 0.38429] clap 0.2588 PQ 7.729
+   val ep 60 rm_ab +0.7308 win_mean +0.7007 win_r [0.89164, 0.80657, 0.40402] clap 0.2577 PQ 7.742
+LC1_rmab_kl004_lam1_s1: epochs 60 wall 1.918h  last10: adv_loc_rms 0.461 clipfrac 0.347 masked 0.177 masked_first 0.0000 seg_dev 7.49e-04 seg_dev_first 0.00e+00 kl 0.0198 win_within_sd 0.142 between_sd 0.231 mem 10.11G
+   val ep  0 rm_ab +0.6262 win_mean +0.5898 win_r [0.76556, 0.66681, 0.33719] clap 0.2658 PQ 7.680
+   val ep 10 rm_ab +0.6334 win_mean +0.5964 win_r [0.77632, 0.67183, 0.34089] clap 0.2661 PQ 7.692
+   val ep 20 rm_ab +0.6528 win_mean +0.6264 win_r [0.80617, 0.71385, 0.35928] clap 0.2670 PQ 7.693
+   val ep 30 rm_ab +0.6738 win_mean +0.6443 win_r [0.82428, 0.73897, 0.36962] clap 0.2623 PQ 7.707
+   val ep 40 rm_ab +0.7012 win_mean +0.6697 win_r [0.86559, 0.76791, 0.37575] clap 0.2599 PQ 7.746
+   val ep 50 rm_ab +0.7080 win_mean +0.6750 win_r [0.86674, 0.7728, 0.38554] clap 0.2606 PQ 7.711
+   val ep 60 rm_ab +0.7345 win_mean +0.7069 win_r [0.90105, 0.81019, 0.4094] clap 0.2578 PQ 7.759
+LC2_rmab_kl004_lam1_s2: epochs 60 wall 1.949h  last10: adv_loc_rms 0.481 clipfrac 0.338 masked 0.174 masked_first 0.0000 seg_dev 6.62e-04 seg_dev_first 0.00e+00 kl 0.0243 win_within_sd 0.157 between_sd 0.241 mem 10.11G
+   val ep  0 rm_ab +0.6262 win_mean +0.5898 win_r [0.76556, 0.66681, 0.33719] clap 0.2658 PQ 7.680
+   val ep 10 rm_ab +0.6103 win_mean +0.5785 win_r [0.74786, 0.65644, 0.33114] clap 0.2659 PQ 7.676
+   val ep 20 rm_ab +0.6440 win_mean +0.6140 win_r [0.78339, 0.69975, 0.35879] clap 0.2659 PQ 7.685
+   val ep 30 rm_ab +0.6783 win_mean +0.6498 win_r [0.82851, 0.74334, 0.37757] clap 0.2609 PQ 7.698
+   val ep 40 rm_ab +0.6877 win_mean +0.6533 win_r [0.83773, 0.74135, 0.38086] clap 0.2647 PQ 7.709
+   val ep 50 rm_ab +0.7131 win_mean +0.6827 win_r [0.87441, 0.77972, 0.39396] clap 0.2610 PQ 7.707
+   val ep 60 rm_ab +0.7368 win_mean +0.7142 win_r [0.90121, 0.82349, 0.41783] clap 0.2601 PQ 7.728

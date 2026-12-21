@@ -1,0 +1,21 @@
+# Deploy record — wave 26a (Expr4 Phase 3)
+
+- **Deployed:** 2026-12-20T17:19:08Z (12/21 01:19 Taiwan) via `deploy_p24_from_wsl.sh p25_spec_26a.json cd5d4e30…` on the existing after10 controller (no new controller, no submit loop).
+- **Bundle:** `expr4_phase3_w26a_v1`, manifest `717ec596ef7fa04320fda1f7cf704cc51bae0f8f93b79c22271900b004c68ab3` (425 files). No controller code change.
+- **Plan:** `aad83f67…` → `58b19d2d569f3605…`. Exactly 23 new `e4x_P3_*` items; the existing items are unchanged. Simulation: 62 pre-existing items without a record give 62 identical decisions, 0 different. Running and queued jobs are kept.
+- **Review:** `INDEPENDENT_REVIEW_P26A.md` (Claude-independent, fresh context), sha256 `cd5d4e30b299e984485454603a1f836b8df621656f1b7b5bde97844dd696baf2`. DISPOSITION ADOPT, six checks PASS, 0 blockers.
+- **Dry run before deploy:** fake deploy, duplicate refusal and rollback all PASS.
+- **CPU tests** (lab host, training venv torch 2.10, controller item env, Linux), every rc = 0:
+  - math 11 passed; port 6 passed; trainer 6 passed;
+  - policy_v1 15 passed; ext_train_estimators 6 passed;
+  - ext_train_variant 14 passed, 1 skipped (no recorded torch-2.10/linux reference).
+  - The laptop run crashed with a Windows access violation in torch's CUDA probe (rc 139). That crash is environmental and these lab results replace it (prereg A2.7).
+- **Site file:** `$EXPR4_ROOT/ext/phase3_site.json` (paths only, read-only, not in git) was written before deploy. The Audiobox snapshot was test-loaded on CPU with the training venv.
+- **Order:**
+  - Lane 1: P3_CAL (80) → P3_VALREF (81) start after the job already queued (25s refdev_unified). Then the RAWEMA items (82) and TEST_STATS (83), each after its dependency.
+  - Lane 0: after the existing matched-LR items (DDPO 4e-5 at 117) come S1×3 → S2×3 → S3×3 → TEST_B0 → TEST_R0/R1/R2 → TEST_B123. ACE-Step v1 (118) follows, which keeps Phase 3 test before v1.
+- **Review notes to watch (not blockers):**
+  - N1: S2/S3 check only the previous stage's end checkpoint and the absence of P3_STOP, not its PASS state. If a stage fails only its final verify, read its STATUS before using the next stage.
+  - N3: the S2/S3 limits (90/105 min) assume about 1–1.5 min per update. If S1 records `seconds_per_update_mean` > ~3.5 min, expect a timeout, which then needs a reviewed `_r2` retry.
+- **Rollback:** the rollback script and the pre-deploy backup are in the controller directory (`rollback-phase24-26a-20261220T171908Z.sh`).
+- **Not deployed:** the 100/200-update extensions (EXTENSION_DESIGN_P3.md). They wait for the 50-update validation results and the teammate's and the user's confirmation.

@@ -1,0 +1,2 @@
+[{"name": "screen2", "kind": "gpu", "cfg_file": "synth/screen2.json", "workers": 5, "cache": "cache/synth_v1"},
+ {"name": "screen3", "kind": "cpu", "cfg_file": "synth/screen3.json", "workers": 5, "threads": 2, "cache": "cache/synth_v1"}]

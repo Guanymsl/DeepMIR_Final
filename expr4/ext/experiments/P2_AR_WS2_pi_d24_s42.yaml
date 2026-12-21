@@ -1,0 +1,40 @@
+# Wave 25l (PHASE2_W25L_PREREG.md): adaptive reference controller arm.
+id: P2_AR_WS2_pi_d24_s42
+type: train_variant
+method: diffusion_nft
+question: 'Adaptive reference, log-PI, drift target 2.4e-3 (4x), s42, RTX 5070 Ti'
+overrides:
+  adaptive_reference:
+    controller: pi
+    c0: 1.0
+    lo: 0.01
+    hi: 10.0
+    k_i: 0.05
+    k_p: 0.3
+    window: 10
+    delta: 0.0024
+expected:
+  rounds: 200
+  optimizer_steps: 200
+  training_log_rows: 200
+  backward_calls: 3200
+  generated_samples: 800
+  checkpoints: &id001
+  - 0
+  - 50
+  - 100
+  - 150
+  - 200
+  val_rounds: *id001
+  evd: true
+minutes_estimate: 51
+controller:
+  lane: 1
+  minutes: 77
+  mem_gb: 40
+  cpus: 6
+  after:
+  - XS_smoke_train
+  - X00_devset
+  - P2_AR_hook_smoke
+  ws2_shared_clap: true

@@ -1,0 +1,103 @@
+{
+ "label": "SYNTHETIC MONTE CARLO (numpy, CPU) - not training evidence",
+ "script": "mc_lcb",
+ "seed": 99,
+ "numpy": "2.2.6",
+ "written_utc": "2026-12-17T04:53:58Z",
+ "elapsed_s": 0.34,
+ "rhoW=0.017,r_ms=-0.5,kappa=1.0": {
+  "corr_A_lcb_vs_A_mu": 0.999758,
+  "frac_groups_winner_changes": 0.00995,
+  "mean_abs_nft_r_change": 0.001263,
+  "theory_effective_reward_tilt": "mu - kappa sigma: within-group slope 1 - kappa r_ms rho_w = 1.008"
+ },
+ "rhoW=0.017,r_ms=0.0,kappa=1.0": {
+  "corr_A_lcb_vs_A_mu": 0.999691,
+  "frac_groups_winner_changes": 0.00945,
+  "mean_abs_nft_r_change": 0.001477,
+  "theory_effective_reward_tilt": "mu - kappa sigma: within-group slope 1 - kappa r_ms rho_w = 1.000"
+ },
+ "rhoW=0.017,r_ms=0.5,kappa=1.0": {
+  "corr_A_lcb_vs_A_mu": 0.999791,
+  "frac_groups_winner_changes": 0.00815,
+  "mean_abs_nft_r_change": 0.001278,
+  "theory_effective_reward_tilt": "mu - kappa sigma: within-group slope 1 - kappa r_ms rho_w = 0.992"
+ },
+ "rhoW=0.05,r_ms=-0.5,kappa=1.0": {
+  "corr_A_lcb_vs_A_mu": 0.998284,
+  "frac_groups_winner_changes": 0.02315,
+  "mean_abs_nft_r_change": 0.003615,
+  "theory_effective_reward_tilt": "mu - kappa sigma: within-group slope 1 - kappa r_ms rho_w = 1.025"
+ },
+ "rhoW=0.05,r_ms=0.0,kappa=1.0": {
+  "corr_A_lcb_vs_A_mu": 0.997679,
+  "frac_groups_winner_changes": 0.02865,
+  "mean_abs_nft_r_change": 0.004311,
+  "theory_effective_reward_tilt": "mu - kappa sigma: within-group slope 1 - kappa r_ms rho_w = 1.000"
+ },
+ "rhoW=0.05,r_ms=0.5,kappa=1.0": {
+  "corr_A_lcb_vs_A_mu": 0.998052,
+  "frac_groups_winner_changes": 0.02655,
+  "mean_abs_nft_r_change": 0.003828,
+  "theory_effective_reward_tilt": "mu - kappa sigma: within-group slope 1 - kappa r_ms rho_w = 0.975"
+ },
+ "rhoW=0.1,r_ms=-0.5,kappa=1.0": {
+  "corr_A_lcb_vs_A_mu": 0.993658,
+  "frac_groups_winner_changes": 0.0476,
+  "mean_abs_nft_r_change": 0.007038,
+  "theory_effective_reward_tilt": "mu - kappa sigma: within-group slope 1 - kappa r_ms rho_w = 1.050"
+ },
+ "rhoW=0.1,r_ms=0.0,kappa=1.0": {
+  "corr_A_lcb_vs_A_mu": 0.9912,
+  "frac_groups_winner_changes": 0.0569,
+  "mean_abs_nft_r_change": 0.008513,
+  "theory_effective_reward_tilt": "mu - kappa sigma: within-group slope 1 - kappa r_ms rho_w = 1.000"
+ },
+ "rhoW=0.1,r_ms=0.5,kappa=1.0": {
+  "corr_A_lcb_vs_A_mu": 0.992273,
+  "frac_groups_winner_changes": 0.05295,
+  "mean_abs_nft_r_change": 0.007877,
+  "theory_effective_reward_tilt": "mu - kappa sigma: within-group slope 1 - kappa r_ms rho_w = 0.950"
+ },
+ "rhoW=0.3,r_ms=-0.5,kappa=1.0": {
+  "corr_A_lcb_vs_A_mu": 0.95868,
+  "frac_groups_winner_changes": 0.1261,
+  "mean_abs_nft_r_change": 0.018971,
+  "theory_effective_reward_tilt": "mu - kappa sigma: within-group slope 1 - kappa r_ms rho_w = 1.150"
+ },
+ "rhoW=0.3,r_ms=0.0,kappa=1.0": {
+  "corr_A_lcb_vs_A_mu": 0.933246,
+  "frac_groups_winner_changes": 0.16575,
+  "mean_abs_nft_r_change": 0.024709,
+  "theory_effective_reward_tilt": "mu - kappa sigma: within-group slope 1 - kappa r_ms rho_w = 1.000"
+ },
+ "rhoW=0.3,r_ms=0.5,kappa=1.0": {
+  "corr_A_lcb_vs_A_mu": 0.929974,
+  "frac_groups_winner_changes": 0.1609,
+  "mean_abs_nft_r_change": 0.025165,
+  "theory_effective_reward_tilt": "mu - kappa sigma: within-group slope 1 - kappa r_ms rho_w = 0.850"
+ },
+ "rhoW=1.0,r_ms=-0.5,kappa=1.0": {
+  "corr_A_lcb_vs_A_mu": 0.810356,
+  "frac_groups_winner_changes": 0.29165,
+  "mean_abs_nft_r_change": 0.04381,
+  "theory_effective_reward_tilt": "mu - kappa sigma: within-group slope 1 - kappa r_ms rho_w = 1.500"
+ },
+ "rhoW=1.0,r_ms=0.0,kappa=1.0": {
+  "corr_A_lcb_vs_A_mu": 0.6381,
+  "frac_groups_winner_changes": 0.41665,
+  "mean_abs_nft_r_change": 0.063331,
+  "theory_effective_reward_tilt": "mu - kappa sigma: within-group slope 1 - kappa r_ms rho_w = 1.000"
+ },
+ "rhoW=1.0,r_ms=0.5,kappa=1.0": {
+  "corr_A_lcb_vs_A_mu": 0.438265,
+  "frac_groups_winner_changes": 0.5339,
+  "mean_abs_nft_r_change": 0.081826,
+  "theory_effective_reward_tilt": "mu - kappa sigma: within-group slope 1 - kappa r_ms rho_w = 0.500"
+ },
+ "hack_incentive": {
+  "formula": "d E[R']/dh = b - kappa s; LCB removes the incentive iff s > b / kappa",
+  "note": "s is the MC-dropout sd increase per unit hack; MC dropout cannot see a systematic bias shared by all dropout masks (e.g. a learned low-pass preference)"
+ },
+ "prior_real_evidence_old_RM_rho_W": 0.0166
+}

@@ -1,0 +1,27 @@
+# Expr4 Phase 3 (phase3/docs/PHASE3_PREREG.md, phase3/docs/IMPLEMENTATION_P3.md). priority 82 (lane-0 Phase 3 items share 117: after the existing matched-LR item at 117, before v1 at 118); controller.minutes = 3 x estimate.
+# Lane 1 (RTX 5070 Ti): raw + EMA + same-card Base, 20 VAL prompts, paired seeds. Never selects a test checkpoint.
+id: P3_RAWEMA_R1_S3
+type: p3_ckpt_eval
+question: Raw vs EMA validation analysis of R1, checkpoints [30, 40, 50] (A1.2; analysis
+  only)
+arm: R1
+split: val
+checkpoints:
+- 30
+- 40
+- 50
+weights:
+- raw
+- ema
+calibration: ext/P3_CAL/calibration.json
+calibration_sha256: null
+val_refs: ext/P3_VALREF/val_refs
+minutes_estimate: 20
+controller:
+  lane: 1
+  priority: 82
+  minutes: 60
+  mem_gb: 40
+  cpus: 6
+  after:
+  - P3_R1_S3

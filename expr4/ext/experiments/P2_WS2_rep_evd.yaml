@@ -1,0 +1,49 @@
+id: P2_WS2_rep_evd
+type: gen_eval
+gpu_contains: '5070'
+dev_n: 100
+grid:
+- block: rep
+  models:
+  - rep:R01_nft_rep5070:nft_u200
+  - rep:R02_ddpo_rep5070:ddpo_u200
+  cfg_scale:
+  - 1
+  steps:
+  - 50
+  k:
+  - 0
+checks:
+  dit_calls: true
+score:
+  metrics:
+  - m3
+  - clap
+  - kl
+  - fad
+  - spectral
+  embeddings: true
+  group_by:
+  - block
+  - model
+  - cfg_scale
+  - steps
+compare:
+- - rep|rep:R01_nft_rep5070:nft_u200|cfg1|s50
+  - P2_WS2_recover_X01b:main|base|cfg1|s50
+- - rep|rep:R02_ddpo_rep5070:ddpo_u200|cfg1|s50
+  - P2_WS2_recover_X01b:main|base|cfg1|s50
+expected:
+  clips: 200
+controller:
+  lane: 1
+  minutes: 45
+  mem_gb: 40
+  cpus: 8
+  after:
+  - P2_WS2_recover_X01b
+  - P2_WS2_clap_parity
+  - P2_WS2_resume_smoke
+  - R01_nft_rep5070
+  - R02_ddpo_rep5070
+  ws2_shared_clap: true

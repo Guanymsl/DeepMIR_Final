@@ -1,0 +1,34 @@
+# 第五階段：LC0v2–LC2v2、G2 從 epoch 60 的 checkpoint 接著訓練到 120 epoch(LC0v2L–LC2v2L、G2L,在原 run 的複本上),
+# 以及 seed 2 的 local credit 權重 λ = 0.5、2(LAM05s2、LAM20s2,60 epoch;λ = 1 就是 LC2v2)。
+# 訓練 GPU:LC0v2L、LC1v2L 在 5090(跟各自前 60 epoch 相同);LC2v2L、G2L、LAM05s2、LAM20s2 在 5070 Ti。test 評估都在同一型號的 5070 Ti。
+# 第 1 個 epoch 的 train_reward_std(取樣是否相同):seed 0 的 LC0v2 0.32132、B 0.34616;seed 1 的 LC1v2、B1 都是 0.25968;
+# seed 2 的 LC2v2、G2、LAM05s2、LAM20s2 都是 0.35688。
+# BL、L120(seed 0、1 的 120 epoch 標準 DDPO)的數字在 notes/night3_data/pairs.txt。
+LC0v2L - base (pairs 2212)  rm_ab +0.1820*  rm_dragon +0.1773*  rm_dragon_so +0.1713*  clap_text -0.0061*  PQ +0.1859*  CE +0.2184*  CU +0.1964*  PC -0.0532*  rms_db +0.0666*  silence_frac +0.0015
+LC1v2L - base (pairs 2212)  rm_ab +0.2413*  rm_dragon +0.2453*  rm_dragon_so +0.2295*  clap_text -0.0091*  PQ +0.2404*  CE +0.2467*  CU +0.2394*  PC -0.1420*  rms_db +0.1461*  silence_frac -0.0118*
+LC2v2L - base (pairs 2212)  rm_ab +0.1836*  rm_dragon +0.1908*  rm_dragon_so +0.1737*  clap_text -0.0076*  PQ +0.1782*  CE +0.2183*  CU +0.1893*  PC -0.0268*  rms_db +0.0881*  silence_frac -0.0310*
+G2L - base (pairs 2212)  rm_ab +0.1128*  rm_dragon +0.1405*  rm_dragon_so +0.1293*  clap_text -0.0098*  PQ +0.1302*  CE +0.1481*  CU +0.1275*  PC -0.0205  rms_db +0.0692*  silence_frac -0.0225*
+LAM05s2 - base (pairs 2212)  rm_ab +0.0652*  rm_dragon +0.0976*  rm_dragon_so +0.0930*  clap_text -0.0051*  PQ +0.0583*  CE +0.1207*  CU +0.0615*  PC +0.0218*  rms_db +0.3106*  silence_frac -0.0470*
+LAM20s2 - base (pairs 2212)  rm_ab +0.1193*  rm_dragon +0.1323*  rm_dragon_so +0.1253*  clap_text -0.0053*  PQ +0.1269*  CE +0.2134*  CU +0.1334*  PC -0.0163  rms_db +0.4492*  silence_frac -0.0240*
+LC0v2L - BL (pairs 2212)  rm_ab +0.0296*  rm_dragon +0.0148*  rm_dragon_so +0.0172*  clap_text +0.0036*  PQ +0.0329*  CE +0.0406*  CU +0.0342*  PC +0.0845*  rms_db -0.1553*  silence_frac +0.0088*
+LC1v2L - L120 (pairs 2212)  rm_ab +0.1244*  rm_dragon +0.1094*  rm_dragon_so +0.1024*  clap_text -0.0012  PQ +0.1047*  CE +0.1399*  CU +0.1105*  PC -0.0472*  rms_db -0.0124  silence_frac +0.0087*
+LC2v2L - G2L (pairs 2212)  rm_ab +0.0708*  rm_dragon +0.0503*  rm_dragon_so +0.0444*  clap_text +0.0021*  PQ +0.0480*  CE +0.0703*  CU +0.0618*  PC -0.0063  rms_db +0.0189  silence_frac -0.0085*
+LC0v2L - LC0v2 (pairs 2212)  rm_ab +0.1043*  rm_dragon +0.0823*  rm_dragon_so +0.0758*  clap_text -0.0002  PQ +0.1228*  CE +0.1102*  CU +0.1248*  PC -0.0208*  rms_db -0.2583*  silence_frac +0.0024
+LC1v2L - LC1v2 (pairs 2212)  rm_ab +0.0958*  rm_dragon +0.1034*  rm_dragon_so +0.0951*  clap_text -0.0033*  PQ +0.1272*  CE +0.0806*  CU +0.1075*  PC -0.0267*  rms_db -0.2285*  silence_frac +0.0172*
+LC2v2L - LC2v2 (pairs 2212)  rm_ab +0.0756*  rm_dragon +0.0627*  rm_dragon_so +0.0548*  clap_text -0.0026*  PQ +0.0816*  CE +0.0995*  CU +0.0913*  PC +0.0335*  rms_db -0.0176  silence_frac -0.0035*
+G2L - G2 (pairs 2212)  rm_ab +0.0747*  rm_dragon +0.0877*  rm_dragon_so +0.0814*  clap_text -0.0073*  PQ +0.1015*  CE +0.0899*  CU +0.1030*  PC -0.0302*  rms_db -0.0583*  silence_frac +0.0162*
+LAM05s2 - LC2v2 (pairs 2212)  rm_ab -0.0429*  rm_dragon -0.0305*  rm_dragon_so -0.0260*  clap_text -0.0001  PQ -0.0384*  CE +0.0019  CU -0.0365*  PC +0.0822*  rms_db +0.2049*  silence_frac -0.0195*
+LAM20s2 - LC2v2 (pairs 2212)  rm_ab +0.0113*  rm_dragon +0.0042  rm_dragon_so +0.0064  clap_text -0.0003  PQ +0.0302*  CE +0.0946*  CU +0.0355*  PC +0.0440*  rms_db +0.3435*  silence_frac +0.0035*
+LAM05s2 - G2 (pairs 2212)  rm_ab +0.0271*  rm_dragon +0.0449*  rm_dragon_so +0.0451*  clap_text -0.0026*  PQ +0.0296*  CE +0.0626*  CU +0.0369*  PC +0.0121  rms_db +0.1831*  silence_frac -0.0083*
+LAM20s2 - G2 (pairs 2212)  rm_ab +0.0812*  rm_dragon +0.0796*  rm_dragon_so +0.0774*  clap_text -0.0028*  PQ +0.0982*  CE +0.1553*  CU +0.1089*  PC -0.0260*  rms_db +0.3217*  silence_frac +0.0147*
+
+# 驗證集 rm_ab(64 prompts x 2 seeds,各 run 的 eval_log.jsonl,epoch:分數;5090 上訓練的 run ep 0 是 0.6262,5070 Ti 是 0.6390)
+G2(訓練 GPU 5070 Ti): 0:0.63895 10:0.61002 20:0.62106 30:0.66071 40:0.67219 50:0.66716 60:0.66549
+BL(訓練 GPU 5070 Ti(ep 0–60 是 B)): 0:0.63895 10:0.61335 20:0.59205 30:0.56977 40:0.63013 50:0.63617 60:0.66619 70:0.67883 80:0.70817 90:0.73475 100:0.7134 110:0.76122 120:0.78933
+L1(訓練 GPU 5090(ep 0–60 是 B1;ep 120 = L120,ep 180 = L180)): 0:0.6262 10:0.61469 20:0.6104 30:0.65772 40:0.67438 50:0.67545 60:0.67624 70:0.69947 80:0.71075 90:0.76061 100:0.74095 110:0.73642 120:0.7459 130:0.72514 140:0.72356 150:0.75668 160:0.77617 170:0.81505 180:0.80298
+G2L(訓練 GPU 5070 Ti(ep 0–60 是 G2)): 0:0.63895 10:0.61002 20:0.62106 30:0.66071 40:0.67219 50:0.66716 60:0.66549 70:0.7069 80:0.69891 90:0.74353 100:0.73956 110:0.7447 120:0.72332
+LC0v2L(訓練 GPU 5090(ep 0–60 是 LC0v2)): 0:0.6262 10:0.63435 20:0.62548 30:0.67425 40:0.67496 50:0.64764 60:0.6971 70:0.73535 80:0.74366 90:0.75914 100:0.80414 110:0.79912 120:0.79998
+LC1v2L(訓練 GPU 5090(ep 0–60 是 LC1v2)): 0:0.6262 10:0.61421 20:0.65099 30:0.67913 40:0.69933 50:0.71506 60:0.77681 70:0.78053 80:0.80379 90:0.79994 100:0.82797 110:0.8391 120:0.85848
+LC2v2L(訓練 GPU 5070 Ti(ep 0–60 是 LC2v2)): 0:0.63895 10:0.61415 20:0.63416 30:0.67996 40:0.67627 50:0.69536 60:0.74008 70:0.75332 80:0.7511 90:0.77449 100:0.8139 110:0.80922 120:0.7872
+LAM05s2(訓練 GPU 5070 Ti): 0:0.63895 10:0.61436 20:0.62364 30:0.67393 40:0.6747 50:0.68326 60:0.6868
+LAM20s2(訓練 GPU 5070 Ti): 0:0.63895 10:0.64107 20:0.65399 30:0.65865 40:0.67409 50:0.71826 60:0.74486

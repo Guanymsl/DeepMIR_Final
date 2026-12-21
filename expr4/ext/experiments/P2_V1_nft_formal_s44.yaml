@@ -1,0 +1,40 @@
+# Wave 25r (PHASE2_W25R_PREREG.md): P2_V1_nft_formal_s42 with only seed 44 (overrides.seed), id, question and the gate
+# dependency changed. Starts only after P2_V1_exp_gate_formal PASS (a NOT_QUALIFIED gate ends FAIL: never started).
+id: P2_V1_nft_formal_s44
+type: train_variant
+method: diffusion_nft
+question: v1 formal NFT (c_ref 1e-4, formal settings) on ACE-Step v1 3.5B; seed-44 replication of P2_V1_nft_formal_s42,
+  started only after P2_V1_exp_gate_formal PASS (wave 25r).
+overrides:
+  seed: 44
+  backend: acestep_v1
+expected:
+  rounds: 200
+  optimizer_steps: 200
+  training_log_rows: 200
+  backward_calls: 3200
+  generated_samples: 800
+  checkpoints:
+  - 0
+  - 50
+  - 100
+  - 150
+  - 200
+  val_rounds:
+  - 0
+  - 50
+  - 100
+  - 150
+  - 200
+  evd: true
+minutes_estimate: 70
+controller:
+  lane: 0
+  minutes: 105
+  mem_gb: 40
+  cpus: 6
+  after:
+  - P2_V1_exp_gate_formal
+  - P2_V1_smoke_5090
+  - P2_V1_smoke_ws2
+  - P2_V1_base_evd

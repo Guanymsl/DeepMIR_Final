@@ -1,0 +1,42 @@
+{
+  "note": "model files and datasets needed to run the Track A pipeline. Hashes are the ones recorded in the code or in the lab's environment record; weights are not in this repository.",
+  "ace_step": {
+    "code": {"repo": "https://github.com/ACE-Step/ACE-Step-1.5", "commit": "ca1e85fe9430179831e6bc6be790c332190a3866"},
+    "policy_dit": {"hf_repo": "ACE-Step/acestep-v15-sft", "file": "acestep-v15-sft/model.safetensors",
+                   "sha256": "d4dd3a93870f06720027965b90771f529ab02094b3d29e2518f1d5e097e1af7e", "used_by_policy": true},
+    "vae": {"hf_repo": "ACE-Step/Ace-Step1.5", "file": "vae/diffusion_pytorch_model.safetensors",
+            "sha256": "da17edb604c40deaf09e9b24974e590d1ca83a374070e5d0884cfa4bed9a99b0", "used_by_policy": true},
+    "text_encoder": {"hf_repo": "ACE-Step/Ace-Step1.5", "file": "Qwen3-Embedding-0.6B/model.safetensors",
+                     "sha256": "0437e45c94563b09e13cb7a64478fc406947a93cb34a7e05870fc8dcd48e23fd", "used_by_policy": true},
+    "not_used": {"acestep-5Hz-lm-1.7B/model.safetensors": "f161689da73e5ecefa28ff780d51c2d92a00f056d021d7933c779ed5c6cd7db8",
+                 "acestep-v15-turbo/model.safetensors": "3f6e0797fad420a39bd33979eb6e840e30989e34a3794e843d23b60ec6e422d7"},
+    "model_config": "acestep-v15-sft",
+    "inference": "50 steps, shift 1.0, guidance 1.0 (CFG-free), lyrics [Instrumental], 10 s, 48 kHz stereo (configs/standard_nft.json)"
+  },
+  "reward_m3": {
+    "repo": "https://github.com/Guanymsl/Robust_RM", "commit": "087c9469983385c6066f32139e672bbfa43f5a62",
+    "m3_checkpoint": {"file": "study/checkpoints/M3_best.pt", "sha256": "07e44165321f00bb3d8dfe221d4ee342739929268a2a42504bde9294c9a070aa"},
+    "clap": {"file": "checkpoints/music_audioset_epoch_15_esc_90.14.pt", "sha256": "fae3e9c087f2909c28a09dc31c8dfcdacbc42ba44c70e972b58c1bd1caf6dedd"},
+    "mert": {"file": "checkpoints/MERT-v1-330M/pytorch_model.bin", "sha256": "0c03774d821a6ad972cb48220b128a10ebea2c790116bd0fd35e5a013f8017f6",
+             "hf_repo": "m-a-p/MERT-v1-330M", "source_files_sha256": {"configuration_MERT.py": "ae0ec2bab8f59c724ba9878a7c20b67210189536ea62d34a56775968e9decb03",
+                                                                    "modeling_MERT.py": "6c3ee73cef6f0c30ef494f88d96f891fa6925ffe663fa391b512f4b57abecc6c"}},
+    "roberta": {"revision": "e2da8e2f811d1448a5b465c236feacd80ffbac7b", "file_sha256_prefix": "5bde1d28afb363d0"},
+    "upstream_tunejury": "9dd8ea3e4a72f358ce311a6a856194ca6932c89e",
+    "obtain": "the official repo's own tooling (robust_rm.assets.prepare_models / released_checkpoints) fetches the checkpoints; setup_m3_env.sh verifies every hash above"
+  },
+  "evaluation": {
+    "audiobox_aesthetics": {"package": "audiobox_aesthetics 0.0.4", "snapshot_file": "model.safetensors",
+                            "sha256": "a5a3c2412649cc2384ec525ffd5180ce6c4778f43bed6108e0a1303de04d014e",
+                            "folder_env": "T22_AUDIOBOX_DIR", "hf_repo": "facebook/audiobox-aesthetics (revision not recorded in code; the sha256 is the pin)"},
+    "muq_mulan": {"hf_repo": "OpenMuQ/MuQ-MuLan-large", "revision": "2e01c796b71dca71b45251384c04cd7b237c9020",
+                  "dependencies": {"OpenMuQ/MuQ-large-msd-iter": "0562a57814f6f8bbd9fdea0a25921a2fce1a841a", "xlm-roberta-base": "e73636d4f797dec63c3081bb6ed5c7b0bb3f2089"},
+                  "cache_env": "T22_MUQ_CACHE", "vendor_env": "T22_MUQ_VENDOR", "vendor_package": "muq==0.1.0 (the version in the M3 venv)"},
+    "clap_for_eval": "the same music_audioset_epoch_15_esc_90.14.pt as M3 (sha256 above), run in the M3 venv, HTSAT-base, no fusion",
+    "larger_clap_music": "laion/larger_clap_music: the main-branch weights are broken (see eval/larger_clap_music_check.json); use laion/larger_clap_general or the M3 CLAP"
+  },
+  "datasets": {
+    "musiccaps": {"hf_repo": "google/MusicCaps", "file": "musiccaps-public.csv", "revision": "0a51889b340037bb75a9a0858af2e4ece21f7f89", "licence": "cc-by-sa-4.0"},
+    "prompt_manifests": "GCCA scripts/prepare_musiccaps.py builds data/manifests/prompts/*.json from the file above (seed 42); split hashes: results/SPLITS_MANIFEST_instr_v2_public.json"
+  },
+  "old_rm_30s_only": {"aime_reward_head_sha256_prefix": "cd81ecea", "note": "Track B (30 s) only; the weights are not public"}
+}

@@ -1,0 +1,17 @@
+# ACE-Step v1 smoke on the RTX 5090 (PHASE2_V1_VS_15_PREREG.md section B; ext/docs/PHASE2_V1_IMPL.md). SMOKE - not a
+# result. S1: weights manifest / upstream sha256, upstream lyric-tokenizer ids, scheduler grid, LoRA layout and zero
+# effect, add_* projections off the compute path, two 10-s clips (validation prompts / seeds) + VRAM. S2: M3 on the v1
+# clips with the M3 server on the same card. S3: 3-round NFT through ExtTrainer (mock RM, then M3) + resume test.
+id: P2_V1_smoke_5090
+type: v1_smoke
+gpu_contains: "5090"
+stages: [S1, S2, S3]
+s1: {n_clips: 2}
+limits: {trainer_vram_reserved_gb: 30.0, gpu_used_gb: 31.5}   # card capacity; the 15 GB rule is the 5070 Ti item
+minutes_estimate: 30
+controller:
+  lane: 0
+  minutes: 45
+  mem_gb: 48
+  cpus: 8
+  after: []

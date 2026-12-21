@@ -1,0 +1,53 @@
+{
+ "item": "fact_r0_a6_gpuB_s46",
+ "state": "PASS",
+ "paired_training_seed": 46,
+ "full_checkpoint_verified": true,
+ "worst_reference_window": 0.0011587996667003608,
+ "eval_cohort": "already_approved_development_only",
+ "matched_eval_pairs": 24,
+ "paired_arms": [
+  "A3",
+  "A6",
+  "R0A6"
+ ],
+ "new_arms": [
+  "R0A6"
+ ],
+ "samples_per_arm": 2560,
+ "learning_rate": 1e-05,
+ "reward_transform": "r0_body_v1",
+ "factorial_reused_controls": {
+  "A3": {
+   "run": "monday_budget2560_A3_s46_lane1",
+   "commit": "89da0524e3a9",
+   "train_py": "5cffae500162",
+   "credit_py": "832ecb0c836b",
+   "parent_run": "weekend_confirm640_A3_s46_lane1"
+  },
+  "A6": {
+   "run": "monday_budget2560_A6_s46_lane1",
+   "commit": "89da0524e3a9",
+   "train_py": "5cffae500162",
+   "credit_py": "832ecb0c836b",
+   "parent_run": "monday_confirm640_A6_s46_lane1"
+  }
+ },
+ "training_snapshot": "89da0524e3a9",
+ "evaluation_snapshot": "c015f9d628ef",
+ "milestones_updates": [
+  160,
+  320,
+  480
+ ],
+ "validation": {
+  "status": "paired_eval_complete",
+  "n": 24,
+  "A6_minus_A3": {
+   "R": -0.11428280244581401,
+   "CLAP_center10s": -0.039243602620748184,
+   "trailing_silent_seconds": -0.7083333333333334,
+   "rms": 0.020838542530934017
+  }
+ }
+}

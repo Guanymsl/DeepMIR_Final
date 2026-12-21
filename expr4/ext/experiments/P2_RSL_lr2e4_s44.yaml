@@ -1,0 +1,33 @@
+# Wave 26l (ext/docs/PHASE2X_W26L_PREREG.md): reference regularization vs the learning-rate collapse at the Rubric LR.
+# Outcome-independent seed replicate of P2_RSL_lr2e4_s42; starts only after P2_RSL_lr2e4_s42 PASS.
+id: P2_RSL_lr2e4_s44
+type: train_variant
+method: diffusion_nft
+question: 'Wave 26l on ACE-Step 1.5: formal NFT + learning rate 2e-4 only (LR dose between formal 1e-4 and 3e-4); RTX 5070 Ti, s44, 125 updates; compared per seed with P2_RSF_base_s44 and P2_RSF_lr3e4_s44'
+overrides: {seed: 44, learning_rate: 0.0002, rounds: 125}
+expected:
+  rounds: 125
+  optimizer_steps: 125
+  training_log_rows: 125
+  backward_calls: 2000
+  generated_samples: 500
+  checkpoints: &id001
+  - 0
+  - 50
+  - 100
+  - 125
+  val_rounds: *id001
+  evd: true
+minutes_estimate: 50
+controller:
+  lane: 1
+  priority: 246
+  minutes: 150
+  mem_gb: 40
+  cpus: 6
+  after:
+  - P2_RSL_lr2e4_s42
+  - XS_smoke_train
+  - X00_devset
+  - P2_WS2_ctrl_weak_s42_u200
+  ws2_shared_clap: true

@@ -1,0 +1,27 @@
+# Expr4 Phase 3 (phase3/docs/PHASE3_PREREG.md, phase3/docs/IMPLEMENTATION_P3.md). priority 117 (lane-0 Phase 3 items share 117: after the existing matched-LR item at 117, before v1 at 118); controller.minutes = 3 x estimate.
+# Lane 0 (RTX 5090); one model load, one record per checkpoint; runs only after all three S3 items ended.
+id: P3_TEST_R2
+type: p3_test
+question: 'Phase 3 test of R2: EMA u50 (primary), raw u50, validation-selected EMA'
+arm: R2
+picks:
+- ema_u50
+- raw_u50
+- valsel
+calibration: ext/P3_CAL/calibration.json
+calibration_sha256: null
+test_refs_dir: ext/P3_TEST_shared
+seed_rule: formal_test
+minutes_estimate: 30
+controller:
+  lane: 0
+  priority: 117
+  minutes: 90
+  mem_gb: 40
+  cpus: 6
+  after: []
+  after_ended:
+  - P3_R0_S3
+  - P3_R1_S3
+  - P3_R2_S3
+  - P3_TEST_B0

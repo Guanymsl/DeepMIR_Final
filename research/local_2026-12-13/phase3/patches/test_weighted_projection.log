@@ -1,0 +1,47 @@
+--- test_reduction_to_double_centering
+PASS  equal q: projection == column-centre then row-centre  [max diff 6.7e-16]
+PASS  equal q: credit_weights_weighted == vendor double_centered (global+position)  [1440 cases, max diff 4.5e-13]
+PASS  identical partial mask in all rows == vendor  [max diff 2.2e-16]
+--- test_position_shape_reduction
+PASS  equal q: position_shape == Phase II PNstable  [max diff 2.3e-13]
+--- test_random_direct_vs_alternating
+PASS  random masks/masses: direct projection satisfies both constraints  [648 cases, max residual 1.1e-15]
+PASS  random: KKT form l = l0 - mu_i - nu_t on support  [max 1.6e-15]
+PASS  random: projection idempotent  [max 1.8e-15]
+PASS  random: no random feasible point is closer (q-norm)  [max gain 1.8e-15]
+PASS  random: alternating projections agree with direct solve  [max diff 2.4e-13; iterations median 19, max 316, hit cap 0]
+--- test_codex_counterexample
+INFO  heterogeneous mass, full masks, double_centered/global: q-weighted column residual max 5.200 median 0.496; unweighted column sum max 18.553
+INFO  heterogeneous mass, full masks, double_centered/position: q-weighted column residual max 8.939 median 0.155; unweighted column sum max 53.040
+INFO  heterogeneous mass, full masks, PNstable: q-weighted column residual max 4.197 median 0.480; unweighted column sum max 21.490
+INFO    (their q-weighted row residual stays max 1.2e-14)
+PASS  counterexample reproduces: old centring breaks the column constraint
+PASS  counterexample: weighted global row+column residual < 1e-10  [180 cases, max 1.2e-14]
+PASS  counterexample: weighted position row+column residual < 1e-10  [180 cases, max 1.8e-15]
+PASS  counterexample: weighted position_shape row+column residual < 1e-10  [180 cases, max 4.4e-15]
+INFO  frame counts 750/751/757/763 (frame_mass rows differ): vendor q-column residual 1.2e-02, weighted 5.6e-17, max |w diff| 6.6e-03
+PASS  frame-count heterogeneity: weighted column residual < 1e-10
+--- test_mask_semantics
+PASS  single valid sample in a bin -> local credit 0 there  [l = 0.0e+00]
+PASS  bin without valid samples dropped (w = 0, finite everywhere)
+PASS  masked case satisfies both constraints
+PASS  disconnected support: direct == alternating, constraints hold
+--- test_feasibility_and_box
+PASS  G=26 one-outlier: max|a|=4.9974 < 5, box used
+PASS  G=27 one-outlier: max|a|=5.0963 >= 5, box falls back
+PASS  pooled/large-G target outside box: clip_target converges, row residual = |a| - (1-1e-6)L reported  [max|a|=5.079, mapped row residual 0.079]
+INFO  clip mapping, global, iid rewards, lambda=1 (100 groups, G=4/8, T=30, hetero mass): presaturation median 0.292 max 0.817; row residual median 5.29e-01 max 1.83e+00; column residual median 2.40e-01 max 6.74e-01
+PASS  box mapping (global, iid): converged groups have residual <= 1e-10  [100 converged, 0 fallbacks, max 9.8e-11]
+INFO  clip mapping, global, clip_correlated rewards, lambda=1 (100 groups, G=4/8, T=30, hetero mass): presaturation median 0.000 max 0.022; row residual median 9.84e-17 max 4.28e-04; column residual median 6.94e-17 max 4.28e-04
+PASS  box mapping (global, clip_correlated): converged groups have residual <= 1e-10  [100 converged, 0 fallbacks, max 9.3e-11]
+INFO  clip mapping, position, iid rewards, lambda=1 (100 groups, G=4/8, T=30, hetero mass): presaturation median 0.000 max 0.464; row residual median 1.11e-16 max 2.17e+00; column residual median 7.29e-17 max 5.43e-01
+PASS  box mapping (position, iid): converged groups have residual <= 1e-10  [100 converged, 0 fallbacks, max 1.0e-10]
+INFO  clip mapping, position, clip_correlated rewards, lambda=1 (100 groups, G=4/8, T=30, hetero mass): presaturation median 0.000 max 0.049; row residual median 1.05e-16 max 3.08e+00; column residual median 6.59e-17 max 7.53e-02
+PASS  box mapping (position, clip_correlated): converged groups have residual <= 1e-10  [100 converged, 0 fallbacks, max 9.8e-11]
+PASS  unsaturated clip mapping: mapped residuals < 1e-12
+--- test_box_matches_vendor_joint
+PASS  box projection == vendor joint_projection for shared row mass  [60 groups, max diff 9.7e-11]
+PASS  vendor joint_projection refuses clip-specific mass (why the q-weighted box exists)
+
+28 PASS, 0 FAIL
+exit=0

@@ -1,0 +1,12 @@
+# MC dropout of M3 (T = 16; dropout train, BatchNorm and everything else eval) on the X06 pool, the D100 references
+# and the X05 probes, in the M3 environment. Calibration proxies are provisional (ext/uncert.py).
+id: X07_m3uncert
+type: m3_uncert
+T: 16
+sources: {refs: true, x06: X06_bonpool, x05: X05_m3probe}
+controller:
+  lane: 0
+  minutes: 180
+  mem_gb: 32
+  cpus: 8
+  after: [XS_smoke, X00_devset, X06_bonpool, X05_m3probe]

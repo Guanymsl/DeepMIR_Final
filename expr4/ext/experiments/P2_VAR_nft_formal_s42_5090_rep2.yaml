@@ -1,0 +1,30 @@
+# Wave 25k (PHASE2_W25K_PREREG.md): same-seed same-card rerun (variability B)
+id: P2_VAR_nft_formal_s42_5090_rep2
+type: train_variant
+method: diffusion_nft
+question: 'Training variability: identical formal NFT s42 rerun on the RTX 5090 (same fingerprint as P2_Q4_modern_base_s42)'
+overrides: {}
+expected:
+  rounds: 200
+  optimizer_steps: 200
+  training_log_rows: 200
+  backward_calls: 3200
+  generated_samples: 800
+  checkpoints: &id001
+  - 0
+  - 50
+  - 100
+  - 150
+  - 200
+  val_rounds: *id001
+  evd: true
+minutes_estimate: 51
+controller:
+  lane: 0
+  minutes: 77
+  mem_gb: 40
+  cpus: 6
+  after:
+  - XS_smoke_train
+  - X00_devset
+  - P2_Q4_modern_base_s42
