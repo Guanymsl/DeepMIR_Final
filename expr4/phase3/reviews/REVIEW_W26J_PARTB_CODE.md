@@ -26,7 +26,7 @@ run.
   - `test_reg_match.py`: 21 passed.
   - `test_adaptive_reference_v2.py`: 43 passed. This includes `test_gate_amendment_a1`.
   - `test_phase2_w25r_gates.py`: 76 passed. This shows the lr / v1 modes are unchanged.
-- **Real s42 records, read-only structure check:** done on `/shared/users/bachelor1/expr4/ext/*`. No metric value was
+- **Real s42 records, read-only structure check:** done on `<EXPR4_ROOT>/ext/*`. No metric value was
   read or printed. The controller was not touched.
   - `Q.ar2_input()` accepts `P2X_AR2_pirl_d12_s42`, `P2X_AR2_piemadb_d12_s42` and `P2_WS2_strong_s42_u200`. For each:
     - STATUS PASS, full run, card 5070 Ti.
