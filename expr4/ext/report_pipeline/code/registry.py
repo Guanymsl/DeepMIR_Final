@@ -14,11 +14,14 @@ C90, C70 = "5090", "5070Ti"
 ARMS = {}
 
 
-def add(key, id_, evd="run/evd", model=None, group=None, label=None, seed=None, card=None, rounds=None, base=None):
+def add(key, id_, evd="run/evd", model=None, group=None, label=None, seed=None, card=None, rounds=None, base=None,
+        steps=None):
     ARMS[key] = dict(id=id_, evd=evd, model=model, group=group, label=label or key, seed=seed, card=card,
                      rounds=rounds)
     if base:                      # explicit Base arm key (ACE-Step v1 arms -> v1 Base); default = same-card 1.5 Base
         ARMS[key]["base"] = base
+    if steps:                     # EVD sampler steps if not 50 (wave 26i Rubric-port 40-step shift-3 arms)
+        ARMS[key]["steps"] = steps
 
 
 # ---- same-card Base references
@@ -154,3 +157,96 @@ WATCH_IDS = tuple(sorted(set(B3_ITEMS) | set(LR_GATES.values()) | set(V1_GATES.v
 
 # real D100 reference audio (spectra only; no per-arm metrics)
 SPEC_EXTRA = {"ref_real": dict(id="X05_m3probe", evd="", model="ref:identity", label="real reference audio")}
+
+# ==== waves 26f / 26g / 26i / 26j (added 2026-12-21). Like the 25o/25p/25r groups above, these groups appear only in
+# their own tables (stage_waves26.py: rsf_single_factor, xm_cross_matched, ar2, reg_shape, rubric_port,
+# w26j_replication); master_vs_base / absolute_metrics / every earlier table and figure do not include them.  Item ids
+# are the YAML ids of ext/experiments/ (26f, 26g, 26i, 26j Part A) and, for the 26j Part B gates and their gated
+# replicates, the ids fixed in PHASE2X_W26J_PREREG.md Part B (ext/gated/ and the Part B YAMLs).  Arms that do not
+# exist yet are listed as pending rows and are picked up automatically once their item PASSes.
+NEW_GROUPS_25 = NEW_GROUPS            # the 25o/25p/25r groups (REPORT_ASSETS count line keeps its earlier meaning)
+G_RSF, G_XM, G_AR2, G_REG, G_RUB, G_RUBBASE = "rsf", "xm", "ar2", "reg", "rub_port", "base_rub4030"
+NEWER_GROUPS = (G_RSF, G_XM, G_AR2, G_REG, G_RUB, G_RUBBASE)
+NEW_GROUPS = NEW_GROUPS_25 + NEWER_GROUPS
+BASE_GROUPS = BASE_GROUPS + (G_RUBBASE,)
+
+# 26f-A Rubric single-factor additions (RTX 5070 Ti, 125 updates; PHASE2X_W26F_PREREG.md A) + 26j s43/s44 replicates.
+# RSF_LOO: the deployed 25r leave-one-out item that removes the same factor from the approx recipe (None: the factor
+# is not part of the approx recipe, so there is no LOO estimate).
+RSF = {"base": "formal NFT (control)", "pooled": "+ pooled advantage", "lr3e4": "+ LR 3e-4", "cref1e3": "+ c_ref 1e-3",
+       "ts39": "+ 39 timesteps/clip", "p8bstd": "+ P8 x G4 raw batch-std (omitted from approx)"}
+RSF_LOO = {"pooled": "groupstd", "lr3e4": "lr1e4", "cref1e3": "cref1e4", "ts39": "ts4", "p8bstd": None}
+SEEDS3 = (42, 43, 44)
+for tag, lab in RSF.items():
+    for s in SEEDS3:
+        add(f"rsf_{tag}_s{s}", f"P2_RSF_{tag}_s{s}", group=G_RSF, label=f"RSF {lab} s{s}", seed=s, card=C70, rounds=125)
+
+# 26f-B cross-matched regularization strength (RTX 5090, 200 updates; PHASE2X_W26F_PREREG.md B) + 26j replicates.
+# XM_FORMAL: the formal same-seed 5090 runs used as comparators (as in matched_lr: DDPO s42 = R04 rerun on the 5090,
+# s43/s44 = round-200 snapshot of the 600-round runs; NFT s42 = 1686).
+XM = {"nft": ("P2_XM_nft_c4428em6", "NFT c_ref 4.428e-3 (DDPO-strength)"),
+      "ddpo": ("P2_XM_ddpo_b903em6", "DDPO beta 9.03e-4 (NFT-strength)")}
+XM_FORMAL = {"nft": {42: "nft_1686", 43: "nft_s43", 44: "nft_s44"},
+             "ddpo": {42: "ddpo_r04", 43: "ddpo_b04_s43", 44: "ddpo_b04_s44"}}
+for tag, (iid, lab) in XM.items():
+    for s in SEEDS3:
+        add(f"xm_{tag}_s{s}", f"{iid}_s{s}", group=G_XM, label=f"XM {lab} s{s}", seed=s, card=C90)
+
+# 26g Adaptive Reference V2 (RTX 5070 Ti, 200 updates; PHASE2X_AR2_PREREG.md).  s43/s44 = gated replicates
+# (ext/gated/, released only by the 26j Part B gate items).  Controls: 4 new same-card items + reused c=1 / weak.
+AR2 = {"pirl": "AR2-A pi_rl (floor .1 + rate limit .25)", "piemadb": "AR2-B pi_ema_db (A + EMA signal + deadband)"}
+for tag, lab in AR2.items():
+    for s in SEEDS3:
+        add(f"ar2_{tag}_s{s}", f"P2X_AR2_{tag}_d12_s{s}", group=G_AR2, label=f"{lab} s{s}", seed=s, card=C70)
+AR2_CTL = {"c3": ("P2X_AR2_ctl_c3_s42_u200", "AR2 control fixed c=3 200r"),
+           "pi": ("P2X_AR2_ctl_pi_d12_s42", "AR2 control PI (25l recipe, lo .01)"),
+           "dual": ("P2X_AR2_ctl_dual_d12_s42", "AR2 control multiplicative dual"),
+           "prop": ("P2X_AR2_ctl_prop_d12_s42", "AR2 control proportional")}
+for tag, (iid, lab) in AR2_CTL.items():
+    add(f"ar2ctl_{tag}", iid, group=G_AR2, label=f"{lab} s42", seed=42, card=C70)
+AR2_PI = {42: "ar2ctl_pi", 43: "arws2_pi12_s43", 44: "arws2_pi12_s44"}     # same-card PI control per seed
+AR2_C1 = {42: "c1_70_s42", 43: "c1_70_s43", 44: "c1_70_s44"}               # same-card fixed c=1 per seed
+AR2_GATES = {"pirl": "P2X_AR2_rep_gate_pirl", "piemadb": "P2X_AR2_rep_gate_piemadb"}
+
+# 26i matched-shape regularization (RTX 5090, 200 updates; PHASE2X_REG_PREREG.md).  (c) is never replicated; the
+# other s43/s44 runs exist only if the 26j Part B gate P2X_REG_rep_gate_<pair> decides PASS.
+REG = {"ddpo_kl": ("(a)", "DDPO formal beta KL (control)"), "ddpo_mse": ("(b)", "DDPO constant MSE c 4.428e-3"),
+       "ddpo_wmse": ("(c)", "DDPO beta w_k MSE (equivalence check)"), "nft_mse": ("(d)", "NFT formal c_ref 1e-4 (control)"),
+       "nft_wmse": ("(e)", "NFT c_k = 1e-4 w_k / w-bar")}
+for tag, (role, lab) in REG.items():
+    for s in ((42,) if tag == "ddpo_wmse" else SEEDS3):
+        add(f"reg_{tag}_s{s}", f"P2X_REG_{tag}_s{s}", group=G_REG, label=f"REG {role} {lab} s{s}", seed=s, card=C90)
+REG_PAIRS = (("ddpo", "ddpo_mse", "ddpo_kl"), ("ddpo_equiv", "ddpo_wmse", "ddpo_kl"), ("nft", "nft_wmse", "nft_mse"))
+REG_GATES = {"ddpo": "P2X_REG_rep_gate_ddpo", "nft": "P2X_REG_rep_gate_nft"}
+
+# 26i Rubric port (PHASE2X_RUBRIC_PREREG.md) + 26j replicates of the three lane-1 single factors.  k40s3 and the
+# full-recipe arms evaluate at 40 steps / shift 3, so they are compared with the same-sampler Base EVD
+# (P2X_RUB_base4030_*); EMA items: evd/ = EMA weights, evd_raw/ = raw weights (both registered).
+add("rubb_ws2", "P2X_RUB_base4030_ws2", "evd", None, G_RUBBASE, "Base 40 steps / shift 3 (5070 Ti)", 42, C70, 0,
+    steps=40)
+add("rubb_5090", "P2X_RUB_base4030_5090", "evd", None, G_RUBBASE, "Base 40 steps / shift 3 (5090)", 42, C90, 0,
+    steps=40)
+for s in SEEDS3:
+    add(f"rub_r32a64g_s{s}", f"P2X_RUB_r32a64g_s{s}", group=G_RUB, label=f"RUB LoRA r32/a64 gaussian s{s}", seed=s,
+        card=C70, rounds=125)
+    add(f"rub_k40s3_s{s}", f"P2X_RUB_k40s3_s{s}", group=G_RUB, label=f"RUB 40-step shift-3 grid s{s}", seed=s,
+        card=C70, rounds=125, base="rubb_ws2", steps=40)
+    add(f"rub_ema09_s{s}", f"P2X_RUB_ema09_s{s}", group=G_RUB, label=f"RUB adapter EMA 0.9 (EMA weights) s{s}", seed=s,
+        card=C70, rounds=125)
+    add(f"rub_ema09raw_s{s}", f"P2X_RUB_ema09_s{s}", "run/evd_raw", group=G_RUB,
+        label=f"RUB adapter EMA 0.9 (raw weights) s{s}", seed=s, card=C70, rounds=125)
+add("rub_pilot25", "P2X_RUB_full_pilot25_s42", group=G_RUB, label="RUB full recipe pilot 25u (EMA weights)", seed=42,
+    card=C90, rounds=25, base="rubb_5090", steps=40)
+add("rub_pilot25raw", "P2X_RUB_full_pilot25_s42", "run/evd_raw", group=G_RUB,
+    label="RUB full recipe pilot 25u (raw weights)", seed=42, card=C90, rounds=25, base="rubb_5090", steps=40)
+add("rub_full", "P2X_RUB_full_lr1e4_s42", group=G_RUB, label="RUB full recipe 125u (EMA weights)", seed=42, card=C90,
+    rounds=125, base="rubb_5090", steps=40)
+add("rub_fullraw", "P2X_RUB_full_lr1e4_s42", "run/evd_raw", group=G_RUB, label="RUB full recipe 125u (raw weights)",
+    seed=42, card=C90, rounds=125, base="rubb_5090", steps=40)
+RUB_GATE = "P2X_RUB_full_gate"
+
+# not arms: smokes, gates and the REG checkpoint diagnostic; watched by fingerprint.py (a state change triggers a
+# rebuild) and shown in the table notes.
+WATCH_26FJ = ("P2_RSF_smoke", "P2X_AR2_smoke", "P2X_REG_smoke", "P2X_REG_ckpt_diag", "P2X_RUB_smoke_ws2",
+              "P2X_RUB_smoke_full", RUB_GATE) + tuple(AR2_GATES.values()) + tuple(REG_GATES.values())
+WATCH_IDS = tuple(sorted(set(WATCH_IDS) | set(WATCH_26FJ)))

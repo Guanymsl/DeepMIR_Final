@@ -18,7 +18,7 @@ import stage_figs
 import stage_stats
 import stage_sync
 import stage_tables
-from registry import ARMS, NEW_GROUPS  # noqa: F401
+from registry import ARMS, NEW_GROUPS, NEW_GROUPS_25, NEWER_GROUPS  # noqa: F401
 
 OUT = paths.OUT
 LOG = []
@@ -178,10 +178,14 @@ def assets_md(stats, notes, figs, parity, pending_spec, status, extra_lines=None
         if st.get("files", {}).get("run/training_log.csv"):
             extra = " (training log partial)"
         L.append(f"- {m['id']}{(' / ' + m['model']) if m['model'] else ''}: {m['state']}{extra}")
-    n_new = sum(1 for k, m in meta.items() if m["group"] in NEW_GROUPS and
+    n_new = sum(1 for k, m in meta.items() if m["group"] in NEW_GROUPS_25 and
                 stats["families"]["absolute"].get(k, {}).get("state") != "OK")
     if n_new:
         L.append(f"- {n_new} new-wave arms (25o/25p/25r) not loaded yet: their state is shown in the new tables")
+    n_newer = sum(1 for k, m in meta.items() if m["group"] in NEWER_GROUPS and
+                  stats["families"]["absolute"].get(k, {}).get("state") != "OK")
+    if n_newer:                         # waves 26f-26j (added 2026-12-21)
+        L.append(f"- {n_newer} newer-wave arms (26f-26j) not loaded yet: their state is shown in the 26f-26j tables")
     if pending_spec:
         for tag, r in pending_spec.items():
             L.append(f"- spectra Slurm job {r['job']} ({len(r['keys'])} arms) still {r.get('queue', '?')}")
@@ -239,6 +243,10 @@ def main():
     if isinstance(nw, dict):
         nw["stage_errors"] = list(stage_errors)
     extra = isolated("new_wave_assets", lambda: __import__("stage_newwaves").assets_lines(stats, nw, b3), [])
+    # ---- waves 26f-26j (added 2026-12-21): same isolation; their section follows the 25o-25r section
+    w26 = isolated("waves26_tables", lambda: __import__("stage_waves26").run(stats, log), {})
+    extra = list(extra) + list(isolated("waves26_assets", lambda: __import__("stage_waves26").assets_lines(stats, w26),
+                                        []))
     assets_md(stats, notes, figs, parity, pending, status, extra)
     (OUT / "cache" / "figure_notes.json").write_text(json.dumps(notes, indent=1, default=str), encoding="utf-8")
     hits = scrub_check()
@@ -252,7 +260,11 @@ def main():
                           "v1_pairing": (nw or {}).get("v1_pairing"),
                           "rubric_loo_class": (nw or {}).get("rubric_loo_class", {}),
                           "gq_counts_new_waves": (nw or {}).get("gq_counts_new_waves", {})},
-            "b3_ddpo": b3, "stage_errors": stage_errors}
+            "b3_ddpo": b3, "stage_errors": stage_errors,
+            "waves26": {k: (w26 or {}).get(k) for k in ("tables", "errors", "gates", "pinned", "watched_states",
+                                                        "rsf_rule26f_conditions", "ar2", "reg", "gq_counts_waves26",
+                                                        "n_arms_loaded_waves26", "n_arms_pending_waves26",
+                                                        "w26j_comparisons_with_3_seeds", "lora_drift_errors")}}
 
 
 if __name__ == "__main__":

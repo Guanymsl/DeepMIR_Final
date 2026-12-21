@@ -115,6 +115,34 @@ the bootstrap counts are unchanged. Previous code: `code.bak.20261220T112419Z/`.
   and an isolation build with a deliberately broken `stage_newwaves.run` and broken B3 analysis (build success,
   `stage_errors` recorded, B3 `STAGE_FAILED`, earlier tables unchanged). The copy was deleted afterwards.
 
+## Newer-wave extension (2026-12-21, waves 26f / 26g / 26i / 26j)
+
+Additive like the 25o–25r extension: driver.sh, driver.py, job.sh, the freeze / retry / block logic, GQ thresholds and
+bootstrap counts are unchanged, and every earlier table and figure is unchanged for the earlier arms.
+
+* `code/registry.py`: new groups `rsf` (26f A Rubric single factors, s42–s44), `xm` (26f B cross-matched
+  regularization, s42–s44), `ar2` (26g AR2 arms s42 + gated s43/s44, four new controls), `reg` (26i matched-shape
+  regularization, s42 + gated s43/s44), `rub_port` (26i Rubric port + 26j replicates) and `base_rub4030` (40-step
+  shift-3 Base EVDs). They are added to `NEW_GROUPS` (so not in master_vs_base / absolute_metrics / earlier GQ counts);
+  `NEW_GROUPS_25` keeps the 25o–25r set for the earlier REPORT_ASSETS count line. Optional `steps=40` (40-step EVDs) and
+  `run/evd_raw` arms (raw weights of EMA items). `WATCH_IDS` += smokes, the REG checkpoint diagnostic, the Rubric pilot
+  gate and the 26j Part B gates.
+* `code/stage_stats.py`: `load_arm_steps` (= pinned `load_arm` with the steps filter as a parameter; used only for
+  `steps != 50` arms), `define_contrasts_26fj` (isolated: an error only leaves the new families empty) with families
+  `rsf_vs_ctrl`, `rsf_approx_minus_loo`, `xm_vs_formal`, `ar2_pairs`, `reg_pairs`, `rub_pairs`; same `contrast` / `gq`.
+* `code/stage_waves26.py`: tables `rsf_single_factor`, `xm_cross_matched`, `ar2`, `reg_shape`, `rubric_port`,
+  `w26j_replication` (.csv/.md) and the REPORT_ASSETS section "Newer waves (26f–26j)". LoRA drift via the pinned
+  `code/expr4lib/analysis/rubric_gate.py` (expr4 `ext/rubric_gate.py` at b39e0fa; torch on CPU, cached in
+  `cache/lora_disp_26fj.json`); AR2 controller statistics via the pinned `code/expr4lib/analysis/p2x_ar2_gate.py`
+  (expr4 `ext/analysis/p2x_ar2_gate.py` at b9fea82, incl. amendment A1). The 26f naming rule is only reported as its
+  conditions (`rule26f_conditions`: per-metric sign agreement, collapse direction, GQ of the single-add arm and of the
+  control); no table assigns a cause. Single factor − formal control rows also get the GQ margins (`GQ_vs_Ctrl`). REG
+  T3 / G1 compare binary strict GQ (PASS vs not PASS) as the gate does. Every new table ends with `card_check`
+  (`CARD MISMATCH` if a computed contrast pairs arms run on different GPU types).
+* `code/stage_sync.py` / `code/fingerprint.py`: also mirror / fingerprint `run/evd_raw/*`, `evd/*` and
+  `RUBRIC_GATE.json`. `code/build_report.py`: runs the stage isolated after the 25o–25r stage; `code/run_build.py`:
+  `RECEIPT.waves26`.
+
 ## Layout
 
 `code/` pipeline (paths.py = cluster paths; expr4lib/ = pinned copy of expr4 `common/eval/eval_common.py` and
@@ -141,7 +169,8 @@ FAD/bootstrap estimator matches the laptop build), `static/` final inputs copied
 
 * `static/` is a frozen copy: if X05/X06/B3/reference inputs change on the laptop side they must be re-copied.
 * Arms not in `code/registry.py` are not reported until added. Waves 25o / 25p / 25r and the 25q DDPO B3 are
-  registered (2026-12-20); later waves need a registry entry (and, for new tables, code in `stage_newwaves.py`).
+  registered (2026-12-20); waves 26f / 26g / 26i / 26j on 2026-12-21 (`stage_waves26.py`); later waves need a registry
+  entry (and, for new tables, code in a stage module). Phase 3 / P3E items have their own stats items and are not here.
 * `matched_lr` 6e-4 DDPO references differ from the new cells in seed, training card or runtime (prereg suppl. 1);
   drift / grad norm come from the arm's own `run/training_log.csv` and are blank for re-evaluation items.
 * Learning curves for running arms are as of the last build.
