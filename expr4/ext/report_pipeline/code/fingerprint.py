@@ -22,6 +22,8 @@ CONTROLLER_STATE = "<CTRL>/after10/state.json"
 EVAL_FILES = ("per_clip.csv", "_features.npz", "set_metrics.json", "run/training_log.csv", "run/val_m3.csv",
               "run/evd/per_clip.csv", "run/evd/_features.npz", "run/evd/set_metrics.json",
               "ddpo_checkpoint_step.json", "checkpoint_step.json", "D100_GATE.json")   # last 3: B3 / gate WATCH_IDS
+EVAL_FILES += ("run/evd_raw/per_clip.csv", "run/evd_raw/_features.npz", "run/evd_raw/set_metrics.json",
+               "evd/per_clip.csv", "evd/_features.npz", "evd/set_metrics.json", "RUBRIC_GATE.json")  # wave 26i (2026-12-21)
 
 
 def _h(obj):

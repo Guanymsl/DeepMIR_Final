@@ -104,7 +104,7 @@ def summarize(res, rec):
                figures=res["figs"], figure_errors=res["notes"].get("errors", []), scrub_hits=res["scrub_hits"],
                parity=res["parity"], cutoff_excluded=res["cutoff_excluded"],
                stage_errors=res.get("stage_errors", []), new_waves=res.get("new_waves"),
-               b3_ddpo=res.get("b3_ddpo"))
+               b3_ddpo=res.get("b3_ddpo"), waves26=res.get("waves26"))
     key_rows = {}
     for k in ("nft_1686", "c1_90_s43", "rubric_like"):
         r = vb.get(k, {})

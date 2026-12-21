@@ -25,6 +25,11 @@ WANT = ("STATUS.json", "per_clip.csv", "_features.npz", "run/training_log.csv", 
 STAT_FILES = ("STATUS.json", "per_clip.csv", "_features.npz", "set_metrics.json", "run/training_log.csv",
               "run/val_m3.csv", "run/evd/per_clip.csv", "run/evd/_features.npz", "run/evd/set_metrics.json")
 EVAL_FILES = ("per_clip.csv", "_features.npz", "run/evd/per_clip.csv", "run/evd/_features.npz")
+# wave 26i Rubric port (added 2026-12-21): second EVD of EMA items (run/evd_raw/) and the Base EVD items (evd/)
+EVD_26I = ("run/evd_raw/per_clip.csv", "run/evd_raw/_features.npz", "evd/per_clip.csv", "evd/_features.npz")
+WANT += EVD_26I + ("run/evd_raw/set_metrics.json", "evd/set_metrics.json")
+STAT_FILES += EVD_26I + ("run/evd_raw/set_metrics.json", "evd/set_metrics.json")
+EVAL_FILES += EVD_26I
 LAST_CUTOFF_EXCLUDED = []
 
 

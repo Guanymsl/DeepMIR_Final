@@ -35,12 +35,35 @@ def arm_meta(key, status):
     st = status.get(a["id"], {})
     ov = st.get("overrides") or {}
     seed = ov.get("seed", a["seed"] if a["seed"] is not None else (42 if st.get("exists") else None))
-    rounds = a["rounds"] if a["group"] in ("base", "expr4_orig", "base_v1") else (
+    rounds = a["rounds"] if a["group"] in ("base", "expr4_orig", "base_v1", "base_rub4030") else (
         st.get("evd_round") or st.get("rounds") or a["rounds"] or 200)
     card = a["card"] if a["group"] in ("base", "expr4_orig") else card_of(st.get("gpu"), a["card"])
     state = st.get("state") if st.get("exists") else "NOT_STARTED"
     return dict(key=key, id=a["id"], model=a["model"] or "", label=a["label"], group=a["group"], card=card,
                 seed=seed, rounds=rounds, state=state or "NOSTATUS", overrides=ov)
+
+
+def load_arm_steps(directory, model, steps):
+    """P.load_arm (expr4lib/ext/phase2_paired_results.py) with only the `steps == 50` row filter replaced by `steps`
+    (wave 26i 40-step shift-3 EVDs); same D100 one-clip-per-prompt, finiteness and VGGish-shape checks."""
+    rows = [r for r in P.read_csv(directory / 'per_clip.csv') if int(r['steps']) == int(steps)
+            and float(r['cfg_scale']) == 1.0 and (model is None or r['model'] == model)]
+    ordered = sorted(rows, key=lambda r: r['prompt_id'])
+    ids = [r['prompt_id'] for r in ordered]
+    if len(ids) != 100 or len(set(ids)) != 100 or any(int(r['k']) != 0 for r in ordered):
+        raise ValueError(f'{directory.name}: has no exact D100 one-audio-per-prompt panel at {steps} steps')
+    metrics = {k: np.array([P.numeric(row, k) for row in ordered], dtype=np.float64) for k in METRICS}
+    if not all(np.isfinite(col).all() for col in metrics.values()):
+        raise ValueError(f'{directory.name}: invalid score')
+    with np.load(directory / '_features.npz', allow_pickle=False) as vectors:
+        index = {str(k): i for i, k in enumerate(vectors['keys'])}
+        if len(index) != len(vectors['keys']):
+            raise ValueError(f'{directory.name}: duplicate feature row keys')
+        selected = [index[S.clip_key(r)] for r in ordered]
+        frames = vectors['vggish'][selected].astype(np.float64)
+    if frames.shape != (100, 10, 128) or not np.isfinite(frames).all():
+        raise ValueError(f'{directory.name}: wrong VGGish feature shape')
+    return ids, metrics, frames
 
 
 def load_all(status, log):
@@ -51,7 +74,10 @@ def load_all(status, log):
         if m["state"] != "PASS" or not (d / "per_clip.csv").is_file() or not (d / "_features.npz").is_file():
             continue
         try:
-            arm_ids, metrics, frames = P.load_arm(d, a["model"])
+            if a.get("steps", 50) == 50:
+                arm_ids, metrics, frames = P.load_arm(d, a["model"])
+            else:                           # wave 26i 40-step shift-3 EVDs (new-wave groups only)
+                arm_ids, metrics, frames = load_arm_steps(d, a["model"], a["steps"])
         except Exception as e:  # incomplete panel etc.
             m["state"] = f"INVALID ({e})"
             log(f"  skip {key}: {e}")
@@ -212,7 +238,67 @@ def define_contrasts(meta, have):
     r = fam["rubric_loo"]              # PHASE2_W25R_RUB_LOO_PREREG: LOO arm - collapsed approx arm (same card/seed/125u)
     for tag in ("lr1e4", "groupstd", "cref1e4", "ts4"):
         r[f"rubloo_{tag} - Rubric-approx"] = ({f"rubloo_{tag}": 1, "rubric_like": -1}, {"arm": f"rubloo_{tag}"})
+    # ---- waves 26f-26j (added 2026-12-21; tables in stage_waves26.py).  Isolated: a failure here only leaves the new
+    # families empty (recorded in CONTRAST_ERRORS_26FJ -> RECEIPT.waves26) and never touches the families above.
+    try:
+        fam.update(define_contrasts_26fj())
+    except Exception as e:  # noqa: BLE001
+        CONTRAST_ERRORS_26FJ.append(repr(e)[:600])
     return fam
+
+
+CONTRAST_ERRORS_26FJ = []
+
+
+def define_contrasts_26fj():
+    """Descriptive prompt-paired contrasts of waves 26f / 26g / 26i / 26j (same estimator `contrast`; contrasts with a
+    missing arm stay PENDING).  Arm - same-card Base is the existing vs_base family (with GQ)."""
+    from registry import AR2, AR2_C1, AR2_CTL, AR2_PI, REG_PAIRS, RSF, RSF_LOO, SEEDS3, XM, XM_FORMAL
+    f = {k: {} for k in ("rsf_vs_ctrl", "rsf_approx_minus_loo", "xm_vs_formal", "ar2_pairs", "reg_pairs", "rub_pairs")}
+    for tag in RSF:                    # PHASE2X_W26F_PREREG A: single addition - formal control, same seed (26j: s43/s44)
+        if tag == "base":
+            continue
+        for s in SEEDS3:
+            f["rsf_vs_ctrl"][f"{tag} s{s} - RSF base s{s}"] = ({f"rsf_{tag}_s{s}": 1, f"rsf_base_s{s}": -1},
+                                                               {"arm": f"rsf_{tag}_s{s}", "seed": s, "tag": tag})
+        if RSF_LOO.get(tag):           # second main-effect estimate: approx - its LOO (s42, 5070 Ti, 125u)
+            f["rsf_approx_minus_loo"][f"approx - LOO {RSF_LOO[tag]} ({tag})"] = (
+                {"rubric_like": 1, f"rubloo_{RSF_LOO[tag]}": -1}, {"tag": tag, "loo": f"rubloo_{RSF_LOO[tag]}"})
+    for tag in XM:                     # 26f B: XM arm - formal same-seed run (5090)
+        for s in SEEDS3:
+            f["xm_vs_formal"][f"{tag} s{s}: XM - formal"] = ({f"xm_{tag}_s{s}": 1, XM_FORMAL[tag][s]: -1},
+                                                             {"arm": f"xm_{tag}_s{s}", "seed": s, "tag": tag,
+                                                              "formal": XM_FORMAL[tag][s]})
+    for s in SEEDS3:                   # PHASE2X_AR2_PREREG: A - PI = floor + rate limit; B - A = EMA + deadband; vs c=1
+        a, b = f"ar2_pirl_s{s}", f"ar2_piemadb_s{s}"
+        for name, var in ((f"pirl s{s} - PI control", {a: 1, AR2_PI[s]: -1}),
+                          (f"piemadb s{s} - pirl s{s}", {b: 1, a: -1}),
+                          (f"piemadb s{s} - PI control", {b: 1, AR2_PI[s]: -1}),
+                          (f"pirl s{s} - c=1", {a: 1, AR2_C1[s]: -1}),
+                          (f"piemadb s{s} - c=1", {b: 1, AR2_C1[s]: -1})):
+            f["ar2_pairs"][name] = (var, {"seed": s})
+    for tag in AR2_CTL:
+        f["ar2_pairs"][f"ctl_{tag} s42 - c=1"] = ({f"ar2ctl_{tag}": 1, AR2_C1[42]: -1}, {"seed": 42})
+    for pair, x, n in REG_PAIRS:       # PHASE2X_REG_PREREG section 7: X - N per seed ((c) - (a) only s42)
+        for s in ((42,) if pair == "ddpo_equiv" else SEEDS3):
+            f["reg_pairs"][f"{pair} s{s}: {x} - {n}"] = ({f"reg_{x}_s{s}": 1, f"reg_{n}_s{s}": -1},
+                                                         {"pair": pair, "seed": s, "x": f"reg_{x}_s{s}",
+                                                          "n": f"reg_{n}_s{s}"})
+    ru = f["rub_pairs"]                # PHASE2X_RUBRIC_PREREG section 7 (+ 26j replicates)
+    for s in SEEDS3:
+        c = f"rsf_base_s{s}"
+        ru[f"r32a64g s{s} - RSF base s{s}"] = ({f"rub_r32a64g_s{s}": 1, c: -1}, {"seed": s})
+        ru[f"k40s3 s{s} - RSF base s{s} (different samplers)"] = ({f"rub_k40s3_s{s}": 1, c: -1}, {"seed": s})
+        ru[f"k40s3 s{s}: DiD (k40s3 - Base40/3) - (RSF base - Base50)"] = (
+            {f"rub_k40s3_s{s}": 1, "rubb_ws2": -1, c: -1, "base5070": 1}, {"seed": s})
+        ru[f"ema09 EMA s{s} - RSF base s{s}"] = ({f"rub_ema09_s{s}": 1, c: -1}, {"seed": s})
+        ru[f"ema09 raw s{s} - RSF base s{s}"] = ({f"rub_ema09raw_s{s}": 1, c: -1}, {"seed": s})
+        ru[f"ema09 s{s}: EMA - raw"] = ({f"rub_ema09_s{s}": 1, f"rub_ema09raw_s{s}": -1}, {"seed": s})
+    ru["Base 40/3 - Base 50 (5070 Ti)"] = ({"rubb_ws2": 1, "base5070": -1}, {"seed": 42})
+    ru["Base 40/3 - Base 50 (5090)"] = ({"rubb_5090": 1, "base5090": -1}, {"seed": 42})
+    ru["full pilot25: EMA - raw"] = ({"rub_pilot25": 1, "rub_pilot25raw": -1}, {"seed": 42})
+    ru["full 125u: EMA - raw"] = ({"rub_full": 1, "rub_fullraw": -1}, {"seed": 42})
+    return f
 
 
 def run(status, log):
