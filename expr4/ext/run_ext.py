@@ -63,6 +63,13 @@ HANDLERS = {
     "p3_ckpt_eval": "ext.p3_eval:run_ckpt_eval",
     "p3_test": "ext.p3_eval:run_test",
     "p3_test_stats": "ext.p3_eval:run_test_stats",
+    "p3e_train": "ext.p3e:run_train",                            # Phase 3 Extension (phase3/docs/P3E_PREREG.md)
+    "p3e_fork": "ext.p3e:run_fork",
+    "p3e_gate": "ext.p3e:run_gate",
+    "p3e_ckpt_eval": "ext.p3e:run_ckpt_eval",
+    "p3e_test": "ext.p3e:run_test",
+    "p3e_test_stats": "ext.p3e:run_test_stats",
+    "p3e_matched": "ext.p3e_matched:run",
 }
 CODE_FILES = ["ext/__init__.py", "ext/run_ext.py", "ext/gen.py", "ext/score.py", "ext/devset.py", "ext/probe.py",
               "ext/bon.py", "ext/uncert.py", "common.py", "eval.py", "eval_common.py", "inference.py", "reward.py",
@@ -88,6 +95,10 @@ TRAINER_CODE.update({"p3_calibration": ["ext/p3_calib.py"] + _P3_COMMON,
                      "p3_ckpt_eval": ["ext/p3_eval.py", "ext/p3_train.py"] + _P3_COMMON,
                      "p3_test": ["ext/p3_eval.py", "ext/p3_train.py"] + _P3_COMMON,
                      "p3_test_stats": ["ext/p3_eval.py", "ext/p3_train.py"] + _P3_COMMON})
+_P3E = ["ext/p3e.py", "ext/p3_eval.py", "ext/p3_train.py"] + _P3_COMMON      # P3E code is recorded only for P3E item types
+TRAINER_CODE.update({"p3e_train": _P3E + ["algorithms/diffusion_nft.py"], "p3e_fork": _P3E,
+                     "p3e_gate": ["ext/p3e.py"], "p3e_ckpt_eval": _P3E, "p3e_test": _P3E,
+                     "p3e_test_stats": _P3E, "p3e_matched": ["ext/p3e_matched.py", "ext/p3_math.py"]})
 BACKEND_TYPES = ("gen_eval",)          # types that accept a top-level `backend:` (train_variant: overrides.backend)
 
 

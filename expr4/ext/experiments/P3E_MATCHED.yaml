@@ -1,0 +1,58 @@
+# Expr4 Phase 3 EXTENSION (P3E; phase3/docs/P3E_PREREG.md). Independent study: the teammate's Phase 3 runs and results are
+# never written to. DEPLOY ONLY AFTER the teammate has agreed (P3E_PREREG section 0). priority 150 is a placeholder (the lead
+# sets the final value); controller.minutes = 3 x estimate. Lane-0 items carry the lane-0 barrier (after_ended).
+id: P3E_MATCHED
+type: p3e_matched
+question: P3E matched-effective-update ANALYSIS (CPU only; reads saved checkpoints
+  and records; no training, no generation, selects no checkpoint)
+series:
+- name: R0_s42
+  label: R0 seed 42 (P3E, 0-200)
+  run: ext/P3E_R0_run/run
+  earlier_runs:
+  - ext/P3_R0_run/run
+  lora_scale: 1.0
+- name: R1_s42
+  label: R1 seed 42 (P3E, 0-200)
+  run: ext/P3E_R1_run/run
+  earlier_runs:
+  - ext/P3_R1_run/run
+  lora_scale: 1.0
+- name: R2_s42
+  label: R2 seed 42 (P3E, 0-200)
+  run: ext/P3E_R2_run/run
+  earlier_runs:
+  - ext/P3_R2_run/run
+  lora_scale: 1.0
+- name: R3_s42
+  label: R3 seed 42 (P3E, 0-200)
+  run: ext/P3E_R3_run/run
+  earlier_runs:
+  - ext/P3E_R3_base_run/run
+  lora_scale: 1.0
+- name: P2_NFT_lr4e5_ref1_s42
+  label: Phase 2 NFT LR 4e-5 c_ref 1 (1 prompt / update)
+  run: ext/P2_Q4_lr4e5_ref1/run
+  lora_scale: 1.0
+- name: P2_NFT_highstrong_s42
+  label: Phase 2 NFT LR 1e-4 c_ref 1 (B3)
+  run: ext/P2_Q4_modern_highstrong_s42/run
+  lora_scale: 1.0
+- name: B2_formal_nft_s42
+  label: formal NFT (B2)
+  run: runs/diffusion_nft
+  lora_scale: 1.0
+grid_points: 8
+minutes_estimate: 15
+controller:
+  lane: 1
+  priority: 150
+  minutes: 45
+  mem_gb: 24
+  cpus: 6
+  after: []
+  after_ended:
+  - P3E_R0_s42_S5
+  - P3E_R1_s42_S5
+  - P3E_R2_s42_S5
+  - P3E_R3_s42_S5

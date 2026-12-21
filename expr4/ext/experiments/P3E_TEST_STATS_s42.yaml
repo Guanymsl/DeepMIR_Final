@@ -1,0 +1,33 @@
+# Expr4 Phase 3 EXTENSION (P3E; phase3/docs/P3E_PREREG.md). Independent study: the teammate's Phase 3 runs and results are
+# never written to. DEPLOY ONLY AFTER the teammate has agreed (P3E_PREREG section 0). priority 150 is a placeholder (the lead
+# sets the final value); controller.minutes = 3 x estimate. Lane-0 items carry the lane-0 barrier (after_ended).
+id: P3E_TEST_STATS_s42
+type: p3e_test_stats
+question: 'P3E seed 42: final-checkpoint test statistics vs the shared B0 and vs R0
+  at the same update (analysis only)'
+items:
+- P3E_TEST_R0_s42
+- P3E_TEST_R1_s42
+- P3E_TEST_R2_s42
+- P3E_TEST_R3_s42
+phase3_items:
+- P3_TEST_B0
+references:
+- B0
+- R0e_ema_u100
+- R0e_ema_u200
+test_refs_dir: ext/P3_TEST_shared
+minutes_estimate: 10
+controller:
+  lane: 1
+  priority: 150
+  minutes: 30
+  mem_gb: 16
+  cpus: 4
+  after: []
+  after_ended:
+  - P3_TEST_B0
+  - P3E_TEST_R0_s42
+  - P3E_TEST_R1_s42
+  - P3E_TEST_R2_s42
+  - P3E_TEST_R3_s42

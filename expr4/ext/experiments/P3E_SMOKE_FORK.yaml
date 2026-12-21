@@ -1,0 +1,24 @@
+# Expr4 Phase 3 EXTENSION (P3E; phase3/docs/P3E_PREREG.md). Independent study: the teammate's Phase 3 runs and results are
+# never written to. DEPLOY ONLY AFTER the teammate has agreed (P3E_PREREG section 0). priority 150 is a placeholder (the lead
+# sets the final value); controller.minutes = 3 x estimate. Lane-0 items carry the lane-0 barrier (after_ended).
+id: P3E_SMOKE_FORK
+type: p3e_fork
+question: 'P3E smoke 2/3: fork + state migration of the smoke run (CPU; no Phase 3
+  folder involved)'
+arm: R3
+seed: 42
+source_run: P3E_SMOKE_base_run
+run_name: P3E_SMOKE_ext_run
+src_round: 3
+smoke_final_round: 6
+calibration: ext/P3_CAL/calibration.json
+calibration_sha256: null
+minutes_estimate: 5
+controller:
+  lane: 1
+  priority: 150
+  minutes: 15
+  mem_gb: 16
+  cpus: 4
+  after:
+  - P3E_SMOKE_R3

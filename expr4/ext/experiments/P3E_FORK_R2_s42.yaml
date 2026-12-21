@@ -1,0 +1,23 @@
+# Expr4 Phase 3 EXTENSION (P3E; phase3/docs/P3E_PREREG.md). Independent study: the teammate's Phase 3 runs and results are
+# never written to. DEPLOY ONLY AFTER the teammate has agreed (P3E_PREREG section 0). priority 150 is a placeholder (the lead
+# sets the final value); controller.minutes = 3 x estimate. Lane-0 items carry the lane-0 barrier (after_ended).
+id: P3E_FORK_R2_s42
+type: p3e_fork
+question: 'P3E fork: copy the u50 state of the R2 seed-42 run into its own P3E folder
+  (source read-only, checksummed)'
+arm: R2
+seed: 42
+src_round: 50
+copy_audio: false
+calibration: ext/P3_CAL/calibration.json
+calibration_sha256: null
+minutes_estimate: 10
+controller:
+  lane: 1
+  priority: 150
+  minutes: 30
+  mem_gb: 16
+  cpus: 4
+  after: []
+  after_ended:
+  - P3_R2_S3
