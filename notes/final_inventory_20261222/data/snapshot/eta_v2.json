@@ -1,0 +1,5282 @@
+{
+ "now_utc": "2026-12-21T17:07:44Z",
+ "blocked": [
+  "d1_gram_s45_A6_2560",
+  "e4x_P2_LR_ddpo_lr1e4_s43",
+  "e4x_P2_LR_ddpo_lr1e4_s44",
+  "e4x_P2_LR_ddpo_lr4e5_s43",
+  "e4x_P2_LR_ddpo_lr4e5_s44",
+  "e4x_P2_LR_nft_lr6e4_strong_s43",
+  "e4x_P2_LR_nft_lr6e4_strong_s44",
+  "e4x_P2_Q4_high_s45_gate",
+  "e4x_P2_Q4_high_strong_s43_u600",
+  "e4x_P2_Q4_high_strong_s44_u600",
+  "e4x_P2_Q4_high_strong_s45_u600",
+  "e4x_P2_Q4_high_weak_s43_u600",
+  "e4x_P2_Q4_high_weak_s44_u600",
+  "e4x_P2_Q4_high_weak_s45_u600",
+  "e4x_P2_Q4_low_s45_gate",
+  "e4x_P2_Q4_low_strong_s43_u600",
+  "e4x_P2_Q4_low_strong_s44_u600",
+  "e4x_P2_Q4_low_strong_s45_u600",
+  "e4x_P2_Q4_low_weak_s43_u600",
+  "e4x_P2_Q4_low_weak_s44_u600",
+  "e4x_P2_Q4_low_weak_s45_u600",
+  "e4x_R01_nft_rep5070_r2",
+  "e4x_R02_ddpo_rep5070_r2",
+  "e4x_R03_nft_rep5090_r2",
+  "e4x_R04_ddpo_rep5090_r2",
+  "fair_ddpo_screen_s42",
+  "fair_long_pair_s43",
+  "fair_long_pair_s44",
+  "lambda05_s58",
+  "local_only",
+  "norm_pilot",
+  "norm_x_lambda",
+  "phase4",
+  "r2_low_lr_pair",
+  "replicate_s51",
+  "replicate_s55",
+  "t22_eval_a3_u640",
+  "t22_formal_a3",
+  "t22_panel_a3_u640",
+  "t22bon_score_a1_u640",
+  "weighted_projection"
+ ],
+ "scen": {
+  "point_open": {
+   "rows": [
+    {
+     "id": "e4x_P3E_R0_s44_S4",
+     "lane": 0,
+     "start_tw": "12-22 01:06",
+     "end_tw": "12-22 01:40",
+     "min": 34.0,
+     "running": true,
+     "prio": 120,
+     "src": "measured P3E S4 s42 (33.6-34.8)"
+    },
+    {
+     "id": "e4x_P3E_R1_s43_S4",
+     "lane": 0,
+     "start_tw": "12-22 01:40",
+     "end_tw": "12-22 02:14",
+     "min": 34.0,
+     "running": false,
+     "prio": 120,
+     "src": "measured P3E S4 s42 (33.6-34.8)"
+    },
+    {
+     "id": "e4x_P3E_R1_s44_S4",
+     "lane": 0,
+     "start_tw": "12-22 02:15",
+     "end_tw": "12-22 02:49",
+     "min": 34.0,
+     "running": false,
+     "prio": 120,
+     "src": "measured P3E S4 s42 (33.6-34.8)"
+    },
+    {
+     "id": "e4x_P3E_R2_s43_S4",
+     "lane": 0,
+     "start_tw": "12-22 02:49",
+     "end_tw": "12-22 03:23",
+     "min": 34.0,
+     "running": false,
+     "prio": 120,
+     "src": "measured P3E S4 s42 (33.6-34.8)"
+    },
+    {
+     "id": "e4x_P3E_R2_s44_S4",
+     "lane": 0,
+     "start_tw": "12-22 03:24",
+     "end_tw": "12-22 03:58",
+     "min": 34.0,
+     "running": false,
+     "prio": 120,
+     "src": "measured P3E S4 s42 (33.6-34.8)"
+    },
+    {
+     "id": "e4x_P3E_R3_s42_S4",
+     "lane": 0,
+     "start_tw": "12-22 03:58",
+     "end_tw": "12-22 04:32",
+     "min": 34.0,
+     "running": false,
+     "prio": 120,
+     "src": "measured P3E S4 s42 (33.6-34.8)"
+    },
+    {
+     "id": "e4x_P3E_R3_s43_S4",
+     "lane": 0,
+     "start_tw": "12-22 04:33",
+     "end_tw": "12-22 05:07",
+     "min": 34.0,
+     "running": false,
+     "prio": 120,
+     "src": "measured P3E S4 s42 (33.6-34.8)"
+    },
+    {
+     "id": "e4x_P3E_R0_s42_S5",
+     "lane": 0,
+     "start_tw": "12-22 05:07",
+     "end_tw": "12-22 06:15",
+     "min": 68.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R0_s43_S5",
+     "lane": 0,
+     "start_tw": "12-22 06:16",
+     "end_tw": "12-22 07:24",
+     "min": 68.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R1_s42_S5",
+     "lane": 0,
+     "start_tw": "12-22 07:24",
+     "end_tw": "12-22 08:32",
+     "min": 68.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R1_s43_S5",
+     "lane": 0,
+     "start_tw": "12-22 08:33",
+     "end_tw": "12-22 09:41",
+     "min": 68.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R2_s42_S5",
+     "lane": 0,
+     "start_tw": "12-22 09:41",
+     "end_tw": "12-22 10:49",
+     "min": 68.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R2_s43_S5",
+     "lane": 0,
+     "start_tw": "12-22 10:50",
+     "end_tw": "12-22 11:58",
+     "min": 68.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R3_s42_S5",
+     "lane": 0,
+     "start_tw": "12-22 11:58",
+     "end_tw": "12-22 13:06",
+     "min": 68.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R3_s43_S5",
+     "lane": 0,
+     "start_tw": "12-22 13:07",
+     "end_tw": "12-22 14:15",
+     "min": 68.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R3_s44_S4",
+     "lane": 0,
+     "start_tw": "12-22 14:15",
+     "end_tw": "12-22 14:49",
+     "min": 34.0,
+     "running": false,
+     "prio": 120,
+     "src": "measured P3E S4 s42 (33.6-34.8)"
+    },
+    {
+     "id": "e4x_P3E_TEST_R0_s42",
+     "lane": 0,
+     "start_tw": "12-22 14:50",
+     "end_tw": "12-22 15:09",
+     "min": 19.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R0_s43",
+     "lane": 0,
+     "start_tw": "12-22 15:09",
+     "end_tw": "12-22 15:28",
+     "min": 19.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R1_s42",
+     "lane": 0,
+     "start_tw": "12-22 15:29",
+     "end_tw": "12-22 15:48",
+     "min": 19.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R1_s43",
+     "lane": 0,
+     "start_tw": "12-22 15:48",
+     "end_tw": "12-22 16:07",
+     "min": 19.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R2_s42",
+     "lane": 0,
+     "start_tw": "12-22 16:08",
+     "end_tw": "12-22 16:27",
+     "min": 19.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R2_s43",
+     "lane": 0,
+     "start_tw": "12-22 16:27",
+     "end_tw": "12-22 16:46",
+     "min": 19.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R3_s42",
+     "lane": 0,
+     "start_tw": "12-22 16:47",
+     "end_tw": "12-22 17:06",
+     "min": 19.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R3_s43",
+     "lane": 0,
+     "start_tw": "12-22 17:06",
+     "end_tw": "12-22 17:25",
+     "min": 19.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P2_XM_nft_c4428em6_s42",
+     "lane": 0,
+     "start_tw": "12-22 17:26",
+     "end_tw": "12-22 18:01",
+     "min": 35.7,
+     "running": false,
+     "prio": 150,
+     "src": "0.7 x planner estimate 51 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P3E_R0_s44_S5",
+     "lane": 0,
+     "start_tw": "12-22 18:02",
+     "end_tw": "12-22 19:10",
+     "min": 68.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R1_s44_S5",
+     "lane": 0,
+     "start_tw": "12-22 19:10",
+     "end_tw": "12-22 20:18",
+     "min": 68.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R2_s44_S5",
+     "lane": 0,
+     "start_tw": "12-22 20:19",
+     "end_tw": "12-22 21:27",
+     "min": 68.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R3_s44_S5",
+     "lane": 0,
+     "start_tw": "12-22 21:27",
+     "end_tw": "12-22 22:35",
+     "min": 68.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_TEST_R0_s44",
+     "lane": 0,
+     "start_tw": "12-22 22:36",
+     "end_tw": "12-22 22:55",
+     "min": 19.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R1_s44",
+     "lane": 0,
+     "start_tw": "12-22 22:55",
+     "end_tw": "12-22 23:14",
+     "min": 19.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R2_s44",
+     "lane": 0,
+     "start_tw": "12-22 23:15",
+     "end_tw": "12-22 23:34",
+     "min": 19.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R3_s44",
+     "lane": 0,
+     "start_tw": "12-22 23:34",
+     "end_tw": "12-22 23:53",
+     "min": 19.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P2_XM_ddpo_b903em6_s42",
+     "lane": 0,
+     "start_tw": "12-22 23:54",
+     "end_tw": "12-23 00:27",
+     "min": 33.6,
+     "running": false,
+     "prio": 151,
+     "src": "0.7 x planner estimate 48 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2_V1D_smoke",
+     "lane": 0,
+     "start_tw": "12-23 00:28",
+     "end_tw": "12-23 00:35",
+     "min": 7.0,
+     "running": false,
+     "prio": 152,
+     "src": "0.7 x planner estimate 10 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2_V1D_ddpo_formal_s42",
+     "lane": 0,
+     "start_tw": "12-23 00:35",
+     "end_tw": "12-23 01:14",
+     "min": 38.5,
+     "running": false,
+     "prio": 153,
+     "src": "0.7 x planner estimate 55 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2_V1D_ddpo_formal_s43",
+     "lane": 0,
+     "start_tw": "12-23 01:14",
+     "end_tw": "12-23 01:53",
+     "min": 38.5,
+     "running": false,
+     "prio": 154,
+     "src": "0.7 x planner estimate 55 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2_V1D_ddpo_formal_s44",
+     "lane": 0,
+     "start_tw": "12-23 01:53",
+     "end_tw": "12-23 02:32",
+     "min": 38.5,
+     "running": false,
+     "prio": 155,
+     "src": "0.7 x planner estimate 55 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_smoke",
+     "lane": 0,
+     "start_tw": "12-23 02:32",
+     "end_tw": "12-23 02:50",
+     "min": 17.5,
+     "running": false,
+     "prio": 180,
+     "src": "0.7 x planner estimate 25 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_ddpo_kl_s42",
+     "lane": 0,
+     "start_tw": "12-23 02:50",
+     "end_tw": "12-23 03:20",
+     "min": 29.4,
+     "running": false,
+     "prio": 181,
+     "src": "0.7 x planner estimate 42 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_ddpo_mse_s42",
+     "lane": 0,
+     "start_tw": "12-23 03:20",
+     "end_tw": "12-23 03:50",
+     "min": 29.4,
+     "running": false,
+     "prio": 182,
+     "src": "0.7 x planner estimate 42 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_ddpo_wmse_s42",
+     "lane": 0,
+     "start_tw": "12-23 03:50",
+     "end_tw": "12-23 04:20",
+     "min": 29.4,
+     "running": false,
+     "prio": 183,
+     "src": "0.7 x planner estimate 42 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_nft_mse_s42",
+     "lane": 0,
+     "start_tw": "12-23 04:20",
+     "end_tw": "12-23 04:48",
+     "min": 28.0,
+     "running": false,
+     "prio": 184,
+     "src": "0.7 x planner estimate 40 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_nft_wmse_s42",
+     "lane": 0,
+     "start_tw": "12-23 04:49",
+     "end_tw": "12-23 05:17",
+     "min": 28.0,
+     "running": false,
+     "prio": 185,
+     "src": "0.7 x planner estimate 40 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_ckpt_diag",
+     "lane": 0,
+     "start_tw": "12-23 05:17",
+     "end_tw": "12-23 05:38",
+     "min": 21.0,
+     "running": false,
+     "prio": 186,
+     "src": "0.7 x planner estimate 30 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_RUB_smoke_full",
+     "lane": 0,
+     "start_tw": "12-23 05:39",
+     "end_tw": "12-23 05:56",
+     "min": 17.5,
+     "running": false,
+     "prio": 187,
+     "src": "0.7 x planner estimate 25 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_RUB_base4030_5090",
+     "lane": 0,
+     "start_tw": "12-23 05:57",
+     "end_tw": "12-23 06:05",
+     "min": 8.4,
+     "running": false,
+     "prio": 188,
+     "src": "0.7 x planner estimate 12 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_RUB_full_pilot25_s42",
+     "lane": 0,
+     "start_tw": "12-23 06:05",
+     "end_tw": "12-23 07:33",
+     "min": 87.5,
+     "running": false,
+     "prio": 189,
+     "src": "0.7 x planner estimate 125 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_RUB_full_gate",
+     "lane": 0,
+     "start_tw": "12-23 07:33",
+     "end_tw": "12-23 07:34",
+     "min": 0.2,
+     "running": false,
+     "prio": 190,
+     "src": "gate/collect ~0.1"
+    },
+    {
+     "id": "e4x_P2_XM_nft_c4428em6_s43",
+     "lane": 0,
+     "start_tw": "12-23 07:34",
+     "end_tw": "12-23 08:10",
+     "min": 35.7,
+     "running": false,
+     "prio": 200,
+     "src": "0.7 x planner estimate 51 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2_XM_ddpo_b903em6_s43",
+     "lane": 0,
+     "start_tw": "12-23 08:10",
+     "end_tw": "12-23 08:44",
+     "min": 33.6,
+     "running": false,
+     "prio": 201,
+     "src": "0.7 x planner estimate 48 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2_XM_nft_c4428em6_s44",
+     "lane": 0,
+     "start_tw": "12-23 08:44",
+     "end_tw": "12-23 09:20",
+     "min": 35.7,
+     "running": false,
+     "prio": 202,
+     "src": "0.7 x planner estimate 51 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2_XM_ddpo_b903em6_s44",
+     "lane": 0,
+     "start_tw": "12-23 09:21",
+     "end_tw": "12-23 09:54",
+     "min": 33.6,
+     "running": false,
+     "prio": 203,
+     "src": "0.7 x planner estimate 48 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_rep_gate_ddpo",
+     "lane": 0,
+     "start_tw": "12-23 09:55",
+     "end_tw": "12-23 09:55",
+     "min": 0.2,
+     "running": false,
+     "prio": 204,
+     "src": "gate/collect ~0.1"
+    },
+    {
+     "id": "e4x_P2X_REG_rep_gate_nft",
+     "lane": 0,
+     "start_tw": "12-23 09:55",
+     "end_tw": "12-23 09:56",
+     "min": 0.2,
+     "running": false,
+     "prio": 205,
+     "src": "gate/collect ~0.1"
+    },
+    {
+     "id": "e4x_P2X_REG_ddpo_mse_s43",
+     "lane": 0,
+     "start_tw": "12-23 09:56",
+     "end_tw": "12-23 10:26",
+     "min": 29.4,
+     "running": false,
+     "prio": 206,
+     "src": "0.7 x planner estimate 42 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_ddpo_kl_s43",
+     "lane": 0,
+     "start_tw": "12-23 10:26",
+     "end_tw": "12-23 10:55",
+     "min": 29.4,
+     "running": false,
+     "prio": 207,
+     "src": "0.7 x planner estimate 42 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_ddpo_mse_s44",
+     "lane": 0,
+     "start_tw": "12-23 10:56",
+     "end_tw": "12-23 11:25",
+     "min": 29.4,
+     "running": false,
+     "prio": 208,
+     "src": "0.7 x planner estimate 42 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_ddpo_kl_s44",
+     "lane": 0,
+     "start_tw": "12-23 11:26",
+     "end_tw": "12-23 11:55",
+     "min": 29.4,
+     "running": false,
+     "prio": 209,
+     "src": "0.7 x planner estimate 42 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_nft_wmse_s43",
+     "lane": 0,
+     "start_tw": "12-23 11:56",
+     "end_tw": "12-23 12:24",
+     "min": 28.0,
+     "running": false,
+     "prio": 210,
+     "src": "0.7 x planner estimate 40 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_nft_mse_s43",
+     "lane": 0,
+     "start_tw": "12-23 12:24",
+     "end_tw": "12-23 12:52",
+     "min": 28.0,
+     "running": false,
+     "prio": 211,
+     "src": "0.7 x planner estimate 40 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_nft_wmse_s44",
+     "lane": 0,
+     "start_tw": "12-23 12:53",
+     "end_tw": "12-23 13:21",
+     "min": 28.0,
+     "running": false,
+     "prio": 212,
+     "src": "0.7 x planner estimate 40 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_nft_mse_s44",
+     "lane": 0,
+     "start_tw": "12-23 13:21",
+     "end_tw": "12-23 13:49",
+     "min": 28.0,
+     "running": false,
+     "prio": 213,
+     "src": "0.7 x planner estimate 40 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_AR2_ctl_pi_d12_s42",
+     "lane": 1,
+     "start_tw": "12-22 00:47",
+     "end_tw": "12-22 01:26",
+     "min": 39.5,
+     "running": true,
+     "prio": 164,
+     "src": "measured AR2 5070Ti 39.2-40.2"
+    },
+    {
+     "id": "e4x_P2X_AR2_ctl_dual_d12_s42",
+     "lane": 1,
+     "start_tw": "12-22 01:26",
+     "end_tw": "12-22 02:06",
+     "min": 39.5,
+     "running": false,
+     "prio": 165,
+     "src": "measured AR2 5070Ti 39.2-40.2"
+    },
+    {
+     "id": "e4x_P3E_CK_R0_s43_S4",
+     "lane": 1,
+     "start_tw": "12-22 02:06",
+     "end_tw": "12-22 02:11",
+     "min": 4.6,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P3E_CK_R0_s44_S4",
+     "lane": 1,
+     "start_tw": "12-22 02:11",
+     "end_tw": "12-22 02:16",
+     "min": 4.6,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P3E_CK_R1_s43_S4",
+     "lane": 1,
+     "start_tw": "12-22 02:16",
+     "end_tw": "12-22 02:21",
+     "min": 4.6,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P2X_AR2_ctl_prop_d12_s42",
+     "lane": 1,
+     "start_tw": "12-22 02:21",
+     "end_tw": "12-22 03:01",
+     "min": 39.5,
+     "running": false,
+     "prio": 166,
+     "src": "measured AR2 5070Ti 39.2-40.2"
+    },
+    {
+     "id": "e4x_P3E_CK_R1_s44_S4",
+     "lane": 1,
+     "start_tw": "12-22 03:01",
+     "end_tw": "12-22 03:06",
+     "min": 4.6,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P2X_RUB_smoke_ws2",
+     "lane": 1,
+     "start_tw": "12-22 03:06",
+     "end_tw": "12-22 03:17",
+     "min": 10.5,
+     "running": false,
+     "prio": 192,
+     "src": "0.7 x planner estimate 15 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_RUB_base4030_ws2",
+     "lane": 1,
+     "start_tw": "12-22 03:17",
+     "end_tw": "12-22 03:26",
+     "min": 8.4,
+     "running": false,
+     "prio": 193,
+     "src": "0.7 x planner estimate 12 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P3E_CK_R2_s43_S4",
+     "lane": 1,
+     "start_tw": "12-22 03:26",
+     "end_tw": "12-22 03:31",
+     "min": 4.6,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P2X_RUB_r32a64g_s42",
+     "lane": 1,
+     "start_tw": "12-22 03:31",
+     "end_tw": "12-22 04:10",
+     "min": 38.5,
+     "running": false,
+     "prio": 194,
+     "src": "0.7 x planner estimate 55 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P3E_CK_R2_s44_S4",
+     "lane": 1,
+     "start_tw": "12-22 04:10",
+     "end_tw": "12-22 04:15",
+     "min": 4.6,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P2X_RUB_k40s3_s42",
+     "lane": 1,
+     "start_tw": "12-22 04:16",
+     "end_tw": "12-22 04:51",
+     "min": 35.0,
+     "running": false,
+     "prio": 195,
+     "src": "0.7 x planner estimate 50 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P3E_CK_R3_s42_S4",
+     "lane": 1,
+     "start_tw": "12-22 04:51",
+     "end_tw": "12-22 04:56",
+     "min": 4.6,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P3E_GATE_S5_s42",
+     "lane": 1,
+     "start_tw": "12-22 04:56",
+     "end_tw": "12-22 04:56",
+     "min": 0.2,
+     "running": false,
+     "prio": 85,
+     "src": "measured gates ~0.1"
+    },
+    {
+     "id": "e4x_P2X_RUB_ema09_s42",
+     "lane": 1,
+     "start_tw": "12-22 04:57",
+     "end_tw": "12-22 05:39",
+     "min": 42.0,
+     "running": false,
+     "prio": 196,
+     "src": "0.7 x planner estimate 60 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P3E_CK_R3_s43_S4",
+     "lane": 1,
+     "start_tw": "12-22 05:39",
+     "end_tw": "12-22 05:44",
+     "min": 4.6,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P3E_GATE_S5_s43",
+     "lane": 1,
+     "start_tw": "12-22 05:44",
+     "end_tw": "12-22 05:45",
+     "min": 0.2,
+     "running": false,
+     "prio": 85,
+     "src": "measured gates ~0.1"
+    },
+    {
+     "id": "e4x_P2X_AR2_rep_gate_pirl",
+     "lane": 1,
+     "start_tw": "12-22 05:45",
+     "end_tw": "12-22 05:45",
+     "min": 0.2,
+     "running": false,
+     "prio": 214,
+     "src": "gate/collect ~0.1"
+    },
+    {
+     "id": "e4x_P2X_AR2_rep_gate_piemadb",
+     "lane": 1,
+     "start_tw": "12-22 05:46",
+     "end_tw": "12-22 05:46",
+     "min": 0.2,
+     "running": false,
+     "prio": 215,
+     "src": "gate/collect ~0.1"
+    },
+    {
+     "id": "e4x_P2X_AR2_pirl_d12_s43",
+     "lane": 1,
+     "start_tw": "12-22 05:47",
+     "end_tw": "12-22 06:26",
+     "min": 39.5,
+     "running": false,
+     "prio": 216,
+     "src": "measured AR2 5070Ti 39.2-40.2"
+    },
+    {
+     "id": "e4x_P3E_CK_R0_s42_S5",
+     "lane": 1,
+     "start_tw": "12-22 06:27",
+     "end_tw": "12-22 06:36",
+     "min": 9.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P2X_AR2_pirl_d12_s44",
+     "lane": 1,
+     "start_tw": "12-22 06:36",
+     "end_tw": "12-22 07:16",
+     "min": 39.5,
+     "running": false,
+     "prio": 217,
+     "src": "measured AR2 5070Ti 39.2-40.2"
+    },
+    {
+     "id": "e4x_P2X_AR2_piemadb_d12_s43",
+     "lane": 1,
+     "start_tw": "12-22 07:16",
+     "end_tw": "12-22 07:56",
+     "min": 39.5,
+     "running": false,
+     "prio": 218,
+     "src": "measured AR2 5070Ti 39.2-40.2"
+    },
+    {
+     "id": "e4x_P3E_CK_R0_s43_S5",
+     "lane": 1,
+     "start_tw": "12-22 07:56",
+     "end_tw": "12-22 08:05",
+     "min": 9.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P2X_AR2_piemadb_d12_s44",
+     "lane": 1,
+     "start_tw": "12-22 08:06",
+     "end_tw": "12-22 08:45",
+     "min": 39.5,
+     "running": false,
+     "prio": 219,
+     "src": "measured AR2 5070Ti 39.2-40.2"
+    },
+    {
+     "id": "e4x_P3E_CK_R1_s42_S5",
+     "lane": 1,
+     "start_tw": "12-22 08:46",
+     "end_tw": "12-22 08:55",
+     "min": 9.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P2_RSF_base_s43",
+     "lane": 1,
+     "start_tw": "12-22 08:55",
+     "end_tw": "12-22 09:22",
+     "min": 26.6,
+     "running": false,
+     "prio": 220,
+     "src": "measured RSF s42 26.3-26.9"
+    },
+    {
+     "id": "e4x_P2X_RUB_r32a64g_s43",
+     "lane": 1,
+     "start_tw": "12-22 09:22",
+     "end_tw": "12-22 10:01",
+     "min": 38.5,
+     "running": false,
+     "prio": 221,
+     "src": "0.7 x planner estimate 55 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P3E_CK_R1_s43_S5",
+     "lane": 1,
+     "start_tw": "12-22 10:01",
+     "end_tw": "12-22 10:10",
+     "min": 9.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P2X_RUB_k40s3_s43",
+     "lane": 1,
+     "start_tw": "12-22 10:11",
+     "end_tw": "12-22 10:46",
+     "min": 35.0,
+     "running": false,
+     "prio": 222,
+     "src": "0.7 x planner estimate 50 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_RUB_ema09_s43",
+     "lane": 1,
+     "start_tw": "12-22 10:46",
+     "end_tw": "12-22 11:28",
+     "min": 42.0,
+     "running": false,
+     "prio": 223,
+     "src": "0.7 x planner estimate 60 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P3E_CK_R2_s42_S5",
+     "lane": 1,
+     "start_tw": "12-22 11:29",
+     "end_tw": "12-22 11:38",
+     "min": 9.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P2_RSF_pooled_s43",
+     "lane": 1,
+     "start_tw": "12-22 11:38",
+     "end_tw": "12-22 12:05",
+     "min": 26.6,
+     "running": false,
+     "prio": 224,
+     "src": "measured RSF s42 26.3-26.9"
+    },
+    {
+     "id": "e4x_P3E_CK_R2_s43_S5",
+     "lane": 1,
+     "start_tw": "12-22 12:05",
+     "end_tw": "12-22 12:14",
+     "min": 9.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P2_RSF_lr3e4_s43",
+     "lane": 1,
+     "start_tw": "12-22 12:15",
+     "end_tw": "12-22 12:41",
+     "min": 26.6,
+     "running": false,
+     "prio": 225,
+     "src": "measured RSF s42 26.3-26.9"
+    },
+    {
+     "id": "e4x_P2_RSF_cref1e3_s43",
+     "lane": 1,
+     "start_tw": "12-22 12:42",
+     "end_tw": "12-22 13:08",
+     "min": 26.6,
+     "running": false,
+     "prio": 226,
+     "src": "measured RSF s42 26.3-26.9"
+    },
+    {
+     "id": "e4x_P3E_CK_R3_s42_S5",
+     "lane": 1,
+     "start_tw": "12-22 13:09",
+     "end_tw": "12-22 13:18",
+     "min": 9.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P3E_MATCHED",
+     "lane": 1,
+     "start_tw": "12-22 13:18",
+     "end_tw": "12-22 13:23",
+     "min": 5.0,
+     "running": false,
+     "prio": 85,
+     "src": "CPU analysis; est 15"
+    },
+    {
+     "id": "e4x_P2_RSF_ts39_s43",
+     "lane": 1,
+     "start_tw": "12-22 13:24",
+     "end_tw": "12-22 14:39",
+     "min": 75.5,
+     "running": false,
+     "prio": 227,
+     "src": "measured ts39 s42 75.5"
+    },
+    {
+     "id": "e4x_P3E_CK_R3_s43_S5",
+     "lane": 1,
+     "start_tw": "12-22 14:40",
+     "end_tw": "12-22 14:49",
+     "min": 9.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P2_RSF_p8bstd_s43",
+     "lane": 1,
+     "start_tw": "12-22 14:49",
+     "end_tw": "12-22 17:30",
+     "min": 161.0,
+     "running": false,
+     "prio": 228,
+     "src": "measured p8bstd s42 160.8"
+    },
+    {
+     "id": "e4x_P3E_CK_R3_s44_S4",
+     "lane": 1,
+     "start_tw": "12-22 17:31",
+     "end_tw": "12-22 17:36",
+     "min": 4.6,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P3E_GATE_S5_s44",
+     "lane": 1,
+     "start_tw": "12-22 17:36",
+     "end_tw": "12-22 17:36",
+     "min": 0.2,
+     "running": false,
+     "prio": 85,
+     "src": "measured gates ~0.1"
+    },
+    {
+     "id": "e4x_P3E_TEST_STATS_s42",
+     "lane": 1,
+     "start_tw": "12-22 17:37",
+     "end_tw": "12-22 17:38",
+     "min": 1.0,
+     "running": false,
+     "prio": 85,
+     "src": "measured 0.9-1.0"
+    },
+    {
+     "id": "e4x_P3E_TEST_STATS_s43",
+     "lane": 1,
+     "start_tw": "12-22 17:38",
+     "end_tw": "12-22 17:39",
+     "min": 1.0,
+     "running": false,
+     "prio": 85,
+     "src": "measured 0.9-1.0"
+    },
+    {
+     "id": "e4x_P2_RSF_base_s44",
+     "lane": 1,
+     "start_tw": "12-22 17:40",
+     "end_tw": "12-22 18:06",
+     "min": 26.6,
+     "running": false,
+     "prio": 229,
+     "src": "measured RSF s42 26.3-26.9"
+    },
+    {
+     "id": "e4x_P2X_RUB_r32a64g_s44",
+     "lane": 1,
+     "start_tw": "12-22 18:07",
+     "end_tw": "12-22 18:45",
+     "min": 38.5,
+     "running": false,
+     "prio": 230,
+     "src": "0.7 x planner estimate 55 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_RUB_k40s3_s44",
+     "lane": 1,
+     "start_tw": "12-22 18:46",
+     "end_tw": "12-22 19:21",
+     "min": 35.0,
+     "running": false,
+     "prio": 231,
+     "src": "0.7 x planner estimate 50 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P3E_CK_R0_s44_S5",
+     "lane": 1,
+     "start_tw": "12-22 19:21",
+     "end_tw": "12-22 19:30",
+     "min": 9.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P2X_RUB_ema09_s44",
+     "lane": 1,
+     "start_tw": "12-22 19:31",
+     "end_tw": "12-22 20:13",
+     "min": 42.0,
+     "running": false,
+     "prio": 232,
+     "src": "0.7 x planner estimate 60 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2_RSF_pooled_s44",
+     "lane": 1,
+     "start_tw": "12-22 20:13",
+     "end_tw": "12-22 20:40",
+     "min": 26.6,
+     "running": false,
+     "prio": 233,
+     "src": "measured RSF s42 26.3-26.9"
+    },
+    {
+     "id": "e4x_P3E_CK_R1_s44_S5",
+     "lane": 1,
+     "start_tw": "12-22 20:40",
+     "end_tw": "12-22 20:49",
+     "min": 9.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P2_RSF_lr3e4_s44",
+     "lane": 1,
+     "start_tw": "12-22 20:50",
+     "end_tw": "12-22 21:17",
+     "min": 26.6,
+     "running": false,
+     "prio": 234,
+     "src": "measured RSF s42 26.3-26.9"
+    },
+    {
+     "id": "e4x_P2_RSF_cref1e3_s44",
+     "lane": 1,
+     "start_tw": "12-22 21:17",
+     "end_tw": "12-22 21:44",
+     "min": 26.6,
+     "running": false,
+     "prio": 235,
+     "src": "measured RSF s42 26.3-26.9"
+    },
+    {
+     "id": "e4x_P3E_CK_R2_s44_S5",
+     "lane": 1,
+     "start_tw": "12-22 21:44",
+     "end_tw": "12-22 21:53",
+     "min": 9.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P2_RSF_ts39_s44",
+     "lane": 1,
+     "start_tw": "12-22 21:54",
+     "end_tw": "12-22 23:09",
+     "min": 75.5,
+     "running": false,
+     "prio": 236,
+     "src": "measured ts39 s42 75.5"
+    },
+    {
+     "id": "e4x_P3E_CK_R3_s44_S5",
+     "lane": 1,
+     "start_tw": "12-22 23:10",
+     "end_tw": "12-22 23:19",
+     "min": 9.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P2_RSF_p8bstd_s44",
+     "lane": 1,
+     "start_tw": "12-22 23:19",
+     "end_tw": "12-23 02:00",
+     "min": 161.0,
+     "running": false,
+     "prio": 237,
+     "src": "measured p8bstd s42 160.8"
+    },
+    {
+     "id": "e4x_P3E_TEST_STATS_s44",
+     "lane": 1,
+     "start_tw": "12-23 02:01",
+     "end_tw": "12-23 02:02",
+     "min": 1.0,
+     "running": false,
+     "prio": 85,
+     "src": "measured 0.9-1.0"
+    },
+    {
+     "id": "e4x_P2_RSL_lr3e4_c1_s42",
+     "lane": 1,
+     "start_tw": "12-23 02:02",
+     "end_tw": "12-23 02:29",
+     "min": 26.6,
+     "running": false,
+     "prio": 238,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    },
+    {
+     "id": "e4x_P2_RSL_lr3e4_c1e2_s42",
+     "lane": 1,
+     "start_tw": "12-23 02:29",
+     "end_tw": "12-23 02:56",
+     "min": 26.6,
+     "running": false,
+     "prio": 239,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    },
+    {
+     "id": "e4x_P2_RSL_lr2e4_s42",
+     "lane": 1,
+     "start_tw": "12-23 02:56",
+     "end_tw": "12-23 03:23",
+     "min": 26.6,
+     "running": false,
+     "prio": 240,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    },
+    {
+     "id": "e4x_P2_RSL_lr3e4_c1_s43",
+     "lane": 1,
+     "start_tw": "12-23 03:23",
+     "end_tw": "12-23 03:50",
+     "min": 26.6,
+     "running": false,
+     "prio": 241,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    },
+    {
+     "id": "e4x_P2_RSL_lr3e4_c1e2_s43",
+     "lane": 1,
+     "start_tw": "12-23 03:51",
+     "end_tw": "12-23 04:17",
+     "min": 26.6,
+     "running": false,
+     "prio": 242,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    },
+    {
+     "id": "e4x_P2_RSL_lr2e4_s43",
+     "lane": 1,
+     "start_tw": "12-23 04:18",
+     "end_tw": "12-23 04:44",
+     "min": 26.6,
+     "running": false,
+     "prio": 243,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    },
+    {
+     "id": "e4x_P2_RSL_lr3e4_c1_s44",
+     "lane": 1,
+     "start_tw": "12-23 04:45",
+     "end_tw": "12-23 05:11",
+     "min": 26.6,
+     "running": false,
+     "prio": 244,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    },
+    {
+     "id": "e4x_P2_RSL_lr3e4_c1e2_s44",
+     "lane": 1,
+     "start_tw": "12-23 05:12",
+     "end_tw": "12-23 05:38",
+     "min": 26.6,
+     "running": false,
+     "prio": 245,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    },
+    {
+     "id": "e4x_P2_RSL_lr2e4_s44",
+     "lane": 1,
+     "start_tw": "12-23 05:39",
+     "end_tw": "12-23 06:06",
+     "min": 26.6,
+     "running": false,
+     "prio": 246,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    }
+   ],
+   "stuck": [],
+   "lane_end_tw": {
+    "0": "12-23 13:49",
+    "1": "12-23 06:06"
+   },
+   "gpu_hours_remaining": {
+    "0": 36.2,
+    "1": 28.4
+   },
+   "closed": []
+  },
+  "low_open": {
+   "rows": [
+    {
+     "id": "e4x_P3E_R0_s44_S4",
+     "lane": 0,
+     "start_tw": "12-22 01:06",
+     "end_tw": "12-22 01:39",
+     "min": 33.0,
+     "running": true,
+     "prio": 120,
+     "src": "measured P3E S4 s42 (33.6-34.8)"
+    },
+    {
+     "id": "e4x_P3E_R1_s43_S4",
+     "lane": 0,
+     "start_tw": "12-22 01:39",
+     "end_tw": "12-22 02:12",
+     "min": 33.0,
+     "running": false,
+     "prio": 120,
+     "src": "measured P3E S4 s42 (33.6-34.8)"
+    },
+    {
+     "id": "e4x_P3E_R1_s44_S4",
+     "lane": 0,
+     "start_tw": "12-22 02:13",
+     "end_tw": "12-22 02:46",
+     "min": 33.0,
+     "running": false,
+     "prio": 120,
+     "src": "measured P3E S4 s42 (33.6-34.8)"
+    },
+    {
+     "id": "e4x_P3E_R2_s43_S4",
+     "lane": 0,
+     "start_tw": "12-22 02:46",
+     "end_tw": "12-22 03:19",
+     "min": 33.0,
+     "running": false,
+     "prio": 120,
+     "src": "measured P3E S4 s42 (33.6-34.8)"
+    },
+    {
+     "id": "e4x_P3E_R2_s44_S4",
+     "lane": 0,
+     "start_tw": "12-22 03:20",
+     "end_tw": "12-22 03:53",
+     "min": 33.0,
+     "running": false,
+     "prio": 120,
+     "src": "measured P3E S4 s42 (33.6-34.8)"
+    },
+    {
+     "id": "e4x_P3E_R3_s42_S4",
+     "lane": 0,
+     "start_tw": "12-22 03:53",
+     "end_tw": "12-22 04:26",
+     "min": 33.0,
+     "running": false,
+     "prio": 120,
+     "src": "measured P3E S4 s42 (33.6-34.8)"
+    },
+    {
+     "id": "e4x_P3E_R3_s43_S4",
+     "lane": 0,
+     "start_tw": "12-22 04:27",
+     "end_tw": "12-22 05:00",
+     "min": 33.0,
+     "running": false,
+     "prio": 120,
+     "src": "measured P3E S4 s42 (33.6-34.8)"
+    },
+    {
+     "id": "e4x_P3E_R0_s42_S5",
+     "lane": 0,
+     "start_tw": "12-22 05:00",
+     "end_tw": "12-22 06:00",
+     "min": 60.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R0_s43_S5",
+     "lane": 0,
+     "start_tw": "12-22 06:01",
+     "end_tw": "12-22 07:01",
+     "min": 60.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R1_s42_S5",
+     "lane": 0,
+     "start_tw": "12-22 07:01",
+     "end_tw": "12-22 08:01",
+     "min": 60.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R1_s43_S5",
+     "lane": 0,
+     "start_tw": "12-22 08:02",
+     "end_tw": "12-22 09:02",
+     "min": 60.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R2_s42_S5",
+     "lane": 0,
+     "start_tw": "12-22 09:02",
+     "end_tw": "12-22 10:02",
+     "min": 60.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R2_s43_S5",
+     "lane": 0,
+     "start_tw": "12-22 10:03",
+     "end_tw": "12-22 11:03",
+     "min": 60.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R3_s42_S5",
+     "lane": 0,
+     "start_tw": "12-22 11:03",
+     "end_tw": "12-22 12:03",
+     "min": 60.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R3_s43_S5",
+     "lane": 0,
+     "start_tw": "12-22 12:04",
+     "end_tw": "12-22 13:04",
+     "min": 60.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R3_s44_S4",
+     "lane": 0,
+     "start_tw": "12-22 13:04",
+     "end_tw": "12-22 13:37",
+     "min": 33.0,
+     "running": false,
+     "prio": 120,
+     "src": "measured P3E S4 s42 (33.6-34.8)"
+    },
+    {
+     "id": "e4x_P3E_TEST_R0_s42",
+     "lane": 0,
+     "start_tw": "12-22 13:38",
+     "end_tw": "12-22 13:47",
+     "min": 9.5,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R0_s43",
+     "lane": 0,
+     "start_tw": "12-22 13:48",
+     "end_tw": "12-22 13:57",
+     "min": 9.5,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R1_s42",
+     "lane": 0,
+     "start_tw": "12-22 13:58",
+     "end_tw": "12-22 14:07",
+     "min": 9.5,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R1_s43",
+     "lane": 0,
+     "start_tw": "12-22 14:08",
+     "end_tw": "12-22 14:17",
+     "min": 9.5,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R2_s42",
+     "lane": 0,
+     "start_tw": "12-22 14:18",
+     "end_tw": "12-22 14:27",
+     "min": 9.5,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R2_s43",
+     "lane": 0,
+     "start_tw": "12-22 14:28",
+     "end_tw": "12-22 14:37",
+     "min": 9.5,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R3_s42",
+     "lane": 0,
+     "start_tw": "12-22 14:38",
+     "end_tw": "12-22 14:47",
+     "min": 9.5,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R3_s43",
+     "lane": 0,
+     "start_tw": "12-22 14:48",
+     "end_tw": "12-22 14:57",
+     "min": 9.5,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P2_XM_nft_c4428em6_s42",
+     "lane": 0,
+     "start_tw": "12-22 14:58",
+     "end_tw": "12-22 15:23",
+     "min": 25.5,
+     "running": false,
+     "prio": 150,
+     "src": "0.7 x planner estimate 51 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2_XM_ddpo_b903em6_s42",
+     "lane": 0,
+     "start_tw": "12-22 15:24",
+     "end_tw": "12-22 15:48",
+     "min": 24.0,
+     "running": false,
+     "prio": 151,
+     "src": "0.7 x planner estimate 48 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P3E_R0_s44_S5",
+     "lane": 0,
+     "start_tw": "12-22 15:48",
+     "end_tw": "12-22 16:48",
+     "min": 60.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R1_s44_S5",
+     "lane": 0,
+     "start_tw": "12-22 16:49",
+     "end_tw": "12-22 17:49",
+     "min": 60.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R2_s44_S5",
+     "lane": 0,
+     "start_tw": "12-22 17:49",
+     "end_tw": "12-22 18:49",
+     "min": 60.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R3_s44_S5",
+     "lane": 0,
+     "start_tw": "12-22 18:50",
+     "end_tw": "12-22 19:50",
+     "min": 60.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_TEST_R0_s44",
+     "lane": 0,
+     "start_tw": "12-22 19:50",
+     "end_tw": "12-22 20:00",
+     "min": 9.5,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R1_s44",
+     "lane": 0,
+     "start_tw": "12-22 20:00",
+     "end_tw": "12-22 20:10",
+     "min": 9.5,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R2_s44",
+     "lane": 0,
+     "start_tw": "12-22 20:10",
+     "end_tw": "12-22 20:20",
+     "min": 9.5,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R3_s44",
+     "lane": 0,
+     "start_tw": "12-22 20:20",
+     "end_tw": "12-22 20:30",
+     "min": 9.5,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P2_V1D_smoke",
+     "lane": 0,
+     "start_tw": "12-22 20:30",
+     "end_tw": "12-22 20:35",
+     "min": 5.0,
+     "running": false,
+     "prio": 152,
+     "src": "0.7 x planner estimate 10 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2_V1D_ddpo_formal_s42",
+     "lane": 0,
+     "start_tw": "12-22 20:36",
+     "end_tw": "12-22 21:03",
+     "min": 27.5,
+     "running": false,
+     "prio": 153,
+     "src": "0.7 x planner estimate 55 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2_V1D_ddpo_formal_s43",
+     "lane": 0,
+     "start_tw": "12-22 21:04",
+     "end_tw": "12-22 21:31",
+     "min": 27.5,
+     "running": false,
+     "prio": 154,
+     "src": "0.7 x planner estimate 55 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2_V1D_ddpo_formal_s44",
+     "lane": 0,
+     "start_tw": "12-22 21:32",
+     "end_tw": "12-22 21:59",
+     "min": 27.5,
+     "running": false,
+     "prio": 155,
+     "src": "0.7 x planner estimate 55 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_smoke",
+     "lane": 0,
+     "start_tw": "12-22 22:00",
+     "end_tw": "12-22 22:12",
+     "min": 12.5,
+     "running": false,
+     "prio": 180,
+     "src": "0.7 x planner estimate 25 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_ddpo_kl_s42",
+     "lane": 0,
+     "start_tw": "12-22 22:13",
+     "end_tw": "12-22 22:34",
+     "min": 21.0,
+     "running": false,
+     "prio": 181,
+     "src": "0.7 x planner estimate 42 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_ddpo_mse_s42",
+     "lane": 0,
+     "start_tw": "12-22 22:34",
+     "end_tw": "12-22 22:55",
+     "min": 21.0,
+     "running": false,
+     "prio": 182,
+     "src": "0.7 x planner estimate 42 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_ddpo_wmse_s42",
+     "lane": 0,
+     "start_tw": "12-22 22:56",
+     "end_tw": "12-22 23:17",
+     "min": 21.0,
+     "running": false,
+     "prio": 183,
+     "src": "0.7 x planner estimate 42 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_nft_mse_s42",
+     "lane": 0,
+     "start_tw": "12-22 23:17",
+     "end_tw": "12-22 23:37",
+     "min": 20.0,
+     "running": false,
+     "prio": 184,
+     "src": "0.7 x planner estimate 40 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_nft_wmse_s42",
+     "lane": 0,
+     "start_tw": "12-22 23:38",
+     "end_tw": "12-22 23:58",
+     "min": 20.0,
+     "running": false,
+     "prio": 185,
+     "src": "0.7 x planner estimate 40 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_ckpt_diag",
+     "lane": 0,
+     "start_tw": "12-22 23:58",
+     "end_tw": "12-23 00:13",
+     "min": 15.0,
+     "running": false,
+     "prio": 186,
+     "src": "0.7 x planner estimate 30 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_RUB_smoke_full",
+     "lane": 0,
+     "start_tw": "12-23 00:14",
+     "end_tw": "12-23 00:26",
+     "min": 12.5,
+     "running": false,
+     "prio": 187,
+     "src": "0.7 x planner estimate 25 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_RUB_base4030_5090",
+     "lane": 0,
+     "start_tw": "12-23 00:27",
+     "end_tw": "12-23 00:33",
+     "min": 6.0,
+     "running": false,
+     "prio": 188,
+     "src": "0.7 x planner estimate 12 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_RUB_full_pilot25_s42",
+     "lane": 0,
+     "start_tw": "12-23 00:33",
+     "end_tw": "12-23 01:36",
+     "min": 62.5,
+     "running": false,
+     "prio": 189,
+     "src": "0.7 x planner estimate 125 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_RUB_full_gate",
+     "lane": 0,
+     "start_tw": "12-23 01:36",
+     "end_tw": "12-23 01:36",
+     "min": 0.1,
+     "running": false,
+     "prio": 190,
+     "src": "gate/collect ~0.1"
+    },
+    {
+     "id": "e4x_P2_XM_nft_c4428em6_s43",
+     "lane": 0,
+     "start_tw": "12-23 01:37",
+     "end_tw": "12-23 02:02",
+     "min": 25.5,
+     "running": false,
+     "prio": 200,
+     "src": "0.7 x planner estimate 51 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2_XM_ddpo_b903em6_s43",
+     "lane": 0,
+     "start_tw": "12-23 02:03",
+     "end_tw": "12-23 02:27",
+     "min": 24.0,
+     "running": false,
+     "prio": 201,
+     "src": "0.7 x planner estimate 48 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2_XM_nft_c4428em6_s44",
+     "lane": 0,
+     "start_tw": "12-23 02:27",
+     "end_tw": "12-23 02:53",
+     "min": 25.5,
+     "running": false,
+     "prio": 202,
+     "src": "0.7 x planner estimate 51 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2_XM_ddpo_b903em6_s44",
+     "lane": 0,
+     "start_tw": "12-23 02:53",
+     "end_tw": "12-23 03:17",
+     "min": 24.0,
+     "running": false,
+     "prio": 203,
+     "src": "0.7 x planner estimate 48 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_rep_gate_ddpo",
+     "lane": 0,
+     "start_tw": "12-23 03:18",
+     "end_tw": "12-23 03:18",
+     "min": 0.1,
+     "running": false,
+     "prio": 204,
+     "src": "gate/collect ~0.1"
+    },
+    {
+     "id": "e4x_P2X_REG_rep_gate_nft",
+     "lane": 0,
+     "start_tw": "12-23 03:18",
+     "end_tw": "12-23 03:18",
+     "min": 0.1,
+     "running": false,
+     "prio": 205,
+     "src": "gate/collect ~0.1"
+    },
+    {
+     "id": "e4x_P2X_REG_ddpo_mse_s43",
+     "lane": 0,
+     "start_tw": "12-23 03:19",
+     "end_tw": "12-23 03:40",
+     "min": 21.0,
+     "running": false,
+     "prio": 206,
+     "src": "0.7 x planner estimate 42 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_ddpo_kl_s43",
+     "lane": 0,
+     "start_tw": "12-23 03:40",
+     "end_tw": "12-23 04:01",
+     "min": 21.0,
+     "running": false,
+     "prio": 207,
+     "src": "0.7 x planner estimate 42 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_ddpo_mse_s44",
+     "lane": 0,
+     "start_tw": "12-23 04:02",
+     "end_tw": "12-23 04:23",
+     "min": 21.0,
+     "running": false,
+     "prio": 208,
+     "src": "0.7 x planner estimate 42 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_ddpo_kl_s44",
+     "lane": 0,
+     "start_tw": "12-23 04:23",
+     "end_tw": "12-23 04:44",
+     "min": 21.0,
+     "running": false,
+     "prio": 209,
+     "src": "0.7 x planner estimate 42 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_nft_wmse_s43",
+     "lane": 0,
+     "start_tw": "12-23 04:45",
+     "end_tw": "12-23 05:05",
+     "min": 20.0,
+     "running": false,
+     "prio": 210,
+     "src": "0.7 x planner estimate 40 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_nft_mse_s43",
+     "lane": 0,
+     "start_tw": "12-23 05:05",
+     "end_tw": "12-23 05:25",
+     "min": 20.0,
+     "running": false,
+     "prio": 211,
+     "src": "0.7 x planner estimate 40 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_nft_wmse_s44",
+     "lane": 0,
+     "start_tw": "12-23 05:26",
+     "end_tw": "12-23 05:46",
+     "min": 20.0,
+     "running": false,
+     "prio": 212,
+     "src": "0.7 x planner estimate 40 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_nft_mse_s44",
+     "lane": 0,
+     "start_tw": "12-23 05:46",
+     "end_tw": "12-23 06:06",
+     "min": 20.0,
+     "running": false,
+     "prio": 213,
+     "src": "0.7 x planner estimate 40 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_AR2_ctl_pi_d12_s42",
+     "lane": 1,
+     "start_tw": "12-22 00:47",
+     "end_tw": "12-22 01:26",
+     "min": 39.0,
+     "running": true,
+     "prio": 164,
+     "src": "measured AR2 5070Ti 39.2-40.2"
+    },
+    {
+     "id": "e4x_P2X_AR2_ctl_dual_d12_s42",
+     "lane": 1,
+     "start_tw": "12-22 01:26",
+     "end_tw": "12-22 02:05",
+     "min": 39.0,
+     "running": false,
+     "prio": 165,
+     "src": "measured AR2 5070Ti 39.2-40.2"
+    },
+    {
+     "id": "e4x_P3E_CK_R0_s43_S4",
+     "lane": 1,
+     "start_tw": "12-22 02:05",
+     "end_tw": "12-22 02:10",
+     "min": 4.5,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P3E_CK_R0_s44_S4",
+     "lane": 1,
+     "start_tw": "12-22 02:10",
+     "end_tw": "12-22 02:15",
+     "min": 4.5,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P3E_CK_R1_s43_S4",
+     "lane": 1,
+     "start_tw": "12-22 02:15",
+     "end_tw": "12-22 02:20",
+     "min": 4.5,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P2X_AR2_ctl_prop_d12_s42",
+     "lane": 1,
+     "start_tw": "12-22 02:20",
+     "end_tw": "12-22 02:59",
+     "min": 39.0,
+     "running": false,
+     "prio": 166,
+     "src": "measured AR2 5070Ti 39.2-40.2"
+    },
+    {
+     "id": "e4x_P3E_CK_R1_s44_S4",
+     "lane": 1,
+     "start_tw": "12-22 03:00",
+     "end_tw": "12-22 03:04",
+     "min": 4.5,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P2X_RUB_smoke_ws2",
+     "lane": 1,
+     "start_tw": "12-22 03:05",
+     "end_tw": "12-22 03:12",
+     "min": 7.5,
+     "running": false,
+     "prio": 192,
+     "src": "0.7 x planner estimate 15 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_RUB_base4030_ws2",
+     "lane": 1,
+     "start_tw": "12-22 03:13",
+     "end_tw": "12-22 03:19",
+     "min": 6.0,
+     "running": false,
+     "prio": 193,
+     "src": "0.7 x planner estimate 12 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_RUB_r32a64g_s42",
+     "lane": 1,
+     "start_tw": "12-22 03:19",
+     "end_tw": "12-22 03:47",
+     "min": 27.5,
+     "running": false,
+     "prio": 194,
+     "src": "0.7 x planner estimate 55 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P3E_CK_R2_s43_S4",
+     "lane": 1,
+     "start_tw": "12-22 03:47",
+     "end_tw": "12-22 03:52",
+     "min": 4.5,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P2X_RUB_k40s3_s42",
+     "lane": 1,
+     "start_tw": "12-22 03:52",
+     "end_tw": "12-22 04:17",
+     "min": 25.0,
+     "running": false,
+     "prio": 195,
+     "src": "0.7 x planner estimate 50 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P3E_CK_R2_s44_S4",
+     "lane": 1,
+     "start_tw": "12-22 04:18",
+     "end_tw": "12-22 04:22",
+     "min": 4.5,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P2X_RUB_ema09_s42",
+     "lane": 1,
+     "start_tw": "12-22 04:23",
+     "end_tw": "12-22 04:53",
+     "min": 30.0,
+     "running": false,
+     "prio": 196,
+     "src": "0.7 x planner estimate 60 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P3E_CK_R3_s42_S4",
+     "lane": 1,
+     "start_tw": "12-22 04:53",
+     "end_tw": "12-22 04:58",
+     "min": 4.5,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P3E_GATE_S5_s42",
+     "lane": 1,
+     "start_tw": "12-22 04:58",
+     "end_tw": "12-22 04:58",
+     "min": 0.1,
+     "running": false,
+     "prio": 85,
+     "src": "measured gates ~0.1"
+    },
+    {
+     "id": "e4x_P2X_AR2_rep_gate_pirl",
+     "lane": 1,
+     "start_tw": "12-22 04:59",
+     "end_tw": "12-22 04:59",
+     "min": 0.1,
+     "running": false,
+     "prio": 214,
+     "src": "gate/collect ~0.1"
+    },
+    {
+     "id": "e4x_P2X_AR2_rep_gate_piemadb",
+     "lane": 1,
+     "start_tw": "12-22 04:59",
+     "end_tw": "12-22 04:59",
+     "min": 0.1,
+     "running": false,
+     "prio": 215,
+     "src": "gate/collect ~0.1"
+    },
+    {
+     "id": "e4x_P2X_AR2_pirl_d12_s43",
+     "lane": 1,
+     "start_tw": "12-22 05:00",
+     "end_tw": "12-22 05:39",
+     "min": 39.0,
+     "running": false,
+     "prio": 216,
+     "src": "measured AR2 5070Ti 39.2-40.2"
+    },
+    {
+     "id": "e4x_P3E_CK_R3_s43_S4",
+     "lane": 1,
+     "start_tw": "12-22 05:39",
+     "end_tw": "12-22 05:44",
+     "min": 4.5,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P3E_GATE_S5_s43",
+     "lane": 1,
+     "start_tw": "12-22 05:44",
+     "end_tw": "12-22 05:44",
+     "min": 0.1,
+     "running": false,
+     "prio": 85,
+     "src": "measured gates ~0.1"
+    },
+    {
+     "id": "e4x_P2X_AR2_pirl_d12_s44",
+     "lane": 1,
+     "start_tw": "12-22 05:45",
+     "end_tw": "12-22 06:24",
+     "min": 39.0,
+     "running": false,
+     "prio": 217,
+     "src": "measured AR2 5070Ti 39.2-40.2"
+    },
+    {
+     "id": "e4x_P3E_CK_R0_s42_S5",
+     "lane": 1,
+     "start_tw": "12-22 06:24",
+     "end_tw": "12-22 06:30",
+     "min": 6.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P2X_AR2_piemadb_d12_s43",
+     "lane": 1,
+     "start_tw": "12-22 06:31",
+     "end_tw": "12-22 07:10",
+     "min": 39.0,
+     "running": false,
+     "prio": 218,
+     "src": "measured AR2 5070Ti 39.2-40.2"
+    },
+    {
+     "id": "e4x_P3E_CK_R0_s43_S5",
+     "lane": 1,
+     "start_tw": "12-22 07:10",
+     "end_tw": "12-22 07:16",
+     "min": 6.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P2X_AR2_piemadb_d12_s44",
+     "lane": 1,
+     "start_tw": "12-22 07:17",
+     "end_tw": "12-22 07:56",
+     "min": 39.0,
+     "running": false,
+     "prio": 219,
+     "src": "measured AR2 5070Ti 39.2-40.2"
+    },
+    {
+     "id": "e4x_P2_RSF_base_s43",
+     "lane": 1,
+     "start_tw": "12-22 07:56",
+     "end_tw": "12-22 08:22",
+     "min": 26.0,
+     "running": false,
+     "prio": 220,
+     "src": "measured RSF s42 26.3-26.9"
+    },
+    {
+     "id": "e4x_P3E_CK_R1_s42_S5",
+     "lane": 1,
+     "start_tw": "12-22 08:23",
+     "end_tw": "12-22 08:29",
+     "min": 6.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P2X_RUB_r32a64g_s43",
+     "lane": 1,
+     "start_tw": "12-22 08:29",
+     "end_tw": "12-22 08:57",
+     "min": 27.5,
+     "running": false,
+     "prio": 221,
+     "src": "0.7 x planner estimate 55 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_RUB_k40s3_s43",
+     "lane": 1,
+     "start_tw": "12-22 08:57",
+     "end_tw": "12-22 09:22",
+     "min": 25.0,
+     "running": false,
+     "prio": 222,
+     "src": "0.7 x planner estimate 50 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P3E_CK_R1_s43_S5",
+     "lane": 1,
+     "start_tw": "12-22 09:23",
+     "end_tw": "12-22 09:29",
+     "min": 6.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P2X_RUB_ema09_s43",
+     "lane": 1,
+     "start_tw": "12-22 09:29",
+     "end_tw": "12-22 09:59",
+     "min": 30.0,
+     "running": false,
+     "prio": 223,
+     "src": "0.7 x planner estimate 60 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2_RSF_pooled_s43",
+     "lane": 1,
+     "start_tw": "12-22 10:00",
+     "end_tw": "12-22 10:26",
+     "min": 26.0,
+     "running": false,
+     "prio": 224,
+     "src": "measured RSF s42 26.3-26.9"
+    },
+    {
+     "id": "e4x_P3E_CK_R2_s42_S5",
+     "lane": 1,
+     "start_tw": "12-22 10:26",
+     "end_tw": "12-22 10:32",
+     "min": 6.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P2_RSF_lr3e4_s43",
+     "lane": 1,
+     "start_tw": "12-22 10:33",
+     "end_tw": "12-22 10:59",
+     "min": 26.0,
+     "running": false,
+     "prio": 225,
+     "src": "measured RSF s42 26.3-26.9"
+    },
+    {
+     "id": "e4x_P2_RSF_cref1e3_s43",
+     "lane": 1,
+     "start_tw": "12-22 10:59",
+     "end_tw": "12-22 11:25",
+     "min": 26.0,
+     "running": false,
+     "prio": 226,
+     "src": "measured RSF s42 26.3-26.9"
+    },
+    {
+     "id": "e4x_P3E_CK_R2_s43_S5",
+     "lane": 1,
+     "start_tw": "12-22 11:26",
+     "end_tw": "12-22 11:32",
+     "min": 6.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P2_RSF_ts39_s43",
+     "lane": 1,
+     "start_tw": "12-22 11:32",
+     "end_tw": "12-22 12:46",
+     "min": 74.0,
+     "running": false,
+     "prio": 227,
+     "src": "measured ts39 s42 75.5"
+    },
+    {
+     "id": "e4x_P3E_CK_R3_s42_S5",
+     "lane": 1,
+     "start_tw": "12-22 12:47",
+     "end_tw": "12-22 12:53",
+     "min": 6.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P3E_MATCHED",
+     "lane": 1,
+     "start_tw": "12-22 12:53",
+     "end_tw": "12-22 12:55",
+     "min": 2.0,
+     "running": false,
+     "prio": 85,
+     "src": "CPU analysis; est 15"
+    },
+    {
+     "id": "e4x_P2_RSF_p8bstd_s43",
+     "lane": 1,
+     "start_tw": "12-22 12:56",
+     "end_tw": "12-22 15:34",
+     "min": 158.0,
+     "running": false,
+     "prio": 228,
+     "src": "measured p8bstd s42 160.8"
+    },
+    {
+     "id": "e4x_P3E_CK_R3_s43_S5",
+     "lane": 1,
+     "start_tw": "12-22 15:34",
+     "end_tw": "12-22 15:40",
+     "min": 6.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P3E_CK_R3_s44_S4",
+     "lane": 1,
+     "start_tw": "12-22 15:41",
+     "end_tw": "12-22 15:45",
+     "min": 4.5,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P3E_GATE_S5_s44",
+     "lane": 1,
+     "start_tw": "12-22 15:46",
+     "end_tw": "12-22 15:46",
+     "min": 0.1,
+     "running": false,
+     "prio": 85,
+     "src": "measured gates ~0.1"
+    },
+    {
+     "id": "e4x_P3E_TEST_STATS_s42",
+     "lane": 1,
+     "start_tw": "12-22 15:47",
+     "end_tw": "12-22 15:47",
+     "min": 0.9,
+     "running": false,
+     "prio": 85,
+     "src": "measured 0.9-1.0"
+    },
+    {
+     "id": "e4x_P3E_TEST_STATS_s43",
+     "lane": 1,
+     "start_tw": "12-22 15:48",
+     "end_tw": "12-22 15:49",
+     "min": 0.9,
+     "running": false,
+     "prio": 85,
+     "src": "measured 0.9-1.0"
+    },
+    {
+     "id": "e4x_P2_RSF_base_s44",
+     "lane": 1,
+     "start_tw": "12-22 15:49",
+     "end_tw": "12-22 16:15",
+     "min": 26.0,
+     "running": false,
+     "prio": 229,
+     "src": "measured RSF s42 26.3-26.9"
+    },
+    {
+     "id": "e4x_P2X_RUB_r32a64g_s44",
+     "lane": 1,
+     "start_tw": "12-22 16:16",
+     "end_tw": "12-22 16:43",
+     "min": 27.5,
+     "running": false,
+     "prio": 230,
+     "src": "0.7 x planner estimate 55 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_RUB_k40s3_s44",
+     "lane": 1,
+     "start_tw": "12-22 16:44",
+     "end_tw": "12-22 17:09",
+     "min": 25.0,
+     "running": false,
+     "prio": 231,
+     "src": "0.7 x planner estimate 50 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P3E_CK_R0_s44_S5",
+     "lane": 1,
+     "start_tw": "12-22 17:09",
+     "end_tw": "12-22 17:15",
+     "min": 6.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P2X_RUB_ema09_s44",
+     "lane": 1,
+     "start_tw": "12-22 17:16",
+     "end_tw": "12-22 17:46",
+     "min": 30.0,
+     "running": false,
+     "prio": 232,
+     "src": "0.7 x planner estimate 60 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2_RSF_pooled_s44",
+     "lane": 1,
+     "start_tw": "12-22 17:46",
+     "end_tw": "12-22 18:12",
+     "min": 26.0,
+     "running": false,
+     "prio": 233,
+     "src": "measured RSF s42 26.3-26.9"
+    },
+    {
+     "id": "e4x_P3E_CK_R1_s44_S5",
+     "lane": 1,
+     "start_tw": "12-22 18:13",
+     "end_tw": "12-22 18:19",
+     "min": 6.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P2_RSF_lr3e4_s44",
+     "lane": 1,
+     "start_tw": "12-22 18:19",
+     "end_tw": "12-22 18:45",
+     "min": 26.0,
+     "running": false,
+     "prio": 234,
+     "src": "measured RSF s42 26.3-26.9"
+    },
+    {
+     "id": "e4x_P2_RSF_cref1e3_s44",
+     "lane": 1,
+     "start_tw": "12-22 18:46",
+     "end_tw": "12-22 19:12",
+     "min": 26.0,
+     "running": false,
+     "prio": 235,
+     "src": "measured RSF s42 26.3-26.9"
+    },
+    {
+     "id": "e4x_P3E_CK_R2_s44_S5",
+     "lane": 1,
+     "start_tw": "12-22 19:12",
+     "end_tw": "12-22 19:18",
+     "min": 6.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P2_RSF_ts39_s44",
+     "lane": 1,
+     "start_tw": "12-22 19:19",
+     "end_tw": "12-22 20:33",
+     "min": 74.0,
+     "running": false,
+     "prio": 236,
+     "src": "measured ts39 s42 75.5"
+    },
+    {
+     "id": "e4x_P3E_CK_R3_s44_S5",
+     "lane": 1,
+     "start_tw": "12-22 20:33",
+     "end_tw": "12-22 20:39",
+     "min": 6.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P3E_TEST_STATS_s44",
+     "lane": 1,
+     "start_tw": "12-22 20:40",
+     "end_tw": "12-22 20:41",
+     "min": 0.9,
+     "running": false,
+     "prio": 85,
+     "src": "measured 0.9-1.0"
+    },
+    {
+     "id": "e4x_P2_RSF_p8bstd_s44",
+     "lane": 1,
+     "start_tw": "12-22 20:41",
+     "end_tw": "12-22 23:19",
+     "min": 158.0,
+     "running": false,
+     "prio": 237,
+     "src": "measured p8bstd s42 160.8"
+    },
+    {
+     "id": "e4x_P2_RSL_lr3e4_c1_s42",
+     "lane": 1,
+     "start_tw": "12-22 23:20",
+     "end_tw": "12-22 23:46",
+     "min": 26.0,
+     "running": false,
+     "prio": 238,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    },
+    {
+     "id": "e4x_P2_RSL_lr3e4_c1e2_s42",
+     "lane": 1,
+     "start_tw": "12-22 23:46",
+     "end_tw": "12-23 00:12",
+     "min": 26.0,
+     "running": false,
+     "prio": 239,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    },
+    {
+     "id": "e4x_P2_RSL_lr2e4_s42",
+     "lane": 1,
+     "start_tw": "12-23 00:13",
+     "end_tw": "12-23 00:39",
+     "min": 26.0,
+     "running": false,
+     "prio": 240,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    },
+    {
+     "id": "e4x_P2_RSL_lr3e4_c1_s43",
+     "lane": 1,
+     "start_tw": "12-23 00:39",
+     "end_tw": "12-23 01:05",
+     "min": 26.0,
+     "running": false,
+     "prio": 241,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    },
+    {
+     "id": "e4x_P2_RSL_lr3e4_c1e2_s43",
+     "lane": 1,
+     "start_tw": "12-23 01:06",
+     "end_tw": "12-23 01:32",
+     "min": 26.0,
+     "running": false,
+     "prio": 242,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    },
+    {
+     "id": "e4x_P2_RSL_lr2e4_s43",
+     "lane": 1,
+     "start_tw": "12-23 01:32",
+     "end_tw": "12-23 01:58",
+     "min": 26.0,
+     "running": false,
+     "prio": 243,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    },
+    {
+     "id": "e4x_P2_RSL_lr3e4_c1_s44",
+     "lane": 1,
+     "start_tw": "12-23 01:59",
+     "end_tw": "12-23 02:25",
+     "min": 26.0,
+     "running": false,
+     "prio": 244,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    },
+    {
+     "id": "e4x_P2_RSL_lr3e4_c1e2_s44",
+     "lane": 1,
+     "start_tw": "12-23 02:25",
+     "end_tw": "12-23 02:51",
+     "min": 26.0,
+     "running": false,
+     "prio": 245,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    },
+    {
+     "id": "e4x_P2_RSL_lr2e4_s44",
+     "lane": 1,
+     "start_tw": "12-23 02:52",
+     "end_tw": "12-23 03:18",
+     "min": 26.0,
+     "running": false,
+     "prio": 246,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    }
+   ],
+   "stuck": [],
+   "lane_end_tw": {
+    "0": "12-23 06:06",
+    "1": "12-23 03:18"
+   },
+   "gpu_hours_remaining": {
+    "0": 28.5,
+    "1": 25.6
+   },
+   "closed": []
+  },
+  "high_open": {
+   "rows": [
+    {
+     "id": "e4x_P3E_R0_s44_S4",
+     "lane": 0,
+     "start_tw": "12-22 01:06",
+     "end_tw": "12-22 01:42",
+     "min": 36.0,
+     "running": true,
+     "prio": 120,
+     "src": "measured P3E S4 s42 (33.6-34.8)"
+    },
+    {
+     "id": "e4x_P3E_R1_s43_S4",
+     "lane": 0,
+     "start_tw": "12-22 01:42",
+     "end_tw": "12-22 02:18",
+     "min": 36.0,
+     "running": false,
+     "prio": 120,
+     "src": "measured P3E S4 s42 (33.6-34.8)"
+    },
+    {
+     "id": "e4x_P3E_R1_s44_S4",
+     "lane": 0,
+     "start_tw": "12-22 02:19",
+     "end_tw": "12-22 02:55",
+     "min": 36.0,
+     "running": false,
+     "prio": 120,
+     "src": "measured P3E S4 s42 (33.6-34.8)"
+    },
+    {
+     "id": "e4x_P3E_R2_s43_S4",
+     "lane": 0,
+     "start_tw": "12-22 02:55",
+     "end_tw": "12-22 03:31",
+     "min": 36.0,
+     "running": false,
+     "prio": 120,
+     "src": "measured P3E S4 s42 (33.6-34.8)"
+    },
+    {
+     "id": "e4x_P3E_R2_s44_S4",
+     "lane": 0,
+     "start_tw": "12-22 03:32",
+     "end_tw": "12-22 04:08",
+     "min": 36.0,
+     "running": false,
+     "prio": 120,
+     "src": "measured P3E S4 s42 (33.6-34.8)"
+    },
+    {
+     "id": "e4x_P3E_R3_s42_S4",
+     "lane": 0,
+     "start_tw": "12-22 04:08",
+     "end_tw": "12-22 04:44",
+     "min": 36.0,
+     "running": false,
+     "prio": 120,
+     "src": "measured P3E S4 s42 (33.6-34.8)"
+    },
+    {
+     "id": "e4x_P3E_R3_s43_S4",
+     "lane": 0,
+     "start_tw": "12-22 04:45",
+     "end_tw": "12-22 05:21",
+     "min": 36.0,
+     "running": false,
+     "prio": 120,
+     "src": "measured P3E S4 s42 (33.6-34.8)"
+    },
+    {
+     "id": "e4x_P3E_R0_s42_S5",
+     "lane": 0,
+     "start_tw": "12-22 05:21",
+     "end_tw": "12-22 07:01",
+     "min": 100.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R0_s43_S5",
+     "lane": 0,
+     "start_tw": "12-22 07:02",
+     "end_tw": "12-22 08:42",
+     "min": 100.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R1_s42_S5",
+     "lane": 0,
+     "start_tw": "12-22 08:42",
+     "end_tw": "12-22 10:22",
+     "min": 100.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R1_s43_S5",
+     "lane": 0,
+     "start_tw": "12-22 10:23",
+     "end_tw": "12-22 12:03",
+     "min": 100.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R2_s42_S5",
+     "lane": 0,
+     "start_tw": "12-22 12:03",
+     "end_tw": "12-22 13:43",
+     "min": 100.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R2_s43_S5",
+     "lane": 0,
+     "start_tw": "12-22 13:44",
+     "end_tw": "12-22 15:24",
+     "min": 100.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R3_s42_S5",
+     "lane": 0,
+     "start_tw": "12-22 15:24",
+     "end_tw": "12-22 17:04",
+     "min": 100.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R3_s43_S5",
+     "lane": 0,
+     "start_tw": "12-22 17:05",
+     "end_tw": "12-22 18:45",
+     "min": 100.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R3_s44_S4",
+     "lane": 0,
+     "start_tw": "12-22 18:45",
+     "end_tw": "12-22 19:21",
+     "min": 36.0,
+     "running": false,
+     "prio": 120,
+     "src": "measured P3E S4 s42 (33.6-34.8)"
+    },
+    {
+     "id": "e4x_P3E_TEST_R0_s42",
+     "lane": 0,
+     "start_tw": "12-22 19:22",
+     "end_tw": "12-22 19:52",
+     "min": 30.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R0_s43",
+     "lane": 0,
+     "start_tw": "12-22 19:52",
+     "end_tw": "12-22 20:22",
+     "min": 30.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R1_s42",
+     "lane": 0,
+     "start_tw": "12-22 20:23",
+     "end_tw": "12-22 20:53",
+     "min": 30.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_R0_s44_S5",
+     "lane": 0,
+     "start_tw": "12-22 20:53",
+     "end_tw": "12-22 22:33",
+     "min": 100.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R1_s44_S5",
+     "lane": 0,
+     "start_tw": "12-22 22:34",
+     "end_tw": "12-23 00:14",
+     "min": 100.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R2_s44_S5",
+     "lane": 0,
+     "start_tw": "12-23 00:14",
+     "end_tw": "12-23 01:54",
+     "min": 100.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R3_s44_S5",
+     "lane": 0,
+     "start_tw": "12-23 01:55",
+     "end_tw": "12-23 03:35",
+     "min": 100.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_TEST_R0_s44",
+     "lane": 0,
+     "start_tw": "12-23 03:35",
+     "end_tw": "12-23 04:05",
+     "min": 30.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R1_s43",
+     "lane": 0,
+     "start_tw": "12-23 04:06",
+     "end_tw": "12-23 04:36",
+     "min": 30.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R1_s44",
+     "lane": 0,
+     "start_tw": "12-23 04:36",
+     "end_tw": "12-23 05:06",
+     "min": 30.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R2_s42",
+     "lane": 0,
+     "start_tw": "12-23 05:07",
+     "end_tw": "12-23 05:37",
+     "min": 30.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R2_s43",
+     "lane": 0,
+     "start_tw": "12-23 05:37",
+     "end_tw": "12-23 06:07",
+     "min": 30.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R2_s44",
+     "lane": 0,
+     "start_tw": "12-23 06:08",
+     "end_tw": "12-23 06:38",
+     "min": 30.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R3_s42",
+     "lane": 0,
+     "start_tw": "12-23 06:38",
+     "end_tw": "12-23 07:08",
+     "min": 30.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R3_s43",
+     "lane": 0,
+     "start_tw": "12-23 07:09",
+     "end_tw": "12-23 07:39",
+     "min": 30.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R3_s44",
+     "lane": 0,
+     "start_tw": "12-23 07:39",
+     "end_tw": "12-23 08:09",
+     "min": 30.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P2_XM_nft_c4428em6_s42",
+     "lane": 0,
+     "start_tw": "12-23 08:10",
+     "end_tw": "12-23 09:01",
+     "min": 51.0,
+     "running": false,
+     "prio": 150,
+     "src": "0.7 x planner estimate 51 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2_XM_ddpo_b903em6_s42",
+     "lane": 0,
+     "start_tw": "12-23 09:01",
+     "end_tw": "12-23 09:49",
+     "min": 48.0,
+     "running": false,
+     "prio": 151,
+     "src": "0.7 x planner estimate 48 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2_V1D_smoke",
+     "lane": 0,
+     "start_tw": "12-23 09:50",
+     "end_tw": "12-23 10:00",
+     "min": 10.0,
+     "running": false,
+     "prio": 152,
+     "src": "0.7 x planner estimate 10 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2_V1D_ddpo_formal_s42",
+     "lane": 0,
+     "start_tw": "12-23 10:00",
+     "end_tw": "12-23 10:55",
+     "min": 55.0,
+     "running": false,
+     "prio": 153,
+     "src": "0.7 x planner estimate 55 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2_V1D_ddpo_formal_s43",
+     "lane": 0,
+     "start_tw": "12-23 10:56",
+     "end_tw": "12-23 11:51",
+     "min": 55.0,
+     "running": false,
+     "prio": 154,
+     "src": "0.7 x planner estimate 55 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2_V1D_ddpo_formal_s44",
+     "lane": 0,
+     "start_tw": "12-23 11:51",
+     "end_tw": "12-23 12:46",
+     "min": 55.0,
+     "running": false,
+     "prio": 155,
+     "src": "0.7 x planner estimate 55 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_smoke",
+     "lane": 0,
+     "start_tw": "12-23 12:47",
+     "end_tw": "12-23 13:12",
+     "min": 25.0,
+     "running": false,
+     "prio": 180,
+     "src": "0.7 x planner estimate 25 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_ddpo_kl_s42",
+     "lane": 0,
+     "start_tw": "12-23 13:12",
+     "end_tw": "12-23 13:54",
+     "min": 42.0,
+     "running": false,
+     "prio": 181,
+     "src": "0.7 x planner estimate 42 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_ddpo_mse_s42",
+     "lane": 0,
+     "start_tw": "12-23 13:55",
+     "end_tw": "12-23 14:37",
+     "min": 42.0,
+     "running": false,
+     "prio": 182,
+     "src": "0.7 x planner estimate 42 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_ddpo_wmse_s42",
+     "lane": 0,
+     "start_tw": "12-23 14:37",
+     "end_tw": "12-23 15:19",
+     "min": 42.0,
+     "running": false,
+     "prio": 183,
+     "src": "0.7 x planner estimate 42 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_nft_mse_s42",
+     "lane": 0,
+     "start_tw": "12-23 15:20",
+     "end_tw": "12-23 16:00",
+     "min": 40.0,
+     "running": false,
+     "prio": 184,
+     "src": "0.7 x planner estimate 40 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_nft_wmse_s42",
+     "lane": 0,
+     "start_tw": "12-23 16:00",
+     "end_tw": "12-23 16:40",
+     "min": 40.0,
+     "running": false,
+     "prio": 185,
+     "src": "0.7 x planner estimate 40 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_ckpt_diag",
+     "lane": 0,
+     "start_tw": "12-23 16:41",
+     "end_tw": "12-23 17:11",
+     "min": 30.0,
+     "running": false,
+     "prio": 186,
+     "src": "0.7 x planner estimate 30 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_RUB_smoke_full",
+     "lane": 0,
+     "start_tw": "12-23 17:11",
+     "end_tw": "12-23 17:36",
+     "min": 25.0,
+     "running": false,
+     "prio": 187,
+     "src": "0.7 x planner estimate 25 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_RUB_base4030_5090",
+     "lane": 0,
+     "start_tw": "12-23 17:37",
+     "end_tw": "12-23 17:49",
+     "min": 12.0,
+     "running": false,
+     "prio": 188,
+     "src": "0.7 x planner estimate 12 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_RUB_full_pilot25_s42",
+     "lane": 0,
+     "start_tw": "12-23 17:49",
+     "end_tw": "12-23 19:54",
+     "min": 125.0,
+     "running": false,
+     "prio": 189,
+     "src": "0.7 x planner estimate 125 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_RUB_full_gate",
+     "lane": 0,
+     "start_tw": "12-23 19:55",
+     "end_tw": "12-23 20:00",
+     "min": 5.0,
+     "running": false,
+     "prio": 190,
+     "src": "gate/collect ~0.1"
+    },
+    {
+     "id": "e4x_P2_XM_nft_c4428em6_s43",
+     "lane": 0,
+     "start_tw": "12-23 20:00",
+     "end_tw": "12-23 20:51",
+     "min": 51.0,
+     "running": false,
+     "prio": 200,
+     "src": "0.7 x planner estimate 51 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2_XM_ddpo_b903em6_s43",
+     "lane": 0,
+     "start_tw": "12-23 20:52",
+     "end_tw": "12-23 21:40",
+     "min": 48.0,
+     "running": false,
+     "prio": 201,
+     "src": "0.7 x planner estimate 48 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2_XM_nft_c4428em6_s44",
+     "lane": 0,
+     "start_tw": "12-23 21:40",
+     "end_tw": "12-23 22:31",
+     "min": 51.0,
+     "running": false,
+     "prio": 202,
+     "src": "0.7 x planner estimate 51 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2_XM_ddpo_b903em6_s44",
+     "lane": 0,
+     "start_tw": "12-23 22:32",
+     "end_tw": "12-23 23:20",
+     "min": 48.0,
+     "running": false,
+     "prio": 203,
+     "src": "0.7 x planner estimate 48 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_rep_gate_ddpo",
+     "lane": 0,
+     "start_tw": "12-23 23:20",
+     "end_tw": "12-23 23:25",
+     "min": 5.0,
+     "running": false,
+     "prio": 204,
+     "src": "gate/collect ~0.1"
+    },
+    {
+     "id": "e4x_P2X_REG_rep_gate_nft",
+     "lane": 0,
+     "start_tw": "12-23 23:26",
+     "end_tw": "12-23 23:31",
+     "min": 5.0,
+     "running": false,
+     "prio": 205,
+     "src": "gate/collect ~0.1"
+    },
+    {
+     "id": "e4x_P2X_REG_ddpo_mse_s43",
+     "lane": 0,
+     "start_tw": "12-23 23:31",
+     "end_tw": "12-24 00:13",
+     "min": 42.0,
+     "running": false,
+     "prio": 206,
+     "src": "0.7 x planner estimate 42 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_ddpo_kl_s43",
+     "lane": 0,
+     "start_tw": "12-24 00:14",
+     "end_tw": "12-24 00:56",
+     "min": 42.0,
+     "running": false,
+     "prio": 207,
+     "src": "0.7 x planner estimate 42 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_ddpo_mse_s44",
+     "lane": 0,
+     "start_tw": "12-24 00:56",
+     "end_tw": "12-24 01:38",
+     "min": 42.0,
+     "running": false,
+     "prio": 208,
+     "src": "0.7 x planner estimate 42 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_ddpo_kl_s44",
+     "lane": 0,
+     "start_tw": "12-24 01:39",
+     "end_tw": "12-24 02:21",
+     "min": 42.0,
+     "running": false,
+     "prio": 209,
+     "src": "0.7 x planner estimate 42 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_nft_wmse_s43",
+     "lane": 0,
+     "start_tw": "12-24 02:21",
+     "end_tw": "12-24 03:01",
+     "min": 40.0,
+     "running": false,
+     "prio": 210,
+     "src": "0.7 x planner estimate 40 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_nft_mse_s43",
+     "lane": 0,
+     "start_tw": "12-24 03:02",
+     "end_tw": "12-24 03:42",
+     "min": 40.0,
+     "running": false,
+     "prio": 211,
+     "src": "0.7 x planner estimate 40 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_nft_wmse_s44",
+     "lane": 0,
+     "start_tw": "12-24 03:42",
+     "end_tw": "12-24 04:22",
+     "min": 40.0,
+     "running": false,
+     "prio": 212,
+     "src": "0.7 x planner estimate 40 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_nft_mse_s44",
+     "lane": 0,
+     "start_tw": "12-24 04:23",
+     "end_tw": "12-24 05:03",
+     "min": 40.0,
+     "running": false,
+     "prio": 213,
+     "src": "0.7 x planner estimate 40 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_AR2_ctl_pi_d12_s42",
+     "lane": 1,
+     "start_tw": "12-22 00:47",
+     "end_tw": "12-22 01:28",
+     "min": 41.0,
+     "running": true,
+     "prio": 164,
+     "src": "measured AR2 5070Ti 39.2-40.2"
+    },
+    {
+     "id": "e4x_P2X_AR2_ctl_dual_d12_s42",
+     "lane": 1,
+     "start_tw": "12-22 01:28",
+     "end_tw": "12-22 02:09",
+     "min": 41.0,
+     "running": false,
+     "prio": 165,
+     "src": "measured AR2 5070Ti 39.2-40.2"
+    },
+    {
+     "id": "e4x_P3E_CK_R0_s43_S4",
+     "lane": 1,
+     "start_tw": "12-22 02:09",
+     "end_tw": "12-22 02:17",
+     "min": 8.0,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P3E_CK_R0_s44_S4",
+     "lane": 1,
+     "start_tw": "12-22 02:18",
+     "end_tw": "12-22 02:26",
+     "min": 8.0,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P3E_CK_R1_s43_S4",
+     "lane": 1,
+     "start_tw": "12-22 02:26",
+     "end_tw": "12-22 02:34",
+     "min": 8.0,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P2X_AR2_ctl_prop_d12_s42",
+     "lane": 1,
+     "start_tw": "12-22 02:35",
+     "end_tw": "12-22 03:16",
+     "min": 41.0,
+     "running": false,
+     "prio": 166,
+     "src": "measured AR2 5070Ti 39.2-40.2"
+    },
+    {
+     "id": "e4x_P3E_CK_R1_s44_S4",
+     "lane": 1,
+     "start_tw": "12-22 03:16",
+     "end_tw": "12-22 03:24",
+     "min": 8.0,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P2X_RUB_smoke_ws2",
+     "lane": 1,
+     "start_tw": "12-22 03:25",
+     "end_tw": "12-22 03:40",
+     "min": 15.0,
+     "running": false,
+     "prio": 192,
+     "src": "0.7 x planner estimate 15 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P3E_CK_R2_s43_S4",
+     "lane": 1,
+     "start_tw": "12-22 03:40",
+     "end_tw": "12-22 03:48",
+     "min": 8.0,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P2X_RUB_base4030_ws2",
+     "lane": 1,
+     "start_tw": "12-22 03:49",
+     "end_tw": "12-22 04:01",
+     "min": 12.0,
+     "running": false,
+     "prio": 193,
+     "src": "0.7 x planner estimate 12 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_RUB_r32a64g_s42",
+     "lane": 1,
+     "start_tw": "12-22 04:01",
+     "end_tw": "12-22 04:56",
+     "min": 55.0,
+     "running": false,
+     "prio": 194,
+     "src": "0.7 x planner estimate 55 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P3E_CK_R2_s44_S4",
+     "lane": 1,
+     "start_tw": "12-22 04:57",
+     "end_tw": "12-22 05:05",
+     "min": 8.0,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P3E_CK_R3_s42_S4",
+     "lane": 1,
+     "start_tw": "12-22 05:05",
+     "end_tw": "12-22 05:13",
+     "min": 8.0,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P3E_GATE_S5_s42",
+     "lane": 1,
+     "start_tw": "12-22 05:14",
+     "end_tw": "12-22 05:17",
+     "min": 3.0,
+     "running": false,
+     "prio": 85,
+     "src": "measured gates ~0.1"
+    },
+    {
+     "id": "e4x_P2X_RUB_k40s3_s42",
+     "lane": 1,
+     "start_tw": "12-22 05:17",
+     "end_tw": "12-22 06:07",
+     "min": 50.0,
+     "running": false,
+     "prio": 195,
+     "src": "0.7 x planner estimate 50 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P3E_CK_R3_s43_S4",
+     "lane": 1,
+     "start_tw": "12-22 06:08",
+     "end_tw": "12-22 06:16",
+     "min": 8.0,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P3E_GATE_S5_s43",
+     "lane": 1,
+     "start_tw": "12-22 06:16",
+     "end_tw": "12-22 06:19",
+     "min": 3.0,
+     "running": false,
+     "prio": 85,
+     "src": "measured gates ~0.1"
+    },
+    {
+     "id": "e4x_P2X_RUB_ema09_s42",
+     "lane": 1,
+     "start_tw": "12-22 06:20",
+     "end_tw": "12-22 07:20",
+     "min": 60.0,
+     "running": false,
+     "prio": 196,
+     "src": "0.7 x planner estimate 60 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P3E_CK_R0_s42_S5",
+     "lane": 1,
+     "start_tw": "12-22 07:20",
+     "end_tw": "12-22 07:48",
+     "min": 28.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P2X_AR2_rep_gate_pirl",
+     "lane": 1,
+     "start_tw": "12-22 07:49",
+     "end_tw": "12-22 07:54",
+     "min": 5.0,
+     "running": false,
+     "prio": 214,
+     "src": "gate/collect ~0.1"
+    },
+    {
+     "id": "e4x_P2X_AR2_rep_gate_piemadb",
+     "lane": 1,
+     "start_tw": "12-22 07:54",
+     "end_tw": "12-22 07:59",
+     "min": 5.0,
+     "running": false,
+     "prio": 215,
+     "src": "gate/collect ~0.1"
+    },
+    {
+     "id": "e4x_P2X_AR2_pirl_d12_s43",
+     "lane": 1,
+     "start_tw": "12-22 08:00",
+     "end_tw": "12-22 08:41",
+     "min": 41.0,
+     "running": false,
+     "prio": 216,
+     "src": "measured AR2 5070Ti 39.2-40.2"
+    },
+    {
+     "id": "e4x_P2X_AR2_pirl_d12_s44",
+     "lane": 1,
+     "start_tw": "12-22 08:41",
+     "end_tw": "12-22 09:22",
+     "min": 41.0,
+     "running": false,
+     "prio": 217,
+     "src": "measured AR2 5070Ti 39.2-40.2"
+    },
+    {
+     "id": "e4x_P3E_CK_R0_s43_S5",
+     "lane": 1,
+     "start_tw": "12-22 09:23",
+     "end_tw": "12-22 09:51",
+     "min": 28.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P2X_AR2_piemadb_d12_s43",
+     "lane": 1,
+     "start_tw": "12-22 09:51",
+     "end_tw": "12-22 10:32",
+     "min": 41.0,
+     "running": false,
+     "prio": 218,
+     "src": "measured AR2 5070Ti 39.2-40.2"
+    },
+    {
+     "id": "e4x_P3E_CK_R1_s42_S5",
+     "lane": 1,
+     "start_tw": "12-22 10:33",
+     "end_tw": "12-22 11:01",
+     "min": 28.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P2X_AR2_piemadb_d12_s44",
+     "lane": 1,
+     "start_tw": "12-22 11:01",
+     "end_tw": "12-22 11:42",
+     "min": 41.0,
+     "running": false,
+     "prio": 219,
+     "src": "measured AR2 5070Ti 39.2-40.2"
+    },
+    {
+     "id": "e4x_P2_RSF_base_s43",
+     "lane": 1,
+     "start_tw": "12-22 11:43",
+     "end_tw": "12-22 12:11",
+     "min": 28.0,
+     "running": false,
+     "prio": 220,
+     "src": "measured RSF s42 26.3-26.9"
+    },
+    {
+     "id": "e4x_P3E_CK_R1_s43_S5",
+     "lane": 1,
+     "start_tw": "12-22 12:11",
+     "end_tw": "12-22 12:39",
+     "min": 28.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P2X_RUB_r32a64g_s43",
+     "lane": 1,
+     "start_tw": "12-22 12:40",
+     "end_tw": "12-22 13:35",
+     "min": 55.0,
+     "running": false,
+     "prio": 221,
+     "src": "0.7 x planner estimate 55 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_RUB_k40s3_s43",
+     "lane": 1,
+     "start_tw": "12-22 13:35",
+     "end_tw": "12-22 14:25",
+     "min": 50.0,
+     "running": false,
+     "prio": 222,
+     "src": "0.7 x planner estimate 50 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P3E_CK_R2_s42_S5",
+     "lane": 1,
+     "start_tw": "12-22 14:26",
+     "end_tw": "12-22 14:54",
+     "min": 28.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P2X_RUB_ema09_s43",
+     "lane": 1,
+     "start_tw": "12-22 14:54",
+     "end_tw": "12-22 15:54",
+     "min": 60.0,
+     "running": false,
+     "prio": 223,
+     "src": "0.7 x planner estimate 60 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P3E_CK_R2_s43_S5",
+     "lane": 1,
+     "start_tw": "12-22 15:55",
+     "end_tw": "12-22 16:23",
+     "min": 28.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P2_RSF_pooled_s43",
+     "lane": 1,
+     "start_tw": "12-22 16:23",
+     "end_tw": "12-22 16:51",
+     "min": 28.0,
+     "running": false,
+     "prio": 224,
+     "src": "measured RSF s42 26.3-26.9"
+    },
+    {
+     "id": "e4x_P2_RSF_lr3e4_s43",
+     "lane": 1,
+     "start_tw": "12-22 16:52",
+     "end_tw": "12-22 17:20",
+     "min": 28.0,
+     "running": false,
+     "prio": 225,
+     "src": "measured RSF s42 26.3-26.9"
+    },
+    {
+     "id": "e4x_P3E_CK_R3_s42_S5",
+     "lane": 1,
+     "start_tw": "12-22 17:20",
+     "end_tw": "12-22 17:48",
+     "min": 28.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P3E_MATCHED",
+     "lane": 1,
+     "start_tw": "12-22 17:49",
+     "end_tw": "12-22 18:04",
+     "min": 15.0,
+     "running": false,
+     "prio": 85,
+     "src": "CPU analysis; est 15"
+    },
+    {
+     "id": "e4x_P2_RSF_cref1e3_s43",
+     "lane": 1,
+     "start_tw": "12-22 18:04",
+     "end_tw": "12-22 18:32",
+     "min": 28.0,
+     "running": false,
+     "prio": 226,
+     "src": "measured RSF s42 26.3-26.9"
+    },
+    {
+     "id": "e4x_P2_RSF_ts39_s43",
+     "lane": 1,
+     "start_tw": "12-22 18:33",
+     "end_tw": "12-22 19:53",
+     "min": 80.0,
+     "running": false,
+     "prio": 227,
+     "src": "measured ts39 s42 75.5"
+    },
+    {
+     "id": "e4x_P3E_CK_R3_s43_S5",
+     "lane": 1,
+     "start_tw": "12-22 19:53",
+     "end_tw": "12-22 20:21",
+     "min": 28.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P3E_CK_R3_s44_S4",
+     "lane": 1,
+     "start_tw": "12-22 20:22",
+     "end_tw": "12-22 20:30",
+     "min": 8.0,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P3E_GATE_S5_s44",
+     "lane": 1,
+     "start_tw": "12-22 20:30",
+     "end_tw": "12-22 20:33",
+     "min": 3.0,
+     "running": false,
+     "prio": 85,
+     "src": "measured gates ~0.1"
+    },
+    {
+     "id": "e4x_P2_RSF_p8bstd_s43",
+     "lane": 1,
+     "start_tw": "12-22 20:34",
+     "end_tw": "12-22 23:24",
+     "min": 170.0,
+     "running": false,
+     "prio": 228,
+     "src": "measured p8bstd s42 160.8"
+    },
+    {
+     "id": "e4x_P3E_CK_R0_s44_S5",
+     "lane": 1,
+     "start_tw": "12-22 23:24",
+     "end_tw": "12-22 23:52",
+     "min": 28.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P2_RSF_base_s44",
+     "lane": 1,
+     "start_tw": "12-22 23:53",
+     "end_tw": "12-23 00:21",
+     "min": 28.0,
+     "running": false,
+     "prio": 229,
+     "src": "measured RSF s42 26.3-26.9"
+    },
+    {
+     "id": "e4x_P3E_CK_R1_s44_S5",
+     "lane": 1,
+     "start_tw": "12-23 00:21",
+     "end_tw": "12-23 00:49",
+     "min": 28.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P2X_RUB_r32a64g_s44",
+     "lane": 1,
+     "start_tw": "12-23 00:50",
+     "end_tw": "12-23 01:45",
+     "min": 55.0,
+     "running": false,
+     "prio": 230,
+     "src": "0.7 x planner estimate 55 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_RUB_k40s3_s44",
+     "lane": 1,
+     "start_tw": "12-23 01:45",
+     "end_tw": "12-23 02:35",
+     "min": 50.0,
+     "running": false,
+     "prio": 231,
+     "src": "0.7 x planner estimate 50 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P3E_CK_R2_s44_S5",
+     "lane": 1,
+     "start_tw": "12-23 02:36",
+     "end_tw": "12-23 03:04",
+     "min": 28.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P2X_RUB_ema09_s44",
+     "lane": 1,
+     "start_tw": "12-23 03:04",
+     "end_tw": "12-23 04:04",
+     "min": 60.0,
+     "running": false,
+     "prio": 232,
+     "src": "0.7 x planner estimate 60 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P3E_CK_R3_s44_S5",
+     "lane": 1,
+     "start_tw": "12-23 04:05",
+     "end_tw": "12-23 04:33",
+     "min": 28.0,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P2_RSF_pooled_s44",
+     "lane": 1,
+     "start_tw": "12-23 04:33",
+     "end_tw": "12-23 05:01",
+     "min": 28.0,
+     "running": false,
+     "prio": 233,
+     "src": "measured RSF s42 26.3-26.9"
+    },
+    {
+     "id": "e4x_P2_RSF_lr3e4_s44",
+     "lane": 1,
+     "start_tw": "12-23 05:02",
+     "end_tw": "12-23 05:30",
+     "min": 28.0,
+     "running": false,
+     "prio": 234,
+     "src": "measured RSF s42 26.3-26.9"
+    },
+    {
+     "id": "e4x_P2_RSF_cref1e3_s44",
+     "lane": 1,
+     "start_tw": "12-23 05:30",
+     "end_tw": "12-23 05:58",
+     "min": 28.0,
+     "running": false,
+     "prio": 235,
+     "src": "measured RSF s42 26.3-26.9"
+    },
+    {
+     "id": "e4x_P2_RSF_ts39_s44",
+     "lane": 1,
+     "start_tw": "12-23 05:59",
+     "end_tw": "12-23 07:19",
+     "min": 80.0,
+     "running": false,
+     "prio": 236,
+     "src": "measured ts39 s42 75.5"
+    },
+    {
+     "id": "e4x_P3E_TEST_STATS_s42",
+     "lane": 1,
+     "start_tw": "12-23 07:19",
+     "end_tw": "12-23 07:22",
+     "min": 3.0,
+     "running": false,
+     "prio": 85,
+     "src": "measured 0.9-1.0"
+    },
+    {
+     "id": "e4x_P2_RSF_p8bstd_s44",
+     "lane": 1,
+     "start_tw": "12-23 07:23",
+     "end_tw": "12-23 10:13",
+     "min": 170.0,
+     "running": false,
+     "prio": 237,
+     "src": "measured p8bstd s42 160.8"
+    },
+    {
+     "id": "e4x_P3E_TEST_STATS_s43",
+     "lane": 1,
+     "start_tw": "12-23 10:13",
+     "end_tw": "12-23 10:16",
+     "min": 3.0,
+     "running": false,
+     "prio": 85,
+     "src": "measured 0.9-1.0"
+    },
+    {
+     "id": "e4x_P3E_TEST_STATS_s44",
+     "lane": 1,
+     "start_tw": "12-23 10:17",
+     "end_tw": "12-23 10:20",
+     "min": 3.0,
+     "running": false,
+     "prio": 85,
+     "src": "measured 0.9-1.0"
+    },
+    {
+     "id": "e4x_P2_RSL_lr3e4_c1_s42",
+     "lane": 1,
+     "start_tw": "12-23 10:20",
+     "end_tw": "12-23 11:10",
+     "min": 50.0,
+     "running": false,
+     "prio": 238,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    },
+    {
+     "id": "e4x_P2_RSL_lr3e4_c1e2_s42",
+     "lane": 1,
+     "start_tw": "12-23 11:11",
+     "end_tw": "12-23 12:01",
+     "min": 50.0,
+     "running": false,
+     "prio": 239,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    },
+    {
+     "id": "e4x_P2_RSL_lr2e4_s42",
+     "lane": 1,
+     "start_tw": "12-23 12:01",
+     "end_tw": "12-23 12:51",
+     "min": 50.0,
+     "running": false,
+     "prio": 240,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    },
+    {
+     "id": "e4x_P2_RSL_lr3e4_c1_s43",
+     "lane": 1,
+     "start_tw": "12-23 12:52",
+     "end_tw": "12-23 13:42",
+     "min": 50.0,
+     "running": false,
+     "prio": 241,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    },
+    {
+     "id": "e4x_P2_RSL_lr3e4_c1e2_s43",
+     "lane": 1,
+     "start_tw": "12-23 13:42",
+     "end_tw": "12-23 14:32",
+     "min": 50.0,
+     "running": false,
+     "prio": 242,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    },
+    {
+     "id": "e4x_P2_RSL_lr2e4_s43",
+     "lane": 1,
+     "start_tw": "12-23 14:33",
+     "end_tw": "12-23 15:23",
+     "min": 50.0,
+     "running": false,
+     "prio": 243,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    },
+    {
+     "id": "e4x_P2_RSL_lr3e4_c1_s44",
+     "lane": 1,
+     "start_tw": "12-23 15:23",
+     "end_tw": "12-23 16:13",
+     "min": 50.0,
+     "running": false,
+     "prio": 244,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    },
+    {
+     "id": "e4x_P2_RSL_lr3e4_c1e2_s44",
+     "lane": 1,
+     "start_tw": "12-23 16:14",
+     "end_tw": "12-23 17:04",
+     "min": 50.0,
+     "running": false,
+     "prio": 245,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    },
+    {
+     "id": "e4x_P2_RSL_lr2e4_s44",
+     "lane": 1,
+     "start_tw": "12-23 17:04",
+     "end_tw": "12-23 17:54",
+     "min": 50.0,
+     "running": false,
+     "prio": 246,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    }
+   ],
+   "stuck": [],
+   "lane_end_tw": {
+    "0": "12-24 05:03",
+    "1": "12-23 17:54"
+   },
+   "gpu_hours_remaining": {
+    "0": 51.4,
+    "1": 40.2
+   },
+   "closed": []
+  },
+  "point_closed": {
+   "rows": [
+    {
+     "id": "e4x_P3E_R0_s44_S4",
+     "lane": 0,
+     "start_tw": "12-22 01:06",
+     "end_tw": "12-22 01:40",
+     "min": 34.0,
+     "running": true,
+     "prio": 120,
+     "src": "measured P3E S4 s42 (33.6-34.8)"
+    },
+    {
+     "id": "e4x_P3E_R1_s43_S4",
+     "lane": 0,
+     "start_tw": "12-22 01:40",
+     "end_tw": "12-22 02:14",
+     "min": 34.0,
+     "running": false,
+     "prio": 120,
+     "src": "measured P3E S4 s42 (33.6-34.8)"
+    },
+    {
+     "id": "e4x_P3E_R1_s44_S4",
+     "lane": 0,
+     "start_tw": "12-22 02:15",
+     "end_tw": "12-22 02:49",
+     "min": 34.0,
+     "running": false,
+     "prio": 120,
+     "src": "measured P3E S4 s42 (33.6-34.8)"
+    },
+    {
+     "id": "e4x_P3E_R2_s43_S4",
+     "lane": 0,
+     "start_tw": "12-22 02:49",
+     "end_tw": "12-22 03:23",
+     "min": 34.0,
+     "running": false,
+     "prio": 120,
+     "src": "measured P3E S4 s42 (33.6-34.8)"
+    },
+    {
+     "id": "e4x_P3E_R2_s44_S4",
+     "lane": 0,
+     "start_tw": "12-22 03:24",
+     "end_tw": "12-22 03:58",
+     "min": 34.0,
+     "running": false,
+     "prio": 120,
+     "src": "measured P3E S4 s42 (33.6-34.8)"
+    },
+    {
+     "id": "e4x_P3E_R3_s42_S4",
+     "lane": 0,
+     "start_tw": "12-22 03:58",
+     "end_tw": "12-22 04:32",
+     "min": 34.0,
+     "running": false,
+     "prio": 120,
+     "src": "measured P3E S4 s42 (33.6-34.8)"
+    },
+    {
+     "id": "e4x_P3E_R3_s43_S4",
+     "lane": 0,
+     "start_tw": "12-22 04:33",
+     "end_tw": "12-22 05:07",
+     "min": 34.0,
+     "running": false,
+     "prio": 120,
+     "src": "measured P3E S4 s42 (33.6-34.8)"
+    },
+    {
+     "id": "e4x_P3E_R0_s42_S5",
+     "lane": 0,
+     "start_tw": "12-22 05:07",
+     "end_tw": "12-22 05:08",
+     "min": 1.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R1_s42_S5",
+     "lane": 0,
+     "start_tw": "12-22 05:09",
+     "end_tw": "12-22 05:10",
+     "min": 1.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R2_s42_S5",
+     "lane": 0,
+     "start_tw": "12-22 05:10",
+     "end_tw": "12-22 05:11",
+     "min": 1.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R3_s42_S5",
+     "lane": 0,
+     "start_tw": "12-22 05:12",
+     "end_tw": "12-22 05:13",
+     "min": 1.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R3_s44_S4",
+     "lane": 0,
+     "start_tw": "12-22 05:13",
+     "end_tw": "12-22 05:47",
+     "min": 34.0,
+     "running": false,
+     "prio": 120,
+     "src": "measured P3E S4 s42 (33.6-34.8)"
+    },
+    {
+     "id": "e4x_P3E_TEST_R0_s42",
+     "lane": 0,
+     "start_tw": "12-22 05:48",
+     "end_tw": "12-22 06:07",
+     "min": 19.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_R0_s43_S5",
+     "lane": 0,
+     "start_tw": "12-22 06:07",
+     "end_tw": "12-22 06:08",
+     "min": 1.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R0_s44_S5",
+     "lane": 0,
+     "start_tw": "12-22 06:09",
+     "end_tw": "12-22 06:10",
+     "min": 1.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R1_s43_S5",
+     "lane": 0,
+     "start_tw": "12-22 06:10",
+     "end_tw": "12-22 06:11",
+     "min": 1.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R1_s44_S5",
+     "lane": 0,
+     "start_tw": "12-22 06:12",
+     "end_tw": "12-22 06:13",
+     "min": 1.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R2_s43_S5",
+     "lane": 0,
+     "start_tw": "12-22 06:13",
+     "end_tw": "12-22 06:14",
+     "min": 1.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R2_s44_S5",
+     "lane": 0,
+     "start_tw": "12-22 06:15",
+     "end_tw": "12-22 06:16",
+     "min": 1.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R3_s43_S5",
+     "lane": 0,
+     "start_tw": "12-22 06:16",
+     "end_tw": "12-22 06:17",
+     "min": 1.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_R3_s44_S5",
+     "lane": 0,
+     "start_tw": "12-22 06:18",
+     "end_tw": "12-22 06:19",
+     "min": 1.0,
+     "running": false,
+     "prio": 120,
+     "src": "2x measured S4 (100 updates); 1 min if gate closed"
+    },
+    {
+     "id": "e4x_P3E_TEST_R0_s43",
+     "lane": 0,
+     "start_tw": "12-22 06:19",
+     "end_tw": "12-22 06:38",
+     "min": 19.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R0_s44",
+     "lane": 0,
+     "start_tw": "12-22 06:39",
+     "end_tw": "12-22 06:58",
+     "min": 19.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R1_s42",
+     "lane": 0,
+     "start_tw": "12-22 06:58",
+     "end_tw": "12-22 07:17",
+     "min": 19.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R1_s43",
+     "lane": 0,
+     "start_tw": "12-22 07:18",
+     "end_tw": "12-22 07:37",
+     "min": 19.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R1_s44",
+     "lane": 0,
+     "start_tw": "12-22 07:37",
+     "end_tw": "12-22 07:56",
+     "min": 19.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R2_s42",
+     "lane": 0,
+     "start_tw": "12-22 07:57",
+     "end_tw": "12-22 08:16",
+     "min": 19.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R2_s43",
+     "lane": 0,
+     "start_tw": "12-22 08:16",
+     "end_tw": "12-22 08:35",
+     "min": 19.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R2_s44",
+     "lane": 0,
+     "start_tw": "12-22 08:36",
+     "end_tw": "12-22 08:55",
+     "min": 19.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R3_s42",
+     "lane": 0,
+     "start_tw": "12-22 08:55",
+     "end_tw": "12-22 09:14",
+     "min": 19.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R3_s43",
+     "lane": 0,
+     "start_tw": "12-22 09:15",
+     "end_tw": "12-22 09:34",
+     "min": 19.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P3E_TEST_R3_s44",
+     "lane": 0,
+     "start_tw": "12-22 09:34",
+     "end_tw": "12-22 09:53",
+     "min": 19.0,
+     "running": false,
+     "prio": 120,
+     "src": "TEST50 measured 9.4 (one ckpt); final test raw+EMA ~2x"
+    },
+    {
+     "id": "e4x_P2_XM_nft_c4428em6_s42",
+     "lane": 0,
+     "start_tw": "12-22 09:54",
+     "end_tw": "12-22 10:29",
+     "min": 35.7,
+     "running": false,
+     "prio": 150,
+     "src": "0.7 x planner estimate 51 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2_XM_ddpo_b903em6_s42",
+     "lane": 0,
+     "start_tw": "12-22 10:30",
+     "end_tw": "12-22 11:03",
+     "min": 33.6,
+     "running": false,
+     "prio": 151,
+     "src": "0.7 x planner estimate 48 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2_V1D_smoke",
+     "lane": 0,
+     "start_tw": "12-22 11:04",
+     "end_tw": "12-22 11:11",
+     "min": 7.0,
+     "running": false,
+     "prio": 152,
+     "src": "0.7 x planner estimate 10 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2_V1D_ddpo_formal_s42",
+     "lane": 0,
+     "start_tw": "12-22 11:11",
+     "end_tw": "12-22 11:50",
+     "min": 38.5,
+     "running": false,
+     "prio": 153,
+     "src": "0.7 x planner estimate 55 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2_V1D_ddpo_formal_s43",
+     "lane": 0,
+     "start_tw": "12-22 11:50",
+     "end_tw": "12-22 12:29",
+     "min": 38.5,
+     "running": false,
+     "prio": 154,
+     "src": "0.7 x planner estimate 55 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2_V1D_ddpo_formal_s44",
+     "lane": 0,
+     "start_tw": "12-22 12:29",
+     "end_tw": "12-22 13:08",
+     "min": 38.5,
+     "running": false,
+     "prio": 155,
+     "src": "0.7 x planner estimate 55 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_smoke",
+     "lane": 0,
+     "start_tw": "12-22 13:08",
+     "end_tw": "12-22 13:26",
+     "min": 17.5,
+     "running": false,
+     "prio": 180,
+     "src": "0.7 x planner estimate 25 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_ddpo_kl_s42",
+     "lane": 0,
+     "start_tw": "12-22 13:26",
+     "end_tw": "12-22 13:56",
+     "min": 29.4,
+     "running": false,
+     "prio": 181,
+     "src": "0.7 x planner estimate 42 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_ddpo_mse_s42",
+     "lane": 0,
+     "start_tw": "12-22 13:56",
+     "end_tw": "12-22 14:26",
+     "min": 29.4,
+     "running": false,
+     "prio": 182,
+     "src": "0.7 x planner estimate 42 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_ddpo_wmse_s42",
+     "lane": 0,
+     "start_tw": "12-22 14:26",
+     "end_tw": "12-22 14:56",
+     "min": 29.4,
+     "running": false,
+     "prio": 183,
+     "src": "0.7 x planner estimate 42 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_nft_mse_s42",
+     "lane": 0,
+     "start_tw": "12-22 14:56",
+     "end_tw": "12-22 15:24",
+     "min": 28.0,
+     "running": false,
+     "prio": 184,
+     "src": "0.7 x planner estimate 40 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_nft_wmse_s42",
+     "lane": 0,
+     "start_tw": "12-22 15:25",
+     "end_tw": "12-22 15:53",
+     "min": 28.0,
+     "running": false,
+     "prio": 185,
+     "src": "0.7 x planner estimate 40 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_ckpt_diag",
+     "lane": 0,
+     "start_tw": "12-22 15:53",
+     "end_tw": "12-22 16:14",
+     "min": 21.0,
+     "running": false,
+     "prio": 186,
+     "src": "0.7 x planner estimate 30 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_RUB_smoke_full",
+     "lane": 0,
+     "start_tw": "12-22 16:15",
+     "end_tw": "12-22 16:32",
+     "min": 17.5,
+     "running": false,
+     "prio": 187,
+     "src": "0.7 x planner estimate 25 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_RUB_base4030_5090",
+     "lane": 0,
+     "start_tw": "12-22 16:33",
+     "end_tw": "12-22 16:41",
+     "min": 8.4,
+     "running": false,
+     "prio": 188,
+     "src": "0.7 x planner estimate 12 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_RUB_full_pilot25_s42",
+     "lane": 0,
+     "start_tw": "12-22 16:41",
+     "end_tw": "12-22 18:09",
+     "min": 87.5,
+     "running": false,
+     "prio": 189,
+     "src": "0.7 x planner estimate 125 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_RUB_full_gate",
+     "lane": 0,
+     "start_tw": "12-22 18:09",
+     "end_tw": "12-22 18:10",
+     "min": 0.2,
+     "running": false,
+     "prio": 190,
+     "src": "gate/collect ~0.1"
+    },
+    {
+     "id": "e4x_P2_XM_nft_c4428em6_s43",
+     "lane": 0,
+     "start_tw": "12-22 18:10",
+     "end_tw": "12-22 18:46",
+     "min": 35.7,
+     "running": false,
+     "prio": 200,
+     "src": "0.7 x planner estimate 51 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2_XM_ddpo_b903em6_s43",
+     "lane": 0,
+     "start_tw": "12-22 18:46",
+     "end_tw": "12-22 19:20",
+     "min": 33.6,
+     "running": false,
+     "prio": 201,
+     "src": "0.7 x planner estimate 48 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2_XM_nft_c4428em6_s44",
+     "lane": 0,
+     "start_tw": "12-22 19:20",
+     "end_tw": "12-22 19:56",
+     "min": 35.7,
+     "running": false,
+     "prio": 202,
+     "src": "0.7 x planner estimate 51 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2_XM_ddpo_b903em6_s44",
+     "lane": 0,
+     "start_tw": "12-22 19:57",
+     "end_tw": "12-22 20:30",
+     "min": 33.6,
+     "running": false,
+     "prio": 203,
+     "src": "0.7 x planner estimate 48 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_REG_rep_gate_ddpo",
+     "lane": 0,
+     "start_tw": "12-22 20:31",
+     "end_tw": "12-22 20:31",
+     "min": 0.2,
+     "running": false,
+     "prio": 204,
+     "src": "gate/collect ~0.1"
+    },
+    {
+     "id": "e4x_P2X_REG_rep_gate_nft",
+     "lane": 0,
+     "start_tw": "12-22 20:31",
+     "end_tw": "12-22 20:32",
+     "min": 0.2,
+     "running": false,
+     "prio": 205,
+     "src": "gate/collect ~0.1"
+    },
+    {
+     "id": "e4x_P2X_AR2_ctl_pi_d12_s42",
+     "lane": 1,
+     "start_tw": "12-22 00:47",
+     "end_tw": "12-22 01:26",
+     "min": 39.5,
+     "running": true,
+     "prio": 164,
+     "src": "measured AR2 5070Ti 39.2-40.2"
+    },
+    {
+     "id": "e4x_P2X_AR2_ctl_dual_d12_s42",
+     "lane": 1,
+     "start_tw": "12-22 01:26",
+     "end_tw": "12-22 02:06",
+     "min": 39.5,
+     "running": false,
+     "prio": 165,
+     "src": "measured AR2 5070Ti 39.2-40.2"
+    },
+    {
+     "id": "e4x_P3E_CK_R0_s43_S4",
+     "lane": 1,
+     "start_tw": "12-22 02:06",
+     "end_tw": "12-22 02:11",
+     "min": 4.6,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P3E_CK_R0_s44_S4",
+     "lane": 1,
+     "start_tw": "12-22 02:11",
+     "end_tw": "12-22 02:16",
+     "min": 4.6,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P3E_CK_R1_s43_S4",
+     "lane": 1,
+     "start_tw": "12-22 02:16",
+     "end_tw": "12-22 02:21",
+     "min": 4.6,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P2X_AR2_ctl_prop_d12_s42",
+     "lane": 1,
+     "start_tw": "12-22 02:21",
+     "end_tw": "12-22 03:01",
+     "min": 39.5,
+     "running": false,
+     "prio": 166,
+     "src": "measured AR2 5070Ti 39.2-40.2"
+    },
+    {
+     "id": "e4x_P3E_CK_R1_s44_S4",
+     "lane": 1,
+     "start_tw": "12-22 03:01",
+     "end_tw": "12-22 03:06",
+     "min": 4.6,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P2X_RUB_smoke_ws2",
+     "lane": 1,
+     "start_tw": "12-22 03:06",
+     "end_tw": "12-22 03:17",
+     "min": 10.5,
+     "running": false,
+     "prio": 192,
+     "src": "0.7 x planner estimate 15 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_RUB_base4030_ws2",
+     "lane": 1,
+     "start_tw": "12-22 03:17",
+     "end_tw": "12-22 03:26",
+     "min": 8.4,
+     "running": false,
+     "prio": 193,
+     "src": "0.7 x planner estimate 12 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P3E_CK_R2_s43_S4",
+     "lane": 1,
+     "start_tw": "12-22 03:26",
+     "end_tw": "12-22 03:31",
+     "min": 4.6,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P2X_RUB_r32a64g_s42",
+     "lane": 1,
+     "start_tw": "12-22 03:31",
+     "end_tw": "12-22 04:10",
+     "min": 38.5,
+     "running": false,
+     "prio": 194,
+     "src": "0.7 x planner estimate 55 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P3E_CK_R2_s44_S4",
+     "lane": 1,
+     "start_tw": "12-22 04:10",
+     "end_tw": "12-22 04:15",
+     "min": 4.6,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P2X_RUB_k40s3_s42",
+     "lane": 1,
+     "start_tw": "12-22 04:16",
+     "end_tw": "12-22 04:51",
+     "min": 35.0,
+     "running": false,
+     "prio": 195,
+     "src": "0.7 x planner estimate 50 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P3E_CK_R3_s42_S4",
+     "lane": 1,
+     "start_tw": "12-22 04:51",
+     "end_tw": "12-22 04:56",
+     "min": 4.6,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P3E_GATE_S5_s42",
+     "lane": 1,
+     "start_tw": "12-22 04:56",
+     "end_tw": "12-22 04:56",
+     "min": 0.2,
+     "running": false,
+     "prio": 85,
+     "src": "measured gates ~0.1"
+    },
+    {
+     "id": "e4x_P2X_RUB_ema09_s42",
+     "lane": 1,
+     "start_tw": "12-22 04:57",
+     "end_tw": "12-22 05:39",
+     "min": 42.0,
+     "running": false,
+     "prio": 196,
+     "src": "0.7 x planner estimate 60 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P3E_CK_R0_s42_S5",
+     "lane": 1,
+     "start_tw": "12-22 05:39",
+     "end_tw": "12-22 05:40",
+     "min": 0.5,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P3E_CK_R1_s42_S5",
+     "lane": 1,
+     "start_tw": "12-22 05:40",
+     "end_tw": "12-22 05:41",
+     "min": 0.5,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P3E_CK_R2_s42_S5",
+     "lane": 1,
+     "start_tw": "12-22 05:41",
+     "end_tw": "12-22 05:42",
+     "min": 0.5,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P3E_CK_R3_s42_S5",
+     "lane": 1,
+     "start_tw": "12-22 05:42",
+     "end_tw": "12-22 05:43",
+     "min": 0.5,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P3E_CK_R3_s43_S4",
+     "lane": 1,
+     "start_tw": "12-22 05:43",
+     "end_tw": "12-22 05:48",
+     "min": 4.6,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P3E_CK_R3_s44_S4",
+     "lane": 1,
+     "start_tw": "12-22 05:48",
+     "end_tw": "12-22 05:53",
+     "min": 4.6,
+     "running": false,
+     "prio": 85,
+     "src": "measured CK S4 s42 4.5-4.6"
+    },
+    {
+     "id": "e4x_P3E_GATE_S5_s43",
+     "lane": 1,
+     "start_tw": "12-22 05:54",
+     "end_tw": "12-22 05:54",
+     "min": 0.2,
+     "running": false,
+     "prio": 85,
+     "src": "measured gates ~0.1"
+    },
+    {
+     "id": "e4x_P3E_GATE_S5_s44",
+     "lane": 1,
+     "start_tw": "12-22 05:54",
+     "end_tw": "12-22 05:54",
+     "min": 0.2,
+     "running": false,
+     "prio": 85,
+     "src": "measured gates ~0.1"
+    },
+    {
+     "id": "e4x_P3E_MATCHED",
+     "lane": 1,
+     "start_tw": "12-22 05:55",
+     "end_tw": "12-22 06:00",
+     "min": 5.0,
+     "running": false,
+     "prio": 85,
+     "src": "CPU analysis; est 15"
+    },
+    {
+     "id": "e4x_P2X_AR2_rep_gate_pirl",
+     "lane": 1,
+     "start_tw": "12-22 06:00",
+     "end_tw": "12-22 06:01",
+     "min": 0.2,
+     "running": false,
+     "prio": 214,
+     "src": "gate/collect ~0.1"
+    },
+    {
+     "id": "e4x_P2X_AR2_rep_gate_piemadb",
+     "lane": 1,
+     "start_tw": "12-22 06:01",
+     "end_tw": "12-22 06:01",
+     "min": 0.2,
+     "running": false,
+     "prio": 215,
+     "src": "gate/collect ~0.1"
+    },
+    {
+     "id": "e4x_P2_RSF_base_s43",
+     "lane": 1,
+     "start_tw": "12-22 06:02",
+     "end_tw": "12-22 06:28",
+     "min": 26.6,
+     "running": false,
+     "prio": 220,
+     "src": "measured RSF s42 26.3-26.9"
+    },
+    {
+     "id": "e4x_P3E_CK_R0_s43_S5",
+     "lane": 1,
+     "start_tw": "12-22 06:29",
+     "end_tw": "12-22 06:29",
+     "min": 0.5,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P3E_CK_R0_s44_S5",
+     "lane": 1,
+     "start_tw": "12-22 06:30",
+     "end_tw": "12-22 06:30",
+     "min": 0.5,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P3E_CK_R1_s43_S5",
+     "lane": 1,
+     "start_tw": "12-22 06:31",
+     "end_tw": "12-22 06:31",
+     "min": 0.5,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P3E_CK_R1_s44_S5",
+     "lane": 1,
+     "start_tw": "12-22 06:32",
+     "end_tw": "12-22 06:32",
+     "min": 0.5,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P3E_CK_R2_s43_S5",
+     "lane": 1,
+     "start_tw": "12-22 06:33",
+     "end_tw": "12-22 06:33",
+     "min": 0.5,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P3E_CK_R2_s44_S5",
+     "lane": 1,
+     "start_tw": "12-22 06:34",
+     "end_tw": "12-22 06:34",
+     "min": 0.5,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P3E_CK_R3_s43_S5",
+     "lane": 1,
+     "start_tw": "12-22 06:35",
+     "end_tw": "12-22 06:35",
+     "min": 0.5,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P3E_CK_R3_s44_S5",
+     "lane": 1,
+     "start_tw": "12-22 06:36",
+     "end_tw": "12-22 06:36",
+     "min": 0.5,
+     "running": false,
+     "prio": 85,
+     "src": "~2x CK S4"
+    },
+    {
+     "id": "e4x_P2X_RUB_r32a64g_s43",
+     "lane": 1,
+     "start_tw": "12-22 06:37",
+     "end_tw": "12-22 07:15",
+     "min": 38.5,
+     "running": false,
+     "prio": 221,
+     "src": "0.7 x planner estimate 55 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_RUB_k40s3_s43",
+     "lane": 1,
+     "start_tw": "12-22 07:16",
+     "end_tw": "12-22 07:51",
+     "min": 35.0,
+     "running": false,
+     "prio": 222,
+     "src": "0.7 x planner estimate 50 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_RUB_ema09_s43",
+     "lane": 1,
+     "start_tw": "12-22 07:51",
+     "end_tw": "12-22 08:33",
+     "min": 42.0,
+     "running": false,
+     "prio": 223,
+     "src": "0.7 x planner estimate 60 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2_RSF_pooled_s43",
+     "lane": 1,
+     "start_tw": "12-22 08:34",
+     "end_tw": "12-22 09:01",
+     "min": 26.6,
+     "running": false,
+     "prio": 224,
+     "src": "measured RSF s42 26.3-26.9"
+    },
+    {
+     "id": "e4x_P2_RSF_lr3e4_s43",
+     "lane": 1,
+     "start_tw": "12-22 09:01",
+     "end_tw": "12-22 09:28",
+     "min": 26.6,
+     "running": false,
+     "prio": 225,
+     "src": "measured RSF s42 26.3-26.9"
+    },
+    {
+     "id": "e4x_P3E_TEST_STATS_s42",
+     "lane": 1,
+     "start_tw": "12-22 09:28",
+     "end_tw": "12-22 09:29",
+     "min": 1.0,
+     "running": false,
+     "prio": 85,
+     "src": "measured 0.9-1.0"
+    },
+    {
+     "id": "e4x_P2_RSF_cref1e3_s43",
+     "lane": 1,
+     "start_tw": "12-22 09:30",
+     "end_tw": "12-22 09:56",
+     "min": 26.6,
+     "running": false,
+     "prio": 226,
+     "src": "measured RSF s42 26.3-26.9"
+    },
+    {
+     "id": "e4x_P3E_TEST_STATS_s43",
+     "lane": 1,
+     "start_tw": "12-22 09:57",
+     "end_tw": "12-22 09:58",
+     "min": 1.0,
+     "running": false,
+     "prio": 85,
+     "src": "measured 0.9-1.0"
+    },
+    {
+     "id": "e4x_P3E_TEST_STATS_s44",
+     "lane": 1,
+     "start_tw": "12-22 09:58",
+     "end_tw": "12-22 09:59",
+     "min": 1.0,
+     "running": false,
+     "prio": 85,
+     "src": "measured 0.9-1.0"
+    },
+    {
+     "id": "e4x_P2_RSF_ts39_s43",
+     "lane": 1,
+     "start_tw": "12-22 10:00",
+     "end_tw": "12-22 11:15",
+     "min": 75.5,
+     "running": false,
+     "prio": 227,
+     "src": "measured ts39 s42 75.5"
+    },
+    {
+     "id": "e4x_P2_RSF_p8bstd_s43",
+     "lane": 1,
+     "start_tw": "12-22 11:16",
+     "end_tw": "12-22 13:57",
+     "min": 161.0,
+     "running": false,
+     "prio": 228,
+     "src": "measured p8bstd s42 160.8"
+    },
+    {
+     "id": "e4x_P2_RSF_base_s44",
+     "lane": 1,
+     "start_tw": "12-22 13:57",
+     "end_tw": "12-22 14:24",
+     "min": 26.6,
+     "running": false,
+     "prio": 229,
+     "src": "measured RSF s42 26.3-26.9"
+    },
+    {
+     "id": "e4x_P2X_RUB_r32a64g_s44",
+     "lane": 1,
+     "start_tw": "12-22 14:24",
+     "end_tw": "12-22 15:03",
+     "min": 38.5,
+     "running": false,
+     "prio": 230,
+     "src": "0.7 x planner estimate 55 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_RUB_k40s3_s44",
+     "lane": 1,
+     "start_tw": "12-22 15:03",
+     "end_tw": "12-22 15:38",
+     "min": 35.0,
+     "running": false,
+     "prio": 231,
+     "src": "0.7 x planner estimate 50 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2X_RUB_ema09_s44",
+     "lane": 1,
+     "start_tw": "12-22 15:39",
+     "end_tw": "12-22 16:21",
+     "min": 42.0,
+     "running": false,
+     "prio": 232,
+     "src": "0.7 x planner estimate 60 (calibration: measured/est 0.53-0.77)"
+    },
+    {
+     "id": "e4x_P2_RSF_pooled_s44",
+     "lane": 1,
+     "start_tw": "12-22 16:21",
+     "end_tw": "12-22 16:48",
+     "min": 26.6,
+     "running": false,
+     "prio": 233,
+     "src": "measured RSF s42 26.3-26.9"
+    },
+    {
+     "id": "e4x_P2_RSF_lr3e4_s44",
+     "lane": 1,
+     "start_tw": "12-22 16:48",
+     "end_tw": "12-22 17:15",
+     "min": 26.6,
+     "running": false,
+     "prio": 234,
+     "src": "measured RSF s42 26.3-26.9"
+    },
+    {
+     "id": "e4x_P2_RSF_cref1e3_s44",
+     "lane": 1,
+     "start_tw": "12-22 17:16",
+     "end_tw": "12-22 17:42",
+     "min": 26.6,
+     "running": false,
+     "prio": 235,
+     "src": "measured RSF s42 26.3-26.9"
+    },
+    {
+     "id": "e4x_P2_RSF_ts39_s44",
+     "lane": 1,
+     "start_tw": "12-22 17:43",
+     "end_tw": "12-22 18:58",
+     "min": 75.5,
+     "running": false,
+     "prio": 236,
+     "src": "measured ts39 s42 75.5"
+    },
+    {
+     "id": "e4x_P2_RSF_p8bstd_s44",
+     "lane": 1,
+     "start_tw": "12-22 18:59",
+     "end_tw": "12-22 21:40",
+     "min": 161.0,
+     "running": false,
+     "prio": 237,
+     "src": "measured p8bstd s42 160.8"
+    },
+    {
+     "id": "e4x_P2_RSL_lr3e4_c1_s42",
+     "lane": 1,
+     "start_tw": "12-22 21:40",
+     "end_tw": "12-22 22:07",
+     "min": 26.6,
+     "running": false,
+     "prio": 238,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    },
+    {
+     "id": "e4x_P2_RSL_lr3e4_c1e2_s42",
+     "lane": 1,
+     "start_tw": "12-22 22:07",
+     "end_tw": "12-22 22:34",
+     "min": 26.6,
+     "running": false,
+     "prio": 239,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    },
+    {
+     "id": "e4x_P2_RSL_lr2e4_s42",
+     "lane": 1,
+     "start_tw": "12-22 22:34",
+     "end_tw": "12-22 23:01",
+     "min": 26.6,
+     "running": false,
+     "prio": 240,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    },
+    {
+     "id": "e4x_P2_RSL_lr3e4_c1_s43",
+     "lane": 1,
+     "start_tw": "12-22 23:01",
+     "end_tw": "12-22 23:28",
+     "min": 26.6,
+     "running": false,
+     "prio": 241,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    },
+    {
+     "id": "e4x_P2_RSL_lr3e4_c1e2_s43",
+     "lane": 1,
+     "start_tw": "12-22 23:29",
+     "end_tw": "12-22 23:55",
+     "min": 26.6,
+     "running": false,
+     "prio": 242,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    },
+    {
+     "id": "e4x_P2_RSL_lr2e4_s43",
+     "lane": 1,
+     "start_tw": "12-22 23:56",
+     "end_tw": "12-23 00:22",
+     "min": 26.6,
+     "running": false,
+     "prio": 243,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    },
+    {
+     "id": "e4x_P2_RSL_lr3e4_c1_s44",
+     "lane": 1,
+     "start_tw": "12-23 00:23",
+     "end_tw": "12-23 00:49",
+     "min": 26.6,
+     "running": false,
+     "prio": 244,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    },
+    {
+     "id": "e4x_P2_RSL_lr3e4_c1e2_s44",
+     "lane": 1,
+     "start_tw": "12-23 00:50",
+     "end_tw": "12-23 01:16",
+     "min": 26.6,
+     "running": false,
+     "prio": 245,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    },
+    {
+     "id": "e4x_P2_RSL_lr2e4_s44",
+     "lane": 1,
+     "start_tw": "12-23 01:17",
+     "end_tw": "12-23 01:44",
+     "min": 26.6,
+     "running": false,
+     "prio": 246,
+     "src": "= RSF 125-update 5070Ti family (measured 26.6); est 50"
+    }
+   ],
+   "stuck": [
+    "e4x_P2X_REG_ddpo_mse_s43",
+    "e4x_P2X_REG_ddpo_kl_s43",
+    "e4x_P2X_REG_ddpo_mse_s44",
+    "e4x_P2X_REG_ddpo_kl_s44",
+    "e4x_P2X_REG_nft_wmse_s43",
+    "e4x_P2X_REG_nft_mse_s43",
+    "e4x_P2X_REG_nft_wmse_s44",
+    "e4x_P2X_REG_nft_mse_s44",
+    "e4x_P2X_AR2_pirl_d12_s43",
+    "e4x_P2X_AR2_pirl_d12_s44",
+    "e4x_P2X_AR2_piemadb_d12_s43",
+    "e4x_P2X_AR2_piemadb_d12_s44"
+   ],
+   "lane_end_tw": {
+    "0": "12-22 20:32",
+    "1": "12-23 01:44"
+   },
+   "gpu_hours_remaining": {
+    "0": 19.0,
+    "1": 24.1
+   },
+   "closed": [
+    "e4x_P2X_AR2_rep_gate_piemadb",
+    "e4x_P2X_AR2_rep_gate_pirl",
+    "e4x_P2X_REG_rep_gate_ddpo",
+    "e4x_P2X_REG_rep_gate_nft"
+   ]
+  }
+ }
+}

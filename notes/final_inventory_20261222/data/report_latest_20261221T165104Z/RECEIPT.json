@@ -1,0 +1,1825 @@
+{
+ "status": "success",
+ "mode": "normal",
+ "job_id": "2082",
+ "stamp": "20261221T165104Z",
+ "started_utc": "2026-12-21T16:51:04Z",
+ "host_role": "slurm job",
+ "python": "3.12.3",
+ "python_exe": "<SHARED>/gcca/.venv/bin/python",
+ "fingerprint_submit": "8fca0d782b27e22e",
+ "fingerprint": "8fca0d782b27e22e",
+ "fingerprint_detail": {
+  "parts": {
+   "arms": "2adc2fef7af15878",
+   "controller": "d29f9f8ee566f38e",
+   "code": "c225b69418073968"
+  },
+  "n_registry_items": 196,
+  "n_items_pass": 126,
+  "n_items_absent": 65,
+  "n_controller_records": 373,
+  "controller_pass_p2_not_in_registry": [
+   "P2_A1_matched_lpf",
+   "P2_AR_hook_smoke",
+   "P2_B3FP32_DDPO_s42_R04",
+   "P2_B3_DDPO_smoke",
+   "P2_LR_hi_smoke",
+   "P2_LR_rep_gate_nft_lr6e4_weak_r2",
+   "P2_NUMA_refdev_unified",
+   "P2_NUMB_b3lin_gate",
+   "P2_NUMB_b3lin_replay",
+   "P2_Q4_s42_factorial_gate",
+   "P2_V1_smoke_5090",
+   "P2_V1_smoke_ws2",
+   "P2_VAR_WS2_evd_repeat",
+   "P2_WS2_clap_parity",
+   "P2_WS2_hook_smoke",
+   "P2_WS2_recover_X01b_r2",
+   "P2_WS2_resume_smoke",
+   "P2_X05_matched_replication"
+  ]
+ },
+ "numpy": "2.3.5",
+ "matplotlib": "3.10.8",
+ "n_arms_loaded": 114,
+ "gq_counts_phase2": {
+  "FAIL": 50,
+  "NONINF": 8,
+  "PASS": 4
+ },
+ "arms_loaded": [
+  {
+   "key": "base5090",
+   "id": "X01_cfg_1v7",
+   "model": "base",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 0,
+   "group": "base",
+   "controller_slurm_id": "1622",
+   "gq": null
+  },
+  {
+   "key": "base5070",
+   "id": "P2_WS2_recover_X01b",
+   "model": "base",
+   "card": "5070Ti",
+   "seed": 42,
+   "rounds": 0,
+   "group": "base",
+   "controller_slurm_id": "1703",
+   "gq": null
+  },
+  {
+   "key": "a3_nft_orig_g90",
+   "id": "X01_cfg_1v7",
+   "model": "nft_u200",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "expr4_orig",
+   "controller_slurm_id": "1622",
+   "gq": "FAIL"
+  },
+  {
+   "key": "a1_ddpo_orig_g90",
+   "id": "X01_cfg_1v7",
+   "model": "ddpo_u200",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "expr4_orig",
+   "controller_slurm_id": "1622",
+   "gq": "FAIL"
+  },
+  {
+   "key": "a3_nft_orig_g70",
+   "id": "P2_WS2_recover_X01b",
+   "model": "nft_u200",
+   "card": "5070Ti",
+   "seed": 42,
+   "rounds": 200,
+   "group": "expr4_orig",
+   "controller_slurm_id": "1703",
+   "gq": "FAIL"
+  },
+  {
+   "key": "a1_ddpo_orig_g70",
+   "id": "P2_WS2_recover_X01b",
+   "model": "ddpo_u200",
+   "card": "5070Ti",
+   "seed": 42,
+   "rounds": 200,
+   "group": "expr4_orig",
+   "controller_slurm_id": "1703",
+   "gq": "FAIL"
+  },
+  {
+   "key": "nft_1686",
+   "id": "P2_Q4_modern_base_s42",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "nft_formal",
+   "controller_slurm_id": "1686",
+   "gq": "FAIL"
+  },
+  {
+   "key": "nft_rep2_90",
+   "id": "P2_VAR_nft_formal_s42_5090_rep2",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "nft_formal",
+   "controller_slurm_id": "1725",
+   "gq": "FAIL"
+  },
+  {
+   "key": "nft_rep3_90",
+   "id": "P2_VAR_nft_formal_s42_5090_rep3",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "nft_formal",
+   "controller_slurm_id": "1726",
+   "gq": "FAIL"
+  },
+  {
+   "key": "nft_r03",
+   "id": "X09_rep_evd",
+   "model": "rep:R03_nft_rep5090:nft_u200",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "nft_formal",
+   "controller_slurm_id": "1678",
+   "gq": "FAIL"
+  },
+  {
+   "key": "nft_r01",
+   "id": "P2_WS2_rep_evd",
+   "model": "rep:R01_nft_rep5070:nft_u200",
+   "card": "5070Ti",
+   "seed": 42,
+   "rounds": 200,
+   "group": "nft_formal",
+   "controller_slurm_id": "1707",
+   "gq": "FAIL"
+  },
+  {
+   "key": "nft_ctrl_70",
+   "id": "P2_WS2_ctrl_weak_s42_u200",
+   "model": "",
+   "card": "5070Ti",
+   "seed": 42,
+   "rounds": 200,
+   "group": "nft_formal",
+   "controller_slurm_id": "1719",
+   "gq": "FAIL"
+  },
+  {
+   "key": "nft_rep3_70",
+   "id": "P2_VAR_nft_formal_s42_ws2_rep3",
+   "model": "",
+   "card": "5070Ti",
+   "seed": 42,
+   "rounds": 200,
+   "group": "nft_formal",
+   "controller_slurm_id": "1728",
+   "gq": "FAIL"
+  },
+  {
+   "key": "nft_s43",
+   "id": "P2_Q4_high_weak_s43_u200",
+   "model": "",
+   "card": "5090",
+   "seed": 43,
+   "rounds": 200,
+   "group": "nft_formal",
+   "controller_slurm_id": "1702",
+   "gq": "FAIL"
+  },
+  {
+   "key": "nft_s44",
+   "id": "P2_Q4_high_weak_s44_u200",
+   "model": "",
+   "card": "5090",
+   "seed": 44,
+   "rounds": 200,
+   "group": "nft_formal",
+   "controller_slurm_id": "1713",
+   "gq": "FAIL"
+  },
+  {
+   "key": "c1_90_s42",
+   "id": "P2_Q4_modern_highstrong_s42",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "nft_c1",
+   "controller_slurm_id": "1694",
+   "gq": "FAIL"
+  },
+  {
+   "key": "c1_90_s43",
+   "id": "P2_Q4_high_strong_s43_u200",
+   "model": "",
+   "card": "5090",
+   "seed": 43,
+   "rounds": 200,
+   "group": "nft_c1",
+   "controller_slurm_id": "1710",
+   "gq": "FAIL"
+  },
+  {
+   "key": "c1_90_s44",
+   "id": "P2_Q4_high_strong_s44_u200",
+   "model": "",
+   "card": "5090",
+   "seed": 44,
+   "rounds": 200,
+   "group": "nft_c1",
+   "controller_slurm_id": "1714",
+   "gq": "NONINF"
+  },
+  {
+   "key": "c1_70_s42",
+   "id": "P2_WS2_strong_s42_u200",
+   "model": "",
+   "card": "5070Ti",
+   "seed": 42,
+   "rounds": 200,
+   "group": "nft_c1",
+   "controller_slurm_id": "1731",
+   "gq": "FAIL"
+  },
+  {
+   "key": "c1_70_s43",
+   "id": "P2_WS2_strong_s43_u200",
+   "model": "",
+   "card": "5070Ti",
+   "seed": 43,
+   "rounds": 200,
+   "group": "nft_c1",
+   "controller_slurm_id": "1743",
+   "gq": "FAIL"
+  },
+  {
+   "key": "c1_70_s44",
+   "id": "P2_WS2_strong_s44_u200",
+   "model": "",
+   "card": "5070Ti",
+   "seed": 44,
+   "rounds": 200,
+   "group": "nft_c1",
+   "controller_slurm_id": "1747",
+   "gq": "NONINF"
+  },
+  {
+   "key": "q4_lw_s42",
+   "id": "P2_Q4_modern_lowweak_s42",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "q4_lowlr",
+   "controller_slurm_id": "1693",
+   "gq": "FAIL"
+  },
+  {
+   "key": "q4_ls_s42",
+   "id": "P2_Q4_lr4e5_ref1",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "q4_lowlr",
+   "controller_slurm_id": "1681",
+   "gq": "FAIL"
+  },
+  {
+   "key": "q4_lw_s43",
+   "id": "P2_Q4_low_weak_s43_u200",
+   "model": "",
+   "card": "5090",
+   "seed": 43,
+   "rounds": 200,
+   "group": "q4_lowlr",
+   "controller_slurm_id": "1700",
+   "gq": "FAIL"
+  },
+  {
+   "key": "q4_ls_s43",
+   "id": "P2_Q4_low_strong_s43_u200",
+   "model": "",
+   "card": "5090",
+   "seed": 43,
+   "rounds": 200,
+   "group": "q4_lowlr",
+   "controller_slurm_id": "1701",
+   "gq": "FAIL"
+  },
+  {
+   "key": "q4_lw_s44",
+   "id": "P2_Q4_low_weak_s44_u200",
+   "model": "",
+   "card": "5090",
+   "seed": 44,
+   "rounds": 200,
+   "group": "q4_lowlr",
+   "controller_slurm_id": "1711",
+   "gq": "NONINF"
+  },
+  {
+   "key": "q4_ls_s44",
+   "id": "P2_Q4_low_strong_s44_u200",
+   "model": "",
+   "card": "5090",
+   "seed": 44,
+   "rounds": 200,
+   "group": "q4_lowlr",
+   "controller_slurm_id": "1712",
+   "gq": "NONINF"
+  },
+  {
+   "key": "ar_pi_s42",
+   "id": "P2_AR_pi_d12_s42",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "adaptive_ref",
+   "controller_slurm_id": "1732",
+   "gq": "NONINF"
+  },
+  {
+   "key": "ar_pi_s43",
+   "id": "P2_AR_pi_d12_s43",
+   "model": "",
+   "card": "5090",
+   "seed": 43,
+   "rounds": 200,
+   "group": "adaptive_ref",
+   "controller_slurm_id": "1745",
+   "gq": "FAIL"
+  },
+  {
+   "key": "ar_pi_s44",
+   "id": "P2_AR_pi_d12_s44",
+   "model": "",
+   "card": "5090",
+   "seed": 44,
+   "rounds": 200,
+   "group": "adaptive_ref",
+   "controller_slurm_id": "1764",
+   "gq": "FAIL"
+  },
+  {
+   "key": "ar_dual_s42",
+   "id": "P2_AR_dual_d12_s42",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "adaptive_ref",
+   "controller_slurm_id": "1733",
+   "gq": "NONINF"
+  },
+  {
+   "key": "ar_dual_s43",
+   "id": "P2_AR_dual_d12_s43",
+   "model": "",
+   "card": "5090",
+   "seed": 43,
+   "rounds": 200,
+   "group": "adaptive_ref",
+   "controller_slurm_id": "1774",
+   "gq": "FAIL"
+  },
+  {
+   "key": "ar_dual_s44",
+   "id": "P2_AR_dual_d12_s44",
+   "model": "",
+   "card": "5090",
+   "seed": 44,
+   "rounds": 200,
+   "group": "adaptive_ref",
+   "controller_slurm_id": "1783",
+   "gq": "FAIL"
+  },
+  {
+   "key": "ar_prop_s42",
+   "id": "P2_AR_prop_d12_s42",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "adaptive_ref",
+   "controller_slurm_id": "1735",
+   "gq": "FAIL"
+  },
+  {
+   "key": "ar_prop_s43",
+   "id": "P2_AR_prop_d12_s43",
+   "model": "",
+   "card": "5090",
+   "seed": 43,
+   "rounds": 200,
+   "group": "adaptive_ref",
+   "controller_slurm_id": "1785",
+   "gq": "FAIL"
+  },
+  {
+   "key": "ar_prop_s44",
+   "id": "P2_AR_prop_d12_s44",
+   "model": "",
+   "card": "5090",
+   "seed": 44,
+   "rounds": 200,
+   "group": "adaptive_ref",
+   "controller_slurm_id": "1789",
+   "gq": "FAIL"
+  },
+  {
+   "key": "arws2_pi06_s42",
+   "id": "P2_AR_WS2_pi_d06_s42",
+   "model": "",
+   "card": "5070Ti",
+   "seed": 42,
+   "rounds": 200,
+   "group": "adaptive_ref",
+   "controller_slurm_id": "1734",
+   "gq": "FAIL"
+  },
+  {
+   "key": "arws2_pi24_s42",
+   "id": "P2_AR_WS2_pi_d24_s42",
+   "model": "",
+   "card": "5070Ti",
+   "seed": 42,
+   "rounds": 200,
+   "group": "adaptive_ref",
+   "controller_slurm_id": "1736",
+   "gq": "FAIL"
+  },
+  {
+   "key": "arws2_pi12_s43",
+   "id": "P2_AR_WS2_pi_d12_s43",
+   "model": "",
+   "card": "5070Ti",
+   "seed": 43,
+   "rounds": 200,
+   "group": "adaptive_ref",
+   "controller_slurm_id": "1746",
+   "gq": "FAIL"
+  },
+  {
+   "key": "arws2_pi12_s44",
+   "id": "P2_AR_WS2_pi_d12_s44",
+   "model": "",
+   "card": "5070Ti",
+   "seed": 44,
+   "rounds": 200,
+   "group": "adaptive_ref",
+   "controller_slurm_id": "1749",
+   "gq": "FAIL"
+  },
+  {
+   "key": "dose_03",
+   "id": "P2_REF_dose03_s42",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "ref_dose",
+   "controller_slurm_id": "1687",
+   "gq": "FAIL"
+  },
+  {
+   "key": "dose_06",
+   "id": "P2_REF_dose06_s42",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "ref_dose",
+   "controller_slurm_id": "1688",
+   "gq": "FAIL"
+  },
+  {
+   "key": "dose_3",
+   "id": "P2_REF_dose3_s42",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "ref_dose",
+   "controller_slurm_id": "1690",
+   "gq": "NONINF"
+  },
+  {
+   "key": "u600_c1_90",
+   "id": "P2_NFT_boundary_c1_s42_u600",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 600,
+   "group": "u600",
+   "controller_slurm_id": "1697",
+   "gq": "FAIL"
+  },
+  {
+   "key": "u600_c3_90",
+   "id": "P2_NFT_boundary_c3_s42_u600",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 600,
+   "group": "u600",
+   "controller_slurm_id": "1698",
+   "gq": "FAIL"
+  },
+  {
+   "key": "u600_c1_70",
+   "id": "P2_WS2_NFT_boundary_c1_s42_u600",
+   "model": "",
+   "card": "5070Ti",
+   "seed": 42,
+   "rounds": 600,
+   "group": "u600",
+   "controller_slurm_id": "1708",
+   "gq": "FAIL"
+  },
+  {
+   "key": "u600_c3_70",
+   "id": "P2_WS2_NFT_boundary_c3_s42_u600",
+   "model": "",
+   "card": "5070Ti",
+   "seed": 42,
+   "rounds": 600,
+   "group": "u600",
+   "controller_slurm_id": "1709",
+   "gq": "NONINF"
+  },
+  {
+   "key": "ts_70",
+   "id": "P2_WS2_TS_s42_u200",
+   "model": "",
+   "card": "5070Ti",
+   "seed": 42,
+   "rounds": 200,
+   "group": "timestep_strat",
+   "controller_slurm_id": "1720",
+   "gq": "FAIL"
+  },
+  {
+   "key": "ddpo_r04",
+   "id": "X09_rep_evd",
+   "model": "rep:R04_ddpo_rep5090:ddpo_u200",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "ddpo",
+   "controller_slurm_id": "1678",
+   "gq": "FAIL"
+  },
+  {
+   "key": "ddpo_r02",
+   "id": "P2_WS2_rep_evd",
+   "model": "rep:R02_ddpo_rep5070:ddpo_u200",
+   "card": "5070Ti",
+   "seed": 42,
+   "rounds": 200,
+   "group": "ddpo",
+   "controller_slurm_id": "1707",
+   "gq": "FAIL"
+  },
+  {
+   "key": "ddpo_b04_s43",
+   "id": "P2_DDPO_modern_formal_r200",
+   "model": "ext:P2_DDPO_formal_s43_u600:r200",
+   "card": "5090",
+   "seed": 43,
+   "rounds": 200,
+   "group": "ddpo",
+   "controller_slurm_id": "1695",
+   "gq": "PASS"
+  },
+  {
+   "key": "ddpo_b04_s43_u600",
+   "id": "P2_DDPO_formal_s43_u600",
+   "model": "",
+   "card": "5090",
+   "seed": 43,
+   "rounds": 600,
+   "group": "ddpo",
+   "controller_slurm_id": "1691",
+   "gq": "FAIL"
+  },
+  {
+   "key": "ddpo_b04_s44",
+   "id": "P2_DDPO_modern_formal_r200",
+   "model": "ext:P2_DDPO_formal_s44_u600:r200",
+   "card": "5090",
+   "seed": 44,
+   "rounds": 200,
+   "group": "ddpo",
+   "controller_slurm_id": "1695",
+   "gq": "PASS"
+  },
+  {
+   "key": "ddpo_b04_s44_u600",
+   "id": "P2_DDPO_formal_s44_u600",
+   "model": "",
+   "card": "5090",
+   "seed": 44,
+   "rounds": 600,
+   "group": "ddpo",
+   "controller_slurm_id": "1692",
+   "gq": "FAIL"
+  },
+  {
+   "key": "ddpo_b02_s42",
+   "id": "P2_DDPO_kl02",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "ddpo",
+   "controller_slurm_id": "1676",
+   "gq": "PASS"
+  },
+  {
+   "key": "ddpo_b02_s43",
+   "id": "P2_DDPO_kl02_s43",
+   "model": "",
+   "card": "5090",
+   "seed": 43,
+   "rounds": 200,
+   "group": "ddpo",
+   "controller_slurm_id": "1684",
+   "gq": "PASS"
+  },
+  {
+   "key": "ddpo_b02_s44",
+   "id": "P2_DDPO_kl02_s44",
+   "model": "",
+   "card": "5090",
+   "seed": 44,
+   "rounds": 200,
+   "group": "ddpo",
+   "controller_slurm_id": "1685",
+   "gq": "FAIL"
+  },
+  {
+   "key": "ddpo_lr3e4",
+   "id": "P2_DDPO_lr3e4",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "ddpo",
+   "controller_slurm_id": "1674",
+   "gq": "FAIL"
+  },
+  {
+   "key": "ddpo_b04_s45",
+   "id": "P2_DDPO_b04_s45",
+   "model": "",
+   "card": "5090",
+   "seed": 45,
+   "rounds": 200,
+   "group": "ddpo",
+   "controller_slurm_id": "1737",
+   "gq": "FAIL"
+  },
+  {
+   "key": "ddpo_b02_s45",
+   "id": "P2_DDPO_b02_s45",
+   "model": "",
+   "card": "5090",
+   "seed": 45,
+   "rounds": 200,
+   "group": "ddpo",
+   "controller_slurm_id": "1741",
+   "gq": "FAIL"
+  },
+  {
+   "key": "ddpo_b04_s46",
+   "id": "P2_DDPO_b04_s46",
+   "model": "",
+   "card": "5070Ti",
+   "seed": 46,
+   "rounds": 200,
+   "group": "ddpo",
+   "controller_slurm_id": "1729",
+   "gq": "FAIL"
+  },
+  {
+   "key": "ddpo_b02_s46",
+   "id": "P2_DDPO_b02_s46",
+   "model": "",
+   "card": "5070Ti",
+   "seed": 46,
+   "rounds": 200,
+   "group": "ddpo",
+   "controller_slurm_id": "1850",
+   "gq": "FAIL"
+  },
+  {
+   "key": "rubric_like",
+   "id": "P2_RUB_approx_ws2_s42",
+   "model": "",
+   "card": "5070Ti",
+   "seed": 42,
+   "rounds": 125,
+   "group": "settings",
+   "controller_slurm_id": "1738",
+   "gq": "FAIL"
+  },
+  {
+   "key": "official_like",
+   "id": "P2_OFF_light_s42",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 100,
+   "group": "settings",
+   "controller_slurm_id": "1744",
+   "gq": "FAIL"
+  },
+  {
+   "key": "leg_T01",
+   "id": "T01",
+   "model": "",
+   "card": "5090",
+   "seed": 43,
+   "rounds": 200,
+   "group": "legacy_ext",
+   "controller_slurm_id": "1636",
+   "gq": "FAIL"
+  },
+  {
+   "key": "leg_T02",
+   "id": "T02",
+   "model": "",
+   "card": "5090",
+   "seed": 44,
+   "rounds": 200,
+   "group": "legacy_ext",
+   "controller_slurm_id": "1642",
+   "gq": "FAIL"
+  },
+  {
+   "key": "leg_T03",
+   "id": "T03",
+   "model": "",
+   "card": "5090",
+   "seed": 43,
+   "rounds": 200,
+   "group": "legacy_ext",
+   "controller_slurm_id": "1633",
+   "gq": "FAIL"
+  },
+  {
+   "key": "leg_T04",
+   "id": "T04",
+   "model": "",
+   "card": "5090",
+   "seed": 44,
+   "rounds": 200,
+   "group": "legacy_ext",
+   "controller_slurm_id": "1632",
+   "gq": "FAIL"
+  },
+  {
+   "key": "leg_T05",
+   "id": "T05",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "legacy_ext",
+   "controller_slurm_id": "1634",
+   "gq": "NONINF"
+  },
+  {
+   "key": "leg_T06",
+   "id": "T06",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "legacy_ext",
+   "controller_slurm_id": "1640",
+   "gq": "FAIL"
+  },
+  {
+   "key": "leg_T07",
+   "id": "T07",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "legacy_ext",
+   "controller_slurm_id": "1635",
+   "gq": "FAIL"
+  },
+  {
+   "key": "leg_T08",
+   "id": "T08",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "legacy_ext",
+   "controller_slurm_id": "1641",
+   "gq": "FAIL"
+  },
+  {
+   "key": "leg_T09",
+   "id": "T09",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "legacy_ext",
+   "controller_slurm_id": "1646",
+   "gq": "FAIL"
+  },
+  {
+   "key": "leg_T10",
+   "id": "T10",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "legacy_ext",
+   "controller_slurm_id": "1648",
+   "gq": "FAIL"
+  },
+  {
+   "key": "leg_T11",
+   "id": "T11",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "legacy_ext",
+   "controller_slurm_id": "1637",
+   "gq": "FAIL"
+  },
+  {
+   "key": "leg_T12",
+   "id": "T12",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "legacy_ext",
+   "controller_slurm_id": "1644",
+   "gq": "FAIL"
+  },
+  {
+   "key": "leg_T13",
+   "id": "T13",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "legacy_ext",
+   "controller_slurm_id": "1638",
+   "gq": "FAIL"
+  },
+  {
+   "key": "leg_T14",
+   "id": "T14",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "legacy_ext",
+   "controller_slurm_id": "1639",
+   "gq": "FAIL"
+  },
+  {
+   "key": "leg_T15",
+   "id": "T15",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 100,
+   "group": "legacy_ext",
+   "controller_slurm_id": "1643",
+   "gq": "PASS"
+  },
+  {
+   "key": "leg_T16",
+   "id": "T16",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 50,
+   "group": "legacy_ext",
+   "controller_slurm_id": "1645",
+   "gq": "NONINF"
+  },
+  {
+   "key": "leg_T17",
+   "id": "T17",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 100,
+   "group": "legacy_ext",
+   "controller_slurm_id": "1647",
+   "gq": "FAIL"
+  },
+  {
+   "key": "leg_T18",
+   "id": "T18",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 50,
+   "group": "legacy_ext",
+   "controller_slurm_id": "1649",
+   "gq": "FAIL"
+  },
+  {
+   "key": "leg_T19",
+   "id": "T19",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "legacy_ext",
+   "controller_slurm_id": "1650",
+   "gq": "NONINF"
+  },
+  {
+   "key": "leg_T40",
+   "id": "T40",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "legacy_ext",
+   "controller_slurm_id": "1670",
+   "gq": "FAIL"
+  },
+  {
+   "key": "leg_T41",
+   "id": "T41",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "legacy_ext",
+   "controller_slurm_id": "1671",
+   "gq": "FAIL"
+  },
+  {
+   "key": "leg_T42",
+   "id": "T42",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "legacy_ext",
+   "controller_slurm_id": "1672",
+   "gq": "FAIL"
+  },
+  {
+   "key": "leg_T43",
+   "id": "T43",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "legacy_ext",
+   "controller_slurm_id": "1673",
+   "gq": "FAIL"
+  },
+  {
+   "key": "leg_T45",
+   "id": "T45",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "legacy_ext",
+   "controller_slurm_id": "1677",
+   "gq": "FAIL"
+  },
+  {
+   "key": "lr_ddpo_lr4e5_s42",
+   "id": "P2_LR_ddpo_lr4e5_s42",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "matched_lr",
+   "controller_slurm_id": "1842",
+   "gq": "NONINF"
+  },
+  {
+   "key": "lr_ddpo_lr1e4_s42",
+   "id": "P2_LR_ddpo_lr1e4_s42",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "matched_lr",
+   "controller_slurm_id": "1796",
+   "gq": "NONINF"
+  },
+  {
+   "key": "lr_nft_lr6e4_weak_s42",
+   "id": "P2_LR_nft_lr6e4_weak_s42",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "matched_lr",
+   "controller_slurm_id": "1797",
+   "gq": "FAIL"
+  },
+  {
+   "key": "lr_nft_lr6e4_weak_s43",
+   "id": "P2_LR_nft_lr6e4_weak_s43",
+   "model": "",
+   "card": "5090",
+   "seed": 43,
+   "rounds": 200,
+   "group": "matched_lr",
+   "controller_slurm_id": "2060",
+   "gq": "FAIL"
+  },
+  {
+   "key": "lr_nft_lr6e4_weak_s44",
+   "id": "P2_LR_nft_lr6e4_weak_s44",
+   "model": "",
+   "card": "5090",
+   "seed": 44,
+   "rounds": 200,
+   "group": "matched_lr",
+   "controller_slurm_id": "2064",
+   "gq": "FAIL"
+  },
+  {
+   "key": "lr_nft_lr6e4_strong_s42",
+   "id": "P2_LR_nft_lr6e4_strong_s42",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "matched_lr",
+   "controller_slurm_id": "1827",
+   "gq": "FAIL"
+  },
+  {
+   "key": "v1base",
+   "id": "P2_V1_base_evd",
+   "model": "base",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 0,
+   "group": "base_v1",
+   "controller_slurm_id": "1857",
+   "gq": null
+  },
+  {
+   "key": "v1_formal_s42",
+   "id": "P2_V1_nft_formal_s42",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "v1_nft",
+   "controller_slurm_id": "1860",
+   "gq": "PASS"
+  },
+  {
+   "key": "v1_strong_s42",
+   "id": "P2_V1_nft_strong_s42",
+   "model": "",
+   "card": "5090",
+   "seed": 42,
+   "rounds": 200,
+   "group": "v1_nft",
+   "controller_slurm_id": "1861",
+   "gq": "PASS"
+  },
+  {
+   "key": "v1_formal_s43",
+   "id": "P2_V1_nft_formal_s43",
+   "model": "",
+   "card": "5090",
+   "seed": 43,
+   "rounds": 200,
+   "group": "v1_nft",
+   "controller_slurm_id": "1870",
+   "gq": "PASS"
+  },
+  {
+   "key": "v1_strong_s43",
+   "id": "P2_V1_nft_strong_s43",
+   "model": "",
+   "card": "5090",
+   "seed": 43,
+   "rounds": 200,
+   "group": "v1_nft",
+   "controller_slurm_id": "1874",
+   "gq": "FAIL"
+  },
+  {
+   "key": "v1_formal_s44",
+   "id": "P2_V1_nft_formal_s44",
+   "model": "",
+   "card": "5090",
+   "seed": 44,
+   "rounds": 200,
+   "group": "v1_nft",
+   "controller_slurm_id": "1872",
+   "gq": "PASS"
+  },
+  {
+   "key": "v1_strong_s44",
+   "id": "P2_V1_nft_strong_s44",
+   "model": "",
+   "card": "5090",
+   "seed": 44,
+   "rounds": 200,
+   "group": "v1_nft",
+   "controller_slurm_id": "1876",
+   "gq": "PASS"
+  },
+  {
+   "key": "rubloo_lr1e4",
+   "id": "P2_RUBLOO_lr1e4_s42",
+   "model": "",
+   "card": "5070Ti",
+   "seed": 42,
+   "rounds": 125,
+   "group": "rubric_loo",
+   "controller_slurm_id": "1779",
+   "gq": "FAIL"
+  },
+  {
+   "key": "rubloo_groupstd",
+   "id": "P2_RUBLOO_groupstd_s42",
+   "model": "",
+   "card": "5070Ti",
+   "seed": 42,
+   "rounds": 125,
+   "group": "rubric_loo",
+   "controller_slurm_id": "1781",
+   "gq": "FAIL"
+  },
+  {
+   "key": "rubloo_cref1e4",
+   "id": "P2_RUBLOO_cref1e4_s42",
+   "model": "",
+   "card": "5070Ti",
+   "seed": 42,
+   "rounds": 125,
+   "group": "rubric_loo",
+   "controller_slurm_id": "1787",
+   "gq": "FAIL"
+  },
+  {
+   "key": "rubloo_ts4",
+   "id": "P2_RUBLOO_ts4_s42",
+   "model": "",
+   "card": "5070Ti",
+   "seed": 42,
+   "rounds": 125,
+   "group": "rubric_loo",
+   "controller_slurm_id": "1794",
+   "gq": "FAIL"
+  },
+  {
+   "key": "rsf_base_s42",
+   "id": "P2_RSF_base_s42",
+   "model": "",
+   "card": "5070Ti",
+   "seed": 42,
+   "rounds": 125,
+   "group": "rsf",
+   "controller_slurm_id": "1936",
+   "gq": "FAIL"
+  },
+  {
+   "key": "rsf_pooled_s42",
+   "id": "P2_RSF_pooled_s42",
+   "model": "",
+   "card": "5070Ti",
+   "seed": 42,
+   "rounds": 125,
+   "group": "rsf",
+   "controller_slurm_id": "1938",
+   "gq": "FAIL"
+  },
+  {
+   "key": "rsf_lr3e4_s42",
+   "id": "P2_RSF_lr3e4_s42",
+   "model": "",
+   "card": "5070Ti",
+   "seed": 42,
+   "rounds": 125,
+   "group": "rsf",
+   "controller_slurm_id": "1953",
+   "gq": "FAIL"
+  },
+  {
+   "key": "rsf_cref1e3_s42",
+   "id": "P2_RSF_cref1e3_s42",
+   "model": "",
+   "card": "5070Ti",
+   "seed": 42,
+   "rounds": 125,
+   "group": "rsf",
+   "controller_slurm_id": "1962",
+   "gq": "FAIL"
+  },
+  {
+   "key": "rsf_ts39_s42",
+   "id": "P2_RSF_ts39_s42",
+   "model": "",
+   "card": "5070Ti",
+   "seed": 42,
+   "rounds": 125,
+   "group": "rsf",
+   "controller_slurm_id": "2025",
+   "gq": "FAIL"
+  },
+  {
+   "key": "rsf_p8bstd_s42",
+   "id": "P2_RSF_p8bstd_s42",
+   "model": "",
+   "card": "5070Ti",
+   "seed": 42,
+   "rounds": 125,
+   "group": "rsf",
+   "controller_slurm_id": "2026",
+   "gq": "FAIL"
+  },
+  {
+   "key": "ar2_pirl_s42",
+   "id": "P2X_AR2_pirl_d12_s42",
+   "model": "",
+   "card": "5070Ti",
+   "seed": 42,
+   "rounds": 200,
+   "group": "ar2",
+   "controller_slurm_id": "1974",
+   "gq": "NONINF"
+  },
+  {
+   "key": "ar2_piemadb_s42",
+   "id": "P2X_AR2_piemadb_d12_s42",
+   "model": "",
+   "card": "5070Ti",
+   "seed": 42,
+   "rounds": 200,
+   "group": "ar2",
+   "controller_slurm_id": "1976",
+   "gq": "FAIL"
+  },
+  {
+   "key": "ar2ctl_c3",
+   "id": "P2X_AR2_ctl_c3_s42_u200",
+   "model": "",
+   "card": "5070Ti",
+   "seed": 42,
+   "rounds": 200,
+   "group": "ar2",
+   "controller_slurm_id": "2076",
+   "gq": "NONINF"
+  }
+ ],
+ "arms_pending": [
+  {
+   "key": "lr_ddpo_lr4e5_s43",
+   "id": "P2_LR_ddpo_lr4e5_s43",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "lr_ddpo_lr4e5_s44",
+   "id": "P2_LR_ddpo_lr4e5_s44",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "lr_ddpo_lr1e4_s43",
+   "id": "P2_LR_ddpo_lr1e4_s43",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "lr_ddpo_lr1e4_s44",
+   "id": "P2_LR_ddpo_lr1e4_s44",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "lr_nft_lr6e4_strong_s43",
+   "id": "P2_LR_nft_lr6e4_strong_s43",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "lr_nft_lr6e4_strong_s44",
+   "id": "P2_LR_nft_lr6e4_strong_s44",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "rsf_base_s43",
+   "id": "P2_RSF_base_s43",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "rsf_base_s44",
+   "id": "P2_RSF_base_s44",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "rsf_pooled_s43",
+   "id": "P2_RSF_pooled_s43",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "rsf_pooled_s44",
+   "id": "P2_RSF_pooled_s44",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "rsf_lr3e4_s43",
+   "id": "P2_RSF_lr3e4_s43",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "rsf_lr3e4_s44",
+   "id": "P2_RSF_lr3e4_s44",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "rsf_cref1e3_s43",
+   "id": "P2_RSF_cref1e3_s43",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "rsf_cref1e3_s44",
+   "id": "P2_RSF_cref1e3_s44",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "rsf_ts39_s43",
+   "id": "P2_RSF_ts39_s43",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "rsf_ts39_s44",
+   "id": "P2_RSF_ts39_s44",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "rsf_p8bstd_s43",
+   "id": "P2_RSF_p8bstd_s43",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "rsf_p8bstd_s44",
+   "id": "P2_RSF_p8bstd_s44",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "xm_nft_s42",
+   "id": "P2_XM_nft_c4428em6_s42",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "xm_nft_s43",
+   "id": "P2_XM_nft_c4428em6_s43",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "xm_nft_s44",
+   "id": "P2_XM_nft_c4428em6_s44",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "xm_ddpo_s42",
+   "id": "P2_XM_ddpo_b903em6_s42",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "xm_ddpo_s43",
+   "id": "P2_XM_ddpo_b903em6_s43",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "xm_ddpo_s44",
+   "id": "P2_XM_ddpo_b903em6_s44",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "ar2_pirl_s43",
+   "id": "P2X_AR2_pirl_d12_s43",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "ar2_pirl_s44",
+   "id": "P2X_AR2_pirl_d12_s44",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "ar2_piemadb_s43",
+   "id": "P2X_AR2_piemadb_d12_s43",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "ar2_piemadb_s44",
+   "id": "P2X_AR2_piemadb_d12_s44",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "ar2ctl_pi",
+   "id": "P2X_AR2_ctl_pi_d12_s42",
+   "state": "RUNNING"
+  },
+  {
+   "key": "ar2ctl_dual",
+   "id": "P2X_AR2_ctl_dual_d12_s42",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "ar2ctl_prop",
+   "id": "P2X_AR2_ctl_prop_d12_s42",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "reg_ddpo_kl_s42",
+   "id": "P2X_REG_ddpo_kl_s42",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "reg_ddpo_kl_s43",
+   "id": "P2X_REG_ddpo_kl_s43",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "reg_ddpo_kl_s44",
+   "id": "P2X_REG_ddpo_kl_s44",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "reg_ddpo_mse_s42",
+   "id": "P2X_REG_ddpo_mse_s42",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "reg_ddpo_mse_s43",
+   "id": "P2X_REG_ddpo_mse_s43",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "reg_ddpo_mse_s44",
+   "id": "P2X_REG_ddpo_mse_s44",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "reg_ddpo_wmse_s42",
+   "id": "P2X_REG_ddpo_wmse_s42",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "reg_nft_mse_s42",
+   "id": "P2X_REG_nft_mse_s42",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "reg_nft_mse_s43",
+   "id": "P2X_REG_nft_mse_s43",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "reg_nft_mse_s44",
+   "id": "P2X_REG_nft_mse_s44",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "reg_nft_wmse_s42",
+   "id": "P2X_REG_nft_wmse_s42",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "reg_nft_wmse_s43",
+   "id": "P2X_REG_nft_wmse_s43",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "reg_nft_wmse_s44",
+   "id": "P2X_REG_nft_wmse_s44",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "rubb_ws2",
+   "id": "P2X_RUB_base4030_ws2",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "rubb_5090",
+   "id": "P2X_RUB_base4030_5090",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "rub_r32a64g_s42",
+   "id": "P2X_RUB_r32a64g_s42",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "rub_k40s3_s42",
+   "id": "P2X_RUB_k40s3_s42",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "rub_ema09_s42",
+   "id": "P2X_RUB_ema09_s42",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "rub_ema09raw_s42",
+   "id": "P2X_RUB_ema09_s42",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "rub_r32a64g_s43",
+   "id": "P2X_RUB_r32a64g_s43",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "rub_k40s3_s43",
+   "id": "P2X_RUB_k40s3_s43",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "rub_ema09_s43",
+   "id": "P2X_RUB_ema09_s43",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "rub_ema09raw_s43",
+   "id": "P2X_RUB_ema09_s43",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "rub_r32a64g_s44",
+   "id": "P2X_RUB_r32a64g_s44",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "rub_k40s3_s44",
+   "id": "P2X_RUB_k40s3_s44",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "rub_ema09_s44",
+   "id": "P2X_RUB_ema09_s44",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "rub_ema09raw_s44",
+   "id": "P2X_RUB_ema09_s44",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "rub_pilot25",
+   "id": "P2X_RUB_full_pilot25_s42",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "rub_pilot25raw",
+   "id": "P2X_RUB_full_pilot25_s42",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "rub_full",
+   "id": "P2X_RUB_full_lr1e4_s42",
+   "state": "NOT_STARTED"
+  },
+  {
+   "key": "rub_fullraw",
+   "id": "P2X_RUB_full_lr1e4_s42",
+   "state": "NOT_STARTED"
+  }
+ ],
+ "figures": [
+  "a_learning_curves.png",
+  "b_ar_controller.png",
+  "c_spectrum_diff.png",
+  "c_spectrogram_examples.png",
+  "d_x05_probe.png",
+  "d_x05_replication.png",
+  "d_x06_bon.png",
+  "e_b3_gradients.png",
+  "f_q4_interaction.png",
+  "g_cross_gpu.png",
+  "h_training_variability.png"
+ ],
+ "figure_errors": [],
+ "scrub_hits": [],
+ "parity": {
+  "rows": 36,
+  "max_abs_diff": 6.465938895416912e-13
+ },
+ "cutoff_excluded": [],
+ "stage_errors": [],
+ "new_waves": {
+  "tables": [
+   "matched_lr",
+   "matched_lr_cross_method",
+   "backbone_v1_vs_15",
+   "rubric_loo"
+  ],
+  "figures": [
+   "i_matched_lr.png"
+  ],
+  "errors": [],
+  "gates": {
+   "P2_LR_rep_gate_ddpo_lr4e5": "NOT_QUALIFIED",
+   "P2_LR_rep_gate_ddpo_lr1e4": "NOT_QUALIFIED",
+   "P2_LR_rep_gate_nft_lr6e4_weak": "PASS",
+   "P2_LR_rep_gate_nft_lr6e4_strong": "NOT_QUALIFIED",
+   "P2_V1_exp_gate_formal": "PASS",
+   "P2_V1_exp_gate_strong": "PASS"
+  },
+  "v1_pairing": "compatible: P2_V1_base_evd per_clip.csv has the same 100 D100 prompt ids, k=0, CFG 1, 50 steps and VGGish frames (100, 10, 128) as the 1.5 arms, so the prompt-paired bootstrap is used (same prompt and generation-seed ID, different model / noise)",
+  "rubric_loo_class": {
+   "rubric_like": "COLLAPSE",
+   "nft_ctrl_70": "DEGRADED",
+   "rubloo_lr1e4": "DEGRADED",
+   "rubloo_groupstd": "DEGRADED",
+   "rubloo_cref1e4": "DEGRADED",
+   "rubloo_ts4": "DEGRADED"
+  },
+  "gq_counts_new_waves": {
+   "NONINF": 2,
+   "FAIL": 9,
+   "PASS": 5
+  }
+ },
+ "b3_ddpo": {
+  "label": "DESCRIPTIVE",
+  "diagnostic_card": "RTX 5070 Ti",
+  "script": "expr4lib/analysis/p2_ddpo_b3.py",
+  "script_commit": "5e320d7",
+  "script_sha256": "23eadd6622f81e077d3d73d48c7dbaac873466af459e4ef002bad7a9ed698554",
+  "out_dir": "b3_ddpo",
+  "rc": 0,
+  "log_tail": [
+   "missing: []",
+   "failed (excluded, C1): ['P2_B3_DDPO_s42_R04']",
+   "verdict: SUPPORTED (DESCRIPTIVE): the formal KL term is an active, restoring part of the DDPO step",
+   "  42 {'status': 'PENDING (DDPO B3 missing)'}",
+   "  43 {'E1_ratio_10x_nft': True, 'E2_disp_r200_ge_1pct': True, 'E3_restoring_r200': True, 'A1_inert_all': False, 'ddpo_drift_r200': 17.4987735748291, 'ddpo_update_r200': 0.3263508081436157, 'nft_update_r200': 0.08084386959671974}",
+   "  44 {'E1_ratio_10x_nft': True, 'E2_disp_r200_ge_1pct': True, 'E3_restoring_r200': True, 'A1_inert_all': False, 'ddpo_drift_r200': 17.64862632751465, 'ddpo_update_r200': 0.3258762061595917, 'nft_update_r200': 0.09723963961005211}"
+  ],
+  "verdict": "SUPPORTED (DESCRIPTIVE): the formal KL term is an active, restoring part of the DDPO step",
+  "seeds_evaluated": [
+   43,
+   44
+  ],
+  "per_seed": {
+   "42": {
+    "status": "PENDING (DDPO B3 missing)"
+   },
+   "43": {
+    "E1_ratio_10x_nft": true,
+    "E2_disp_r200_ge_1pct": true,
+    "E3_restoring_r200": true,
+    "A1_inert_all": false,
+    "ddpo_drift_r200": 17.4987735748291,
+    "ddpo_update_r200": 0.3263508081436157,
+    "nft_update_r200": 0.08084386959671974
+   },
+   "44": {
+    "E1_ratio_10x_nft": true,
+    "E2_disp_r200_ge_1pct": true,
+    "E3_restoring_r200": true,
+    "A1_inert_all": false,
+    "ddpo_drift_r200": 17.64862632751465,
+    "ddpo_update_r200": 0.3258762061595917,
+    "nft_update_r200": 0.09723963961005211
+   }
+  },
+  "failed_items": [
+   "P2_B3_DDPO_s42_R04"
+  ],
+  "missing_items": [],
+  "n_rows": 67,
+  "status": "OK",
+  "after_cutoff_items": [],
+  "files": [
+   "ddpo_vs_nft_b3_summary.json",
+   "ddpo_vs_nft_b3_table.csv",
+   "ddpo_vs_nft_b3_table.md",
+   "fig_b3_adamw_decomposition.pdf",
+   "fig_b3_adamw_decomposition.png",
+   "fig_b3_kl_vs_mse_constraint.pdf",
+   "fig_b3_kl_vs_mse_constraint.png",
+   "fig_b3_ratio_vs_checkpoint.pdf",
+   "fig_b3_ratio_vs_checkpoint.png",
+   "fig_b3_reference_cosine.pdf",
+   "fig_b3_reference_cosine.png",
+   "fig_b3_update_norm_vs_checkpoint.pdf",
+   "fig_b3_update_norm_vs_checkpoint.png"
+  ]
+ },
+ "waves26": {
+  "tables": [
+   "rsf_single_factor",
+   "xm_cross_matched",
+   "ar2",
+   "reg_shape",
+   "rubric_port",
+   "w26j_replication"
+  ],
+  "errors": [],
+  "gates": {
+   "P2X_AR2_rep_gate_pirl": "not_started",
+   "P2X_AR2_rep_gate_piemadb": "not_started",
+   "P2X_REG_rep_gate_ddpo": "not_started",
+   "P2X_REG_rep_gate_nft": "not_started",
+   "P2X_RUB_full_gate": "not_started"
+  },
+  "pinned": {
+   "rubric_gate.py": {
+    "commit": "b39e0fa",
+    "sha256": "f9b98bdc4029b64cef72829dff1a20bb5ddfda0a0914dfa6ee5e627bdb34e3cc"
+   },
+   "p2x_ar2_gate.py": {
+    "commit": "b9fea82",
+    "sha256": "557f5930bd897122f80658278b41ce109d0791b73c30edbce1e6fde95b39b0fb"
+   }
+  },
+  "watched_states": {
+   "P2_RSF_smoke": "PASS",
+   "P2X_AR2_smoke": "PASS",
+   "P2X_REG_smoke": "NOT_STARTED",
+   "P2X_REG_ckpt_diag": "NOT_STARTED",
+   "P2X_RUB_smoke_ws2": "NOT_STARTED",
+   "P2X_RUB_smoke_full": "NOT_STARTED"
+  },
+  "rsf_rule26f_conditions": {
+   "pooled": "\u0394M3 single\u2212base -0.056 / approx\u2212LOO -4.753; sign agreement: M3 yes, CLAP no, FAD no, KL yes; collapse direction (both \u0394M3 < 0): yes; single vs Base \u0394M3 +0.590 (COLLAPSE class \u0394M3 < \u22121.0: no); GQ single vs Base FAIL; GQ RSF control vs Base FAIL; GQ single vs control PASS; no cause label (prereg rule is necessary, not sufficient)",
+   "lr3e4": "\u0394M3 single\u2212base -0.727 / approx\u2212LOO -3.708; sign agreement: M3 yes, CLAP yes, FAD yes, KL yes; collapse direction (both \u0394M3 < 0): yes; single vs Base \u0394M3 -0.082 (COLLAPSE class \u0394M3 < \u22121.0: no); GQ single vs Base FAIL; GQ RSF control vs Base FAIL; GQ single vs control FAIL; no cause label (prereg rule is necessary, not sufficient)",
+   "cref1e3": "\u0394M3 single\u2212base -0.002 (CI includes 0) / approx\u2212LOO -5.326; sign agreement: M3 yes, CLAP yes, FAD yes, KL no; collapse direction (both \u0394M3 < 0): yes; single vs Base \u0394M3 +0.644 (COLLAPSE class \u0394M3 < \u22121.0: no); GQ single vs Base FAIL; GQ RSF control vs Base FAIL; GQ single vs control NONINF; no cause label (prereg rule is necessary, not sufficient)",
+   "ts39": "\u0394M3 single\u2212base -0.939 / approx\u2212LOO -4.363; sign agreement: M3 yes, CLAP yes, FAD yes, KL yes; collapse direction (both \u0394M3 < 0): yes; single vs Base \u0394M3 -0.294 (COLLAPSE class \u0394M3 < \u22121.0: no); GQ single vs Base FAIL; GQ RSF control vs Base FAIL; GQ single vs control FAIL; no cause label (prereg rule is necessary, not sufficient)",
+   "p8bstd": "n/a (factor not in the approx recipe: no LOO estimate); GQ single vs Base FAIL; GQ RSF control vs Base FAIL; no cause label (prereg rule is necessary, not sufficient)"
+  },
+  "ar2": {
+   "verdicts": {
+    "ar2_pirl_s42": "FAIL",
+    "ar2_piemadb_s42": "FAIL"
+   },
+   "errors": []
+  },
+  "reg": {
+   "G1_hold_check_s42": "pending"
+  },
+  "gq_counts_waves26": {
+   "FAIL": 7,
+   "NONINF": 2
+  },
+  "n_arms_loaded_waves26": 9,
+  "n_arms_pending_waves26": 54,
+  "w26j_comparisons_with_3_seeds": 0,
+  "lora_drift_errors": []
+ },
+ "key_numbers_vs_base": {
+  "nft_1686": {
+   "clap": -0.1507,
+   "fad": 11.3057,
+   "kl_passt": 0.8939,
+   "m3": -0.5481
+  },
+  "c1_90_s43": {
+   "clap": 0.0088,
+   "fad": 0.2876,
+   "kl_passt": -0.0152,
+   "m3": 0.297
+  },
+  "rubric_like": {
+   "clap": -0.2322,
+   "fad": 13.5114,
+   "kl_passt": 0.8502,
+   "m3": -3.3633
+  }
+ },
+ "finished_utc": "2026-12-21T16:51:37Z",
+ "seconds": 33.8,
+ "output_dir": "<SHARED>/expr4_report_auto/out/20261221T165104Z"
+}
