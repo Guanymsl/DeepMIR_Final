@@ -273,12 +273,18 @@ def test_yaml_load_and_ids():
         assert not any(o != i and (o.startswith(i) or i.startswith(o)) for o in ids), i
 
 
+W26G_PRIORITY = {"P2X_AR2_smoke": 160, "P2X_AR2_pirl_d12_s42": 161, "P2X_AR2_piemadb_d12_s42": 162,
+                 "P2X_AR2_ctl_c3_s42_u200": 163, "P2X_AR2_ctl_pi_d12_s42": 164, "P2X_AR2_ctl_dual_d12_s42": 165,
+                 "P2X_AR2_ctl_prop_d12_s42": 166}
+
+
 def test_yaml_resolve_and_plan(tmp_path):
     full = _full(tmp_path)
     for f in _yamls():
         exp = yaml.safe_load(f.read_text(encoding="utf-8"))
         ctl = exp["controller"]
-        assert ctl["lane"] == 1 and ctl["priority"] == 150 and isinstance(ctl["after"], list)
+        assert ctl["lane"] == 1 and isinstance(ctl["after"], list)
+        assert ctl["priority"] == W26G_PRIORITY.get(exp["id"], 150)    # deployed in wave 26g; gated stay placeholder
         if exp["id"].endswith("smoke"):
             assert [v["name"] for v in exp["variants"]] == ["nft_ar2_pirl", "nft_ar2_piemadb"]
             for v in exp["variants"]:
