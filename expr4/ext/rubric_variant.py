@@ -356,11 +356,11 @@ def plan(cfg: dict, exp: dict, out: Path, flags: dict | None = None) -> dict:
     """TV.plan with apply_rubric_overrides (same layout, fingerprints and expected counts), plus the second
     evaluation folders of EMA runs and the smoke EVD prompt limit."""
     flags = flags or TV.run_flags(cfg, exp)
+    if exp.get("variants"):
+        raise ValueError("rubric_variant has no multi-variant smoke (review E3); use one item per configuration")
     unknown = sorted(set(exp) - EXP_KEYS)
     if unknown:
         raise ValueError(f"{exp.get('id')}: unknown rubric_variant key(s) {unknown}")
-    if exp.get("variants"):
-        raise ValueError("rubric_variant has no multi-variant smoke (review E3); use one item per configuration")
     method = TV._method(exp)
     base = TV.formal_base(cfg)
     n_train = len(C.load_split(base, "train")) if base.get("root") and C.path(base, "data", "train.csv").is_file() else None
