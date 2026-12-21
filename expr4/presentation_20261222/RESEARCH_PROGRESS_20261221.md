@@ -170,7 +170,7 @@
 
 1. **問題**:同一 NFT 配方換到 ACE-Step v1(3.5B)會不會一樣退化?
 2. **變數**:backbone;NFT formal(c 1e-4)與 c = 1,各 s42/s43/s44,5090;每臂只對 v1 自己的 Base(`P2_V1_base_evd`)比較。
-3. **執行狀態(已核對 ledger)**:`P2_V1_smoke_5090`、`P2_V1_smoke_ws2`、`P2_V1_base_evd`、`P2_V1_nft_formal_s42/s43/s44`、`P2_V1_nft_strong_s42/s43/s44`、`P2_V1_exp_gate_formal/strong` **全部作業 PASS**。v1 checkpoint:GitHub `ace-step/ACE-Step` @ `2571b814`,weights manifest sha256 `5a360f6d…c945`(`expr4_phase3_wt/expr4/ext/docs/PHASE2_V1_IMPL.md`)。v1 DDPO:已實作、已合併到 phase3 分支(commit a10f8ad);**待審查，未部署，尚未執行**。〔LEAD;V1D〕
+3. **執行狀態(已核對 ledger)**:`P2_V1_smoke_5090`、`P2_V1_smoke_ws2`、`P2_V1_base_evd`、`P2_V1_nft_formal_s42/s43/s44`、`P2_V1_nft_strong_s42/s43/s44`、`P2_V1_exp_gate_formal/strong` **全部作業 PASS**。v1 checkpoint:GitHub `ace-step/ACE-Step` @ `2571b814`,weights manifest sha256 `5a360f6d…c945`(`expr4_phase3_wt/expr4/ext/docs/PHASE2_V1_IMPL.md`)。v1 DDPO:已實作、已合併到 phase3 分支(commit a10f8ad);**已部署(wave 26h,12/21 05:57:47Z),排在 Phase 3 s44 之後，尚無結果**。〔LEAD;V1D〕
 4. **結果**〔V1T〕
    - v1 Base 絕對值:M3 −1.372、FAD 8.88、CLAP 0.1580;v1 Base − 1.5 Base:ΔM3 −0.544、ΔFAD +2.174、ΔCLAP −0.0743、ΔKL +0.640(不同模型，描述性)。
    - v1 NFT formal s42/43/44:ΔM3 +0.748 / +0.880 / +1.059;ΔFAD −0.766 / −1.138 / −0.860;ΔKL −0.173 / −0.124 / −0.175 → **GQ PASS ×3**。同配方在 1.5:ΔFAD +11.306 / +4.572 / +2.711 → FAIL ×3。DiD ΔFAD −12.072 / −5.710 / −3.571(CI 皆 < 0)。
