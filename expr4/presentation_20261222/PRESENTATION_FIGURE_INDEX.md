@@ -89,10 +89,10 @@
   - 五個模型：Base、DDPO β=.04、原始 DiffusionNFT(c 1e-4)、NFT fixed c=1、Adaptive Ref PI;全部 seed 42、RTX 5090 生成、D100、同 prompt 同生成 seed。
   - 每個案例有 `loudness_matched/`(BS.1770 響度匹配，**投影片請用這個**)與 `original/` 兩版。
 - **推薦案例**:
-  - 案例 B `case_B_nft_reward_hacking_x_dev_023`:原始 NFT 的典型例(最接近其 D100 中位數 ΔM3 +.550、ΔCLAP −.093);搭配平均頻譜圖講。
-  - 案例 A `case_A_c1_success_x_dev_038`:NFT c=1 的典型例，聲音接近 Base。
-  - 案例 D `case_D_ddpo_behaviour_x_dev_009`:DDPO 典型例，幾乎與 Base 相同。
-  - 案例 E `case_E_nft_extreme_x_dev_004`:**極端例**(原始 NFT ΔM3 +3.718、ΔCLAP −.264),只能說「最嚴重時長這樣」。
+  - 案例 B `case_B_nft_reward_hacking_x_dev_…`:原始 NFT 的典型例(最接近其 D100 中位數 ΔM3 +.550、ΔCLAP −.093);搭配平均頻譜圖講。
+  - 案例 A `case_A_c1_success_x_dev_…`:NFT c=1 的典型例，聲音接近 Base。
+  - 案例 D `case_D_ddpo_behaviour_x_dev_…`:DDPO 典型例，幾乎與 Base 相同。
+  - 案例 E `case_E_nft_extreme_x_dev_…`:**極端例**(原始 NFT ΔM3 +3.718、ΔCLAP −.264),只能說「最嚴重時長這樣」。
 - **必標示**:「展示案例(demonstration),非無偏統計樣本;依事先固定規則選出，不能代替盲聽。」
 - **提醒(請 lead 確認)**:盲聽仍在向同學收集中。口頭報告當場播放有標示模型名稱的音訊，或逐方法描述聽感特徵，可能影響尚未作答的同學。建議先和盲聽負責對話確認收集截止時間;`CASES.md` 中部分逐方法描述量在盲聽結束前不宜公開引用，簡報以頻譜圖與 D100 指標為主。
 
