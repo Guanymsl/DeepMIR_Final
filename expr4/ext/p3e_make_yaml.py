@@ -29,7 +29,7 @@ def orig_s3(arm: str, seed: int) -> str:
 
 def add(id_, type_, question, lane, minutes, mem, cpus, after=(), after_ended=(), body=None, prio=None):
     prio = {0: 120, 1: 85}[lane] if prio is None else prio      # wave 26j: lane-0 120 (after P3X 119), lane-1 85 (after P3X 84)
-    ctl = {"lane": lane, "priority": prio, "minutes": int(round(3 * minutes)), "mem_gb": mem, "cpus": cpus,
+    ctl = {"lane": lane, "priority": prio, "minutes": max(10, int(round(3 * minutes))), "mem_gb": mem, "cpus": cpus,
            "after": list(after)}
     if after_ended:
         ctl["after_ended"] = list(after_ended)

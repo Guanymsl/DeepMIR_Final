@@ -16,7 +16,7 @@ minutes_estimate: 3
 controller:
   lane: 1
   priority: 85
-  minutes: 9
+  minutes: 10
   mem_gb: 8
   cpus: 2
   after: []
