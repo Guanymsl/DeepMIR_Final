@@ -368,3 +368,13 @@ Phase 2 已完成 item 實耗(STATUS started→updated 加總，12/20 18:40):35.
   1. P3D PASS → `fetch_p3d.sh --collect --primary-only` → verify → notify the listening session.
   2. Keep running 26l, P3E and REG/AR2 gates per the existing rules.
   3. Phase 3 human evaluation is still missing (fig09/table07).
+
+### 22a. 2026-12-21 14:55Z: P3D delivered to the listening session
+
+- `P3D_EVD_s42` PASS: Slurm 2046, started about 14:22Z, ended 14:39:38Z. The controller recorded it at 14:48Z.
+- `fetch_p3d.sh --collect` re-verified all 72 WAVs: 12 in the fifth model, R1 EMA u50 (ckpt 029a1e5f…), and 60 optional controls.
+  - Local copy: `final_project/deliverables_20261221/pair1_work/p3d_multi_reward/P3D_EVD_s42_delivery/`. That folder is git-excluded; the audio is not committed.
+  - Remote copy: `<EXPR4_ROOT>/ext/P3D_EVD_s42_delivery/`.
+  - SHA256SUMS: 5d6f7f65….
+- On the 12 site prompts, M3 is −0.8838 vs Base −0.8835 (Δ −0.0003, 4/12 up). This is descriptive only.
+- The listening session was notified and adds R1 as a new K=5 version, kept separate from the K=4 data.
