@@ -17,7 +17,7 @@
 | --- | --- | --- |
 | `P2_V1D_smoke` | SMOKE（不是結果） | 3 輪正式 DDPO、M3、resume 測試、零 parity event gate；不做 EVD |
 | `P2_V1D_ddpo_formal_s42` | full DDPO；1.5 正式配方在另一個 backbone 上的 reproduction；有效逐步雜訊與 KL **未對齊**（第 4 節） | A1：lr 6e-4、kl_beta .04、clip 1e-4、flow_sde 雜訊 .7、一個 inner epoch、G 4、每 clip 4 個 timestep、200 輪；r200 做 D100 EVD |
-| `P2_V1D_ddpo_formal_s43`、`_s44` | 同上，只換 seed（LoRA init seed 與 rollout seed salt） | 依 Gate R 自動接續 |
+| `P2_V1D_ddpo_formal_s43`、`_s44` | 同上，只換 seed（`overrides.seed`：LoRA init seed，以及 seed salt；salt 會同時改變 rollout seed 與每個 clip 抽到的訓練 timestep） | 依 Gate R 自動接續 |
 | `P2_V1_base_evd`（既有，不重跑） | 對照組 | v1 Base 在 5090 上的 D100 EVD |
 | `P2_V1_nft_formal_s42`–`s44`（既有，不重跑） | 參考 | v1 正式 NFT |
 | 1.5 正式 DDPO／NFT／Base（既有，不重跑） | 參考 | 卡別照原紀錄標註 |
@@ -53,6 +53,10 @@ DDPO 另外多兩項：
   1.5 的線性格點則是中位數 .101、最小值 .0141。
 - **KL 權重不同：** KL 項的權重 1/(2std²) 平均在 v1 是 285，在 1.5 是 179。所以同一個 β = .04 在兩個 backbone 上
   是不同強度的正則化。clip 1e-4 作用在逐元素平均的 log-ratio 上，元素數 T×C 也隨 backbone 而不同。
+
+**另需註明（兩個 backbone 都有，不計入上述差異）：** DDPO rollout 的狀態是 fp32；v1 ODE sampler（validation、EVD）
+的狀態是 bf16，且上游 step 以 bf16 捨入（`PHASE2_V1_IMPL.md` 第 6 項）。所以 a = 0 時「等於 v1 Euler 步」只在數學上成立，
+數值上不是逐位元相同。1.5 也有同樣的不對稱（fp32 rollout 對原生 ODE），因此只影響描述框架，不影響 backbone 間比較的定位。
 
 本實驗**不**嘗試匹配有效雜訊或 KL。這一格的定位是「正式配方的 reproduction」，不是「匹配條件下的 method 比較」。
 

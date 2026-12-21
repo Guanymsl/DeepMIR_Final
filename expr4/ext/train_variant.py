@@ -1571,7 +1571,7 @@ def _ddpo_log_checks(rows: list[dict], gates: dict) -> dict:
             "_ddpo_parity_events": sum(ev), "_ddpo_logprob_check_max": max(col("logprob_check_max"), default=None),
             "_ddpo_mean_gap_max": max(col("ddpo_mean_gap_max"), default=None),
             "_ddpo_first_pass_max": max(col("ddpo_first_pass_max"), default=None),
-            "_ddpo_kl_mean": (sum(col("ddpo_kl")) / len(rows)) if rows else None}
+            "_ddpo_kl_mean": (sum(col("ddpo_kl")) / len(col("ddpo_kl"))) if col("ddpo_kl") else None}
 
 
 def _log_checks(rd: Path, tc: dict, ddpo_gates: dict | None = None) -> dict:

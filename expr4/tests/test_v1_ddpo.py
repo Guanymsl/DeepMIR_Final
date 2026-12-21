@@ -105,9 +105,11 @@ def test_trajectory_shapes_and_dtypes(cfg):
     assert tr.audio.shape == (2, 480000) and tr.audio.dtype == torch.float32 and tr.sample_rate == 48000
     assert pol.last_decode_samples == 481489 and set(tr.cond) == {"enc", "enc_m"}
     assert tr.seed == 1234 and tr.noise_seed == GuidedPolicy.noise_seed(1234) != 1234
-    g = torch.Generator().manual_seed(1234)                                   # x_0 = the v1 ODE sampler's own draw
-    x0 = VF.randn((1, 8, 16, 108), generator=[g], device=torch.device("cpu"), dtype=pol.decoder_dtype)
-    assert torch.equal(tr.xs[0], V1C.seq_from_latent(x0).float()[0])
+    drawn, draw = [], pol.randn                                               # x_0 = the v1 ODE sampler's own draw:
+    pol.randn = lambda **kw: drawn.append(draw(**kw)) or drawn[-1]            # captured inside policy_v1._sample_latent
+    pol.sample(CAPTION, [1234], old=False)
+    pol.randn = draw
+    assert len(drawn) == 1 and torch.equal(tr.xs[0], V1C.seq_from_latent(drawn[0]).float()[0])
     out = pol.log_probability(tr, 7)
     assert len(out) == 4 and out[0].shape == (1, 10) and out[0].dtype == torch.float64
     assert out[1].shape == (1,) and out[1].dtype == torch.float64 and out[1].requires_grad

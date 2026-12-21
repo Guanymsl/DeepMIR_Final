@@ -15,9 +15,11 @@ x_t = (1 - t) x_0 + t eps, v = eps - x_0 (the same as 1.5): with t = ts[k], dt =
     mean = x (1 + s^2 dt / (2 t)) + v (1 + s^2 (1 - t) / (2 t)) dt,   std = s sqrt(-dt),
     x_{k+1} = mean + std eps_k,  log p = sum over all T x 128 elements of log N(x_{k+1}; mean, std^2)
 (gaussian_logp_elements, fp32 per element, fp64 sum). At a = 0 the mean is the v1 Euler step x + v dt (the drift of
-the v1 sampler with omega 0). std_k uses t_k > 0 for every k < K, so the last step (t_49 = 0.00893 -> 0) has a
-finite std. v = policy.velocity(x, t, cond): the same v1 DiT call as NFT training (bf16 autocast, timestep t * 1000
-float32, fp32 output), conditional only (CFG 1).
+the v1 sampler with omega 0; mathematically - the v1 ODE keeps bf16 states and rounds its step in bf16, these states
+are fp32). prompt_emb is the masked mean of the v1 encoder output (text + speaker + lyric tokens); ddpo.py never reads it.
+std_k uses t_k > 0 for every k < K, so the last step (t_49 = 0.00893 -> 0) has a finite std.
+v = policy.velocity(x, t, cond): the same v1 DiT call as NFT training (bf16 autocast, timestep t * 1000 float32, fp32
+output), conditional only (CFG 1).
 Noise: x_0 = the v1 sampler's own initial draw for `seed` (randn_tensor((1, 8, 16, T), Generator(seed), bf16) ->
 seq layout, fp32), so a DDPO rollout starts from the same latent as the v1 ODE clip of that seed; eps_k = torch.randn
 ([T, 128]) in step order from Generator(noise_seed(seed)) on the policy device, exactly the draws
