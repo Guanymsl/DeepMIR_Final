@@ -215,7 +215,7 @@ def test_rubric_yamls(tmp_path):
     from ext import rubric_gate as RG
     from ext import run_ext as R
     RV = _rv()
-    ids = _rub_ids()
+    ids = [i for i in _rub_ids() if not re.search(r"_s4[34]$", i)]  # wave-26j seed replicates: test_w26j_seed_reps.py
     assert ids == ["P2X_RUB_base4030_5090", "P2X_RUB_base4030_ws2", "P2X_RUB_ema09_s42", "P2X_RUB_full_gate",
                    "P2X_RUB_full_lr1e4_s42", "P2X_RUB_full_pilot25_s42", "P2X_RUB_k40s3_s42", "P2X_RUB_r32a64g_s42",
                    "P2X_RUB_smoke_full", "P2X_RUB_smoke_ws2"]

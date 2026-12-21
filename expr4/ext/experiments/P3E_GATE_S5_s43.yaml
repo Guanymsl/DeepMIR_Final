@@ -1,0 +1,33 @@
+# Expr4 Phase 3 EXTENSION (P3E; phase3/docs/P3E_PREREG.md). Independent study: the teammate's Phase 3 runs and results are
+# never written to. DEPLOY ONLY AFTER the teammate has agreed (P3E_PREREG section 0). priority 150 is a placeholder (the lead
+# sets the final value); controller.minutes = 3 x estimate. Lane-0 items carry the lane-0 barrier (after_ended).
+id: P3E_GATE_S5_s43
+type: p3e_gate
+question: P3E S4 -> S5 gate of seed 43 (EXTENSION_DESIGN_P3 section 2, joint rule);
+  seed-42 S5 gate must be open
+gate: s5
+seed: 43
+arms:
+- R0
+- R1
+- R2
+follow:
+- R3
+seed_gate:
+  seed: 42
+  stage: S5
+  item: P3E_GATE_S5_s42
+minutes_estimate: 3
+controller:
+  lane: 1
+  priority: 85
+  minutes: 10
+  mem_gb: 8
+  cpus: 2
+  after: []
+  after_ended:
+  - P3E_R0_s43_S4
+  - P3E_R1_s43_S4
+  - P3E_R2_s43_S4
+  - P3E_R3_s43_S4
+  - P3E_GATE_S5_s42

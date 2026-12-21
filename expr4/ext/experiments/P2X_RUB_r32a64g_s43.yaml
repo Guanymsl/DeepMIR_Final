@@ -1,0 +1,41 @@
+# Wave 26j (ext/docs/PHASE2X_W26J_PREREG.md): seed-43 replication of P2X_RUB_r32a64g_s42, outcome-independent (every s42 arm of its
+# track is replicated); only seed, id, question, priority and the `after` on P2X_RUB_r32a64g_s42 differ. Starts only after P2X_RUB_r32a64g_s42 PASS.
+id: P2X_RUB_r32a64g_s43
+type: rubric_variant
+method: diffusion_nft
+label: ablation
+question: 'Rubric single-factor addition on ACE-Step 1.5: formal NFT + LoRA r32 / alpha 64 with Gaussian init N(0, 1/r^2)
+  only; RTX 5070 Ti, s43, 125 updates; same-card control P2_RSF_base_s43 (wave 26f); single seed, descriptive.; seed replication of P2X_RUB_r32a64g_s42 (wave 26j)'
+overrides:
+  seed: 43
+  rounds: 125
+  lora.r: 32
+  lora.alpha: 64
+  lora.init: gaussian
+expected:
+  rounds: 125
+  optimizer_steps: 125
+  training_log_rows: 125
+  backward_calls: 2000
+  generated_samples: 500
+  checkpoints: &id001
+  - 0
+  - 50
+  - 100
+  - 125
+  val_rounds: *id001
+  evd: true
+minutes_estimate: 55
+controller:
+  lane: 1
+  priority: 221
+  minutes: 165
+  mem_gb: 40
+  cpus: 6
+  after:
+  - P2X_RUB_r32a64g_s42
+  - XS_smoke_train
+  - X00_devset
+  - P2_WS2_ctrl_weak_s42_u200
+  - P2X_RUB_smoke_ws2
+  ws2_shared_clap: true
