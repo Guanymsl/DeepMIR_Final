@@ -248,3 +248,26 @@ Phase 2 已完成 item 實耗(STATUS started→updated 加總，12/20 18:40):35.
   - matched LR:DDPO 1e-4 與 4e-5 幾乎不動(ΔM3 ≈ +0.01);NFT 6e-4 weak 崩壞(ΔM3 −2.79、ΔFAD +10.6);NFT 6e-4 strong ΔM3 +0.24、ΔFAD +0.64(GQ FAIL)。
   - Rubric LOO:cref1e4 ΔM3 +1.96、ΔFAD +9.85;ts4 ΔM3 +1.00、ΔFAD +6.10,皆 GQ FAIL。
   - 25s 數值稽核三項 PASS。
+
+## 17. 12/21 11:30–12:10 台灣(03:30–04:10Z):48 小時延伸，第一批部署
+
+- **Wave 26d(已部署,03:28:36Z,plan `da6e89fa`):** Phase 3 A4 跨 seed 複現。
+  - 範圍:s43、s44 各跑完整 R0/R1/R2 三組(S1→S2→S3,共 50 updates),之後在同一張卡上 test,與共用的 P3_TEST_B0 比較。
+  - 5070 Ti 另跑 raw/EMA 分析與各 seed 的統計。
+  - 排程:s43 等 seed-42 的 test 鏈結束才開始,s44 等 s43 的 test 結束才開始。
+  - 審查 ADOPT。紀錄在 codex/expr4-phase3 的 f23d84d。
+- **Wave 26e(已部署,03:54:38Z,plan `32ce2f2e`):** Phase 2 matched-LR 複驗 gate 的相容性 lineage。
+  - 背景:三個 gate 因舊 STATUS 沒有登記 `_features.npz` 而 FAIL。新規則只適用這三個名稱，而且 key 必須是不存在(不是 hash 不同)。
+  - 接受條件：檔案不晚於 STATUS 寫入，並且要能由它的 VGGish frames 重算出已簽署的 FAD(門檻 1e-4,未修改)。
+  - `_r2` 重試的 gate 必須等 s44 三組 test 都結束才開始，不會插隊到 Phase 3 前面。這是第一輪審查 REJECT(B1)後的修正，第二輪 ADOPT。
+  - 原 FAIL 紀錄保留。紀錄在 codex/expr4-phase3 的 b1ba8eb。
+- **Phase 3 s42 validation(20 prompts;KL/FAD 用 19 首;與同卡 Base 比較):** 三組在 u5–u50 都幾乎沒有離開 Base。
+  - |ΔM3| ≤ 0.02、|Δz_AB| ≤ 0.02、|ΔCLAP| ≤ 0.006、|ΔKL| ≤ 0.02、|ΔFAD| ≤ 0.11。
+  - LoRA 相對 drift 約 2e-4。
+  - R0 依 validation 選到 EMA u30。
+  - 結論是近 Base:這組設定(LR 4e-5、c_ref 1、50 updates)在 u50 還沒有可量測的變化，這與 Phase 2 的 DDPO 情況相似。
+  - 100/200-update 延長(A1)仍需組員同意，目前 HOLD。
+- **仍需授權或實作:**
+  - A1 延長、A3 R3 = z_Audiobox:需組員同意。
+  - v1 DDPO:尚未實作。
+  - v1 ensemble、C 的 regularization 對照、D 的 Rubric 單因素、E 的 adaptive reference V2:都需要新程式、prereg 與審查。
