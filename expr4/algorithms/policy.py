@@ -48,23 +48,6 @@ def tensor_bytes(t: torch.Tensor) -> bytes:
     return t.view(torch.uint8).numpy().tobytes() if t.numel() else b""
 
 
-@torch.no_grad()
-def gaussian_lora_init(policy, seed: int, r: int) -> None:
-    """Rubric / NVlabs / PEFT Gaussian LoRA init: lora_A ~ N(0, (1/r)^2) (std = 1/r), lora_B = 0.
-    Deterministic per parameter name from `seed`; preserves zero-effect check (B = 0)."""
-    r_val = int(r)
-    if r_val < 1:
-        raise ValueError(f"gaussian_lora_init needs r >= 1, got {r!r}")
-    std = 1.0 / float(r_val)
-    for idx, (name, p) in enumerate(policy.lora_named):
-        if "lora_B" in name:
-            p.zero_()
-        elif "lora_A" in name:
-            g = torch.Generator(device="cpu").manual_seed((int(seed) + idx * 1000003) & 0x7FFFFFFF)
-            vals = torch.randn(p.shape, generator=g, dtype=torch.float32) * std
-            p.copy_(vals.to(device=p.device, dtype=p.dtype))
-
-
 class PolicyExtras:
     """Checks shared by the real policy and the CPU test policy."""
 
@@ -180,7 +163,7 @@ class Expr4Policy(PolicyExtras, DDPOGenerator):
                  transition=d["transition"], noise_level=float(d["noise_level"]), n_blocks=int(duration_s),
                  decoder_batch=1, checkpoints_dir=str(ckdir),
                  acestep_repo=str(os.environ.get("ACESTEP_REPO") or GCCA / "third_party/ACE-Step-1.5"),
-                 lora={k: v for k, v in tcfg["lora"].items() if k != "init"})
+                 lora=dict(tcfg["lora"]))
         g["scale"] = float(a["guidance"])
         GuidedPolicy.__init__(self, r, g, device=device)
         # Expr4: explicitly freeze every non-LoRA parameter of the ACE-Step modules (DiT, VAE, text encoder). GuidedPolicy
@@ -192,15 +175,9 @@ class Expr4Policy(PolicyExtras, DDPOGenerator):
             for p in m.parameters():
                 if id(p) not in lora_ids:
                     p.requires_grad_(False)
-        # --- NFTGenerator.__init__ (reviewed), unchanged unless Rubric-aligned overrides are active:
-        if str(tcfg["lora"].get("init", "kaiming")) == "gaussian":
-            gaussian_lora_init(self, int(tcfg["lora"]["init_seed"]), int(tcfg["lora"]["r"]))
+        # --- NFTGenerator.__init__ (reviewed), unchanged:
         for p in self.lora_params:
             p.data = p.data.float()                # fp32 master LoRA (Adam updates not quantised to bf16)
-        self._decoder_fp32 = str((tcfg.get("precision") or {}).get("decoder", "bf16_autocast")) == "fp32"
-        if self._decoder_fp32:
-            self.model.decoder.float()
-            self.decoder_dtype = torch.float32
         self.reference_state = self.capture()
         self.old_state = self.capture()
         self.last_clean = None
@@ -208,30 +185,6 @@ class Expr4Policy(PolicyExtras, DDPOGenerator):
         # --- DDPOGenerator.__init__ (reviewed):
         self.n_blocks = int(duration_s)
         self.acestep_model_config = a["model_config"]
-
-    def velocity(self, x, t, cond):
-        if not getattr(self, "_decoder_fp32", False):
-            return super().velocity(x, t, cond)
-        from transformers.cache_utils import DynamicCache, EncoderDecoderCache
-        dtype = torch.float32
-        cond = {k: v.to(self.device, dtype) if v.is_floating_point() else v.to(self.device) for k, v in cond.items()}
-        tt = t.to(self.device, dtype)
-        out = self.model.decoder(hidden_states=x.to(self.device, dtype), timestep=tt, timestep_r=tt,
-                                 attention_mask=cond["attn"], encoder_hidden_states=cond["enc"],
-                                 encoder_attention_mask=cond["enc_m"], context_latents=cond["ctx"], use_cache=False,
-                                 past_key_values=EncoderDecoderCache(DynamicCache(), DynamicCache()))[0]
-        return out.float()
-
-    def sample(self, caption, seeds, old=True):
-        if not getattr(self, "_decoder_fp32", False):
-            return super().sample(caption, seeds, old=old)
-        with self.use_state(self.old_state if old else self.capture()):
-            result = self.generate_stock(caption, seeds)
-        if not result.success or len(result.audios) != len(seeds):
-            raise RuntimeError(f"Generation failed: {getattr(result, 'error', None)}")
-        clean = self.last_clean.clone()
-        cond = {k: v.clone() for k, v in self.last_cond.items()}
-        return clean, cond, [(a["tensor"].float().cpu(), int(a.get("sample_rate", 48000))) for a in result.audios]
 
     def identity(self) -> dict:
         return {"model_config": self.acestep_model_config, "checkpoint_sha256": self.checkpoint_sha256,
