@@ -235,3 +235,16 @@ Phase 2 已完成 item 實耗(STATUS started→updated 加總，12/20 18:40):35.
   - (a) Stage 0 已完成並 push(gate PASS;`expr4/phase3/docs/offline_report.md`)。正式 calibration 等 P3_CAL 跑完後，用 `run_job.sh aggregate --calibration calibration.json` 套用，不需重新評分。
   - (b) 結果同步 GitHub 與 12/21 18:00 凍結版報告:需要下個 session。
 - 100/200-update extensions 未部署,要等 50-update validation 與組員、使用者確認。
+
+## 16. 12/21 09:50 台灣(01:50Z):Phase 3 修復後重新啟動
+
+- 12/20 23:45Z–12/21 01:47Z 兩張 GPU 空轉：原因是 P3_CAL 與 P3_VALREF 在 5070 Ti 載入不到只存在於 5090 主機 /home 的檔案。已改用共享路徑，並在 ws2 補上 HF cache 修復環境。修復批次 wave 26b 已部署(plan `9051bedb`,審查 ADOPT)。retry 1885、1886 皆 PASS,200 段 calibration 音訊直接重用。紀錄在 `codex/expr4-phase3` 分支 `1987bb1` 的 `expr4/phase3/reviews/DEPLOY_RECORD_P26B.md`。
+- 01:47Z 起 5090 開始跑 S1:R0_S1 = 1887(執行中),R1_S1 = 1888,R2_S1 隨後。預估:S1 約 11:00 台灣，三組 u25 約 14:00,三組 u50 約 17:30,100-prompt test 約 22:00。實測速度出來後要重算。
+- 新增監控:`<EXPR4_ROOT>/ext/phase3_monitor/BLOCKED_REPORT.md`,每 20 分鐘更新一次。
+- 待查(Phase 2 完整性):4 個 matched-LR 複驗 gate FAIL,原因是 `_features.npz differs from accepted STATUS`(P2_DDPO_lr3e4、P2_Q4_modern_base_s42、P2_Q4_modern_highstrong_s42)。要查是什麼覆寫了已接受的 features 檔，不可放寬 gate。
+- Phase 2 昨晚完成的重點(5090,D100,相對各自 backbone 的 Base):
+  - ACE-Step v1 NFT formal s42/s43/s44:ΔM3 +0.75/+0.88/+1.06,ΔFAD −0.77/−1.14/−0.86,GQ 皆 PASS。1.5 上同設定則是 FAD 爆增。
+  - v1 NFT c=1 s42/43/44:ΔM3 +0.45/+0.52/+0.70,ΔFAD −0.69/−0.91/−1.00,GQ 為 PASS/FAIL/PASS。
+  - matched LR:DDPO 1e-4 與 4e-5 幾乎不動(ΔM3 ≈ +0.01);NFT 6e-4 weak 崩壞(ΔM3 −2.79、ΔFAD +10.6);NFT 6e-4 strong ΔM3 +0.24、ΔFAD +0.64(GQ FAIL)。
+  - Rubric LOO:cref1e4 ΔM3 +1.96、ΔFAD +9.85;ts4 ΔM3 +1.00、ΔFAD +6.10,皆 GQ FAIL。
+  - 25s 數值稽核三項 PASS。
