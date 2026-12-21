@@ -26,7 +26,7 @@ controller:
   minutes: 77
   mem_gb: 40
   cpus: 6
-  priority: 150
+  priority: 163
   after:
   - P2_WS2_hook_smoke
   - P2_WS2_rep_evd

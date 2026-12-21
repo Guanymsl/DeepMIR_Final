@@ -35,7 +35,7 @@ controller:
   minutes: 77
   mem_gb: 40
   cpus: 6
-  priority: 150
+  priority: 161
   after:
   - P2X_AR2_smoke
   - P2_WS2_rep_evd

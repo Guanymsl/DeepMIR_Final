@@ -34,7 +34,7 @@ controller:
   minutes: 77
   mem_gb: 40
   cpus: 6
-  priority: 150
+  priority: 164
   after:
   - XS_smoke_train
   - X00_devset
