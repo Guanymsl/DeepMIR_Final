@@ -1,0 +1,33 @@
+# PHASE2X_V1DDPO_PREREG.md: formal DDPO (A1: lr 6e-4, kl_beta .04, clip 1e-4, flow_sde noise level .7, one inner epoch,
+# G 4, 4 timesteps / clip, 200 rounds) on ACE-Step v1 3.5B through algorithms/policy_v1_ddpo.py; EVD of r200 on D100
+# (CFG 1, 50 steps, v1 ODE sampler). Label: full DDPO, the 1.5 formal recipe reproduced on another backbone (not matched
+# in effective per-step noise / KL weights: v1 grid shift 3). v1 vs 1.5 differences are descriptive, not causal.
+# Seed-43 replicate of P2_V1D_ddpo_formal_s42 (only the seed differs). Gate R (prereg section 6): starts iff the s42 item
+# ended PASS (controller `after`), outcome-independent by design.
+# minutes_estimate 55: v1 NFT formal measured 9.65 s/round on the 5090 (rollout 6.58 s, update 2.94 s; 2358 s training,
+# 220 s EVD); 1.5 DDPO/NFT rollout time ratio 1.23 on one card -> ~11.2 s/round -> ~50 min with validation, EVD, load.
+id: P2_V1D_ddpo_formal_s43
+type: train_variant
+method: ddpo
+question: 'v1 formal DDPO (A1 recipe, kl_beta .04) on ACE-Step v1 3.5B; seed-43 replicate of P2_V1D_ddpo_formal_s42 (Gate R: s42 PASS)'
+overrides:
+  seed: 43
+  backend: acestep_v1
+expected:
+  rounds: 200
+  optimizer_steps: 200
+  training_log_rows: 200
+  backward_calls: 3200
+  generated_samples: 800
+  checkpoints: [0, 50, 100, 150, 200]
+  val_rounds: [0, 50, 100, 150, 200]
+  evd: true
+minutes_estimate: 55
+controller:
+  lane: 0
+  priority: 150
+  minutes: 165
+  mem_gb: 40
+  cpus: 6
+  after: [P2_V1D_ddpo_formal_s42, P2_V1D_smoke, P2_V1_base_evd]
+  after_ended: [P3X_TEST_R0_s44, P3X_TEST_R1_s44, P3X_TEST_R2_s44]
