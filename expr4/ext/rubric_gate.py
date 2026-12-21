@@ -115,7 +115,8 @@ def evaluate(root: Path, pilot: str, base_evd: str) -> dict:
     res = st.get("result") or {}
     rd = root / "ext" / pilot / "run"
     tst = C.read_json(rd / "STATUS.json") or {}
-    if int(tst.get("rounds_done") or -1) != PILOT_ROUNDS or tst.get("state") != "PASS":
+    if int(tst.get("rounds_done") or -1) != PILOT_ROUNDS or tst.get("state") != "PASS" or \
+            int(tst.get("optimizer_steps") or -1) != PILOT_ROUNDS:
         problems.append("pilot_rounds")
     ew = res.get("eval_weights") or {}
     if (ew.get("primary"), ew.get("second")) != ("ema", "raw"):
@@ -145,7 +146,7 @@ def evaluate(root: Path, pilot: str, base_evd: str) -> dict:
         if len(ids) != 100 or any(sorted(e[0]) != ids for e in ev.values()):
             problems.append("cohort_not_paired_d100")
         samp = {(e[2].get("steps"), float(e[2].get("shift", -1))) for e in (*ev.values(), base)}
-        if len(samp) != 1:
+        if samp != {_resolved_sampler(root, pilot)}:
             problems.append("sampler_differs")
         gpus = {str(st.get("gpu")), str(bst.get("gpu"))}
         if len(gpus) != 1:
@@ -176,6 +177,16 @@ def evaluate(root: Path, pilot: str, base_evd: str) -> dict:
     return dict(rec, decision="PASS" if ok else "NOT_QUALIFIED", problems=[], items=items)
 
 
+def _resolved_sampler(root: Path, pilot: str) -> tuple[int, float] | None:
+    """(steps, shift) of the pilot's resolved training config (run/resolved_config.yaml)."""
+    import yaml
+    p = root / "ext" / pilot / "run" / "resolved_config.yaml"
+    if not p.is_file():
+        return None
+    a = (yaml.safe_load(p.read_text(encoding="utf-8")) or {}).get("train", {}).get("acestep") or {}
+    return (int(a["steps"]), float(a["shift"])) if "steps" in a and "shift" in a else None
+
+
 def _lora_ra(root: Path, pilot: str, sd: dict) -> tuple[int, int]:
     """LoRA r / alpha of the pilot from its resolved config (run/resolved_config.yaml, train fingerprint header checked
     against the checkpoint), cross-checked with the live lora_A ranks."""
@@ -198,6 +209,8 @@ def run(cfg: dict, exp: dict, out, log=print) -> dict:
     unknown = sorted(set(exp) - EXP_KEYS)
     if unknown:
         raise ValueError(f"{exp.get('id')}: unknown rubric_pilot_gate key(s) {unknown}")
+    if exp.get("expected") is not None and dict(exp["expected"]) != {"gate_items": 4}:
+        raise ValueError(f"{exp.get('id')}: YAML expected {exp['expected']} != {{'gate_items': 4}}")
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     root = C.root(cfg)

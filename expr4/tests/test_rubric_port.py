@@ -534,7 +534,7 @@ def test_effective_displacement_matches_dense():
 
 
 def _gate_tree(root: Path, *, b_scale=1e-3, refdev=2e-4, clap_shift_ema=0.0, pilot_state="PASS", base_n=100,
-               gpu="GPU X"):
+               gpu="GPU X", shift=3.0):
     """Synthetic accepted pilot / Base outputs in the layout rubric_variant / rubric_base_evd write (engineering)."""
     pilot, base = root / "ext" / "PIL", root / "ext" / "BAS"
     rd = pilot / "run"
@@ -548,9 +548,10 @@ def _gate_tree(root: Path, *, b_scale=1e-3, refdev=2e-4, clap_shift_ema=0.0, pil
     torch.save({"lora": lora, "fingerprint": "f" * 64}, ck / "state.pt")
     sha = C.sha256_file(ck / "state.pt")
     C.write_json(ck / "META.json", {"round": 25, "state_sha256": sha})
-    (rd / "resolved_config.yaml").write_text(f"# resolved; train fingerprint = {'f' * 64}\n"
-                                             + yaml.safe_dump({"train": {"lora": {"r": 2, "alpha": 4}}}), encoding="utf-8")
-    C.write_json(rd / "STATUS.json", {"state": "PASS", "rounds_done": 25, "checkpoints": {"round_025": sha}})
+    (rd / "resolved_config.yaml").write_text(f"# resolved; train fingerprint = {'f' * 64}\n" + yaml.safe_dump(
+        {"train": {"lora": {"r": 2, "alpha": 4}, "acestep": {"steps": 40, "shift": shift}}}), encoding="utf-8")
+    C.write_json(rd / "STATUS.json", {"state": "PASS", "rounds_done": 25, "optimizer_steps": 25,
+                                      "checkpoints": {"round_025": sha}})
     C.write_csv(rd / "training_log.csv", [{"round": r, "reference_deviation": refdev} for r in range(1, 26)],
                 ["round", "reference_deviation"])
     C.write_json(pilot / "STATUS.json", {"state": pilot_state, "mock_rm": False, "limited": False, "failed": [],
@@ -582,7 +583,8 @@ def _gate_tree(root: Path, *, b_scale=1e-3, refdev=2e-4, clap_shift_ema=0.0, pil
     ({"refdev": 1e-3}, "NOT_QUALIFIED", "G3_onpolicy_refdev"),
     ({"clap_shift_ema": -0.05}, "NOT_QUALIFIED", "G4_quality"),
     ({"pilot_state": "FAIL"}, "INVALID_INPUT", "PIL_not_accepted"),
-    ({"base_n": 99}, "INVALID_INPUT", "cohort_not_paired_d100")])
+    ({"base_n": 99}, "INVALID_INPUT", "cohort_not_paired_d100"),
+    ({"shift": 1.0}, "INVALID_INPUT", "sampler_differs")])
 def test_pilot_gate_decisions(tmp_path, kw, decision, bad):
     from ext import rubric_gate as RG
     pil, bas = _gate_tree(tmp_path, **kw)
@@ -597,6 +599,43 @@ def test_pilot_gate_decisions(tmp_path, kw, decision, bad):
     want = {"PASS": [], "NOT_QUALIFIED": ["scientific_gate_not_qualified"]}.get(decision)
     assert res["failed"] == (want if want is not None else [f"gate_input_{x}" for x in rec["problems"]])
     assert C.read_json(tmp_path / "ext" / "G" / "RUBRIC_GATE.json")["decision"] == decision
+
+
+def test_gate_refuses_a_wrong_expected_block(tmp_path):
+    from ext import rubric_gate as RG
+    pil, bas = _gate_tree(tmp_path)
+    cfg = C.with_root(C.load_config(root=tmp_path), tmp_path)
+    with pytest.raises(ValueError, match="gate_items"):
+        RG.run(cfg, {"id": "G", "type": "rubric_pilot_gate", "pilot": pil, "base_evd": bas,
+                     "expected": {"gate_items": 3}}, tmp_path / "ext" / "G")
+
+
+def test_limit_checks_are_never_vacuous(tmp_path):
+    RV = _rv()
+    rd = tmp_path / "run"
+    (rd / "evd").mkdir(parents=True)
+    p = {"run_dir": rd, "evd_dir": rd / "evd", "evd_alt_dir": None}
+    lim = {"limits": {"trainer_vram_reserved_gb": 15.0, "gpu_used_gb": 15.5}}
+    assert RV._limit_checks(p, {}) == []
+    assert RV._limit_checks(p, lim) == ["limit_trainer_vram_reserved_gb_not_measured", "limit_gpu_used_gb_not_measured"]
+    C.write_csv(rd / "resources.csv", [{"round": 1, "peak_vram_reserved_gb": 11.0, "gpu_used_gb": 12.0}],
+                ["round", "peak_vram_reserved_gb", "gpu_used_gb"])
+    assert RV._limit_checks(p, lim) == []
+    C.write_json(rd / "evd" / "EVD_COMPLETE.json", {"peak_vram_gb": 15.2})              # EVD peak counts too
+    assert RV._limit_checks(p, lim) == ["limit_trainer_vram_reserved_gb"]
+    with pytest.raises(ValueError, match="limits key"):
+        RV._limit_checks(p, {"limits": {"vram": 1}})
+
+
+@needs_gcca
+def test_f2_gaussian_built_policy_cannot_serve_a_kaiming_config(monkeypatch, tmp_path):
+    from algorithms import NonRetryableError
+    RV = _rv()
+    pol, _ = _rubric_policy(monkeypatch, tmp_path, {"lora.init": "gaussian"})
+    full = C.load_config(root=tmp_path)
+    assert any("gaussian" in x for x in RV.rubric_policy_problems(pol, full))
+    with pytest.raises(NonRetryableError):
+        RV.rubric_reset_policy(pol, full, 42)
 
 
 def test_gate_thresholds_are_the_preregistered_ones():

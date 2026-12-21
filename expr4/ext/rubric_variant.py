@@ -1,5 +1,5 @@
 """Rubric-aligned DiffusionNFT options as their own experiment types (ext/docs/PHASE2X_RUBRIC_PREREG.md,
-ext/docs/PHASE2X_RUBRIC_IMPL.md). Port of the teammate's commit 9954a3b (leozhang-1211) onto the Phase 3 tree with
+ext/docs/PHASE2X_RUBRIC_IMPL.md). Port of the teammate's commit 9954a3b onto the Phase 3 tree with
 the review fixes F1-F6 of notes/expr4_phase2_reviews/RUBRIC_BRANCH_REVIEW_9954a3b.md.
 
 ext/train_variant.py and algorithms/policy.py are NOT modified: every existing experiment resolves and runs exactly as
@@ -43,6 +43,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import math
+import shutil
 import signal
 import time
 from contextlib import contextmanager
@@ -183,6 +184,9 @@ def rubric_policy_problems(policy, cfg: dict) -> list[str]:
             out.append(f"{name}: live rank {p.shape[0]} != config r {r}")
         elif "lora_B" in name and int(p.shape[-1]) != r:
             out.append(f"{name}: live rank {p.shape[-1]} != config r {r}")
+    init = str(tc["lora"].get("init", "kaiming"))
+    if init == "kaiming" and str(getattr(policy, "rubric_init", "kaiming")) == "gaussian":
+        out.append("policy built with gaussian LoRA init cannot restore the kaiming init of this config")
     prec = decoder_precision(tc)
     live_fp32 = bool(getattr(policy, "_decoder_fp32", False))
     if (prec == "fp32") != live_fp32:
@@ -344,6 +348,19 @@ class RubricTrainer(TV.ExtTrainer):
                     state = torch.load(self.dir / "checkpoints" / T.ckpt_name(r) / "state.pt", map_location="cpu",
                                        weights_only=False)["lora"]
                 self.validate(r, state)
+
+    def _drop_after(self, r: int) -> None:
+        """Trainer._drop_after + the second validation folder (rounds past the resume point are archived)."""
+        super()._drop_after(r)
+        if self.eval_alt is None:
+            return
+        vd = self.dir / f"val_{self.eval_alt}"
+        stamp = time.strftime("%Y%m%dT%H%M%S")
+        for d in list(vd.glob("round_*")) if vd.is_dir() else []:
+            if int(d.name[6:]) > r:
+                dst = self.dir / "discarded" / f"{stamp}_val_{self.eval_alt}" / d.name
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(d), str(dst))
 
     def summary(self) -> dict:
         s = super().summary()
@@ -548,16 +565,32 @@ def _outputs(p: dict) -> list[Path]:
     return [f for f in files if f.is_file()]
 
 
+LIMIT_KEYS = ("trainer_vram_reserved_gb", "gpu_used_gb")
+
+
 def _limit_checks(p: dict, exp: dict) -> list[str]:
+    """Peak VRAM limits (smoke items): training rounds from run/resources.csv (torch reserved peak, nvidia-smi used),
+    EVD from the torch allocated peaks in EVD_COMPLETE.json (<= the reserved limit). A limit that was set but could
+    not be measured fails as `limit_<key>_not_measured` (never a vacuous PASS)."""
     lim = dict(exp.get("limits") or {})
+    bad = sorted(set(lim) - set(LIMIT_KEYS))
+    if bad:
+        raise ValueError(f"limits key(s) {bad} unknown ({LIMIT_KEYS})")
     if not lim:
         return []
     res = C.read_csv(p["run_dir"] / "resources.csv") if (p["run_dir"] / "resources.csv").is_file() else []
     out = []
     for key, col in (("trainer_vram_reserved_gb", "peak_vram_reserved_gb"), ("gpu_used_gb", "gpu_used_gb")):
         if key in lim:
-            vals = [float(x[col]) for x in res if x.get(col)]
-            if vals and max(vals) > float(lim[key]):
+            vals = [float(x[col]) for x in res if x.get(col) not in (None, "")]
+            if key == "trainer_vram_reserved_gb":
+                for ed in (p["evd_dir"], p.get("evd_alt_dir")):
+                    v = (C.read_json(ed / "EVD_COMPLETE.json") or {}).get("peak_vram_gb") if ed else None
+                    if v is not None:
+                        vals.append(float(v))
+            if not vals:
+                out.append(f"limit_{key}_not_measured")
+            elif max(vals) > float(lim[key]):
                 out.append(f"limit_{key}")
     return out
 
@@ -687,6 +720,7 @@ def run_base_evd(cfg: dict, exp: dict, out, log=None, *, policy=None, evd_fn=Non
     bad = sorted(set(ov) - set(BASE_EVD_KEYS))
     if bad:
         raise ValueError(f"rubric_base_evd accepts only {BASE_EVD_KEYS}, got {bad}")
+    want = exp.get("expected")
     base = TV.formal_base(cfg)
     tcfg = apply_rubric_overrides(base, "diffusion_nft", ov)
     if cfg.get("ext_run") is not None:
@@ -731,5 +765,8 @@ def run_base_evd(cfg: dict, exp: dict, out, log=None, *, policy=None, evd_fn=Non
            "returned_groups": sorted(res) if isinstance(res, dict) else None, "written": time.time()}
     C.write_json(ed / "EVD_COMPLETE.json", rec)
     outs = [pc, sm, ed / "EVD_COMPLETE.json"] + ([ed / "_features.npz"] if (ed / "_features.npz").is_file() else [])
+    if want is not None and dict(want) != {"clips": n_dev}:
+        failed.append("yaml_expected_differs")
+        notes.append(f"YAML expected {dict(want)} != design {{'clips': {n_dev}}}")
     return result(counts={"clips": len(rows)}, expected={"clips": n_dev}, failed=failed, notes=notes, outputs=outs,
                   evd=rec)

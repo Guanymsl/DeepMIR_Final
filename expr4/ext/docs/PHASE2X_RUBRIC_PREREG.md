@@ -1,6 +1,6 @@
 # Phase 2X prereg: Rubric-aligned DiffusionNFT port (single factors, gated full recipe)
 
-Written 2026-12-21, before any run of these items. Code: new experiment types `rubric_variant`, `rubric_base_evd` and `rubric_pilot_gate` (ext/docs/PHASE2X_RUBRIC_IMPL.md). They port the teammate's commit 9954a3b (Rubric-aligned DiffusionNFT, leozhang-1211) with review fixes F1-F6. `train_variant.py` and `algorithms/policy.py` are unchanged, so every deployed item resolves and runs as before. All arms use seed 42, a single seed, and are descriptive. No arm reproduces the Rubric paper.
+Written 2026-12-21, before any run of these items. Code: new experiment types `rubric_variant`, `rubric_base_evd` and `rubric_pilot_gate` (ext/docs/PHASE2X_RUBRIC_IMPL.md). They port the teammate's commit 9954a3b (Rubric-aligned DiffusionNFT) with review fixes F1-F6. `train_variant.py` and `algorithms/policy.py` are unchanged, so every deployed item resolves and runs as before. All arms use seed 42, a single seed, and are descriptive. No arm reproduces the Rubric paper.
 
 ## 1. Questions
 
@@ -47,7 +47,7 @@ Every comparison uses the same card:
 ## 4. Ordering and compute (estimates)
 
 - Lane-0 items all carry `after_ended: [P3X_TEST_R0_s44, P3X_TEST_R1_s44, P3X_TEST_R2_s44]`, so they cannot start before the Phase 3 chain ends.
-- Lane-1 items wait for `XS_smoke_train`, `X00_devset`, `P2_WS2_ctrl_weak_s42_u200` and the lane-1 smoke. Like the wave-26f short arms (≤ 60 min), they can delay a Phase 3 lane-1 analysis item by at most the queue depth.
+- Lane-1 training items wait for `XS_smoke_train`, `X00_devset`, `P2_WS2_ctrl_weak_s42_u200` and the lane-1 smoke. The lane-1 Base EVD waits for `X00_devset`, `P2_WS2_clap_parity` and the lane-1 smoke. Like the wave-26f short arms (≤ 60 min), these items can delay a Phase 3 lane-1 analysis item by at most the queue depth.
 - Lane 1: smoke 15 + Base EVD 12 + r32 55 + k40s3 50 + ema09 60 ≈ 3.2 h on the RTX 5070 Ti.
   - Peak VRAM: formal NFT reached 10.92 GB on this card. The r32 LoRA has 22,020,096 parameters; fp32 master, gradient and Adam moments add ≈ 0.35 GB, so the estimate is ≈ 11.3 GB.
   - The smoke checks the reserved and used peaks against 15.0 / 15.5 GB.
@@ -64,7 +64,7 @@ The full arm starts only when `P2X_RUB_full_gate` passes. All four items must ho
 - it ran 25 updates;
 - every on-policy `reference_deviation` is finite;
 - the raw (evd_raw/) and EMA (evd/) EVDs are complete on exactly the 100 D100 prompts of the Base EVD;
-- the same sampler (40 / 3) and the same card name are used throughout.
+- the same sampler (the pilot's resolved 40 / 3) and the same card name are used throughout, and the pilot ran 25 optimizer steps.
 
 **G2 drift.** Effective LoRA displacement of the raw round-25 LoRA:
 
@@ -106,7 +106,7 @@ No threshold may be raised after a result. Re-running the gate on the same pilot
 
 ## 6. Success and stop rules
 
-- **A smoke passes** when: STATUS PASS, counts equal the plan, own round 0 passes the zero-effect check, the raw and EMA validation and EVD folders verify, and the VRAM limits hold (lane 1).
+- **A smoke passes** when: STATUS PASS, counts equal the plan, own round 0 passes the zero-effect check, the raw and EMA validation and EVD folders verify, and the VRAM limits hold (lane 1: training reserved peak and EVD allocated peak ≤ 15.0 GB, GPU used ≤ 15.5 GB; a limit that cannot be measured fails).
   - Failure stops every item that lists the smoke in `after`.
   - Nothing is rerun without a diagnosis.
 - **Single-factor arms** are reported whatever the outcome. There is no automatic replication: any s43 / s44 follow-up needs its own prereg.
