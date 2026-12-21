@@ -1,0 +1,39 @@
+# Phase 2X-REG (PHASE2X_REG_PREREG.md section 7), wave 26j: seed-43 replicate of P2X_REG_nft_wmse_s42, RTX 5090 lane 0.
+# Arm (e) - ablation: DDPO-shaped weights, not a policy KL.
+# Only seed, id, question, this comment, the gate in `after` and the priority differ from s42; starts only
+# after P2X_REG_rep_gate_nft PASS (a NOT_QUALIFIED gate ends FAIL: never started).
+id: P2X_REG_nft_wmse_s43
+type: train_variant
+method: diffusion_nft
+question: 'ABLATION: NFT s43 with the reference coefficient given the DDPO KL profile, c_k = 1e-4 w_k / mean(w) (uniform-grid mean 1e-4 = the formal constant; not a policy KL); vs (d); seed-43 replicate of P2X_REG_nft_wmse_s42, started only after P2X_REG_rep_gate_nft PASS (wave 26j)'
+overrides:
+  seed: 43
+  reference_term:
+    form: ddpo_weighted_mse
+    grid_mean: 1.0e-4
+expected:
+  rounds: 200
+  optimizer_steps: 200
+  training_log_rows: 200
+  backward_calls: 3200
+  generated_samples: 800
+  checkpoints: &id001
+  - 0
+  - 50
+  - 100
+  - 150
+  - 200
+  val_rounds: *id001
+  evd: true
+minutes_estimate: 40
+controller:
+  lane: 0
+  priority: 210
+  minutes: 120
+  mem_gb: 40
+  cpus: 6
+  after:
+  - P2X_REG_rep_gate_nft
+  - XS_smoke_train
+  - X00_devset
+  - P2X_REG_smoke

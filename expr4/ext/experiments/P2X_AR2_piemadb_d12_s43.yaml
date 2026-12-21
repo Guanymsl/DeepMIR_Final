@@ -1,11 +1,13 @@
-# Adaptive Reference V2 (PHASE2X_AR2_PREREG.md): V2 arm B (pi_ema_db)
-id: P2X_AR2_piemadb_d12_s44
+# Wave 26j: Adaptive Reference V2 (PHASE2X_AR2_PREREG.md): V2 arm B (pi_ema_db), s43 replicate. Moved from
+# ext/gated/; only this comment, the gate in `after` and the priority changed. Starts only after
+# P2X_AR2_rep_gate_piemadb PASS (a NOT_QUALIFIED gate ends FAIL: never started).
+id: P2X_AR2_piemadb_d12_s43
 type: train_variant
 method: diffusion_nft
 question: 'Adaptive Reference V2 arm B (APPROX bundle: arm A + EMA drift signal +
-  deadband 0.25), delta 1.2e-3, s44, RTX 5070 Ti'
+  deadband 0.25), delta 1.2e-3, s43, RTX 5070 Ti'
 overrides:
-  seed: 44
+  seed: 43
   adaptive_reference:
     controller: pi_ema_db
     lo: 0.1
@@ -38,8 +40,9 @@ controller:
   minutes: 77
   mem_gb: 40
   cpus: 6
-  priority: 150
+  priority: 218
   after:
+  - P2X_AR2_rep_gate_piemadb
   - P2X_AR2_smoke
   - P2_WS2_rep_evd
   - P2_WS2_clap_parity

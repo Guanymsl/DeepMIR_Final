@@ -1,4 +1,6 @@
-# Adaptive Reference V2 (PHASE2X_AR2_PREREG.md): V2 arm A (pi_rl)
+# Wave 26j: Adaptive Reference V2 (PHASE2X_AR2_PREREG.md): V2 arm A (pi_rl), s43 replicate. Moved from
+# ext/gated/; only this comment, the gate in `after` and the priority changed. Starts only after
+# P2X_AR2_rep_gate_pirl PASS (a NOT_QUALIFIED gate ends FAIL: never started).
 id: P2X_AR2_pirl_d12_s43
 type: train_variant
 method: diffusion_nft
@@ -36,8 +38,9 @@ controller:
   minutes: 77
   mem_gb: 40
   cpus: 6
-  priority: 150
+  priority: 216
   after:
+  - P2X_AR2_rep_gate_pirl
   - P2X_AR2_smoke
   - P2_WS2_rep_evd
   - P2_WS2_clap_parity

@@ -185,6 +185,8 @@ def decision(mode, by_seed, selected_lr=None):
 def run(cfg, exp, out, log=print):
     if exp.get('mode') == B3N_MODE:                  # wave 25s (PHASE2_W25S_NUMERICS_PREREG.md); no D100 input
         return run_b3_numerical(cfg, exp, out, log)
+    if exp.get('mode') == AR2_MODE:                  # wave 26j (PHASE2X_AR2_PREREG.md section 5); no D100 input
+        return run_ar2_replication(cfg, exp, out, log)
     if exp.get('mode') in MECHANICAL_MODES:          # wave 25r (PHASE2_W25R_PREREG.md); every other mode unchanged
         return run_mechanical(cfg, exp, out, log)
     if is_limited(cfg) or run_flags(cfg)['mock_rm']:
@@ -252,7 +254,7 @@ def run(cfg, exp, out, log=print):
 #   v1_expansion    PHASE2_V1_VS_15_PREREG.md "擴展 gate" (200 rounds -> s43/s44), one gate per v1 arm.
 # Limits and the registered wiring are constants copied from those documents, never read from YAML; the YAML must
 # restate the wiring and is refused when it differs. GQ is quality(..., strict=True) against the same-card Base.
-MECHANICAL_MODES = ('lr_replication', 'v1_expansion')
+MECHANICAL_MODES = ('lr_replication', 'v1_expansion', 'reg_replication')    # reg_replication: wave 26j (below)
 LR_FAD_POINT_LIMIT = 4.4          # |FAD(cell) - FAD(adjacent)| > 4.4 (strict): 5090 same-setting rerun range
 LR_M3_POINT_LIMIT = .80           # |mean M3(cell) - mean M3(adjacent)| > .80 (strict)
 V1_FAD_UPPER_LIMIT = .5           # v1 formal arm: FAD CI95 upper bound vs the v1 Base <= +.50 = "opposite to 1.5"
@@ -270,7 +272,8 @@ GATE_SEED, GATE_ROUNDS = 42, 200
 COMMON_KEYS = {'id', 'type', 'phase2_quality_gate', 'mode', 'gpu_contains', 'reference_features_sha256', 'expected',
                'controller'}
 MODE_KEYS = {'lr_replication': ({'cell', 'neighbor', 'lr1e4_cell', 'base', 'runs'}, {'neighbor_if_failed'}),
-             'v1_expansion': ({'arm', 'cell', 'base', 'runs'}, set())}
+             'v1_expansion': ({'arm', 'cell', 'base', 'runs'}, set()),
+             'reg_replication': ({'pair', 'ablation', 'control', 'base', 'runs'}, {'equivalence'})}
 
 
 def _norm(value):
@@ -431,6 +434,9 @@ def run_mechanical(cfg, exp, out, log=print):
     if mode == 'lr_replication':
         roles, selection = lr_roles(root, exp)
         registered = {exp['cell'], exp['neighbor'], exp.get('neighbor_if_failed'), exp['lr1e4_cell']} - {None}
+    elif mode == REG_MODE:                           # wave 26j: (c) is read only when its terminal state is PASS
+        roles, selection = reg_roles(root, exp)
+        registered = {exp['ablation'], exp['control'], exp.get('equivalence')} - {None}
     else:
         roles, selection = v1_roles(exp), None
         registered = {exp['cell']}
@@ -471,12 +477,16 @@ def run_mechanical(cfg, exp, out, log=print):
                 'this cell is the DDPO LR 1e-4 cell' if LR_CELLS[cell][2] is None else
                 'the LR 1e-4 cell ended FAIL: no GQ verdict, the condition is not evaluable (counted as not met)')
         rule = 'PHASE2_W25O_PREREG.md section 5 + supplement 2'
+    elif mode == REG_MODE:
+        accepted, conditions, reg_extra = reg_gate_record(root, roles, selection, inputs, statuses, gq)
+        rule = REG_RULE
+        selection = None                             # (c)'s state is recorded under `equivalence_selection`
     else:
         accepted, conditions = v1_expansion_decision(exp['arm'], gq[roles['cell']]['metrics'])
         rule = 'PHASE2_V1_VS_15_PREREG.md expansion gate (200 rounds -> s43/s44)'
     decision_name = 'PASS' if accepted else 'NOT_QUALIFIED'
     path = Path(out) / 'D100_GATE.json'
-    C.write_json(path, {
+    record = {
         'decision': decision_name, 'mode': mode, 'gate': exp['id'], 'arm': exp.get('arm'), 'rule': rule,
         'prereg': 'ext/docs/PHASE2_W25R_PREREG.md', 'roles': roles, 'neighbor_selection': selection,
         'conditions': conditions, 'replicate_if': 'any condition triggered',
@@ -488,7 +498,10 @@ def run_mechanical(cfg, exp, out, log=print):
         'inputs': {name: {'type': status.get('type'), 'gpu': status.get('gpu'), 'code_sha256': status.get('code_sha256'),
                           'status_sha256': C.sha256_file(root / 'ext' / name / 'STATUS.json'),
                           'verified_outputs': _verified_files(status)} for name, status in statuses.items()},
-        'legacy_unregistered_features': _legacy_features(statuses)})
+        'legacy_unregistered_features': _legacy_features(statuses)}
+    if mode == REG_MODE:                             # wave 26j: lr / v1 records are written exactly as before
+        record.update(reg_extra)
+    C.write_json(path, record)
     log(f"{exp['id']}: {decision_name} ({mode}; triggered: "
         f"{sorted(key for key, c in conditions.items() if c['triggered'])})")
     return result({'prompts': len(ordered), 'training_seeds': 1}, exp['expected'],
@@ -635,3 +648,272 @@ def run_b3_numerical(cfg, exp, out, log=print):
     return result({'conditions': len(conditions), 'cells': len(cells)}, exp['expected'],
                   failed=[] if accepted else ['scientific_gate_not_qualified'], outputs=[path],
                   gate_source_sha256=C.sha256_file(Path(__file__)), decision=decision_name)
+
+
+# ---------------------------------------------------------------------------------------------------- wave 26j
+# Two mechanical s42 -> s43/s44 replication gates written before their results. Wiring and limits are constants
+# copied from the preregistrations, never read from YAML; the YAML restates the wiring and is refused when it differs.
+#   ar2_replication  PHASE2X_AR2_PREREG.md section 5 + amendment A1, one gate per V2 arm: PASS iff G1 and G2 and G3 of
+#                    the reviewed ext/analysis/p2x_ar2_gate.py gate() (called, not reimplemented) on the accepted s42
+#                    training records; delta / lo / hi / step_max come from the arm YAML's overrides.adaptive_reference.
+#   reg_replication  PHASE2X_REG_PREREG.md section 7: G1 implementation equivalence ((c) vs (a), DDPO pair only), then
+#                    G2 T1-T4 (X vs N). FAD, mean M3 and GQ are the lr_replication values (signed_eval, draws_for,
+#                    gq_record: default_rng(42), 4000 draws, FAD recomputed on the first 1000).
+AR2_MODE = 'ar2_replication'
+AR2_ARMS = {'P2X_AR2_pirl_d12_s42': 'pi_rl', 'P2X_AR2_piemadb_d12_s42': 'pi_ema_db'}     # arm -> its controller
+AR2_PI_CONTROL, AR2_C1_CONTROL = 'P2X_AR2_ctl_pi_d12_s42', 'P2_WS2_strong_s42_u200'
+AR2_GPU = '5070'                                  # prereg sections 3-4: every arm and control on the same RTX 5070 Ti
+AR2_PARAMS = ('delta', 'lo', 'hi', 'step_max')
+AR2_SCRIPT = Path(__file__).resolve().parent / 'analysis' / 'p2x_ar2_gate.py'
+AR2_THRESHOLDS = ('HI_FRAC_MAX', 'LATE_SIGN_CHANGES_MAX', 'LATE_RANGE_RATIO_MAX', 'DRIFT_CEILING', 'DRIFT_WINDOW',
+                  'HI_RAIL_FRAC', 'M3_MARGIN', 'RTOL')
+AR2_CONDITIONS = ('G1_c_stability', 'G2_drift_tracking', 'G3_m3_non_inferior_to_c1')
+AR2_KEYS = {'id', 'type', 'phase2_quality_gate', 'mode', 'arm', 'pi_control', 'c1_control', 'gpu_contains', 'expected',
+            'controller'}
+
+REG_MODE = 'reg_replication'
+REG_BASE = LR_BASE                                # X01_cfg_1v7, the same-card (RTX 5090) D100 Base
+# pair -> (X = ablation, N = control, implementation-equivalence arm (c) or None)
+REG_PAIRS = {'ddpo': ('P2X_REG_ddpo_mse_s42', 'P2X_REG_ddpo_kl_s42', 'P2X_REG_ddpo_wmse_s42'),
+             'nft': ('P2X_REG_nft_wmse_s42', 'P2X_REG_nft_mse_s42', None)}
+REG_FAD_POINT_LIMIT = LR_FAD_POINT_LIMIT          # 4.4: |FAD difference| > 4.4 (strict), G1 and T1
+REG_M3_POINT_LIMIT = LR_M3_POINT_LIMIT            # .80: |mean M3 difference| > .80 (strict), G1 and T2
+REG_D_RATIO_BAND = (.5, 2.0)                      # T4: D(X) / D(N) outside [1/2, 2], i.e. ratio < 1/2 or ratio > 2
+REG_D_ROUNDS = (181, 200)                         # D(X) = mean training_log reference_deviation over these rounds
+REG_RULE = 'PHASE2X_REG_PREREG.md section 7 (G1 implementation equivalence, DDPO pair only; G2 T1-T4)'
+
+
+# ------------------------------------------------------------------------------------------------ ar2_replication
+def check_ar2_keys(exp):
+    missing, extra = AR2_KEYS - set(exp), set(exp) - AR2_KEYS
+    if missing or extra:
+        raise ValueError(f"{exp.get('id')}: {AR2_MODE} gate keys missing {sorted(missing)}, unexpected {sorted(extra)}")
+    if (exp['arm'] not in AR2_ARMS or exp['pi_control'] != AR2_PI_CONTROL or exp['c1_control'] != AR2_C1_CONTROL
+            or str(exp['gpu_contains']) != AR2_GPU):
+        raise ValueError(f"{exp['id']}: YAML wiring differs from PHASE2X_AR2_PREREG.md section 5 "
+                         f"(arm in {sorted(AR2_ARMS)}, {AR2_PI_CONTROL}, {AR2_C1_CONTROL}, card {AR2_GPU})")
+
+
+def ar2_gate_module():
+    """The reviewed ext/analysis/p2x_ar2_gate.py, loaded from its file (ext/analysis is not a package)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('p2x_ar2_gate', AR2_SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def own_yaml(name):
+    from ext.run_ext import load_experiment
+    return load_experiment(name)
+
+
+def ar2_parameters(arm):
+    """{delta, lo, hi, step_max} of the arm YAML's overrides.adaptive_reference (the values its s42 run used: the gate
+    also checks that the run's STATUS overrides equal this YAML)."""
+    own = own_yaml(arm)
+    ar = (own.get('overrides') or {}).get('adaptive_reference') or {}
+    if own.get('method') != 'diffusion_nft' or ar.get('controller') != AR2_ARMS[arm] or any(k not in ar for k in AR2_PARAMS):
+        raise ValueError(f'{arm}: YAML is not the registered V2 arm ({AR2_ARMS[arm]} with {AR2_PARAMS})')
+    params = {key: float(ar[key]) for key in AR2_PARAMS}
+    if not all(np.isfinite(v) for v in params.values()):
+        raise ValueError(f'{arm}: non-finite adaptive_reference parameter')
+    return params
+
+
+def ar2_input(root, name, gpu):
+    """(STATUS, {root-relative file: sha256}) of an accepted full s42 training record whose training_log.csv and
+    val_m3.csv (ext/<name>/run/, the run layout every gate reads) match the STATUS outputs."""
+    directory = root / 'ext' / name
+    status = C.read_json(directory / 'STATUS.json') or {}
+    if (status.get('state') != 'PASS' or status.get('mock_rm') is not False or status.get('limited')
+            or status.get('failed')):
+        raise ValueError(f'{name}: expected an accepted full training record')
+    files = {}
+    for filename in ('training_log.csv', 'val_m3.csv'):
+        path = directory / 'run' / filename
+        key = path.relative_to(root).as_posix()
+        sha = C.sha256_file(path) if path.is_file() else None
+        if not sha or (status.get('outputs') or {}).get(key) != sha:
+            raise ValueError(f'{name}: {filename} differs from accepted STATUS')
+        files[key] = sha
+    if gpu not in str(status.get('gpu')):
+        raise ValueError(f'{name}: not trained on the registered card {gpu!r}')
+    own = own_yaml(name)
+    check_run_identity(name, status, {'method': own.get('method'), 'overrides': own.get('overrides') or {}})
+    return status, files
+
+
+def run_ar2_replication(cfg, exp, out, log=print):
+    """ar2_replication gate: PASS releases the arm's s43/s44 items; NOT_QUALIFIED ends FAIL
+    (scientific_gate_not_qualified) so they never start; missing or inconsistent inputs raise (FAIL, no record)."""
+    if is_limited(cfg) or run_flags(cfg)['mock_rm']:
+        raise ValueError('The gate needs the full s42 training records')
+    check_ar2_keys(exp)
+    root = C.root(cfg)
+    arm = exp['arm']
+    params = ar2_parameters(arm)
+    roles = {'arm': arm, 'pi_control': AR2_PI_CONTROL, 'c1_control': AR2_C1_CONTROL}
+    statuses, files = {}, {}
+    for name in roles.values():
+        statuses[name], files[name] = ar2_input(root, name, AR2_GPU)
+    if len({status['result']['formal_train_fingerprint'] for status in statuses.values()}) != 1:
+        raise ValueError('Training inputs have different formal train locks')
+    G = ar2_gate_module()
+    runs = {role: root / 'ext' / name / 'run' for role, name in roles.items()}
+    verdict = G.gate(runs['arm'], runs['pi_control'], runs['c1_control'], **params)
+    conditions = {key: bool(verdict[key]['pass']) for key in AR2_CONDITIONS}
+    accepted = all(conditions.values())
+    if accepted != bool(verdict['deploy_s43_s44']):
+        raise ValueError('p2x_ar2_gate.py: deploy_s43_s44 is not G1 and G2 and G3')
+    decision_name = 'PASS' if accepted else 'NOT_QUALIFIED'
+    path = Path(out) / 'AR2_GATE.json'
+    C.write_json(path, {
+        'decision': decision_name, 'mode': AR2_MODE, 'gate': exp['id'], 'arm': arm,
+        'rule': 'PHASE2X_AR2_PREREG.md section 5 + amendment A1: PASS iff G1 and G2 and G3',
+        'prereg': 'ext/docs/PHASE2X_AR2_PREREG.md', 'roles': roles, 'conditions': conditions,
+        'parameters': dict(params, source=f'ext/experiments/{arm}.yaml overrides.adaptive_reference'),
+        'thresholds': {key: getattr(G, key) for key in AR2_THRESHOLDS}, 'gate_result': verdict,
+        'gate_script': 'ext/analysis/p2x_ar2_gate.py', 'gate_script_sha256': C.sha256_file(AR2_SCRIPT),
+        'inputs': {name: {'role': role, 'type': statuses[name].get('type'), 'gpu': statuses[name].get('gpu'),
+                          'code_sha256': statuses[name].get('code_sha256'),
+                          'formal_train_fingerprint': statuses[name]['result']['formal_train_fingerprint'],
+                          'status_sha256': C.sha256_file(root / 'ext' / name / 'STATUS.json'),
+                          'verified_outputs': files[name]} for role, name in roles.items()}})
+    log(f"{exp['id']}: {decision_name} ({AR2_MODE}; {conditions})")
+    return result({'runs': len(roles), 'conditions': len(conditions)}, exp['expected'],
+                  failed=[] if accepted else ['scientific_gate_not_qualified'], outputs=[path],
+                  gate_source_sha256=C.sha256_file(Path(__file__)), ar2_gate_script_sha256=C.sha256_file(AR2_SCRIPT),
+                  decision=decision_name)
+
+
+# ------------------------------------------------------------------------------------------------ reg_replication
+def reg_roles(root, exp):
+    """({ablation, control, equivalence, base}, equivalence selection) of one reg_replication gate. (c) (DDPO pair) is
+    an `after_ended` dependency: a terminal FAIL is the G1 HOLD case (equivalence role None, its EVD is not read);
+    PASS makes it a D100 input; any other state stops the gate (FAIL, no record): it cannot be judged."""
+    pair = exp['pair']
+    if pair not in REG_PAIRS:
+        raise ValueError(f"{exp.get('id')}: pair {pair!r} is not a registered PHASE2X_REG pair")
+    ablation, control, equivalence = REG_PAIRS[pair]
+    if (exp['ablation'], exp['control'], exp.get('equivalence'), exp['base']) != (ablation, control, equivalence,
+                                                                                   REG_BASE):
+        raise ValueError(f"{exp['id']}: YAML wiring differs from PHASE2X_REG_PREREG.md section 7")
+    selection, used = None, None
+    if equivalence is not None:
+        status_file = root / 'ext' / equivalence / 'STATUS.json'
+        status = C.read_json(status_file) or {}
+        state = status.get('state')
+        if state not in ('PASS', 'FAIL'):
+            raise ValueError(f'{equivalence}: implementation-equivalence arm (c) has no terminal PASS/FAIL record '
+                             f'(state {state!r})')
+        selection = {'item': equivalence, 'state': state, 'failed': status.get('failed'),
+                     'status_sha256': C.sha256_file(status_file)}
+        used = equivalence if state == 'PASS' else None
+    return {'ablation': ablation, 'control': control, 'equivalence': used, 'base': REG_BASE}, selection
+
+
+def reference_deviation_tail(root, name, status):
+    """D(name): mean of the training_log.csv `reference_deviation` over rounds 181-200 (each exactly once, finite,
+    non-negative), from the file whose sha256 the accepted STATUS records."""
+    path = root / 'ext' / name / 'run' / 'training_log.csv'
+    key = path.relative_to(root).as_posix()
+    sha = C.sha256_file(path) if path.is_file() else None
+    if not sha or (status.get('outputs') or {}).get(key) != sha:
+        raise ValueError(f'{name}: training_log.csv differs from accepted STATUS')
+    first, last = REG_D_ROUNDS
+    rows = [row for row in C.read_csv(path) if first <= int(row['round']) <= last]
+    rows.sort(key=lambda row: int(row['round']))
+    if [int(row['round']) for row in rows] != list(range(first, last + 1)):
+        raise ValueError(f'{name}: training_log.csv does not hold rounds {first}-{last} exactly once')
+    # common.append_csv logs a non-finite value (e.g. a skipped zero-signal round) as an empty cell
+    values = [float(row['reference_deviation']) if row.get('reference_deviation') not in ('', None) else float('nan')
+              for row in rows]
+    if not all(np.isfinite(v) and v >= 0 for v in values):
+        raise ValueError(f'{name}: non-finite (empty) or negative reference_deviation in rounds {first}-{last}')
+    return {'mean': float(np.mean(values)), 'rounds': [first, last], 'values': values, 'training_log': key,
+            'training_log_sha256': sha}
+
+
+def _point_condition(metric, limit, left, right, names):
+    a, b = float(left[metric]), float(right[metric])
+    delta = a - b
+    if not np.isfinite(delta):
+        raise ValueError(f'{metric}: non-finite point estimate')
+    return {'rule': f'|{metric}({names[0]}) - {metric}({names[1]})| > threshold', names[0]: a, names[1]: b,
+            'delta': delta, 'abs_delta': abs(delta), 'threshold': limit, 'triggered': bool(abs(delta) > limit)}
+
+
+def reg_replication_decision(ablation, control, equivalence=None, *, equivalence_state=None):
+    """PHASE2X_REG_PREREG.md section 7. ablation (X) / control (N) = {'fad', 'm3', 'gq', 'd'}; equivalence ((c), the
+    DDPO pair only) = {'fad', 'm3', 'gq'} when its terminal state is PASS, None when FAIL; equivalence_state None =
+    G1 not applicable (NFT pair). -> (accepted, G2 conditions, G1 record). Strict inequalities, absolute differences;
+    accepted = (G1 not HOLD) and any of T1-T4. T1-T4 are evaluated and recorded under HOLD too (not applied)."""
+    for rec in (ablation, control) + ((equivalence,) if equivalence is not None else ()):
+        if not isinstance(rec['gq'], bool):
+            raise ValueError('GQ verdicts must be booleans')
+    if equivalence_state is None:
+        if equivalence is not None:
+            raise ValueError('An equivalence arm without its state')
+        g1 = {'applicable': False, 'reason': 'NFT pair: no implementation-equivalence arm', 'hold': False,
+              'conditions': {}}
+    else:
+        if equivalence_state not in ('PASS', 'FAIL') or (equivalence is None) != (equivalence_state == 'FAIL'):
+            raise ValueError(f'(c): state {equivalence_state!r} does not match its inputs')
+        g1c = {'equivalence_not_pass': {'rule': '(c) is not PASS (incl. EVD) after controller retries',
+                                        'state': equivalence_state, 'triggered': equivalence_state != 'PASS'}}
+        if equivalence is not None:
+            g1c['fad_point_vs_control'] = _point_condition('fad', REG_FAD_POINT_LIMIT, equivalence, control,
+                                                           ('equivalence', 'control'))
+            g1c['m3_point_vs_control'] = _point_condition('m3', REG_M3_POINT_LIMIT, equivalence, control,
+                                                          ('equivalence', 'control'))
+            g1c['gq_differs_from_control'] = {
+                'rule': 'GQ((c) vs Base) != GQ((a) vs Base)', 'equivalence_gq_pass': equivalence['gq'],
+                'control_gq_pass': control['gq'], 'triggered': bool(equivalence['gq'] != control['gq'])}
+        else:
+            for key, rule in (('fad_point_vs_control', '|fad((c)) - fad((a))| > threshold'),
+                              ('m3_point_vs_control', '|m3((c)) - m3((a))| > threshold'),
+                              ('gq_differs_from_control', 'GQ((c) vs Base) != GQ((a) vs Base)')):
+                g1c[key] = {'rule': rule, 'evaluable': False, 'reason': '(c) ended FAIL: no accepted D100 EVD',
+                            'triggered': False}
+        g1 = {'applicable': True, 'hold': any(c['triggered'] for c in g1c.values()), 'conditions': g1c}
+    d_x, d_n = float(ablation['d']), float(control['d'])
+    if not (np.isfinite(d_x) and np.isfinite(d_n)) or d_x < 0 or d_n <= 0:
+        raise ValueError(f'D: need finite D(X) >= 0 and D(N) > 0 (got {d_x!r}, {d_n!r})')
+    ratio = d_x / d_n
+    lo, hi = REG_D_RATIO_BAND
+    conditions = {
+        'T1_fad_point': _point_condition('fad', REG_FAD_POINT_LIMIT, ablation, control, ('ablation', 'control')),
+        'T2_m3_point': _point_condition('m3', REG_M3_POINT_LIMIT, ablation, control, ('ablation', 'control')),
+        'T3_gq_differs': {'rule': 'GQ(X vs X01_cfg_1v7) != GQ(N vs X01_cfg_1v7)', 'ablation_gq_pass': ablation['gq'],
+                          'control_gq_pass': control['gq'], 'triggered': bool(ablation['gq'] != control['gq'])},
+        'T4_drift_ratio': {'rule': 'D(X) / D(N) outside [1/2, 2] (ratio < 1/2 or ratio > 2)', 'ablation_d': d_x,
+                           'control_d': d_n, 'ratio': ratio, 'band': [lo, hi],
+                           'triggered': bool(ratio < lo or ratio > hi)}}
+    accepted = not g1['hold'] and any(c['triggered'] for c in conditions.values())
+    return bool(accepted), conditions, g1
+
+
+def reg_gate_record(root, roles, selection, inputs, statuses, gq):
+    """(accepted, G2 conditions, extra D100_GATE.json fields) from the lr_replication values of the inputs."""
+    x, n, e = roles['ablation'], roles['control'], roles['equivalence']
+
+    def point(name):
+        return {'fad': float(inputs[name][3]), 'm3': float(inputs[name][1]['m3'].mean()), 'gq': gq[name]['pass']}
+
+    drift = {name: reference_deviation_tail(root, name, statuses[name]) for name in (x, n)}
+    accepted, conditions, g1 = reg_replication_decision(
+        dict(point(x), d=drift[x]['mean']), dict(point(n), d=drift[n]['mean']), point(e) if e else None,
+        equivalence_state=selection['state'] if selection else None)
+    outcome = ('HOLD' if g1['hold'] else 'REPLICATE' if accepted
+               else 'NO_MEASURABLE_DIFFERENCE_AT_PREREGISTERED_THRESHOLDS')
+    extra = {
+        'prereg': 'ext/docs/PHASE2X_REG_PREREG.md', 'outcome': outcome, 'g1_implementation_equivalence': g1,
+        'g2_applied': not g1['hold'], 'equivalence_selection': selection,
+        'points': {name: point(name) for name in (x, n, e) if name},
+        'reference_deviation': drift,
+        'replicate_if': 'G1 not HOLD (DDPO pair only) and any of T1-T4 triggered (X and N PASS: controller `after`)',
+        'limits': {'fad_point_abs_gt': REG_FAD_POINT_LIMIT, 'm3_point_abs_gt': REG_M3_POINT_LIMIT,
+                   'd_ratio_outside_closed': list(REG_D_RATIO_BAND), 'd_rounds': list(REG_D_ROUNDS),
+                   'gq': 'CLAP lo >= -.01, FAD hi <= +.50, KL-PaSST hi <= +.05, and at least one independent gain'}}
+    return accepted, conditions, extra
