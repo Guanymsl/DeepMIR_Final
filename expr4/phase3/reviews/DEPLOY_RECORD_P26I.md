@@ -1,0 +1,24 @@
+# Deploy record — wave 26i (matched-shape regularization + Rubric NFT port)
+
+- **Deployed:** 2026-12-21T06:16:31Z. Plan `dde7c34e` → `5cddaf884a943358…` (401 items, verified on the live controller). Bundle `expr4_phase3_w26i_v1` (manifest `41b228dc…`, 554 files), built from `codex/w26i` 9b095a0, which is merged into `codex/expr4-phase3`. Precheck, verify-items, fake deploy, duplicate refusal and rollback dry run all PASS. No controller change.
+- **Items (16):**
+  - **Lane 0 (RTX 5090), all behind the P3X s44 barrier (directly or through the smokes):**
+    - `P2X_REG_smoke` → `P2X_REG_{ddpo_kl, ddpo_mse, ddpo_wmse, nft_mse, nft_wmse}_s42` → `P2X_REG_ckpt_diag` (priorities 180–186).
+    - `P2X_RUB_smoke_full` → `P2X_RUB_base4030_5090`, `P2X_RUB_full_pilot25_s42` → `P2X_RUB_full_gate` (187–190).
+  - **Lane 1 (RTX 5070 Ti):** `P2X_RUB_smoke_ws2` (READY at deploy) → `P2X_RUB_base4030_ws2`, `P2X_RUB_{r32a64g, k40s3, ema09}_s42` (192–196). The ema09 arm evaluates the EMA weights in `rubric_variant`, unlike `train_variant`.
+- **Not deployed:** `P2X_RUB_full_lr1e4_s42`.
+  - Reason: 520-min estimate and 1560-min limit, outside the lane-0 600-min bound.
+  - It runs only after a pilot-gate PASS; the prereg predicts G2 FAIL. It needs staged redeployment and its own review if the gate passes. No item depends on it.
+- **Code and merges:**
+  - `codex/x-reg` b9273dd adds `ext/reg_match.py` (opt-in `reference_term`) and `ext/reg_ckpt_diag.py`.
+  - `codex/x-rubric` 9389c2d adds `algorithms/policy_rubric.py`, `ext/rubric_variant.py` and `ext/rubric_gate.py`. Its e937ce4 is a cherry-pick of the teammate's 9954a3b; the git metadata keeps the teammate's author record.
+  - The lead resolved the `train_variant.py` and `run_ext.py` conflicts by keeping both additions; the reviewer compared each branch's diff verbatim.
+  - The lead set priorities and updated three pinned tests (0046a81, 9b095a0).
+- **Lab Linux CPU tests (summary and rc read):** 23 test files rc 0, including reg_match 21, reg_ckpt_diag 6, rubric_port 52 and v1_ddpo 11. `test_ext_infer` fails 1 of 22; this is pre-existing, with the identical failure on b1ba8eb.
+- **Review:** `INDEPENDENT_REVIEW_P26I.md` (sha256 8b53c875…), ADOPT, no blockers.
+  - The reg prereg §10 test redesign is accepted: the reviewer independently reproduced the fp32 cause, and the 1e-5 tolerance is unchanged.
+  - The reviewer recomputed β·w̄ = 4.42796e-3 and 1e-4/w̄ = 9.0335e-4.
+  - Note: the lane-1 50-step Base reference should cite `P2_WS2_recover_X01b_r2` (PASS), since the original X01b on the 5070 Ti is FAIL.
+- **Effect:**
+  - 5090: about 4.4 h (REG) + 2.8 h (RUB pilot chain) after 26h.
+  - 5070 Ti: about 3.2 h (RUB) after 26g.
