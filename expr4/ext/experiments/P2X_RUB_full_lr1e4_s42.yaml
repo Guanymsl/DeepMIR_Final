@@ -1,0 +1,60 @@
+# Rubric port track (ext/docs/PHASE2X_RUBRIC_PREREG.md, ext/docs/PHASE2X_RUBRIC_IMPL.md): full Rubric recipe, 125 updates (runs only if the pilot gate passes).
+id: P2X_RUB_full_lr1e4_s42
+type: rubric_variant
+method: diffusion_nft
+label: full
+question: Full Rubric recipe (lr 1e-4, bf16; not a reproduction of the paper) on ACE-Step 1.5 for 125 updates, RTX 5090,
+  s42; raw + EMA validation and D100 EVD vs P2X_RUB_base4030_5090; starts only after P2X_RUB_full_gate PASS.
+overrides:
+  rounds: 125
+  prompts_per_round: 8
+  group_size: 4
+  advantage: batch_std
+  batch_std_mode: raw
+  train_timesteps_per_sample: 39
+  acestep.steps: 40
+  acestep.shift: 3.0
+  ema:
+    decay: 0.9
+    use_for_eval: true
+  nft.reference_coefficient: 0.001
+  lora.r: 32
+  lora.alpha: 64
+  lora.init: gaussian
+  learning_rate: 0.0001
+  weight_decay: 0.0001
+  prompt_order: repeat
+expected:
+  rounds: 125
+  optimizer_steps: 125
+  training_log_rows: 125
+  backward_calls: 156000
+  generated_samples: 4000
+  checkpoints: &id001
+  - 0
+  - 50
+  - 100
+  - 125
+  val_rounds: *id001
+  evd: true
+  val_raw_rounds:
+  - 50
+  - 100
+  - 125
+  evd_raw: true
+minutes_estimate: 520
+controller:
+  lane: 0
+  priority: 150
+  minutes: 1560
+  mem_gb: 48
+  cpus: 8
+  after:
+  - XS_smoke_train
+  - X00_devset
+  - P2X_RUB_smoke_full
+  - P2X_RUB_full_gate
+  after_ended:
+  - P3X_TEST_R0_s44
+  - P3X_TEST_R1_s44
+  - P3X_TEST_R2_s44

@@ -1,0 +1,38 @@
+# Rubric port track (ext/docs/PHASE2X_RUBRIC_PREREG.md, ext/docs/PHASE2X_RUBRIC_IMPL.md): single factor 40 steps / shift 3 (ablation).
+id: P2X_RUB_k40s3_s42
+type: rubric_variant
+method: diffusion_nft
+label: ablation
+question: 'Rubric single-factor addition on ACE-Step 1.5: formal NFT + 40-step shift-3 grid (rollout, training timesteps,
+  validation and EVD) only; compare with P2X_RUB_base4030_ws2; RTX 5070 Ti, s42, 125 updates; same-card control P2_RSF_base_s42
+  (wave 26f); single seed, descriptive.'
+overrides:
+  rounds: 125
+  acestep.steps: 40
+  acestep.shift: 3.0
+expected:
+  rounds: 125
+  optimizer_steps: 125
+  training_log_rows: 125
+  backward_calls: 2000
+  generated_samples: 500
+  checkpoints: &id001
+  - 0
+  - 50
+  - 100
+  - 125
+  val_rounds: *id001
+  evd: true
+minutes_estimate: 50
+controller:
+  lane: 1
+  priority: 150
+  minutes: 150
+  mem_gb: 40
+  cpus: 6
+  after:
+  - XS_smoke_train
+  - X00_devset
+  - P2_WS2_ctrl_weak_s42_u200
+  - P2X_RUB_smoke_ws2
+  ws2_shared_clap: true
