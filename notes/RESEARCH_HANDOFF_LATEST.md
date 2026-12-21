@@ -342,3 +342,29 @@ Phase 2 已完成 item 實耗(STATUS started→updated 加總，12/20 18:40):35.
   - 標準化表 01/03–06、圖 03–08、`final_report.md` 由分支 `codex/p3-deliverables` 產生中。
   - 真人評測尚未開始。
 - **盲聽音檔 `P3D_EVD_s42`:** priority 900,預估 12/23 晚–12/25 才會跑。部署工具不能改既有項目的 priority,要提前需使用者決定。
+
+## 22. 2026-12-21 14:30Z (22:30 Taiwan): P3D moved up (26m), Phase 3 deliverables, GitHub main integration
+
+- **26m (13:40:04Z):** a reviewed priority-only wave.
+  - `e4x_P3D_EVD_s42` priority 900 → 10; plan `afd14a24`; 551 items.
+  - p24.py gained `priority_set`; refused once the item has a trace.
+  - Record: `phase3/reviews/DEPLOY_RECORD_P26M.md`.
+  - P3D started at about 14:22Z as Slurm 2046, right after P3E_R2_s42_S4. Nothing was interrupted.
+- **New scheduling rule (user, 12/21):** schedule by overall completion time and the dependency graph, not by GPU utilization. Short jobs with a human dependency downstream (listening audio and similar) go first.
+- **Website handoff:** tooling is in `final_project/deliverables_20261221/pair1_work/p3d_multi_reward/` (`collect_p3d.py`, `fetch_p3d.sh --collect`).
+  - The fifth model is R1 EMA u50 only, on 12 public dev prompts.
+  - The manifest has per-clip WAV sha256, the paired X01 Base sha256, and the generation settings.
+  - The listening session has the fallback command and confirmed it does not use `expr4/blind_test.py`.
+- **Phase 3 deliverables (merge 2414fa3):**
+  - Tables 01–07 (table07 is a pending header), figures 03–08, `final_report.md`, and cross-checks (table05 = stats JSON on 720/720).
+  - Copied to `final_project/research_data_20261221/phase3/`.
+- **Test fix:** `test_v1_ddpo` `later` gains `P2_RSL_` (8833555). It was failing since 26l.
+- **GitHub main:** `origin/main` fast-forwarded `a8f5284 → ea649bc` (P3 8833555 + `INTEGRATION_NOTES_20261221.md`). No force push, no branch deleted.
+  - Independent review: ADOPT (`phase3/reviews/INDEPENDENT_REVIEW_MAIN_20261221.md`).
+  - Not merged into main: the teammate's `feat/nft-rubric-alignment` and our `codex/expr4-phase2`.
+  - PR #1 now shows as merged.
+  - Residual risk: history still contains the old account path (cannot be removed without a force push).
+- **Next:**
+  1. P3D PASS → `fetch_p3d.sh --collect --primary-only` → verify → notify the listening session.
+  2. Keep running 26l, P3E and REG/AR2 gates per the existing rules.
+  3. Phase 3 human evaluation is still missing (fig09/table07).
