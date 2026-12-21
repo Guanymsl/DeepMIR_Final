@@ -1,0 +1,50 @@
+{
+ "C1_table05_vs_stats_json": {
+  "rows": 720,
+  "expected_rows": 720,
+  "rows_checked": 720,
+  "failures": [],
+  "n_failures": 0,
+  "pass": true
+ },
+ "C2_table05_vs_three_seed_summary": {
+  "cells_checked": 297,
+  "tolerance": "5e-6 (means, 5-decimal rounding), 5e-5 (CIs, 4-decimal rounding)",
+  "failures": [],
+  "n_failures": 0,
+  "pass": true
+ },
+ "C3_test_means_vs_per_clip": {
+  "records": 31,
+  "max_abs_dev_per_clip_vs_summary": 1.8189894035458565e-12,
+  "failures": [],
+  "n_failures": 0,
+  "pass": true
+ },
+ "C4_table03_vs_p3_val_summary": {
+  "cells_checked": 720,
+  "failures": [],
+  "n_failures": 0,
+  "pass": true
+ },
+ "C5_valsel_rule": {
+  "checks": [
+   "R0 s42: val-selected u30, table04b u30 ok",
+   "R0 s43: val-selected u10, table04b u10 ok",
+   "R0 s44: val-selected u40, table04b u40 ok",
+   "R1 s42: val-selected u25, table04b u25 ok",
+   "R1 s43: val-selected u10, table04b u10 ok",
+   "R1 s44: val-selected u20, table04b u20 ok",
+   "R2 s42: val-selected u40, table04b u40 ok",
+   "R2 s43: val-selected u40, table04b u40 ok",
+   "R2 s44: val-selected u20, table04b u20 ok"
+  ],
+  "pass": true
+ },
+ "C6_stability_and_budget": {
+  "failures": [],
+  "n_failures": 0,
+  "pass": true
+ },
+ "all_pass": true
+}
