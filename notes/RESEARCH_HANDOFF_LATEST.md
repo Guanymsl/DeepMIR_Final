@@ -378,3 +378,21 @@ Phase 2 已完成 item 實耗(STATUS started→updated 加總，12/20 18:40):35.
   - SHA256SUMS: 5d6f7f65….
 - On the 12 site prompts, M3 is −0.8838 vs Base −0.8835 (Δ −0.0003, 4/12 up). This is descriptive only.
 - The listening session was notified and adds R1 as a new K=5 version, kept separate from the K=4 data.
+
+## 23. 2026-12-21 18:10Z (12/22 02:10 Taiwan): full research inventory (read-only)
+
+- **Deliverables:** `notes/final_inventory_20261222/` (commit af7afdd). Cluster copy: `<SHARED>/expr4_handoff/inventory_20261222/` (md5 of the tarball checked on both ends).
+  - `COMPLETE_RESEARCH_REPORT.md`: the whole project 11/28 → 12/22. §0.4 lists the review corrections that override the chapter text.
+  - `FINAL_RESULTS_SUMMARY.md`: comparable-model tables G1–G5 and answers Q1–Q7.
+  - `GPU_STATUS_AND_ETA.md`: snapshot 17:07Z, simulated ETAs. All deployed work ends 12/23 13:49 Taiwan (point estimate; range 06:06 – 12/24 05:03).
+  - `RESEARCH_CONVERGENCE_PLAN.md`: 24/48/72 h plan and the decisions left to the user.
+  - `ALL_EXPERIMENTS.csv`: 454 rows.
+- **Nothing on the cluster was changed** (no HOLD, no priority change, no new plan item).
+- **Independent review:** 27 findings (4 high), all fixed before the commit (`review/REVIEW_FINDINGS.md`). The fixes themselves were not re-reviewed.
+- **Decisions waiting on the user** (plan §6). The time-critical ones must be made **before P3E s42/s43 test unblinds (point estimate 12/22 17:39 Taiwan)**:
+  1. Add s45/s46 for R1 or not.
+  2. Headline checkpoint: EMA u200 (preregistered primary, the default) or raw u200 (a declared deviation).
+- **Next for whoever continues:**
+  1. After P3E S4/S5 validation for s43/s44, apply plan §1.
+  2. After each seed's test items all end, rebuild the Phase 3 tables (the report pipeline does not include P3E).
+  3. Freeze the listening data (pair1 / pick1 / pick2) as PRELIMINARY.
