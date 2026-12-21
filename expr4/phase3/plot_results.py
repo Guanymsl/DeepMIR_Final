@@ -16,6 +16,9 @@ Inputs (missing files or missing rows are drawn as NA / "pending", never as zero
 Style: white background, DejaVu Sans, 10 pt labels, 9 pt ticks / legends, 1.8 pt lines, light horizontal grid, tight
 layout, fixed palette and model order B0, B1, B2, B3, R0, R1, R2 (Stage-0 extra sources B2s43 / B2s44 = the B2 recipe
 at seeds 43 / 44, drawn in tints of the B2 colour right after B2). PDF + PNG (300 dpi) with identical content.
+Training seeds of R0/R1/R2 (PHASE3_PREREG Amendment A4): seed 42 is primary (thick line / filled marker with CI); seeds
+43 / 44 are replications, drawn as thin dotted lines / hollow markers without CIs. Tables without a `seed` column are drawn
+as before (one row per arm).
 """
 from __future__ import annotations
 
@@ -39,6 +42,7 @@ LABEL = {"B0": "B0 Base", "B1": "B1 DDPO s42", "B2": "B2 NFT s42", "B2s43": "B2-
          "B3": "B3 NFT c_ref=1 s42", "R0": "R0 z(M3)", "R1": "R1 mean(z_M3, z_AB)", "R2": "R2 min(z_M3, z_AB)"}
 CANDIDATE = {"B0": "base", "B1": "DDPO", "B2": "collapse?", "B2s43": "hacking?", "B2s44": "hacking?", "B3": "stable?"}
 W_MULTI, W_SINGLE = 7.2, 3.5
+PRIMARY_SEED = "42"
 CORR_ORDER = ["lpf8k_lm", "lpf6k_lm", "lpf4k_lm", "lpf4k_raw", "noise_snr20", "noise_snr10", "mp3_64k", "mp3_32k"]
 CORR_TICK = {"lpf8k_lm": "8k", "lpf6k_lm": "6k", "lpf4k_lm": "4k", "lpf4k_raw": "4k",
              "noise_snr20": "20", "noise_snr10": "10", "mp3_64k": "64", "mp3_32k": "32"}
@@ -99,6 +103,28 @@ def pending_figure(out, name, ncols, nrows, titles, msg, width=W_MULTI):
 def keys_present(keys):
     have = set(keys)
     return [k for k in ORDER if k in have]
+
+
+def seed_of(r):
+    s = (r.get("seed") or "").strip()
+    return "" if s in ("", "NA") else str(int(float(s)))
+
+
+def is_primary(r):
+    """Seed-42 (primary, A4) row, or a row without a training seed (Base / tables without a seed column)."""
+    return seed_of(r) in ("", PRIMARY_SEED)
+
+
+def other_seeds(rows, arm):
+    return sorted({seed_of(r) for r in rows if r["arm"] == arm} - {"", PRIMARY_SEED})
+
+
+def seed_legend(h, lab, lw=1.8):
+    """Proxy legend entries for the line widths used for the primary seed and the replications."""
+    from matplotlib.lines import Line2D
+    h += [Line2D([], [], color="#333333", lw=lw), Line2D([], [], color="#333333", lw=0.9, ls=":", alpha=0.8)]
+    lab += ["seed 42 (primary)", "seeds 43 / 44 (replication)"]
+    return h, lab
 
 
 # ---------------------------------------------------------------------------------------------------- fig01
@@ -193,16 +219,26 @@ def fig02(tables: Path, out: Path):
 
 
 # ---------------------------------------------------------------------------------------------------- fig03 / 04 / 07
-def _curves(rows, metrics, titles, out, name, ncols, nrows):
+VAL_NOTE = ("Validation: 20 VAL prompts with paired seeds (KL-PaSST / FAD: the 19 with a MusicCaps reference), "
+            "in-chain on the RTX 5090.\nNew arms: EMA weights at the actual validation checkpoints. Dashed grey line: "
+            "B0 Base.")
+
+
+def _curves(rows, metrics, titles, out, name, ncols, nrows, note=VAL_NOTE):
     fig, axes = plt.subplots(nrows, ncols, figsize=(W_MULTI, 2.4 * nrows + 0.5), squeeze=False)
     base = [r for r in rows if r["arm"] == "B0"]
     arms = [a for a in ("R0", "R1", "R2") if any(r["arm"] == a for r in rows)]
+    multi_seed = any(other_seeds(rows, a) for a in arms)
     for ax, m, t in zip(axes.flat, metrics, titles):
         ax.set_title(t)
         drawn = False
         for a in arms:
-            sub = sorted([r for r in rows if r["arm"] == a and r.get("checkpoint_type", "ema") in ("ema", "base")],
-                         key=lambda r: num(r["update"]))
+            ema = [r for r in rows if r["arm"] == a and r.get("checkpoint_type", "ema") in ("ema", "base")]
+            for sd in other_seeds(rows, a):
+                sub = sorted([r for r in ema if seed_of(r) == sd], key=lambda r: num(r["update"]))
+                ax.plot([num(r["update"]) for r in sub], [num(r[m]) for r in sub], marker=MARKER[a], color=COLOR[a],
+                        lw=0.9, ls=":", ms=2.5, alpha=0.7)
+            sub = sorted([r for r in ema if is_primary(r)], key=lambda r: num(r["update"]))
             x, y = [num(r["update"]) for r in sub], [num(r[m]) for r in sub]
             if any(math.isfinite(v) for v in y):
                 ax.plot(x, y, marker=MARKER[a], color=COLOR[a], label=LABEL[a])
@@ -218,9 +254,15 @@ def _curves(rows, metrics, titles, out, name, ncols, nrows):
             if ll not in lab:
                 h.append(hh)
                 lab.append(ll)
+    if multi_seed:
+        h, lab = seed_legend(h, lab)
     if lab:
-        fig.legend(h, lab, loc="lower center", ncol=len(lab), frameon=False)
-        fig.tight_layout(rect=(0, 0.07, 1, 1))
+        rows_leg = math.ceil(len(lab) / 3)
+        foot = 0.32 / fig.get_figheight()                          # two note lines (inches -> figure fraction)
+        leg_h = (0.2 * rows_leg + 0.05) / fig.get_figheight()
+        fig.legend(h, lab, loc="lower center", ncol=3, frameon=False, bbox_to_anchor=(0.5, foot), fontsize=8)
+        fig.text(0.5, 0.005, note, ha="center", va="bottom", fontsize=6.5)
+        fig.tight_layout(rect=(0, foot + leg_h, 1, 1))
     else:
         fig.tight_layout()
     fig.savefig(out / f"{name}.pdf")
@@ -244,7 +286,8 @@ def fig04(tables, out):
     rows = read(tables / "table03_validation_metrics.csv")
     if not rows:
         return pending_figure(out, "fig04_quality_curves", 3, 1, titles, "NA: validation pending")
-    _curves(rows, metrics, titles, out, "fig04_quality_curves", 3, 1)
+    _curves(rows, metrics, titles, out, "fig04_quality_curves", 3, 1,
+            VAL_NOTE + " FAD at n = 19 is noisy (descriptive only).")
 
 
 def fig05(tables, out):
@@ -254,12 +297,17 @@ def fig05(tables, out):
     rows = read(tables / "training_stability.csv")
     if not rows:
         return pending_figure(out, "fig05_training_stability", 3, 2, titles, "NA: training pending")
-    fig, axes = plt.subplots(2, 3, figsize=(W_MULTI, 5.3), squeeze=False)
+    fig, axes = plt.subplots(2, 3, figsize=(W_MULTI, 5.6), squeeze=False)
+    multi_seed = any(other_seeds(rows, a) for a in ("R0", "R1", "R2"))
     for ax, m, t in zip(axes.flat, metrics, titles):
         ax.set_title(t)
         drawn = False
         for a in ("R0", "R1", "R2"):
-            sub = sorted([r for r in rows if r["arm"] == a], key=lambda r: num(r["update"]))
+            for sd in other_seeds(rows, a):
+                sub = sorted([r for r in rows if r["arm"] == a and seed_of(r) == sd], key=lambda r: num(r["update"]))
+                ax.plot([num(r["update"]) for r in sub], [num(r.get(m)) for r in sub], color=COLOR[a], lw=0.7,
+                        ls=":", alpha=0.7)
+            sub = sorted([r for r in rows if r["arm"] == a and is_primary(r)], key=lambda r: num(r["update"]))
             y = [num(r.get(m)) for r in sub]
             if any(math.isfinite(v) for v in y):
                 ax.plot([num(r["update"]) for r in sub], y, color=COLOR[a], label=LABEL[a], lw=1.2)
@@ -268,9 +316,15 @@ def fig05(tables, out):
             na_panel(ax)
         ax.set_xlabel("Optimizer update")
     h, lab = axes.flat[0].get_legend_handles_labels()
+    if multi_seed:
+        h, lab = seed_legend(h, lab, lw=1.2)
     if lab:
-        fig.legend(h, lab, loc="lower center", ncol=3, frameon=False)
-    fig.tight_layout(rect=(0, 0.07, 1, 1))
+        fig.legend(h, lab, loc="lower center", ncol=min(len(lab), 3), frameon=False, bbox_to_anchor=(0.5, 0.045),
+                   fontsize=8)
+    fig.text(0.5, 0.005, "Per-update values from training_log.csv (linear scales; every update kept, none skipped).\n"
+             "Reference MSE is 0 at update 1 (policy = reference before the first step). Weighted reference loss = "
+             "c_ref x reference MSE (c_ref = 1).", ha="center", va="bottom", fontsize=6.5)
+    fig.tight_layout(rect=(0, 0.15 if multi_seed else 0.08, 1, 1))
     fig.savefig(out / "fig05_training_stability.pdf")
     fig.savefig(out / "fig05_training_stability.png", dpi=300)
     plt.close(fig)
@@ -279,16 +333,19 @@ def fig05(tables, out):
 
 def fig06(tables, out):
     metrics = ["m3", "ce", "pq", "clap", "fad", "kl_passt"]
-    titles = ["M3", "Audiobox CE", "Audiobox PQ", "CLAP (higher better)", "FAD (lower better)", "KL-PaSST (lower better)"]
+    titles = ["M3 (higher better)", "Audiobox CE (higher better)", "Audiobox PQ (higher better)",
+              "CLAP (higher better)", "FAD (lower better)", "KL-PaSST (lower better)"]
     rows = read(tables / "table04_final_test_metrics.csv")
     if not rows:
         return pending_figure(out, "fig06_final_test_metrics", 3, 2, titles, "NA: test pending")
     arms = keys_present(r["arm"] for r in rows)
-    fig, axes = plt.subplots(2, 3, figsize=(W_MULTI, 5.3), squeeze=False)
+    fig, axes = plt.subplots(2, 3, figsize=(W_MULTI, 5.6), squeeze=False)
+    n = sorted({r.get("n_prompts", "NA") for r in rows})
     for ax, m, t in zip(axes.flat, metrics, titles):
         ax.set_title(t)
         for i, a in enumerate(arms):
-            r = next(r for r in rows if r["arm"] == a)
+            prim = [r for r in rows if r["arm"] == a and is_primary(r)]
+            r = prim[0] if prim else {}                  # no primary row: replications only (hollow), never filled
             y = num(r.get(m))
             if not math.isfinite(y):
                 ax.text(i, 0.5, "NA", transform=ax.get_xaxis_transform(), ha="center", fontsize=8, color="#888888")
@@ -296,9 +353,22 @@ def fig06(tables, out):
             lo, hi = num(r.get(f"{m}_ci_low")), num(r.get(f"{m}_ci_high"))
             yerr = [[y - lo], [hi - y]] if math.isfinite(lo) and math.isfinite(hi) else None
             ax.errorbar(i, y, yerr=yerr, fmt=MARKER[a], color=COLOR[a], capsize=0, elinewidth=1.0)
+            for j, sd in enumerate(other_seeds(rows, a)):
+                rr = next(x for x in rows if x["arm"] == a and seed_of(x) == sd)
+                ax.plot(i + (0.22 if j == 0 else -0.22), num(rr.get(m)), MARKER[a], mfc="none", mec=COLOR[a], ms=4,
+                        mew=0.9)
         ax.set_xticks(range(len(arms)))
         ax.set_xticklabels(arms, fontsize=8)
-    save(fig, out, "fig06_final_test_metrics")
+    fig.text(0.5, 0.005, f"TEST set, n = {'/'.join(n)} prompts per point (RTX 5090, formal_test seeds, one evaluator). "
+             "R0/R1/R2: update-50 EMA; filled = seed 42 (primary)\nwith an unpaired 95% prompt-bootstrap CI of the "
+             "mean; hollow = seeds 43 / 44 (no CI). B0 = Base; B1/B2/B3 = existing raw r200 weights (no EMA), "
+             "seed 42.\nFAD CI: evaluator set-level prompt bootstrap. Paired arm differences and their CIs: table05.",
+             ha="center", va="bottom", fontsize=6.3)
+    fig.tight_layout(rect=(0, 0.08, 1, 1))
+    fig.savefig(out / "fig06_final_test_metrics.pdf")
+    fig.savefig(out / "fig06_final_test_metrics.png", dpi=300)
+    plt.close(fig)
+    print(f"wrote {out}/fig06_final_test_metrics.pdf/.png")
 
 
 def fig07(tables, out):
@@ -310,17 +380,31 @@ def fig07(tables, out):
     for ax, q, t in zip(axes.flat, ("clap", "fad"), titles):
         ax.set_title(t)
         for a in ("R0", "R1", "R2"):
-            sub = sorted([r for r in rows if r["arm"] == a and r.get("checkpoint_type", "ema") in ("ema", "base")],
-                         key=lambda r: num(r["update"]))
+            sub = sorted([r for r in rows if r["arm"] == a and r.get("checkpoint_type", "ema") in ("ema", "base")
+                          and is_primary(r)], key=lambda r: num(r["update"]))
             x, y = [num(r["m3"]) for r in sub], [num(r[q]) for r in sub]
             if not sub:
                 continue
             ax.plot(x, y, marker=MARKER[a], color=COLOR[a], label=LABEL[a], lw=1.0)
             for r, xi, yi in zip(sub, x, y):
                 ax.annotate(str(int(num(r["update"]))), (xi, yi), fontsize=6, xytext=(2, 2), textcoords="offset points")
-        ax.set_xlabel("Validation M3")
+        base = [r for r in rows if r["arm"] == "B0"]
+        if base and math.isfinite(num(base[0]["m3"])) and math.isfinite(num(base[0][q])):
+            ax.plot(num(base[0]["m3"]), num(base[0][q]), MARKER["B0"], color=COLOR["B0"], label="B0 Base (update 0)")
+        ax.xaxis.set_major_locator(matplotlib.ticker.MaxNLocator(4))
+        ax.set_xlabel("Validation M3 (higher better)")
         ax.set_ylabel(METRIC_NAME[q])
-    save(fig, out, "fig07_reward_quality_tradeoff")
+    h, lab = axes.flat[0].get_legend_handles_labels()
+    if lab:
+        fig.legend(h, lab, loc="lower center", ncol=len(lab), frameon=False, bbox_to_anchor=(0.5, 0.075), fontsize=8)
+    fig.text(0.5, 0.005, "EMA validation checkpoints of seed 42 (primary), labelled by optimizer update and joined in "
+             "chronological order;\nCLAP: 20 VAL prompts, FAD: 19. Descriptive only, not proof of hacking.",
+             ha="center", va="bottom", fontsize=6.5)
+    fig.tight_layout(rect=(0, 0.17, 1, 1))
+    fig.savefig(out / "fig07_reward_quality_tradeoff.pdf")
+    fig.savefig(out / "fig07_reward_quality_tradeoff.png", dpi=300)
+    plt.close(fig)
+    print(f"wrote {out}/fig07_reward_quality_tradeoff.pdf/.png")
 
 
 def fig08(tables, out):
@@ -333,9 +417,15 @@ def fig08(tables, out):
         if not per:
             na_panel(ax, "NA: test pending")
             continue
-        arms = keys_present(r["arm"] for r in per)
-        data = [[num(r[m]) for r in per if r["arm"] == a] for a in arms]
-        ax.boxplot(data, positions=range(len(arms)), widths=0.55, showfliers=False)
+        sel = [r for r in per if r.get("primary", "1") in ("1", "True", "true")]
+        arms = keys_present(r["arm"] for r in sel)
+        data = [[num(r[m]) for r in sel if r["arm"] == a] for a in arms]
+        bp = ax.boxplot(data, positions=range(len(arms)), widths=0.55, showfliers=False, patch_artist=True,
+                        medianprops=dict(color="black", lw=1.2))
+        for patch, a in zip(bp["boxes"], arms):
+            patch.set_facecolor(COLOR[a])
+            patch.set_alpha(0.45)
+            patch.set_edgecolor(COLOR[a])
         ax.set_xticks(range(len(arms)))
         ax.set_xticklabels(arms, fontsize=8)
     ax = axes.flat[2]
@@ -358,6 +448,18 @@ def fig08(tables, out):
         ax.legend(frameon=False)
     else:
         na_panel(ax)
+    if per:
+        fig.text(0.5, 0.005, "Panels 1-2: matched TEST clips (n = 100 per arm; R0/R1/R2 = update-50 EMA, seed 42; "
+                 "B1-B3 raw r200), outliers not drawn.\nRolloff = eval.py rolloff85 on the channel mean at the native "
+                 "rate. Panel 3: Stage-0 B0 D100 clips (CPU M3, PROVISIONAL Stage-0 calibration),\nloudness-matched "
+                 "LPF, 95% paired prompt-bootstrap CI.",
+                 ha="center", va="bottom", fontsize=6.3)
+        fig.tight_layout(rect=(0, 0.13, 1, 1))
+        fig.savefig(out / "fig08_spectral_diagnostics.pdf")
+        fig.savefig(out / "fig08_spectral_diagnostics.png", dpi=300)
+        plt.close(fig)
+        print(f"wrote {out}/fig08_spectral_diagnostics.pdf/.png")
+        return
     save(fig, out, "fig08_spectral_diagnostics")
 
 
