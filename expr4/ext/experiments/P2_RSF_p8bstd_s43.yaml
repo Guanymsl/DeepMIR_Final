@@ -1,0 +1,38 @@
+# Wave 26j (ext/docs/PHASE2X_W26J_PREREG.md): seed-43 replication of P2_RSF_p8bstd_s42, outcome-independent (every s42 arm of its
+# track is replicated); only seed, id, question, priority and the `after` on P2_RSF_p8bstd_s42 differ. Starts only after P2_RSF_p8bstd_s42 PASS.
+id: P2_RSF_p8bstd_s43
+type: train_variant
+method: diffusion_nft
+question: 'Rubric single-factor addition on ACE-Step 1.5: formal + P=8 prompts x G=4 with batch-wide std (raw) only; RTX 5070 Ti, s43, 125 updates; complements the
+  Rubric-approx leave-one-out items (ablation, descriptive single-seed attribution); seed replication of P2_RSF_p8bstd_s42 (wave 26j)'
+overrides: {seed: 43, prompts_per_round: 8, group_size: 4, advantage: batch_std, batch_std_mode: raw, prompt_order: repeat, rounds: 125}
+expected:
+  rounds: 125
+  optimizer_steps: 125
+  training_log_rows: 125
+  backward_calls: 16000
+  generated_samples: 4000
+  checkpoints: &id001
+  - 0
+  - 50
+  - 100
+  - 125
+  val_rounds: *id001
+  evd: true
+minutes_estimate: 400
+controller:
+  lane: 1
+  priority: 228
+  minutes: 1200
+  mem_gb: 40
+  cpus: 6
+  after:
+  - P2_RSF_p8bstd_s42
+  - XS_smoke_train
+  - X00_devset
+  - P2_WS2_ctrl_weak_s42_u200
+  - P2_RSF_smoke
+  after_ended:
+  - P3X_TEST_STATS_s43
+  - P3X_TEST_STATS_s44
+  ws2_shared_clap: true

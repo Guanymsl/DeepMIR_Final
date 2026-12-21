@@ -1,0 +1,37 @@
+# Wave 26j (ext/docs/PHASE2X_W26J_PREREG.md): seed-44 replication of P2_XM_ddpo_b903em6_s42, outcome-independent (every s42 arm of its
+# track is replicated); only seed, id, question, priority and the `after` on P2_XM_ddpo_b903em6_s42 differ. Starts only after P2_XM_ddpo_b903em6_s42 PASS.
+id: P2_XM_ddpo_b903em6_s44
+type: train_variant
+method: ddpo
+question: 'Cross-matched strength: formal DDPO with KL beta 9.03e-4, whose uniform-grid mean weight equals the formal
+  NFT c_ref 1e-4 (DDPO_NFT_REGULARIZATION_MATH), so DDPO carries NFT-strength regularization; s44, RTX 5090, 200 updates; seed replication of P2_XM_ddpo_b903em6_s42 (wave 26j)'
+overrides: {seed: 44, kl_beta: 0.000903}
+expected:
+  rounds: 200
+  optimizer_steps: 200
+  training_log_rows: 200
+  backward_calls: 3200
+  generated_samples: 800
+  checkpoints: &id001
+  - 0
+  - 50
+  - 100
+  - 150
+  - 200
+  val_rounds: *id001
+  evd: true
+minutes_estimate: 48
+controller:
+  lane: 0
+  priority: 203
+  minutes: 144
+  mem_gb: 40
+  cpus: 6
+  after:
+  - P2_XM_ddpo_b903em6_s42
+  - XS_smoke_train
+  - X00_devset
+  after_ended:
+  - P3X_TEST_R0_s44
+  - P3X_TEST_R1_s44
+  - P3X_TEST_R2_s44
