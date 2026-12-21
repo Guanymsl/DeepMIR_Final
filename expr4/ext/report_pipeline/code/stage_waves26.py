@@ -4,7 +4,8 @@ replication), from the same stats as the earlier tables (prompt-paired bootstrap
 stage_stats.gq; contrasts in stage_stats.define_contrasts_26fj).
 
   tables/rsf_single_factor  RSF arms vs same-card Base and vs P2_RSF_base (same seed), LoRA drift, reference deviation,
-                            factor main effect two ways ((single - base) and (approx - its LOO)) + the 26f cause rule
+                            factor main effect two ways ((single - base) and (approx - its LOO)), GQ vs Base and vs the control,
+                            the conditions of the 26f naming rule (never a cause label)
   tables/xm_cross_matched   XM arms vs same-card Base and vs the formal same-seed run, 26f-B prediction check
   tables/ar2                AR2 arms + controls vs Base / c=1 / PI control, controller statistics G1-G3
   tables/reg_shape          REG arms vs Base, X - N pairs, the section-7 trigger values (T1-T4, G1 HOLD check)
@@ -21,7 +22,9 @@ amendment A1) run on the mirrored training_log.csv / val_m3.csv; deployment deci
 items, which are read read-only from ext/<gate>/D100_GATE.json (RUBRIC_GATE.json for the Rubric pilot gate).
 
 Every row is DESCRIPTIVE single-seed evidence unless it says otherwise; CIs are prompt-paired bootstraps only.  Arms that
-do not exist yet are pending rows; nothing here can fail the build (build_report.py isolates this stage).
+do not exist yet are pending rows; nothing here can fail the build (build_report.py isolates this stage).  Every table
+ends with card_check: 'ok' when all arms of the row's computed contrasts ran on one GPU type (STATUS card), 'CARD
+MISMATCH: ...' otherwise ('' while nothing is computed).
 """
 import hashlib
 import importlib.util
@@ -43,6 +46,7 @@ M4 = [("m3", "M3", 3), ("clap", "CLAP", 4), ("kl_passt", "KL", 3), ("fad", "FAD"
 DC4 = [f"d{lab}_95CI" for _, lab, _ in M4]
 ANALYSIS = paths.EXPR4LIB / "analysis"
 PINNED = {"rubric_gate.py": "b39e0fa", "p2x_ar2_gate.py": "b9fea82"}
+NO_CAUSE = "no cause label (prereg rule is necessary, not sufficient)"
 LD_CACHE = paths.CACHE / "lora_disp_26fj.json"
 NOTE = NW.NOTE_CI + (" LoRA drift D = (alpha/r)·sqrt(Σ‖B A‖²_F) of the raw LoRA at the saved checkpoints (pinned "
                      "ext/rubric_gate.py formula); refdev_last = last finite reference_deviation of the training log "
@@ -72,6 +76,21 @@ def fam_state(stats, rec):
     miss = rec.get("missing") or []
     return "PENDING" + (": " + ", ".join(f"{k} {str(stats['meta'].get(k, {}).get('state', '?'))[:24]}"
                                           for k in miss) if miss else "")
+
+
+def card_check(stats, *recs):
+    """'ok' when every computed contrast in recs pairs arms of one GPU type, 'CARD MISMATCH: ...' when one does not, ''
+    when none is computed yet.  Card = meta card (STATUS gpu of the run; the registry card before it has run)."""
+    meta, bad, n = stats["meta"], [], 0
+    for r in recs:
+        if (r or {}).get("state") != "OK":
+            continue
+        n += 1
+        var = r.get("variation") or {}
+        cards = sorted({str(meta[a]["card"]) for a in var if a in meta})
+        if len(cards) > 1:
+            bad.append(" & ".join(f"{a} ({meta[a]['card']})" for a in var if a in meta))
+    return ("CARD MISMATCH: " + "; ".join(bad)) if bad else ("ok" if n else "")
 
 
 def seed_txt(m):
@@ -245,8 +264,9 @@ def rsf_table(stats, ld):
     meta = stats["meta"]
     header = ["factor", "seed", "key", "arm_id", "card", "rounds", "state"] + [f"vsBase_{c}" for c in DC4] + \
              ["abs_FAD", "abs_M3", "GQ_vs_Base", "control_key"] + [f"vsCtrl_{c}" for c in DC4] + \
-             ["LoRA_D_final", "LoRA_D_by_ckpt", "refdev_last", "LOO_key"] + [f"approxMinusLOO_{c}" for c in DC4] + \
-             [f"sign_agree_{lab}" for _, lab, _ in M4] + ["cause_label_26f"]
+             ["GQ_vs_Ctrl", "LoRA_D_final", "LoRA_D_by_ckpt", "refdev_last", "LOO_key"] + \
+             [f"approxMinusLOO_{c}" for c in DC4] + [f"sign_agree_{lab}" for _, lab, _ in M4] + \
+             ["rule26f_conditions", "card_check"]
     rows, labels = [], {}
     for tag, lab in RSF.items():
         for s in SEEDS3:
@@ -259,43 +279,47 @@ def rsf_table(stats, ld):
             for mm, _, _ in M4:
                 d1, d2 = delta(ctrl, mm), delta(al, mm)
                 agree.append("" if d1 is None or d2 is None else ("yes" if d1 * d2 > 0 else "no"))
+            cg = vb(stats, f"rsf_base_s{s}").get("gq") or "pending"
+            gqs = f"GQ single vs Base {rb.get('gq') or 'pending'}; GQ RSF control vs Base {cg}"
             if tag == "base":
-                cause = "control"
+                cond = "control (no factor)"
             elif not loo:
-                cause = "n/a (factor not in the approx recipe: no LOO estimate)"
+                cond = f"n/a (factor not in the approx recipe: no LOO estimate); {gqs}; {NO_CAUSE}"
             elif s != 42:
-                cause = "n/a (approx and LOO exist for s42 only; see w26j_replication)"
+                cond = f"n/a (approx and LOO exist for s42 only; see w26j_replication); {gqs}; {NO_CAUSE}"
             elif rb.get("state") != "OK" or ctrl.get("state") != "OK" or al.get("state") != "OK":
-                cause = "pending"
+                cond = f"pending; {NO_CAUSE}"
             else:
-                why = []
-                if agree[0] != "yes":
-                    why.append("ΔM3 signs of (single - base) and (approx - LOO) differ")
-                if rb["gq"] != "FAIL":
-                    why.append(f"single-add arm GQ {rb['gq']}, not FAIL")
-                base_gq_fail = vb(stats, "rsf_base_s42").get("gq") == "FAIL"
-                cause = ("rule condition met: may be named a cause (both ΔM3 estimates agree in sign and the "
-                         "single-add arm fails GQ; necessary condition only, single seed"
-                         + ("; the RSF control itself also fails GQ vs Base" if base_gq_fail else "") + ")"
-                         if not why else "not called the cause (" + "; ".join(why) + ")")
+                d1, d2, dvb = delta(ctrl, "m3"), delta(al, "m3"), delta(rb, "m3")
+                lo, hi = ctrl["metrics"]["m3"]["ci95"]
+                ag = dict(zip([ml for _, ml, _ in M4], agree))
+                cond = "; ".join([
+                    f"ΔM3 single−base {d1:+.3f}" + (" (CI includes 0)" if lo <= 0 <= hi else "") +
+                    f" / approx−LOO {d2:+.3f}",
+                    "sign agreement: " + ", ".join(f"{ml} {ag[ml]}" for ml in ("M3", "CLAP", "FAD", "KL")),
+                    f"collapse direction (both ΔM3 < 0): {'yes' if d1 < 0 and d2 < 0 else 'no'}",
+                    f"single vs Base ΔM3 {dvb:+.3f} (COLLAPSE class ΔM3 < −1.0: {'yes' if dvb < -1.0 else 'no'})",
+                    gqs + f"; GQ single vs control {ctrl.get('gq') or 'n/a'}", NO_CAUSE])
             if s == 42 and tag != "base":
-                labels[tag] = cause
+                labels[tag] = cond
             rows.append([lab, s, key, m["id"], m["card"], m["rounds"], NW.arm_state(stats, key)] + c4(rb) +
                         NW.absvals(stats, key)[:2] + [rb.get("gq", ""), "" if tag == "base" else f"rsf_base_s{s}"] +
-                        (c4(ctrl) if tag != "base" else [""] * 4) +
+                        (c4(ctrl) if tag != "base" else [""] * 4) + [ctrl.get("gq", "")] +
                         [d_final(ld, key), d_by(ld, key), refdev(stats, key),
                          f"rubloo_{loo}" if (loo and s == 42) else ""] +
-                        (c4(al) if (loo and s == 42) else [""] * 4) + agree + [cause])
+                        (c4(al) if (loo and s == 42) else [""] * 4) + agree + [cond, card_check(stats, rb, ctrl, al)])
     T.write("rsf_single_factor", header, rows, "Rubric single-factor additions (wave 26f A; RTX 5070 Ti, 125 updates): "
             "arm vs same-card Base and vs formal control P2_RSF_base (same seed)", NOTE + " Factor main effect two "
             "ways (PHASE2X_W26F_PREREG.md A): vsCtrl = (single − base), same seed; approxMinusLOO = (approx − its LOO): "
             "P2_RUB_approx_ws2_s42 minus the 25r leave-one-out item that removes the same factor (pooled ↔ groupstd, "
             "LR 3e-4 ↔ lr1e4, c_ref 1e-3 ↔ cref1e4, 39 timesteps ↔ ts4; s42 only; p8bstd has no LOO). sign_agree = "
-            "the two point estimates have the same sign. cause_label_26f applies the prereg rule as written (no "
-            "factor is called the cause of the approx collapse unless both estimates agree in sign and the single-add "
-            "arm alone fails GQ); the sign is taken on ΔM3, the metric that defines the collapse class "
-            "(PHASE2_W25R_RUB_LOO_PREREG §3: COLLAPSE = ΔM3 < −1.0); the other metrics' agreement is listed. The rule "
-            "is a necessary condition, so a met condition is labelled 'may be named a cause', never 'the cause'. s43/s44 "
+            "the two point estimates have the same sign. GQ_vs_Ctrl = the same GQ margins applied to (single − "
+            "control). The prereg (§A) forbids calling a factor 'the cause' of the approx collapse unless both "
+            "estimates agree in sign and the single-add arm alone fails GQ. The 26f rule only restricts naming; this "
+            "table reports its conditions per metric (rule26f_conditions: sign agreement on M3, CLAP, FAD and KL, "
+            "the collapse direction ΔM3 < 0, whether the single-add arm reaches the COLLAPSE class of "
+            "PHASE2_W25R_RUB_LOO_PREREG §3, and the GQ of the single-add arm and of the control vs Base) and never "
+            "assigns a cause. s43/s44 "
             "= wave 26j replicates (start only after their s42 arm PASSes). Single seed per row: DESCRIPTIVE.")
     return labels
 
@@ -307,7 +331,7 @@ def xm_table(stats, ld):
              [f"vsBase_{c}" for c in DC4] + ["abs_FAD", "abs_M3", "GQ_vs_Base", "formal_key", "formal_arm_id",
                                              "formal_state", "formal_vsBase_dM3_95CI", "formal_GQ"] + \
              [f"XMminusFormal_{c}" for c in DC4] + ["LoRA_D_final", "refdev_last", "formal_refdev_last",
-                                                   "prediction_check_26fB"]
+                                                   "prediction_check_26fB", "card_check"]
     rows = []
     for tag, (iid, lab) in XM.items():
         for s in SEEDS3:
@@ -318,9 +342,9 @@ def xm_table(stats, ld):
             if d is None:
                 pred = "pending"
             elif tag == "ddpo":
-                pred = ("ΔM3 vs Base > +.05: moves clearly (pattern predicted if regularizer strength is the main "
-                        "reason)" if d > .05 else "|ΔM3 vs Base| ≤ .05: ≈ 0 (pattern predicted if the estimator or LR "
-                        "is the more likely explanation)" if abs(d) <= .05 else
+                pred = ("ΔM3 vs Base > +.05: moves clearly (DDPO half of the strength-explanation prediction; see "
+                        "the NFT rows)" if d > .05 else "|ΔM3 vs Base| ≤ .05: ≈ 0 (DDPO half of the estimator / LR "
+                        "pattern; see the NFT rows)" if abs(d) <= .05 else
                         "ΔM3 vs Base < −.05: neither pre-registered pattern") + \
                        (f"; formal DDPO ΔM3 {dfm:+.3f}" if dfm is not None else "")
             else:
@@ -331,7 +355,8 @@ def xm_table(stats, ld):
                          NW.arm_state(stats, key)] + c4(rb) + NW.absvals(stats, key)[:2] + [rb.get("gq", ""), fk,
                          meta[fk]["id"] + (f" / {meta[fk]['model']}" if meta[fk]["model"] else ""),
                          NW.arm_state(stats, fk), T.ci(fr, "m3", 3), fr.get("gq", "")] + c4(x) +
-                        [d_final(ld, key), refdev(stats, key), refdev(stats, fk), pred])
+                        [d_final(ld, key), refdev(stats, key), refdev(stats, fk), pred,
+                         card_check(stats, rb, fr, x)])
     T.write("xm_cross_matched", header, rows, "Cross-matched regularization strength (wave 26f B; RTX 5090, 200 "
             "updates): XM arm vs same-card Base and vs the formal same-seed run", NOTE + " NFT c_ref 4.428e-3 = the "
             "uniform-grid mean of DDPO β·w_k at β .04; DDPO β 9.03e-4 = NFT's formal c 1e-4 (DDPO_NFT_REGULARIZATION_MATH). "
@@ -339,7 +364,8 @@ def xm_table(stats, ld):
             "DDPO s42 = R04 rerun (X09_rep_evd, re-evaluation item: no training log), s43/s44 = round-200 snapshot of "
             "the 600-round runs (as in matched_lr). prediction_check_26fB restates PHASE2X_W26F_PREREG.md B: DDPO β "
             "9.03e-4 ΔM3 vs Base > +.05 (strength explanation) or |ΔM3| ≤ .05 (estimator / LR more likely); "
-            "descriptive single-seed statements, never causal. s43/s44 = wave 26j replicates.")
+            "the prediction is a conjunction of the DDPO half (DDPO rows) and the NFT half (NFT rows); descriptive "
+            "single-seed statements, never causal. s43/s44 = wave 26j replicates.")
 
 
 # ------------------------------------------------------------------------------------------------ AR2 (26g)
@@ -382,7 +408,7 @@ def ar2_table(stats, ld, gates, log):
               "c_min", "c_max", "frac_c_on_hi", "max_abs_dlogc", "late_sign_changes_r101_200",
               "late_cmax_over_cmin_r101_200", "max_drift_over_delta_r51_200", "PI_control_max_drift_over_delta",
               "G1_c_stability", "G2_drift_tracking", "G3_valM3_minus_c1(mean, n)", "G1_G2_G3", "rep_gate",
-              "LoRA_D_final", "refdev_last"]
+              "LoRA_D_final", "refdev_last", "card_check"]
     spec = []
     for s in SEEDS3:
         for tag, lab in AR2.items():
@@ -441,7 +467,7 @@ def ar2_table(stats, ld, gates, log):
         else:
             row += [""] * 12
         row += [f"{AR2_GATES[tag]}: {gate}" if v2 else "", d_final(ld, key) if m["group"] == "ar2" else "",
-                refdev(stats, key)]
+                refdev(stats, key), card_check(stats, rb, vc1, vpi)]
         rows.append(row)
     T.write("ar2", header, rows, "Adaptive Reference V2 (wave 26g; RTX 5070 Ti, 200 updates): arms, controls and "
             "controller statistics", NOTE + " A = pi_rl (floor 0.1 + rate limit 0.25, bundled), B = pi_ema_db (A + "
@@ -461,7 +487,7 @@ def reg_table(stats, ld, gates):
     header = ["row_type", "pair", "role", "seed", "key", "arm_id", "card", "rounds", "state"] + DC4 + \
              ["abs_FAD", "abs_M3", "set_FAD", "GQ_vs_Base", "D_refdev_mean_r181_200", "LoRA_D_final",
               "T1_absdFAD_gt_4.4", "T2_absdM3bar_gt_0.80", "T3_GQ_differs", "T4_Dratio_outside_0.5_2",
-              "G1_HOLD_check", "rep_gate"]
+              "G1_HOLD_check", "rep_gate", "card_check"]
     rows, info = [], {}
 
     def dwin(k):
@@ -481,7 +507,7 @@ def reg_table(stats, ld, gates):
             rows.append(["arm vs same-card Base", "", f"{role} {lab}", s, key, m["id"], m["card"], m["rounds"], st] +
                         c4(rb) + NW.absvals(stats, key)[:2] + ["" if sf is None else f"{sf:.3f}", rb.get("gq", ""),
                         "" if dw is None else f"{dw:.4g}", d_final(ld, key)] + [""] * 5 +
-                        [f"{REG_GATES[pair]}: {gate}" if s != 42 else ""])
+                        [f"{REG_GATES[pair]}: {gate}" if s != 42 else "", card_check(stats, rb)])
     for pair, x, n in REG_PAIRS:
         for s in ((42,) if pair == "ddpo_equiv" else SEEDS3):
             kx, kn = f"reg_{x}_s{s}", f"reg_{n}_s{s}"
@@ -498,7 +524,8 @@ def reg_table(stats, ld, gates):
                   if fx is not None and fn is not None else "")
             t2 = (f"|ΔM̄3| {abs(m3x - m3n):.3f} → {'yes' if abs(m3x - m3n) > .80 else 'no'}"
                   if ok and m3x is not None and m3n is not None else "")
-            t3 = f"{gx} vs {gn} → {'yes' if gx != gn else 'no'}" if ok and gx and gn else ""
+            t3 = (f"{gx} vs {gn} → {'yes' if (gx == 'PASS') != (gn == 'PASS') else 'no'}"   # binary strict GQ
+                  if ok and gx and gn else "")
             t4 = ""
             if ok and dx is not None and dn:
                 q = dx / dn
@@ -510,7 +537,7 @@ def reg_table(stats, ld, gates):
                     hold = "HOLD ((c) FAIL)"
                 elif ok and fx is not None and fn is not None and m3x is not None and m3n is not None:
                     trig = [w for w, c in (("|ΔFAD|>4.4", abs(fx - fn) > 4.4), ("|ΔM̄3|>0.80", abs(m3x - m3n) > .80),
-                                           ("GQ differs", gx != gn)) if c]
+                                           ("GQ differs", (gx == "PASS") != (gn == "PASS"))) if c]
                     hold = ("HOLD (" + ", ".join(trig) + ")") if trig else "not HOLD"
                 else:
                     hold = "pending"
@@ -519,7 +546,8 @@ def reg_table(stats, ld, gates):
             gate = gates.get(REG_GATES["ddpo" if pair.startswith("ddpo") else "nft"], "") if s == 42 else ""
             rows.append([f"{x} − {n} (prompt-paired)", pair, "", s, f"{kx} − {kn}", "", "", "",
                          "OK" if ok else fam_state(stats, rec)] + c4(rec) + ["", "", "", "", "", "", t1, t2, t3, t4,
-                                                                             hold, f"gate: {gate}" if gate else ""])
+                                                                             hold, f"gate: {gate}" if gate else "",
+                                                                             card_check(stats, rec)])
     extra = "; ".join(f"{i}: {item_state(i)}" for i in ("P2X_REG_smoke", "P2X_REG_ckpt_diag"))
     T.write("reg_shape", header, rows, "Matched-shape regularization (wave 26i; RTX 5090, 200 updates): arms vs "
             "same-card Base and ablation − control pairs", NOTE + " Arms (PHASE2X_REG_PREREG.md §3): (a) DDPO formal β KL, "
@@ -528,7 +556,8 @@ def reg_table(stats, ld, gates):
             "same gradient. §7 trigger values for P_DDPO = ((b), (a)) and P_NFT = ((e), (d)): T1 |FAD(X) − FAD(N)| > "
             "4.4 (FAD = set_metrics.json fad), T2 |M̄3(X) − M̄3(N)| > 0.80, T3 GQ(X) ≠ GQ(N) (both vs X01_cfg_1v7), "
             "T4 D(X)/D(N) ∉ [1/2, 2] with D = mean reference_deviation of rounds 181–200; G1 HOLD check on (c) vs "
-            "(a) (|ΔFAD| > 4.4, |ΔM̄3| > 0.80, GQ differs, or (c) FAIL). These are the values of the pre-registered "
+            "(a) (|ΔFAD| > 4.4, |ΔM̄3| > 0.80, GQ differs, or (c) FAIL). T3/G1 GQ = binary strict GQ (PASS vs not "
+            "PASS), as in the gate (phase2_quality_gate reg_replication_decision): NONINF vs FAIL is not a difference. These are the values of the pre-registered "
             "rule restated descriptively; the replication decision belongs to the controller gate items "
             f"P2X_REG_rep_gate_ddpo / _nft (26j Part B; `not_started` = not deployed or not run). {extra}.")
     return info
@@ -538,24 +567,25 @@ def reg_table(stats, ld, gates):
 def rubric_table(stats, ld, gates):
     meta = stats["meta"]
     header = ["role", "seed", "key", "arm_id", "weights", "sampler", "card", "rounds", "state", "comparison"] + DC4 + \
-             ["abs_FAD", "abs_M3", "GQ", "LoRA_D_by_ckpt", "refdev_last"]
+             ["abs_FAD", "abs_M3", "GQ", "LoRA_D_by_ckpt", "refdev_last", "card_check"]
     rows = []
 
     def arm_row(role, s, key, weights, sampler, comp, rec, st=None, gq=True, drift=True):
         m = meta[key]
         rows.append([role, s, key, m["id"], weights, sampler, m["card"], m["rounds"], st or NW.arm_state(stats, key),
                      comp] + c4(rec) + NW.absvals(stats, key)[:2] + [rec.get("gq", "") if gq else "",
-                     d_by(ld, key) if drift else "", refdev(stats, key) if drift else ""])
+                     d_by(ld, key) if drift else "", refdev(stats, key) if drift else "", card_check(stats, rec)])
 
     def pair_row(role, s, name, comp, weights="", sampler=""):
         rec = fam(stats, "rub_pairs", name)
         rows.append([role, s, name, "", weights, sampler, "", "", "OK" if rec.get("state") == "OK" else
-                     fam_state(stats, rec), comp] + c4(rec) + ["", "", "", "", ""])
+                     fam_state(stats, rec), comp] + c4(rec) + ["", "", rec.get("gq", ""), "", "",
+                                                               card_check(stats, rec)])
 
     for key, card in (("rubb_ws2", "5070 Ti"), ("rubb_5090", "5090")):
         m = meta[key]
         rows.append(["control: Base 40 steps / shift 3", 42, key, m["id"], "initial LoRA (B = 0)", "40 / shift 3",
-                     m["card"], 0, m["state"], "absolute"] + [""] * 4 + NW.absvals(stats, key)[:2] + ["", "", ""])
+                     m["card"], 0, m["state"], "absolute"] + [""] * 4 + NW.absvals(stats, key)[:2] + ["", "", "", ""])
         pair_row("control: sampler effect at Base", 42, f"Base 40/3 - Base 50 ({card})",
                  "Base 40/3 − Base 50 steps, same card (descriptive)", "initial LoRA", "40/3 vs 50")
     for s in SEEDS3:
@@ -585,7 +615,7 @@ def rubric_table(stats, ld, gates):
     pair_row("full recipe pilot (25 updates)", 42, "full pilot25: EMA - raw", "EMA − raw weights, same run",
              "EMA − raw", "40 / shift 3")
     rows.append(["gate (analysis only)", 42, RUB_GATE, RUB_GATE, "", "", "5090", "", gate,
-                 "RUBRIC_GATE.json decision (G1 integrity, G2 drift, G3 on-policy, G4 quality)"] + [""] * 9)
+                 "RUBRIC_GATE.json decision (G1 integrity, G2 drift, G3 on-policy, G4 quality)"] + [""] * 10)
     for w, k in (("EMA", "rub_full"), ("raw", "rub_fullraw")):
         arm_row("full recipe (125 updates; runs only after gate PASS)", 42, k, w, "40 / shift 3",
                 "vs same-sampler Base 40/3 (P2X_RUB_base4030_5090)", vb(stats, k),
@@ -605,7 +635,8 @@ def rubric_table(stats, ld, gates):
             "RTX 5070 Ti, full-recipe pilot / gate / full arm on the RTX 5090", NOTE + " PHASE2X_RUBRIC_PREREG.md: every "
             "comparison uses the same card; single factors vs the formal control P2_RSF_base_s4x (125 updates) and "
             "the same-card Base; 40-step arms vs the same-sampler Base EVD (40 steps / shift 3) with the same "
-            "prompt-paired bootstrap and GQ margins (the prereg computes these deltas directly from the per-clip files; "
+            "prompt-paired bootstrap and GQ margins (GQ on 'vs control' rows = the same margins applied to arm − "
+            "control; the prereg computes these deltas directly from the per-clip files; "
             "here they come from the same estimator as every other table, descriptive). EMA items: evd/ = EMA weights, "
             "evd_raw/ = raw weights; LoRA drift is that of the raw LoRA (shown on the raw rows). The full arm starts "
             "only after P2X_RUB_full_gate decides PASS (NOT_QUALIFIED / invalid input: it never starts). Not a "
@@ -665,13 +696,14 @@ def w26j_specs():
 
 def w26j_table(stats):
     header = ["track", "arm", "comparison", "metric", "s42", "s43", "s44", "seeds_with_result", "mean_of_seed_deltas",
-              "same_sign_k_of_n", "GQ_s42/s43/s44"]
+              "same_sign_k_of_n", "GQ_s42/s43/s44", "card_check"]
     rows, n3, seen = [], 0, set()
     for track, arm, comp, by_seed, is_vb in w26j_specs():
         recs = {s: fam(stats, f, nm) for s, (f, nm) in by_seed.items()}
         gqs = " / ".join(str(recs[s].get("gq") or ("pending" if recs[s].get("state") != "OK" else "")) for s in SEEDS3) \
             if is_vb else ""
         have = [s for s in SEEDS3 if recs[s].get("state") == "OK"]
+        cc = card_check(stats, *[recs[s] for s in SEEDS3])
         if len(have) == 3 and (track, arm, comp) not in seen:
             n3 += 1
             seen.add((track, arm, comp))
@@ -691,16 +723,17 @@ def w26j_table(stats):
                 sg = 1 if mu > 0 else (-1 if mu < 0 else 0)
                 k = sum(1 for x in v if (x > 0 and sg > 0) or (x < 0 and sg < 0))
                 mean_txt = T.fmt(mu, d)
-                kn = f"{k}/{len(v)} ({'+' if sg > 0 else '−' if sg < 0 else '0'})"
+                kn = (f"{k}/{len(v)} ({'+' if sg > 0 else '−' if sg < 0 else '0'}); "
+                      f"+{sum(1 for x in v if x > 0)}/−{sum(1 for x in v if x < 0)}")
             else:
                 mean_txt, kn = "", ""
-            rows.append([track, arm, comp, lab] + cells + [len(v), mean_txt, kn, gqs])
+            rows.append([track, arm, comp, lab] + cells + [len(v), mean_txt, kn, gqs, cc])
     T.write("w26j_replication", header, rows, "Wave 26j seed replication: per-seed differences s42 / s43 / s44 "
             "(descriptive)", NW.NOTE_CI + " PHASE2X_W26J_PREREG.md analysis: per seed the same comparisons as each "
             "source prereg (RSF and Rubric factors vs P2_RSF_base of the same seed and vs the same-card Base; XM vs "
             "the formal same-seed run; AR2 and REG as in their own documents); across seeds the per-seed paired "
             "differences, their mean and the number of seeds whose difference has the same sign as that mean (k of n "
-            "available seeds). Three seeds support only 'same sign in k/3 seeds'; no significance or causal claim. An "
+            "available seeds), followed by the count of positive / negative seed differences (+a/−b). Three seeds support only 'same sign in k/3 seeds'; no significance or causal claim. An "
             "arm with a missing seed is reported with the seeds it has. Replicates start only after their s42 arm "
             "PASSes (Part A); AR2 / REG replicates exist only if their Part B gate decides PASS. Each cell's CI is the "
             "prompt-paired bootstrap of that seed only (no training-seed variance).")
@@ -727,7 +760,7 @@ def run(stats, log):
         log(f"WAVES26 LoRA drift ERROR: {e!r}\n{traceback.format_exc()[-1200:]}")
         res["errors"].append(f"lora_drift: {e!r}"[:600])
         ld = {}
-    for name, fn in (("rsf_single_factor", lambda: res.__setitem__("rsf_cause_labels", rsf_table(stats, ld))),
+    for name, fn in (("rsf_single_factor", lambda: res.__setitem__("rsf_rule26f_conditions", rsf_table(stats, ld))),
                      ("xm_cross_matched", lambda: xm_table(stats, ld)),
                      ("ar2", lambda: res.__setitem__("ar2", dict(zip(("verdicts", "errors"),
                                                                      ar2_table(stats, ld, gates, log))))),
@@ -767,14 +800,17 @@ def assets_lines(stats, res):
     L = ["## Newer waves (26f–26j: Rubric single factors, cross-matched regularization, AR2, matched-shape "
          "regularization, Rubric port, seed replication)", "",
          "Tables (`tables/`, .csv and .md): **rsf_single_factor** (26f A: vs same-card Base and vs P2_RSF_base, LoRA "
-         "drift, reference deviation, factor main effect as (single − base) and (approx − LOO), 26f cause rule), "
+         "drift, reference deviation, factor main effect as (single − base) and (approx − LOO), GQ vs Base and vs control, 26f naming-rule "
+         "conditions; no cause label), "
          "**xm_cross_matched** (26f B: vs Base and vs the formal same-seed run, prediction check), **ar2** (26g: arms, "
          "controls, controller statistics G1–G3), **reg_shape** (26i: arms, X − N pairs, §7 trigger values), "
          "**rubric_port** (26i: single factors, 40/3 Base EVDs, full-recipe pilot / gate / full arm), "
          "**w26j_replication** (per-seed differences s42/s43/s44, mean, same sign k/n). These arms are not in "
          "master_vs_base / absolute_metrics. Every single-seed row is DESCRIPTIVE; CIs are prompt-paired (no "
          "training-seed variance).", "",
-         f"Loaded new-wave arms: {res.get('n_arms_loaded_waves26', 0)}; pending: {res.get('n_arms_pending_waves26', 0)}; "
+         f"Loaded new-wave arms: {res.get('n_arms_loaded_waves26', 0)}; pending: {res.get('n_arms_pending_waves26', 0)} "
+         f"(plus {sum(1 for k, m in meta.items() if m['group'] == 'base_rub4030' and stats['families']['absolute'].get(k, {}).get('state') != 'OK')} Base 40/3 "
+         f"EVD items not yet available); "
          f"GQ among loaded: " + ("; ".join(f"{k} {v}" for k, v in sorted(res.get("gq_counts_waves26", {}).items()))
                                  or "none"), ""]
 
@@ -783,12 +819,12 @@ def assets_lines(stats, res):
         return (sh(stats, "vs_base", k, metrics) + f" → GQ **{r['gq']}**") if r.get("state") == "OK" else \
             str(meta[k]["state"]).lower()
     L += ["### Rubric single factors (26f A; RTX 5070 Ti, s42; Δ vs same-card Base)", ""]
-    labels = res.get("rsf_cause_labels", {})
+    labels = res.get("rsf_rule26f_conditions", {})
     for tag, lab in RSF.items():
         k = f"rsf_{tag}_s42"
         c = fam(stats, "rsf_vs_ctrl", f"{tag} s42 - RSF base s42") if tag != "base" else {}
         L.append(f"- {lab}: {one(k)}" + (f"; vs RSF base: {sh(stats, 'rsf_vs_ctrl', f'{tag} s42 - RSF base s42', ('m3', 'fad'))}"
-                                          if c else "") + (f"; cause rule: {labels[tag]}" if tag in labels else ""))
+                                          if c else "") + (f"; 26f naming-rule conditions: {labels[tag]}" if tag in labels else ""))
     L += ["", "### Cross-matched regularization (26f B; RTX 5090, s42)", ""]
     for tag, (_, lab) in XM.items():
         L.append(f"- {lab}: {one(f'xm_{tag}_s42')}; XM − formal: "

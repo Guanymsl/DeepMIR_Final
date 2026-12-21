@@ -134,7 +134,11 @@ bootstrap counts are unchanged, and every earlier table and figure is unchanged 
   `w26j_replication` (.csv/.md) and the REPORT_ASSETS section "Newer waves (26f–26j)". LoRA drift via the pinned
   `code/expr4lib/analysis/rubric_gate.py` (expr4 `ext/rubric_gate.py` at b39e0fa; torch on CPU, cached in
   `cache/lora_disp_26fj.json`); AR2 controller statistics via the pinned `code/expr4lib/analysis/p2x_ar2_gate.py`
-  (expr4 `ext/analysis/p2x_ar2_gate.py` at b9fea82, incl. amendment A1).
+  (expr4 `ext/analysis/p2x_ar2_gate.py` at b9fea82, incl. amendment A1). The 26f naming rule is only reported as its
+  conditions (`rule26f_conditions`: per-metric sign agreement, collapse direction, GQ of the single-add arm and of the
+  control); no table assigns a cause. Single factor − formal control rows also get the GQ margins (`GQ_vs_Ctrl`). REG
+  T3 / G1 compare binary strict GQ (PASS vs not PASS) as the gate does. Every new table ends with `card_check`
+  (`CARD MISMATCH` if a computed contrast pairs arms run on different GPU types).
 * `code/stage_sync.py` / `code/fingerprint.py`: also mirror / fingerprint `run/evd_raw/*`, `evd/*` and
   `RUBRIC_GATE.json`. `code/build_report.py`: runs the stage isolated after the 25o–25r stage; `code/run_build.py`:
   `RECEIPT.waves26`.

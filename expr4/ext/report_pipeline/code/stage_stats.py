@@ -252,7 +252,8 @@ CONTRAST_ERRORS_26FJ = []
 
 def define_contrasts_26fj():
     """Descriptive prompt-paired contrasts of waves 26f / 26g / 26i / 26j (same estimator `contrast`; contrasts with a
-    missing arm stay PENDING).  Arm - same-card Base is the existing vs_base family (with GQ)."""
+    missing arm stay PENDING).  Arm - same-card Base is the existing vs_base family (with GQ); single factor - formal
+    control (same seed, same sampler) also gets the same gq() margins (PHASE2X_W26F_PREREG A "Reported")."""
     from registry import AR2, AR2_C1, AR2_CTL, AR2_PI, REG_PAIRS, RSF, RSF_LOO, SEEDS3, XM, XM_FORMAL
     f = {k: {} for k in ("rsf_vs_ctrl", "rsf_approx_minus_loo", "xm_vs_formal", "ar2_pairs", "reg_pairs", "rub_pairs")}
     for tag in RSF:                    # PHASE2X_W26F_PREREG A: single addition - formal control, same seed (26j: s43/s44)
@@ -260,7 +261,8 @@ def define_contrasts_26fj():
             continue
         for s in SEEDS3:
             f["rsf_vs_ctrl"][f"{tag} s{s} - RSF base s{s}"] = ({f"rsf_{tag}_s{s}": 1, f"rsf_base_s{s}": -1},
-                                                               {"arm": f"rsf_{tag}_s{s}", "seed": s, "tag": tag})
+                                                               {"arm": f"rsf_{tag}_s{s}", "seed": s, "tag": tag,
+                                                                "gq_vs_ctrl": True})
         if RSF_LOO.get(tag):           # second main-effect estimate: approx - its LOO (s42, 5070 Ti, 125u)
             f["rsf_approx_minus_loo"][f"approx - LOO {RSF_LOO[tag]} ({tag})"] = (
                 {"rubric_like": 1, f"rubloo_{RSF_LOO[tag]}": -1}, {"tag": tag, "loo": f"rubloo_{RSF_LOO[tag]}"})
@@ -287,12 +289,12 @@ def define_contrasts_26fj():
     ru = f["rub_pairs"]                # PHASE2X_RUBRIC_PREREG section 7 (+ 26j replicates)
     for s in SEEDS3:
         c = f"rsf_base_s{s}"
-        ru[f"r32a64g s{s} - RSF base s{s}"] = ({f"rub_r32a64g_s{s}": 1, c: -1}, {"seed": s})
+        ru[f"r32a64g s{s} - RSF base s{s}"] = ({f"rub_r32a64g_s{s}": 1, c: -1}, {"seed": s, "gq_vs_ctrl": True})
         ru[f"k40s3 s{s} - RSF base s{s} (different samplers)"] = ({f"rub_k40s3_s{s}": 1, c: -1}, {"seed": s})
         ru[f"k40s3 s{s}: DiD (k40s3 - Base40/3) - (RSF base - Base50)"] = (
             {f"rub_k40s3_s{s}": 1, "rubb_ws2": -1, c: -1, "base5070": 1}, {"seed": s})
-        ru[f"ema09 EMA s{s} - RSF base s{s}"] = ({f"rub_ema09_s{s}": 1, c: -1}, {"seed": s})
-        ru[f"ema09 raw s{s} - RSF base s{s}"] = ({f"rub_ema09raw_s{s}": 1, c: -1}, {"seed": s})
+        ru[f"ema09 EMA s{s} - RSF base s{s}"] = ({f"rub_ema09_s{s}": 1, c: -1}, {"seed": s, "gq_vs_ctrl": True})
+        ru[f"ema09 raw s{s} - RSF base s{s}"] = ({f"rub_ema09raw_s{s}": 1, c: -1}, {"seed": s, "gq_vs_ctrl": True})
         ru[f"ema09 s{s}: EMA - raw"] = ({f"rub_ema09_s{s}": 1, f"rub_ema09raw_s{s}": -1}, {"seed": s})
     ru["Base 40/3 - Base 50 (5070 Ti)"] = ({"rubb_ws2": 1, "base5070": -1}, {"seed": 42})
     ru["Base 40/3 - Base 50 (5090)"] = ({"rubb_5090": 1, "base5090": -1}, {"seed": 42})
@@ -318,7 +320,7 @@ def run(status, log):
             rec = contrast(var, arms, fad, draws)
             out = {"state": "OK", "variation": var, **info,
                    "metrics": {m: {"delta": r[0], "ci95": [r[1], r[2]]} for m, r in rec.items()}}
-            if f == "vs_base":
+            if f == "vs_base" or info.get("gq_vs_ctrl"):   # gq_vs_ctrl: 26f/26i "GQ vs the formal control" rows only
                 out["gq"] = gq(rec)
             res[f][name] = out
     report = {"panel": "D100 fixed, CFG1, 50 steps, one clip per prompt", "bootstrap_prompts": int(len(draws)),

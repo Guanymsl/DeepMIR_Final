@@ -262,7 +262,7 @@ def main():
                           "gq_counts_new_waves": (nw or {}).get("gq_counts_new_waves", {})},
             "b3_ddpo": b3, "stage_errors": stage_errors,
             "waves26": {k: (w26 or {}).get(k) for k in ("tables", "errors", "gates", "pinned", "watched_states",
-                                                        "rsf_cause_labels", "ar2", "reg", "gq_counts_waves26",
+                                                        "rsf_rule26f_conditions", "ar2", "reg", "gq_counts_waves26",
                                                         "n_arms_loaded_waves26", "n_arms_pending_waves26",
                                                         "w26j_comparisons_with_3_seeds", "lora_drift_errors")}}
 
