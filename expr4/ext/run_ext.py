@@ -19,6 +19,9 @@ lazily (ext.train_variant.run, ext.gradbank.run). nft_checkpoint_step / ddpo_che
 checkpoint diagnostics (ext/nft_checkpoint_step.py, ext/ddpo_checkpoint_step.py). v1_smoke (P2_V1_smoke_*): ext.v1_smoke.run.
 refdev_unified / b3_linearity_replay (wave 25s numerics audit): ext/num_refdev_unified.py, ext/num_b3_linearity.py. A gen_eval YAML may set
 `backend: acestep_v1` (cfg["train"] -> algorithms/policy_v1.v1_train_section before anything else; PHASE2_V1_IMPL.md).
+reg_ckpt_diag (PHASE2X_REG_PREREG.md): ext/reg_ckpt_diag.py. A train_variant experiment with an overrides.reference_term
+(also inside `variants`) adds ext/reg_match.py to its code_sha256 (optional_code); every other experiment keeps the
+file list CODE_FILES + TRAINER_CODE[type].
 """
 from __future__ import annotations
 
@@ -63,6 +66,10 @@ HANDLERS = {
     "p3_ckpt_eval": "ext.p3_eval:run_ckpt_eval",
     "p3_test": "ext.p3_eval:run_test",
     "p3_test_stats": "ext.p3_eval:run_test_stats",
+    "reg_ckpt_diag": "ext.reg_ckpt_diag:run",                    # PHASE2X_REG_PREREG.md (matched regularization)
+    "rubric_variant": "ext.rubric_variant:run",                  # Rubric port (ext/docs/PHASE2X_RUBRIC_IMPL.md)
+    "rubric_base_evd": "ext.rubric_variant:run_base_evd",
+    "rubric_pilot_gate": "ext.rubric_gate:run",
 }
 CODE_FILES = ["ext/__init__.py", "ext/run_ext.py", "ext/gen.py", "ext/score.py", "ext/devset.py", "ext/probe.py",
               "ext/bon.py", "ext/uncert.py", "common.py", "eval.py", "eval_common.py", "inference.py", "reward.py",
@@ -88,6 +95,14 @@ TRAINER_CODE.update({"p3_calibration": ["ext/p3_calib.py"] + _P3_COMMON,
                      "p3_ckpt_eval": ["ext/p3_eval.py", "ext/p3_train.py"] + _P3_COMMON,
                      "p3_test": ["ext/p3_eval.py", "ext/p3_train.py"] + _P3_COMMON,
                      "p3_test_stats": ["ext/p3_eval.py", "ext/p3_train.py"] + _P3_COMMON})
+TRAINER_CODE["reg_ckpt_diag"] = ["ext/reg_ckpt_diag.py", "ext/reg_match.py", "ext/ddpo_checkpoint_step.py",
+                                 "ext/nft_checkpoint_step.py", "ext/train_variant.py", "algorithms/ddpo.py",
+                                 "algorithms/diffusion_nft.py"]
+OPTIONAL_TRAINER_CODE = {"reference_term": ["ext/reg_match.py"]}     # train_variant override -> extra code file(s)
+_RUBRIC = ["ext/rubric_variant.py", "algorithms/policy_rubric.py", "ext/train_variant.py", "ext/estimators.py",
+           "ext/sampling.py", "algorithms/diffusion_nft.py"]
+TRAINER_CODE.update({"rubric_variant": _RUBRIC, "rubric_base_evd": _RUBRIC,
+                     "rubric_pilot_gate": ["ext/rubric_gate.py", "ext/phase2_quality_gate.py"] + _RUBRIC})
 BACKEND_TYPES = ("gen_eval",)          # types that accept a top-level `backend:` (train_variant: overrides.backend)
 
 
@@ -111,9 +126,20 @@ def load_experiment(exp_id: str) -> dict:
     return exp
 
 
-def code_sha256(kind: str | None = None) -> str:
+def optional_code(exp: dict | None) -> list[str]:
+    """Extra code files of a train_variant experiment whose overrides (or any variant's) use an opt-in module
+    (OPTIONAL_TRAINER_CODE); [] for every other experiment."""
+    if not exp or exp.get("type") != "train_variant":
+        return []
+    keys = set(exp.get("overrides") or {})
+    for v in exp.get("variants") or []:
+        keys |= set(v.get("overrides") or {})
+    return [f for k in sorted(OPTIONAL_TRAINER_CODE) if k in keys for f in OPTIONAL_TRAINER_CODE[k]]
+
+
+def code_sha256(kind: str | None = None, extra=()) -> str:
     here = EXT.parent
-    files = CODE_FILES + TRAINER_CODE.get(kind or "", [])
+    files = CODE_FILES + TRAINER_CODE.get(kind or "", []) + [f for f in extra if f not in TRAINER_CODE.get(kind or "", [])]
     h = hashlib.sha256()
     for f in files:
         p = here / f
@@ -229,7 +255,7 @@ def run_experiment(exp_id: str, root=None, mock_rm=False, limit_prompts=None, li
         base["type"] = exp["type"]
         sha, changed = write_resolved(cfg, out)
         base["resolved_config_sha256"] = sha
-        base["code_sha256"] = code_sha256(exp["type"])
+        base["code_sha256"] = code_sha256(exp["type"], optional_code(exp))
         base["gpu"] = C.gpu_name()
         if changed:
             base["notes"].append("resolved config differs from the previous run (old copy in status_history/)")

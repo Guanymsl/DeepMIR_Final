@@ -215,7 +215,7 @@ def test_existing_yamls_resolve_byte_identically(tmp_path):
                 "P3X_R0_s43_S1"):                                             # required named cases (rule 4)
         assert got[key] == gold["records"][key], key
     assert {k: got.get(k) for k in gold["records"]} == gold["records"]
-    later = ("P2_RSF_", "P2_XM_", "P2X_AR2_")      # YAMLs added after the golden commit by waves 26f / 26g (not v1 DDPO)
+    later = ("P2_RSF_", "P2_XM_", "P2X_AR2_", "P2X_REG_", "P2X_RUB_")   # YAMLs added after the golden commit (waves 26f / 26g / 26i)
     extra = sorted(k for k in set(got) - set(gold["records"]) if not k.startswith(later))
     assert extra == sorted(["P2_V1D_smoke/v1d_ddpo3", *NEW_IDS[1:]])
     f = TV.apply_overrides(full, "ddpo", {}, n_train=200)

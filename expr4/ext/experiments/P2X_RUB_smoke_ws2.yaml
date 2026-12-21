@@ -1,0 +1,48 @@
+# Rubric port track (ext/docs/PHASE2X_RUBRIC_PREREG.md, ext/docs/PHASE2X_RUBRIC_IMPL.md): SMOKE of the lane-1 rubric_variant paths.
+id: P2X_RUB_smoke_ws2
+type: rubric_variant
+method: diffusion_nft
+label: smoke
+question: 'SMOKE (not a result): 3 real NFT updates on the RTX 5070 Ti through rubric_variant with LoRA r32/a64 gaussian
+  init, 40 steps / shift 3 and adapter EMA 0.9 evaluated (raw + EMA validation and a 4-prompt EVD each); checks own round
+  0 (zero-effect), VRAM limits and the EMA evaluation path.'
+overrides:
+  rounds: 3
+  acestep.steps: 40
+  acestep.shift: 3.0
+  lora.r: 32
+  lora.alpha: 64
+  lora.init: gaussian
+  ema:
+    decay: 0.9
+    use_for_eval: true
+evd_prompts: 4
+limits:
+  trainer_vram_reserved_gb: 15.0
+  gpu_used_gb: 15.5
+expected:
+  rounds: 3
+  optimizer_steps: 3
+  training_log_rows: 3
+  backward_calls: 48
+  generated_samples: 12
+  checkpoints: &id001
+  - 0
+  - 3
+  val_rounds: *id001
+  evd: true
+  val_raw_rounds:
+  - 3
+  evd_raw: true
+minutes_estimate: 15
+controller:
+  lane: 1
+  priority: 192
+  minutes: 45
+  mem_gb: 40
+  cpus: 6
+  after:
+  - XS_smoke_train
+  - X00_devset
+  - P2_WS2_ctrl_weak_s42_u200
+  ws2_shared_clap: true

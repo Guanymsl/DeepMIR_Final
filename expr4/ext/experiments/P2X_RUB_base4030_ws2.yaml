@@ -1,0 +1,24 @@
+# Rubric port track (ext/docs/PHASE2X_RUBRIC_PREREG.md, ext/docs/PHASE2X_RUBRIC_IMPL.md): same-card Base EVD at the 40-step / shift-3 sampler (control, review E10 / F6).
+id: P2X_RUB_base4030_ws2
+type: rubric_base_evd
+label: control
+question: 'Control: Base model (initial LoRA, B = 0) on D100 x k0, CFG 1, 40 steps, shift 3, RTX 5070 Ti; the same-sampler
+  same-card Base for P2X_RUB_k40s3_s42.'
+overrides:
+  acestep.steps: 40
+  acestep.shift: 3.0
+gpu_contains: '5070'
+expected:
+  clips: 100
+minutes_estimate: 12
+controller:
+  lane: 1
+  priority: 193
+  minutes: 36
+  mem_gb: 40
+  cpus: 8
+  after:
+  - X00_devset
+  - P2_WS2_clap_parity
+  - P2X_RUB_smoke_ws2
+  ws2_shared_clap: true

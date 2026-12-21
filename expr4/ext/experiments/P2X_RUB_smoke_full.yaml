@@ -1,0 +1,56 @@
+# Rubric port track (ext/docs/PHASE2X_RUBRIC_PREREG.md, ext/docs/PHASE2X_RUBRIC_IMPL.md): SMOKE of the full Rubric recipe (lr 1e-4, bf16) on the RTX 5090.
+id: P2X_RUB_smoke_full
+type: rubric_variant
+method: diffusion_nft
+label: smoke
+question: 'SMOKE (not a result): 3 real updates of the full Rubric recipe (P 8 x G 4 batch std raw, 39 of 40 steps at shift
+  3, EMA 0.9 evaluated, c_ref 1e-3, LoRA r32/a64 gaussian, lr 1e-4, wd 1e-4, bf16) on the RTX 5090; raw + EMA validation
+  and a 4-prompt EVD each.'
+overrides:
+  rounds: 3
+  prompts_per_round: 8
+  group_size: 4
+  advantage: batch_std
+  batch_std_mode: raw
+  train_timesteps_per_sample: 39
+  acestep.steps: 40
+  acestep.shift: 3.0
+  ema:
+    decay: 0.9
+    use_for_eval: true
+  nft.reference_coefficient: 0.001
+  lora.r: 32
+  lora.alpha: 64
+  lora.init: gaussian
+  learning_rate: 0.0001
+  weight_decay: 0.0001
+  prompt_order: repeat
+evd_prompts: 4
+expected:
+  rounds: 3
+  optimizer_steps: 3
+  training_log_rows: 3
+  backward_calls: 3744
+  generated_samples: 96
+  checkpoints: &id001
+  - 0
+  - 3
+  val_rounds: *id001
+  evd: true
+  val_raw_rounds:
+  - 3
+  evd_raw: true
+minutes_estimate: 25
+controller:
+  lane: 0
+  priority: 187
+  minutes: 75
+  mem_gb: 48
+  cpus: 8
+  after:
+  - XS_smoke_train
+  - X00_devset
+  after_ended:
+  - P3X_TEST_R0_s44
+  - P3X_TEST_R1_s44
+  - P3X_TEST_R2_s44

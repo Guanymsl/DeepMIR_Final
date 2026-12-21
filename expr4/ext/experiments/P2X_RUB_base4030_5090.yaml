@@ -1,0 +1,26 @@
+# Rubric port track (ext/docs/PHASE2X_RUBRIC_PREREG.md, ext/docs/PHASE2X_RUBRIC_IMPL.md): same-card Base EVD at the 40-step / shift-3 sampler for the full-recipe arms.
+id: P2X_RUB_base4030_5090
+type: rubric_base_evd
+label: control
+question: 'Control: Base model (initial LoRA, B = 0) on D100 x k0, CFG 1, 40 steps, shift 3, RTX 5090; the same-sampler
+  same-card Base of the full-recipe pilot gate and full arm.'
+overrides:
+  acestep.steps: 40
+  acestep.shift: 3.0
+gpu_contains: '5090'
+expected:
+  clips: 100
+minutes_estimate: 12
+controller:
+  lane: 0
+  priority: 188
+  minutes: 36
+  mem_gb: 40
+  cpus: 8
+  after:
+  - X00_devset
+  - P2X_RUB_smoke_full
+  after_ended:
+  - P3X_TEST_R0_s44
+  - P3X_TEST_R1_s44
+  - P3X_TEST_R2_s44
