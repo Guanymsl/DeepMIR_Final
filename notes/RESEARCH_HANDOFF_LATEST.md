@@ -279,3 +279,37 @@ Phase 2 已完成 item 實耗(STATUS started→updated 加總，12/20 18:40):35.
 - **P3E(延長到 100/200、R3 Audiobox-only、多 seed、raw/EMA、matched update):** 已實作，在 `codex/x-p3ext` 303b0ea。**未部署，等組員同意**(`expr4/phase3/docs/TEAMMATE_NOTICE_P3E_20261221.md`)。另有機械閘 `ext/P3E_CONSENT/consent.json`。注意：26g 改了 `train_variant.py`;如果 P3E fork 的程式碼紀錄比對到它，會刻意拒絕，到時要由 lead 決定 `allow_code_diff`。
 - **進行中的支線(未完成，各自的分支已推或會推):** `codex/x-reg`(matched-shape regularization)、`codex/x-v1ddpo`、`codex/x-rubric`(EMA evaluation 留待後續批次)。
 - **排程:** phase3 分支 `expr4/phase3/docs/SCHEDULE_48H_20261221.md`。
+
+## 19. 2026-12-21 12:30Z(20:30 台灣):26h–26j 已部署;Phase 3 三 seed 完成;P3E 執行中
+
+- **部署:**
+
+  | Wave | 部署時間(UTC) | 內容 | 審查紀錄 |
+  | --- | --- | --- | --- |
+  | 26h | 05:57Z | v1 DDPO | |
+  | 26i | 06:16Z | REG matched-shape + Rubric port,16 項 | `phase3/reviews/DEPLOY_RECORD_P26I.md` |
+  | 26j | 09:53:20Z | Part A:XM/RSF/Rubric 單因素 s43/s44 複驗 22 項(s42 臂 PASS 才跑，無指標條件);P3E 102 項 | `phase3/reviews/DEPLOY_RECORD_P26J.md`,含三份審查:wave ADOPT、P3E 第一版 REJECT → 修正 W26J-1 → delta ADOPT |
+
+  - 26j 部署後 live plan 為 `d19b19a5`,525 項。
+- **組員同意 P3E A–E:** 紀錄在 `phase3/docs/P3E_CONSENT_RECORD_20261221.md`;叢集 `<EXPR4_ROOT>/ext/P3E_CONSENT/consent.json`,09:34Z。
+- **Phase 3 三 seed(A4 規則)完成:** `phase3/docs/P3_THREE_SEED_RESULTS_20261221.md`,表 `phase3/tables/p3_three_seed_*`。
+  - 所有臂三個 seed 都「非劣、無獨立改善」;s42 的 R0 EMA PASS 沒有重現。
+  - raw u50 三個 seed 都朝低通方向小幅移動(FAD +0.04–0.06,centroid 下降)。
+- **P3E 進度(12:00Z):**
+  - 9 個 R0–R2 fork 全 PASS:審查時唯一沒驗的 R1/R2 s43/s44 來源紀錄也沒問題。
+  - `GATE_ENT_s42` OPEN;R3 s42/s43 S1–S3 PASS。
+- **26f 初步(單 seed、描述性，尚待正式 bootstrap/GQ):** RSF 單加 LR 3e-4 就崩壞。
+  - FAD 26.1 vs base 8.5,CLAP 0.059 vs 0.231。
+  - approx − LOO_lr1e4 同號(FAD 20.3 vs 11.9)。
+  - pooled、c_ref 1e-3 單加無害。
+  - ts39/p8bstd 仍在跑。
+- **簡報:** 18:00 快照 = `496c7c2`;s44 與三 seed 以「18:00 快照後追加」標示加入，在 `a2e4b93`(phase3 分支)。
+- **進行中、尚未部署(預計合併成 26k,每項都要測試 + 獨立審查):**
+  1. 26j Part B(AR2 §5 / REG §7 複驗 gate):`codex/w26j-partb-wip`。
+  2. 報告管線登錄 26f–26j:`codex/report-26fj`。先在隔離目錄 `<SHARED>/report_registry_test_26fj` 試跑，通過審查後才換 live code。
+  3. 盲聽 session 請求的 Phase 3 s42 checkpoint D100 evd(dev set,不碰 TEST):`codex/p3-evd`。lane 0 priority 900,只在沒有其他工作時跑。
+- **GPU 儲備(12:00Z,plan 時限加總，實際約 50–70%):**
+  - lane 0:無條件 45 項 81 h;另有 gate 條件 20 項 80 h(P3E S4/S5)。
+  - lane 1:無條件 49 項 147 h;另有 gate 條件 20 項 34 h。
+  - 舊的 blocked 項目(gate 已 FAIL)不計入。
+- **入口:** 從本分支轉到 `codex/expr4-phase3`(整合分支，所有 wave 已合併)。部署工具在 `tmp/expr4_phase3_wave26j/phase24_candidate/`。
