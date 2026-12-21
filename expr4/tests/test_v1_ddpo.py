@@ -340,7 +340,9 @@ def test_v1d_yamls(tmp_path):
         assert not re.search(r"/home/|/scratch/|/shared/|/mnt/|/Users/|[A-Za-z]:[\\/]|youtube|ytid", text, re.I), i
         c = e["controller"]
         assert set(c) == {"lane", "priority", "minutes", "mem_gb", "cpus", "after", "after_ended"}
-        assert c["lane"] == 0 and c["priority"] == 150 and c["after_ended"] == BARRIER
+        assert c["lane"] == 0 and c["after_ended"] == BARRIER
+        assert c["priority"] == {"P2_V1D_smoke": 152, "P2_V1D_ddpo_formal_s42": 153, "P2_V1D_ddpo_formal_s43": 154,
+                                 "P2_V1D_ddpo_formal_s44": 155}[i]          # wave 26h priorities (after P2_XM_*)
         assert c["minutes"] == 3 * e["minutes_estimate"] and c["minutes"] <= 600 and c["mem_gb"] <= 100 and c["cpus"] <= 16
         assert e["type"] == "train_variant" and e["question"]
     s = R.load_experiment("P2_V1D_smoke")
