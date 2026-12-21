@@ -49,7 +49,7 @@ No blockers. Evidence below. Reviewer: fresh context. Read-only: local files, `s
 
 ## 5. Environment fixes vs. metric definitions: PASS
 - The site file now names `/shared/.../ext/cache/audiobox_pylib_p3`. The snapshot is still `/shared/.../models--facebook--audiobox-aesthetics/snapshots/9b1dd8e5...`, and MusicCaps is still under /shared.
-- I re-ran `diff -rq --no-dereference /home/bachelor1/claude_eval/pylib <shared copy>`: IDENTICAL. The aggregate sha256 of all files is 495d3f08 for both. The copy is read-only and has no symlinks.
+- I re-ran `diff -rq --no-dereference <HOME>/claude_eval/pylib <shared copy>`: IDENTICAL. The aggregate sha256 of all files is 495d3f08 for both. The copy is read-only and has no symlinks.
 - AudioboxScorer still checks the weights against the pinned AB_SHA256. CLAP `_check_weight` still checks its checkpoint against the pinned sha.
 - No code, preprocessing or reward/metric definition changed: the bundle has no .py diff and the controller has no diff.
 
