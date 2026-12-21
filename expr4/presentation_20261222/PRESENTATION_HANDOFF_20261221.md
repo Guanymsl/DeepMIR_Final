@@ -3,7 +3,7 @@
 > **版本：** 12/21 第一版。12/21 18:00 會再出一次凍結版快照；兩版數字若不同，以凍結版為準。
 > **數字快照：**
 > - Phase 2：報告管線 12/21 13:31（台灣時間）的建置。
-> - Phase 3：s42 正式 test，12/21 12:48（台灣時間）PASS。
+> - Phase 3：s42 正式 test，12/21 12:48（台灣時間）PASS；s43 正式 test（`P3X_TEST_STATS_s43`），12/21 18:00 快照納入；s44 仍在訓練，正式 test 預計 18:30–19:00，三 seed 結論等 s44。
 >
 > **規則：**
 > - 每個數字都有來源檔，見第 8 節。
@@ -41,11 +41,11 @@
    - 正式 reference 項的梯度只有 policy 梯度的 1.6e-4 以下。
 4. **兩條改善路線都只做到「不退化」，沒有做到「變好」：**
    - 加強 reference（c = 1、adaptive reference）能把模型留在 Base 附近，但 Phase 2 在 1.5 上沒有任何 NFT 臂通過品質門檻 **GQ**。
-   - 組員設計的 **M3 + Audiobox ensemble**（Phase 3）在 LR 4e-5、c_ref 1、50 updates 下，三組都幾乎沒離開 Base（|ΔM3| ≤ 0.015）。
+   - 組員設計的 **M3 + Audiobox ensemble**（Phase 3）在 LR 4e-5、c_ref 1、50 updates 下，三組都幾乎沒離開 Base（|ΔM3| ≤ 0.015）。s43 的 9 個比較全為 GQ NONINF（非劣、無改善），與預註冊的 null 一致。
 5. **目前的 GQ PASS 都要附條件，人類盲聽尚未有正式分析，多 seed 與延長實驗仍在遠端進行：**
    - DDPO 少數臂的小幅改善；
    - ACE-Step **v1** 上的 NFT：正式設定 3 seeds 都 PASS（c=1 為 2/3），但只和 v1 自己的 Base 比，而且兩版骨幹有多項差異混雜；
-   - Phase 3 R0 EMA 的 +0.005。
+   - Phase 3 R0 EMA u50：s42 單一 seed 通過（ΔM3 +0.005），s43 沒有重現（ΔM3 +0.0003 [−0.0055, +0.0060]，NONINF）；等 s44。
 
 ---
 
@@ -56,7 +56,7 @@
 | 1 | **M3 −0.92 → −0.25；ΔFAD +5.89、ΔCLAP −0.11、ΔKL +0.52** | Phase 1 正式 NFT（s42，第 200 輪，Expr4 test 100 首；M3 用 20 個驗證 prompt）：M3 點估計上升但 CI 跨 0（+0.677 [−0.017, +1.29]）；三項品質一起變差 | 品質退化：已確認（單 seed，事先固定第 200 輪）；M3 上升：未達顯著，不算「reward 改善」 | 報告第 4 章；`expr4_phase2_wt/expr4/results/final_report.md` §7 |
 | 2 | **≤ 1.6e-4（萬分之 1.6）** | 正式 reference（c_ref = 1e-4）的梯度相對 policy 梯度的上限；一步 AdamW 位移的影響 ≤ 0.28% | 已確認（B3，3 seeds，一步局部量測） | `RESEARCH_HANDOFF_LATEST.md` §3 |
 | 3 | **FAD 交互作用 +10.8 / +4.4 / +2.9** | LR × reference 的 2×2（s42/s43/s44），FAD 的三個 CI 都不含 0：在這個 2×2 內，退化集中在「高 LR（1e-4）× 弱 reference（c 1e-4）」那一格 | 已確認（FAD 交互作用，預註冊 Q4，3 seeds）；只限這個 2×2，不是必要條件的證明 | `tmp/report_latest_20261221_0531/REPORT_ASSETS.md`（Q4 interaction） |
-| 4 | **\|ΔM3\| ≤ 0.015；LoRA drift ≈ 2e-4** | Phase 3 三組 reward（R0/R1/R2）50 updates 後幾乎沒離開 Base | 已確認（s42 正式 100-prompt test）；s43/s44 執行中 | `expr4_phase3_wt/expr4/phase3/docs/P3_S42_TEST_RESULTS_20261221.md` |
+| 4 | **\|ΔM3\| ≤ 0.015；LoRA drift ≈ 2e-4** | Phase 3 三組 reward（R0/R1/R2）50 updates 後幾乎沒離開 Base | 已確認（s42、s43 正式 100-prompt test；s43 九個比較全為 NONINF）；s44 訓練中 | `expr4_phase3_wt/expr4/phase3/docs/P3_S42_TEST_RESULTS_20261221.md` |
 | 5 | **v1：ΔM3 +0.75 / +0.88 / +1.06，ΔFAD −0.77 / −1.14 / −0.86，正式設定 GQ 3/3 PASS（c=1 為 2/3）** | 同一個正式 NFT 設定換到 ACE-Step v1（各自對 v1 Base） | 描述性：3 seeds 方向一致，但骨幹差異是一整包，原因未驗證 | `tmp/report_latest_20261221_0531/tables/backbone_v1_vs_15.md` |
 
 **備用數字：**
@@ -85,8 +85,8 @@
 |---|---|---|---|
 | **Phase 1**：DDPO vs DiffusionNFT 原始比較 | 同一 M3、同一起點，兩種演算法對品質的影響？ | NFT：M3 點估計上升（CI 跨 0），品質確定顯著退化；DDPO：M3、FAD 幾乎不動，CLAP 小幅下降 | 已完成（單 seed） |
 | **Phase 2**：診斷 | 退化的原因？能不能拿到 reward 又不傷品質？ | RM 偏差、optimization collapse、訓練隨機性三者都存在；2×2 中退化集中在弱 reference × 高 LR；加強正則只做到不退化 | 大部分已完成；部分複驗仍在跑 |
-| **Phase 3**：組員規格的 reward ensemble | M3 + Audiobox 能不能補 M3 的偏差？ | 離線：Audiobox 會懲罰低通，但抓不到 hacking 樣本；訓練：三組都近 Base（null） | s42 已完成；s43/s44 執行中 |
-| **Phase 3 Extension** | 更長訓練、Audiobox-only 等 | 已實作，等組員同意（不得未經同意部署） | 待授權 |
+| **Phase 3**：組員規格的 reward ensemble | M3 + Audiobox 能不能補 M3 的偏差？ | 離線：Audiobox 會懲罰低通，但抓不到 hacking 樣本；訓練：三組都近 Base（null）；s42 的 R0 EMA PASS 在 s43 沒有重現 | s42、s43 已完成；s44 訓練中（test 約 18:30–19:00） |
+| **Phase 3 Extension（P3E）** | 100/200 updates、R3 = Audiobox-only、多 seed、raw/EMA、matched effective update | 組員已同意 A–E；放在 wave 26j Part (B)（102 項），獨立審查中，約 18:00 部署；尚無結果 | 待審查 → 部署中 |
 
 ---
 
@@ -107,9 +107,9 @@
 | 不要說 | 為什麼 | 改成 |
 |---|---|---|
 | 「NFT 一般比 DDPO 差」 | 兩者 LR 不同（6e-4 vs 1e-4）；matched LR 只有單 seed；DDPO 延長到 600 輪也退化；v1 上 NFT 3/3 PASS | 「在這組正式設定、200 輪內，DDPO 比較穩，但多半是因為移動很小；β=.04 的 6 次 200 輪訓練只有 s43/s44 通過 GQ，其餘多因 CLAP 下界或 KL 上界些微未過而 FAIL，600 輪也退化」 |
-| 「Phase 3 ensemble 改善了音樂」／「Audiobox 修好了 M3」 | 三組 \|ΔM3\| ≤ 0.015，近 Base；R0 EMA 的 GQ PASS 只有 +0.005、單 seed | 「在組員規格下三組都沒離開 Base，ensemble 的效果還無法觀察」 |
+| 「Phase 3 ensemble 改善了音樂」／「Audiobox 修好了 M3」 | 三組 \|ΔM3\| ≤ 0.015，近 Base；R0 EMA 的 GQ PASS 是 s42 單一 seed 通過（+0.005），s43 沒有重現；等 s44 | 「在組員規格下三組都沒離開 Base，ensemble 的效果還無法觀察」 |
 | 「NFT 的退化就是 reward hacking」 | s42 七次訓練（含原始，另 6 次重跑）有時 M3 不升反降，一樣退化；Rubric 近似 M3 −3.36 | 「hacking 與 optimization collapse 都有，退化本身每次都出現」 |
-| 「加強 reference 就解決了」 | Phase 2 在 1.5 上沒有 NFT 臂通過 GQ（Phase 3 R0 EMA 的 PASS 只有 ΔM3 +0.005）；c=1 延長到 600 輪 ΔFAD +.86 | 「強 reference 只能把模型留在 Base 附近，不等於變好」 |
+| 「加強 reference 就解決了」 | Phase 2 在 1.5 上沒有 NFT 臂通過 GQ（Phase 3 R0 EMA 的 PASS 只在 s42、ΔM3 +0.005，s43 沒有重現）；c=1 延長到 600 輪 ΔFAD +.86 | 「強 reference 只能把模型留在 Base 附近，不等於變好」 |
 | 「DDPO 的 KL 是 NFT 的 400 倍」 | KL_k = w_k·MSE，β=.04 的等效係數網格平均 4.43e-3 ≈ 44 × c；而且係數比 ≠ 梯度比 ≠ 位移比 | 「換成同一單位約 44 倍，但這不等於約束強度 44 倍」 |
 | 「我們重現／否定了 Rubric 論文」 | 4 個旋鈕同改、RM 與骨幹不同、論文沒報 FAD | 「Rubric-paper-like approximation 在我們設定下 collapse，不能定位單因，也不否定原論文」 |
 | 「v1 比 1.5 好」或「NFT 在 v1 上有效」 | v1 Base 本身較差（FAD 8.88 vs 6.70）；架構、文字編碼器、shift、vocoder 一起不同；無人評 | 「同設定在 v1 上相對 v1 Base 通過 GQ，原因尚未分離」 |
@@ -162,6 +162,7 @@
 | RA | `tmp/report_latest_20261221_0531/REPORT_ASSETS.md`、`tables/*.md` | 最新數字（12/21 13:31 建置）。本機檔，GitHub 上的舊版在 `expr4_phase2_wt/notes/expr4_phase2_report/assets/` |
 | REP | `expr4_phase2_wt/notes/expr4_phase2_report/sections/*.md` | 研究報告各章（12/20 版；v1、matched LR、Rubric LOO 以 RA 為準） |
 | P3T | `expr4_phase3_wt/expr4/phase3/docs/P3_S42_TEST_RESULTS_20261221.md` | Phase 3 s42 正式 test |
+| P3T43 | `P3X_TEST_STATS_s43`（`p3_test_stats.json`） | Phase 3 s43 正式 test（paired vs B0，100 TEST prompts） |
 | P3S0 | `expr4_phase3_wt/expr4/phase3/docs/offline_report.md` | Stage 0 Audiobox 離線分析 |
 | P3PRE | `expr4_phase3_wt/expr4/phase3/docs/PHASE3_PREREG.md`、`MATH_CHECKS_P3.md` | Phase 3 設定與預測 |
 | BLS | `final_project/deliverables_20261221/BLIND_LISTENING_STATUS.md` | 盲聽狀態：12/20 晚 0 份完成，無正式分析 |
