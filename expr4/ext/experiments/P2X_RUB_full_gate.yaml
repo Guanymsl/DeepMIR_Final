@@ -1,0 +1,24 @@
+# Rubric port track (ext/docs/PHASE2X_RUBRIC_PREREG.md, ext/docs/PHASE2X_RUBRIC_IMPL.md): mechanical pilot gate (analysis only).
+id: P2X_RUB_full_gate
+type: rubric_pilot_gate
+label: gate
+question: 'ANALYSIS ONLY (CPU, no training, no generation): mechanical pilot gate G1-G4 of the prereg section 5 on P2X_RUB_full_pilot25_s42
+  vs P2X_RUB_base4030_5090; FAIL (scientific_gate_not_qualified) keeps the full arm from starting.'
+pilot: P2X_RUB_full_pilot25_s42
+base_evd: P2X_RUB_base4030_5090
+expected:
+  gate_items: 4
+minutes_estimate: 5
+controller:
+  lane: 0
+  priority: 150
+  minutes: 15
+  mem_gb: 16
+  cpus: 4
+  after:
+  - P2X_RUB_full_pilot25_s42
+  - P2X_RUB_base4030_5090
+  after_ended:
+  - P3X_TEST_R0_s44
+  - P3X_TEST_R1_s44
+  - P3X_TEST_R2_s44

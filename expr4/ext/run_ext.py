@@ -63,6 +63,9 @@ HANDLERS = {
     "p3_ckpt_eval": "ext.p3_eval:run_ckpt_eval",
     "p3_test": "ext.p3_eval:run_test",
     "p3_test_stats": "ext.p3_eval:run_test_stats",
+    "rubric_variant": "ext.rubric_variant:run",                  # Rubric port (ext/docs/PHASE2X_RUBRIC_IMPL.md)
+    "rubric_base_evd": "ext.rubric_variant:run_base_evd",
+    "rubric_pilot_gate": "ext.rubric_gate:run",
 }
 CODE_FILES = ["ext/__init__.py", "ext/run_ext.py", "ext/gen.py", "ext/score.py", "ext/devset.py", "ext/probe.py",
               "ext/bon.py", "ext/uncert.py", "common.py", "eval.py", "eval_common.py", "inference.py", "reward.py",
@@ -88,6 +91,10 @@ TRAINER_CODE.update({"p3_calibration": ["ext/p3_calib.py"] + _P3_COMMON,
                      "p3_ckpt_eval": ["ext/p3_eval.py", "ext/p3_train.py"] + _P3_COMMON,
                      "p3_test": ["ext/p3_eval.py", "ext/p3_train.py"] + _P3_COMMON,
                      "p3_test_stats": ["ext/p3_eval.py", "ext/p3_train.py"] + _P3_COMMON})
+_RUBRIC = ["ext/rubric_variant.py", "algorithms/policy_rubric.py", "ext/train_variant.py", "ext/estimators.py",
+           "ext/sampling.py", "algorithms/diffusion_nft.py"]
+TRAINER_CODE.update({"rubric_variant": _RUBRIC, "rubric_base_evd": _RUBRIC,
+                     "rubric_pilot_gate": ["ext/rubric_gate.py", "ext/phase2_quality_gate.py"] + _RUBRIC})
 BACKEND_TYPES = ("gen_eval",)          # types that accept a top-level `backend:` (train_variant: overrides.backend)
 
 
