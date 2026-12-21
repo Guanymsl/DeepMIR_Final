@@ -16,6 +16,8 @@ HI_FRAC_MAX = 0.05          # G1: fraction of rounds with c on the upper rail
 LATE_SIGN_CHANGES_MAX = 15  # G1: sign changes of delta log c in rounds 101-200
 LATE_RANGE_RATIO_MAX = 4.0  # G1: max c / min c in rounds 101-200
 DRIFT_CEILING = 5.0         # G2: max window drift / delta in rounds 51-200
+DRIFT_WINDOW = 10           # G2: trailing box window of the logged reference_deviation (prereg sections 2 and 4)
+HI_RAIL_FRAC = 0.999        # G1: "on the upper rail" means c >= 0.999 * hi (prereg section 5)
 M3_MARGIN = -0.05           # G3: arm - fixed c=1 mean val M3 at round 200 (paired by sample_id) must be >= this
 RTOL = 1e-9
 
@@ -25,10 +27,15 @@ def _rows(p: Path) -> list[dict]:
         return list(csv.DictReader(f))
 
 
-def c_and_drift(run: Path, delta: float) -> tuple[list[float], list[float]]:
+def c_and_drift(run: Path, delta: float, window: int = DRIFT_WINDOW) -> tuple[list[float], list[float]]:
+    """c per round and the window drift / delta per round. Amendment A1 (before any V2 result): the drift is the
+    trailing `window`-round box mean of the LOGGED reference_deviation (this round included; fewer rounds at the
+    start), computed identically for every run. It is NOT the controller's own signal dual_D, which for pi_ema_db
+    is the EMA and for the legacy PI control the box mean, so G2 compares like with like."""
     rows = _rows(run / "training_log.csv")
-    return ([float(r["reference_coefficient_used"]) for r in rows],
-            [float(r["dual_D"]) / delta for r in rows])
+    d = [float(r["reference_deviation"]) for r in rows]
+    box = [sum(d[max(0, i + 1 - window):i + 1]) / len(d[max(0, i + 1 - window):i + 1]) for i in range(len(d))]
+    return ([float(r["reference_coefficient_used"]) for r in rows], [x / delta for x in box])
 
 
 def sign_changes(c: list[float]) -> int:
@@ -47,7 +54,7 @@ def gate(arm: Path, pi_ctl: Path, c1_ctl: Path, *, delta: float, lo: float, hi: 
     cp, dp = c_and_drift(pi_ctl, delta)
     late = c[100:rounds]
     g1 = {"rows": len(c), "c_min": min(c), "c_max": max(c), "in_bounds": all(lo - RTOL <= x <= hi + RTOL for x in c),
-          "frac_on_hi": sum(1 for x in c if x >= hi * (1 - 1e-9)) / len(c),
+          "frac_on_hi": sum(1 for x in c if x >= HI_RAIL_FRAC * hi) / len(c),
           "max_abs_dlogc": max(abs(math.log(y / x)) for x, y in zip(c, c[1:])),
           "late_sign_changes": sign_changes(late), "late_range_ratio": max(late) / min(late)}
     g1["pass"] = bool(len(c) == rounds and g1["in_bounds"] and g1["frac_on_hi"] <= HI_FRAC_MAX

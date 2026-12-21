@@ -307,14 +307,15 @@ def test_yaml_resolve_and_plan(tmp_path):
 
 
 # ---------------------------------------------------------------------------------------------------- gate script
-def _fake_run(d: Path, cs, drifts, delta, m3_shift, n=4):
+def _fake_run(d: Path, cs, drifts, delta, m3_shift, n=4, signal=None):
     import csv
     d.mkdir(parents=True)
+    signal = drifts if signal is None else signal          # dual_D = the controller's own signal (may differ)
     with open(d / "training_log.csv", "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["round", "reference_coefficient_used", "dual_D"])
-        for i, (c, x) in enumerate(zip(cs, drifts), 1):
-            w.writerow([i, c, x * delta])
+        w.writerow(["round", "reference_coefficient_used", "reference_deviation", "dual_D"])
+        for i, (c, x, s) in enumerate(zip(cs, drifts, signal), 1):
+            w.writerow([i, c, x * delta, s * delta])
     with open(d / "val_m3.csv", "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["round", "sample_id", "m3"])
@@ -347,3 +348,28 @@ def test_gate_script_pass_and_each_failure(tmp_path):
     _fake_run(tmp_path / "m3", good_c, good_d, 1e-3, -0.2)                # G3: M3 below c=1 by more than the margin
     r = G.gate(tmp_path / "m3", tmp_path / "pi", tmp_path / "c1", **kw)
     assert not r["G3_m3_non_inferior_to_c1"]["pass"] and not r["deploy_s43_s44"]
+
+
+def test_gate_amendment_a1(tmp_path):
+    """A1: G2 uses the 10-round box mean of the logged reference_deviation for every run (never dual_D);
+    G1 counts c >= 0.999 * hi as on the upper rail."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("gate", Path(TV.__file__).resolve().parent / "analysis" / "p2x_ar2_gate.py")
+    G = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(G)
+    kw = dict(delta=1e-3, lo=0.1, hi=10.0, step_max=0.25)
+    good_c = [1.0 * math.exp(0.01 * math.sin(i / 7)) for i in range(200)]
+    _fake_run(tmp_path / "pi", good_c, [7.5] * 200, 1e-3, 0.0)
+    _fake_run(tmp_path / "c1", [1.0] * 200, [0.0] * 200, 1e-3, 0.0)
+    # a smooth EMA signal (dual_D) that hides a raw drift spike above the ceiling must still fail G2
+    raw = [1.5] * 120 + [60.0] + [1.5] * 79                 # one spike: box mean 1.5 + 58.5 / 10 = 7.35 > 5
+    _fake_run(tmp_path / "ema", good_c, raw, 1e-3, 0.0, signal=[1.5] * 200)
+    g2 = G.gate(tmp_path / "ema", tmp_path / "pi", tmp_path / "c1", **kw)["G2_drift_tracking"]
+    assert not g2["pass"] and abs(g2["arm_max_drift_ratio"] - 7.35) < 1e-9
+    _, box = G.c_and_drift(tmp_path / "ema", 1e-3)
+    assert box[0] == 1.5 and abs(box[120] - 7.35) < 1e-9 and abs(box[130] - 1.5) < 1e-9
+    # rail: 0.9995 * hi counts as on the rail (it did not under the pre-amendment 1 - 1e-9 tolerance)
+    near = [9.995] * 20 + good_c[20:]
+    _fake_run(tmp_path / "near", near, [1.5] * 200, 1e-3, 0.0)
+    g1 = G.gate(tmp_path / "near", tmp_path / "pi", tmp_path / "c1", **kw)["G1_c_stability"]
+    assert g1["frac_on_hi"] == 20 / 200 and not g1["pass"]
