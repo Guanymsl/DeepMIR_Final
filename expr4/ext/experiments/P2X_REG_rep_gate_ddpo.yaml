@@ -1,0 +1,47 @@
+# Wave 26j (PHASE2X_REG_PREREG.md section 7): mechanical s43/s44 replication gate of the DDPO pair, X = (b)
+# P2X_REG_ddpo_mse_s42 vs N = (a) P2X_REG_ddpo_kl_s42. G1: HOLD (= NOT_QUALIFIED) if (c) P2X_REG_ddpo_wmse_s42 is not
+# PASS, or |FAD(c) - FAD(a)| > 4.4, |M3(c) - M3(a)| > .80 or GQ(c) != GQ(a); then G2: PASS if any of T1-T4.
+# PASS releases P2X_REG_ddpo_mse_s43/_s44 and P2X_REG_ddpo_kl_s43/_s44; NOT_QUALIFIED ends FAIL and they never start.
+# (c) is in `after_ended`, not `after`: its terminal FAIL is a G1 HOLD case, judged by the gate from (c)'s STATUS.
+id: P2X_REG_rep_gate_ddpo
+type: collect
+phase2_quality_gate: true
+mode: reg_replication
+pair: ddpo
+ablation: P2X_REG_ddpo_mse_s42
+control: P2X_REG_ddpo_kl_s42
+equivalence: P2X_REG_ddpo_wmse_s42
+base: X01_cfg_1v7
+gpu_contains: '5090'
+runs:
+  P2X_REG_ddpo_mse_s42:
+    method: ddpo
+    overrides:
+      reference_term:
+        form: velocity_mse
+        coefficient: 4.428e-3
+  P2X_REG_ddpo_kl_s42:
+    method: ddpo
+    overrides: {}
+  P2X_REG_ddpo_wmse_s42:
+    method: ddpo
+    overrides:
+      reference_term:
+        form: ddpo_weighted_mse
+        kl_beta: 0.04
+reference_features_sha256: 349c5e1b73ed52f4ade78ca0971b36ee823e0fbe057df7217da46c819299ffa1
+expected:
+  prompts: 100
+  training_seeds: 1
+controller:
+  lane: 0
+  priority: 204
+  minutes: 10
+  mem_gb: 24
+  cpus: 6
+  after:
+  - X01_cfg_1v7
+  - P2X_REG_ddpo_mse_s42
+  - P2X_REG_ddpo_kl_s42
+  after_ended:
+  - P2X_REG_ddpo_wmse_s42
