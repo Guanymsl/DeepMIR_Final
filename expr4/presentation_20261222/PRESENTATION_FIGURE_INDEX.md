@@ -24,7 +24,7 @@
 - **建議自製**(資料已齊):
   - Phase 1 test set 表:`expr4_phase2_wt/notes/expr4_phase2_report/sections/S02_08.md` §4.3(Base / DDPO / NFT 的 CLAP、FAD、KL-PaSST 與 val M3)。
   - D100 多 seed:`tmp/report_latest_20261221_0531/tables/master_vs_base.csv` 的 `nft_1686`、`nft_s43`、`nft_s44`、`ddpo_b04_s43`、`ddpo_b04_s44`、`ddpo_b04_s45`、`ddpo_b04_s46`(ΔM3、ΔFAD 含 CI)。
-  - 一句話解讀：正式 NFT 三個 seed 的 ΔFAD +11.306 / +4.572 / +2.711 全部 GQ FAIL;DDPO β .04 的 ΔFAD 在 −0.528 至 +0.100,ΔM3 都小。
+  - 一句話解讀：正式 NFT 三個 seed 的 ΔFAD +11.306 / +4.572 / +2.711 全部 GQ FAIL;DDPO β .04 的 ΔFAD 在 −0.528 至 +0.100,ΔM3 都小，但 6 個 run 只有 s43、s44 通過 GQ(其餘 4 個因 CLAP 下界或 KL 上界未過而 FAIL)。
 
 ## 2. Reward vs Quality
 
@@ -37,21 +37,21 @@
 ## 3. Spectrogram comparison
 
 - `tmp/report_latest_20261221_0531/figures/c_spectrogram_examples.png` — 標題建議「三個固定 D100 prompt 的 log-mel spectrogram(各臂)」。資料：各臂 D100 EVD 音訊。解讀：正式 NFT 的高頻能量明顯消失。prompt 是固定的，不是挑選結果，但仍只是 3 個例子。
-- `final_project/deliverables_20261221/figures_presentation/case_{A,B,C,D,E}_x_dev_*_spectrogram_waveform.png`(1920×1080 投影片尺寸)— 標題建議「展示案例：Base / DDPO / 原始 NFT / NFT c=1 / Adaptive PI 的頻譜圖與波形」。資料:`PRESENTATION_AUDIO_PACKAGE.zip` 的響度匹配版音訊。
-  - 案例 A–D 依事先固定規則選「最典型」的 prompt(最接近該模型 D100 中位數);**案例 E 是刻意挑的極端例**(原始 NFT ΔM3 最大的 prompt),必須標為「非典型」。
+- `final_project/deliverables_20261221/figures_presentation/case_{A..E}_*_spectrogram_waveform.png`(1920×1080 投影片尺寸;實際檔名含 prompt id,投影片上不要顯示)— 標題建議「展示案例：五個模型的頻譜圖與波形」。資料:`PRESENTATION_AUDIO_PACKAGE.zip` 的響度匹配版音訊。
+  - 案例 A–D 依事先固定規則選「最典型」的 prompt(最接近該模型 D100 中位數);**案例 E 是刻意挑的單一極端例**,必須標為「非典型」。
   - **一律標註：展示案例(demonstration),非無偏統計樣本。**
   - 案例 B 的 prompt 本身寫了伴奏 "muffled",建議搭配平均頻譜圖一起講，避免被誤解為「照 prompt 變悶」(CASES.md 第 4 節提醒)。
 
 ## 4. 平均頻譜
 
-- `final_project/deliverables_20261221/figures_presentation/mean_spectrum_D100_all_arms.png` — 標題建議「D100 全部 100 首的平均頻譜與相對 Base 差(響度匹配)」。資料:D100 全部 100 首、未挑選(CASES.md 第 3 節)。解讀：響度匹配後，原始 NFT 相對 Base 在 2–8 kHz 平均 −16.7 dB、8–20 kHz −10.5 dB、20–250 Hz +14.1 dB;DDPO 各頻帶在 +0.1 至 +0.8 dB;NFT c=1 在 −1.1 至 +1.4 dB。
+- `final_project/deliverables_20261221/figures_presentation/mean_spectrum_D100_all_arms.png` — 標題建議「D100 全部 100 首的平均頻譜與相對 Base 差(響度匹配)」。資料:D100 全部 100 首、未挑選。頻帶數字來源:`final_project/deliverables_20261221/PRESENTATION_AUDIO_PACKAGE.zip` 內的 `PRESENTATION_AUDIO_PACKAGE/CASES.md` 第 3 節頻帶表(1/12 倍頻程平滑、每首先做 BS.1770 響度匹配再對 Base 取差)。解讀：響度匹配後，原始 NFT 相對 Base 在 2–8 kHz 平均 −16.7 dB、8–20 kHz −10.5 dB、20–250 Hz +14.1 dB;DDPO 各頻帶在 +0.1 至 +0.8 dB;NFT c=1 在 −1.1 至 +1.4 dB。
 - `tmp/report_latest_20261221_0531/figures/c_spectrum_diff.png` — 標題建議「平均 log-mel 頻譜相對同卡 Base 的差(95% prompt CI)」。資料:RA「Spectra」列。解讀:level-normalised tilt(≥ 4 kHz 減 < 1 kHz,負值 = 變暗)正式 NFT(1686)−24.0、NFT c=1 s42 −1.9、DDPO β .04 s43 +0.4、AR-pi s42 +0.1。
 - 補充數字:D100 頻譜重心 Base 1755 Hz → 正式 NFT 1686 run 622 Hz(`tables/absolute_metrics.csv`)。
 
 ## 5. B3 gradient decomposition
 
 - `tmp/report_latest_20261221_0531/figures/e_b3_gradients.png` — 標題建議「NFT B3:reference/policy 梯度比、AdamW 一步位移變化、cosine(第 50/200 輪)」。資料:NFT B3 診斷(3 seeds)。解讀：正式 c = 1e-4 時 reference 梯度 ≤ policy 的 1.6e-4,對一步位移影響 ≤ 0.28%,reference 項幾乎惰性。
-- `tmp/report_latest_20261221_0531/b3_ddpo/fig_b3_adamw_decomposition.png`、`fig_b3_ratio_vs_checkpoint.png`、`fig_b3_kl_vs_mse_constraint.png`、`fig_b3_reference_cosine.png`、`fig_b3_update_norm_vs_checkpoint.png`(另有 PDF)— 標題建議「DDPO B3:KL 項在一步更新中的份量」。資料:`b3_ddpo/ddpo_vs_nft_b3_table.csv`。解讀:DDPO β .04 的 KL/policy 梯度比 2.87e-2 至 7.86e-2,判定 SUPPORTED(DESCRIPTIVE):KL 是主動、拉回 Base 的部分。
+- `tmp/report_latest_20261221_0531/b3_ddpo/fig_b3_adamw_decomposition.png`、`fig_b3_ratio_vs_checkpoint.png`、`fig_b3_kl_vs_mse_constraint.png`、`fig_b3_reference_cosine.png`、`fig_b3_update_norm_vs_checkpoint.png`(另有 PDF)— 標題建議「DDPO B3:KL 項在一步更新中的份量」。資料:`b3_ddpo/ddpo_vs_nft_b3_table.csv`。解讀:DDPO β .04 的 `ratio @formal` 依 seed 介於 2.87e-2 與 7.86e-2,`disp change @formal`(一步位移改變比例)依 seed 介於 0.38% 與 4.04%(逐 seed:s42 0.49–4.04%、s43 0.54–1.48%、s44 0.38–1.04%、s45 0.48–2.46%、s46 0.74–1.22%),判定 SUPPORTED(DESCRIPTIVE):KL 是主動、拉回 Base 的部分。
 - **限制(必講)**:B3 是 4 個固定 prompt 的局部一步幾何，不能證明「DDPO 因為 KL 才穩定」;`P2_B3_DDPO_s42_R04` FAIL(linearity guard),已排除。
 
 ## 6. LR / reference comparison
@@ -79,7 +79,7 @@
 ## 9. 真人盲聽結果
 
 - **尚未有正式分析。** `final_project/deliverables_20261221/BLIND_LISTENING_STATUS.md`:平台已部署，正式完成問卷數 0(該檔最近狀態),統計結果 PENDING。`expr4/phase3/figures/fig09_human_preference` 亦明訂「真人標籤出現前不畫」。
-- 簡報只能放研究設計(Base / DDPO β=.04 / Original NFT 三方法、每人 12 組、四項評分;見 `final_project/deliverables_20261221/BLIND_LISTENING_PROTOCOL.md`),不能放任何結果。
+- 簡報只能放研究設計(Base / DDPO β=.04 / Original NFT 三方法、每人 12 組、四項評分;見 `final_project/deliverables_20261221/BLIND_LISTENING_STATUS.md`「改成 3 個方法」一節;protocol 細節見同資料夾 `BLIND_LISTENING_PROTOCOL.md`),不能放任何結果。
 
 ---
 
@@ -88,11 +88,10 @@
 - **檔案**:`final_project/deliverables_20261221/PRESENTATION_AUDIO_PACKAGE.zip`(展開後 `PRESENTATION_AUDIO_PACKAGE/`;說明 `CASES.md`)。
   - 五個模型：Base、DDPO β=.04、原始 DiffusionNFT(c 1e-4)、NFT fixed c=1、Adaptive Ref PI;全部 seed 42、RTX 5090 生成、D100、同 prompt 同生成 seed。
   - 每個案例有 `loudness_matched/`(BS.1770 響度匹配，**投影片請用這個**)與 `original/` 兩版。
-- **推薦案例**:
-  - 案例 B `case_B_nft_reward_hacking_x_dev_…`:原始 NFT 的典型例(最接近其 D100 中位數 ΔM3 +.550、ΔCLAP −.093);搭配平均頻譜圖講。
-  - 案例 A `case_A_c1_success_x_dev_…`:NFT c=1 的典型例，聲音接近 Base。
-  - 案例 D `case_D_ddpo_behaviour_x_dev_…`:DDPO 典型例，幾乎與 Base 相同。
-  - 案例 E `case_E_nft_extreme_x_dev_…`:**極端例**(原始 NFT ΔM3 +3.718、ΔCLAP −.264),只能說「最嚴重時長這樣」。
+- **推薦案例(中性命名，投影片上不要顯示檔名或 prompt id;實際資料夾名含模型標籤與 prompt id)**:
+  - 案例 A–D(`case_A_*` 至 `case_D_*`):依 `CASES.md` 第 2 節事先固定的規則，為四個不同模型各選一個最接近該模型 D100 中位數的「典型」prompt。哪個案例對應哪個模型、選樣數字，見 `CASES.md` 第 2 節(這是有標示模型的展示包，不是盲聽匿名代號)。
+  - 案例 E(`case_E_*`):單一極端例，只能說明「最嚴重時的樣子」,必須標為非典型。
+  - 講法建議：先放平均頻譜圖(未挑選的 100 首),再播一個典型例，最後才視情況播極端例。
 - **必標示**:「展示案例(demonstration),非無偏統計樣本;依事先固定規則選出，不能代替盲聽。」
 - **提醒(請 lead 確認)**:盲聽仍在向同學收集中。口頭報告當場播放有標示模型名稱的音訊，或逐方法描述聽感特徵，可能影響尚未作答的同學。建議先和盲聽負責對話確認收集截止時間;`CASES.md` 中部分逐方法描述量在盲聽結束前不宜公開引用，簡報以頻譜圖與 D100 指標為主。
 

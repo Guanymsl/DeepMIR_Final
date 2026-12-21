@@ -42,7 +42,14 @@
 
 - **定義：** KL_k = mean‖μ_θ − μ_ref‖² / (2σ_k²)。reference 是初始 LoRA，也就是 Base。
 - **有作用：** DDPO 的 B3 梯度分解顯示，KL 項在一步更新中是主動、回復性的，一階項為負，代表往 Base 拉回。它和 policy 梯度的比值是 3e-2–8e-2，比 NFT 正式 reference 的 3e-6–1.6e-4 高兩到四個數量級。〔已確認（描述性），s43/s44〕
-- **但不主導：** KL 只讓一步位移改變約 1.0–1.5%，更新仍由 AdamW 的歷史 moment 主導。
+- **但不主導：** KL 對一步位移的影響隨 seed 與 checkpoint 而變（DDPO B3 表 `b3_ddpo/ddpo_vs_nft_b3_table.md`）。
+  - **位移變化**（disp change @formal）：
+    - 主要 seed s43/s44 在第 200 輪（on-policy）是 1.5% / 1.0%；
+    - 所有 seed、第 50–200 輪的中位數範圍是 0.4%–4.0%；
+    - 最大值是 s42 on-policy 第 200 輪：中位數 4.0%，單一 prompt 最高 7.0%。s42 只是輔助 item，主 item R04 FAIL；
+    - s45 第 200 輪低於 1%。
+  - **KL 在步長中相對 policy 的比例**（reg/pol in step）：1.4%–8.1%，最大同樣是 s42 on-policy 第 200 輪。
+  - 不論看哪個量，一步更新都仍由 AdamW 的歷史 moment（約 0.9）主導。
 - 所以「DDPO 因為 KL 才穩定」〔未驗證〕。〔RA，DDPO B3；REP 第 13 章〕
 
 **Q4. Velocity MSE reference 和 KL 有什麼關係？可以直接比 β 和 c_ref 嗎？**
@@ -55,19 +62,23 @@
 
 - **沒有設錯：** 官方程式的 `train.beta` 也是 1e-4。這個參考項只出現在官方程式碼，論文正文與 Algorithm 1 都沒有。
 - **但在我們的設定下等於不存在：** B3 用真實 checkpoint 與 AdamW 狀態量測，reference 梯度 ≤ policy 的 1.6e-4，一步位移影響 ≤ 0.28%。〔已確認，3 seeds、一步局部量測〕
-- **劑量反應：** s42 上 c = 0.3 / 0.6 / 1 / 3 時，ΔM3 是 +.53 / +.31 / +.20 / +.05，ΔFAD 是 +1.44 / +.76 / +.46 / +.28。reference 越強，reward 和退化都越少。〔描述性，單 seed〕〔REP 第 5、12、21 章〕
+- **劑量反應：** s42 上 c = 0.3 / 0.6 / 1 / 3 時，ΔM3 是 +.53 / +.31 / +.20 / +.05，ΔFAD 是 +1.44 / +.76 / +.46 / +.28。reference 越強，reward 和退化都越少。〔描述性，單 seed；數字見 REP 第 5 章 (c) 表，出自 `tables/master_vs_base.md`〕〔REP 第 5、12、21 章〕
 
 **Q6. 為什麼 DDPO 用 LR 6e-4、NFT 用 1e-4？用相同 LR 才公平嗎？**
 
 - **原始 LR 的來源：** 兩個 LR 都是依規格在 ACE-Step 1.5 **SFT** 上選的，在 Base 上沒有重調。所以原始比較同時改了演算法和 LR，不能單獨歸因於演算法。〔已確認〕
-- **Matched LR（s42，5090）：**
-  - DDPO 在 1e-4 與 4e-5 下 ΔM3 只有 +.008 / +.005，幾乎不動（NONINF）；
-  - NFT 弱 reference 在 6e-4 下崩潰：ΔM3 −2.79、ΔFAD +10.6；
-  - NFT c = 1 在 6e-4 下 ΔM3 +.24、ΔFAD +.64，GQ FAIL。
-- **結論：** 名目 LR 相同 ≠ 有效更新相同，兩種 loss 的梯度尺度和訊噪比不同。
+- **Matched LR（s42，5090，皆單 seed）：** 以下都是相同名目 LR 下的成對差，取自 `matched_lr_cross_method.md`。
+  - **LR 4e-5：** DDPO − NFT 弱 reference ΔM3 −.18 [−.22, −.13]、ΔFAD −.29 [−.62, +.11]。兩者都接近 Base，NFT 多拿一點 M3。
+  - **LR 1e-4：** DDPO − NFT 弱 reference（正式 1686）ΔFAD −11.3 [−13.7, −8.6]、ΔCLAP +.15。DDPO 本身 ΔM3 +.008，幾乎不動；NFT 已大幅退化。
+  - **LR 6e-4：**
+    - NFT 弱 − DDPO（R04）：ΔFAD +11.07 [+9.03, +12.23]、ΔM3 −2.61；
+    - NFT c = 1 − DDPO（R04）：ΔFAD +1.10 [+.38, +1.69]、ΔM3 +.42。
+  - NFT 6e-4 兩臂都只有 s42 一個 seed，而且它們的 s43/s44 複驗 gate 因輸入檢查失敗而未決。
+- **結論：** 在每個相同的名目 LR 下，DDPO 都比 NFT 移動得少。表頭也註明「名目 LR 相同 ≠ 有效步長相同」，所以把 LR 對齊並不會讓比較變公平。
+- **兩種 loss 的梯度尺度與訊噪比不同**〔可能解釋〕：有效步長差異的來源還沒有分離。
 - **限制：** 〔描述性，單 seed〕。
   - 三個 NFT/DDPO 格的 s43/s44 複驗 gate，因 features 檔 lineage 輸入檢查失敗而未決；wave 26e 已部署重試，待執行。
-  - DDPO 4e-5 的 gate 判 NOT_QUALIFIED，不再複驗。〔RA，`matched_lr.md`；HO §17〕
+  - DDPO 4e-5 的 gate 判 NOT_QUALIFIED，不再複驗。〔RA，`matched_lr.md`、`matched_lr_cross_method.md`；HO §17〕
 
 **Q7. LoRA 怎麼設？會不會是 LoRA 容量的問題？**
 
@@ -116,16 +127,16 @@
   3. 退化 + M3 上升 = reward hacking；退化 + M3 未上升 = optimization collapse。
 - **例子：**
   - 正式 NFT s43/s44 是 hacking：ΔM3 +1.17 / +1.09，ΔFAD +4.6 / +2.7；
-  - s42 七次同設定重跑是 collapse：ΔM3 −0.55 ~ +0.25，但 ΔFAD ≥ +6.6。
+  - s42 同設定共七次訓練（含原始 1686，另 6 次重跑）是 collapse：ΔM3 −0.55 ~ +0.25，但 ΔFAD ≥ +6.6。
 - **限制：** 〔描述性〕。分類準則是報告事後訂的操作定義。「先 hacking、後 collapse 是同一條軌跡的兩階段」〔未驗證〕，只有一條完整軌跡。〔REP 第 6 章〕
 
 **Q12. RM 是唯一的問題嗎？**
 
 - **不是。** 品質退化在 M3 下降時也會發生：
-  - s42 重跑；
+  - s42 的同設定訓練（七次中，ΔM3 的 CI 都沒有整段 > 0）；
   - Rubric 近似臂（M3 −3.36）；
-  - matched LR 的 NFT 6e-4（M3 −2.79）。
-- **最佳化設定是必要條件：** Q4 2×2 顯示，只降 LR 或只加強 reference，FAD 變化都在 −.22 到 +.46 之間。〔已確認，3 seeds〕
+  - matched LR 的 NFT 弱 reference 6e-4（M3 −2.79；單 seed，複驗 gate 未決）。
+- **最佳化設定很關鍵：** 在 Q4 的 2×2（LR 4e-5/1e-4 × c 1e-4/1）中，退化集中在高 LR × 弱 reference 那一格；只降 LR 或只加強 reference，FAD 變化都在 −.22 到 +.46 之間。〔已確認，3 seeds〕這只限這個 2×2，不能說成必要條件。
 - **M3 偏差也確實存在**（Q10），所以兩者都要處理。
 - **未驗證：** 換成沒有偏差的 reward 是否仍會 collapse，還沒檢驗。〔REP 第 1、6 章〕
 
@@ -166,16 +177,16 @@
 **Q16. 人類盲聽結果呢？**
 
 - **尚未有正式分析。**
-- **平台：** 已上線並通過驗收。課堂正式版只比 Base、DDPO β = .04、Original NFT 三組，每人 12 組。
+- **平台：** 已上線並通過驗收。課堂正式版只比 Base、DDPO β = .04、Original NFT 三組，每人做全部 12 組（BLS「改成 3 個方法」一節）。
 - **進度：** 截至 12/20 晚，正式完成作答 0 份，統計 PENDING。
-- **我們的做法：** 不引用、也不模擬任何人類評分。個別評分與匿名對照表不公開。投影片裡的音訊是人工挑選的 demonstration，不是無偏統計樣本。〔BLS〕
+- **我們的做法：** 不引用、也不模擬任何人類評分。個別評分與匿名對照表不公開。投影片裡的音訊是人工挑選的 demonstration，不是無偏統計樣本；投影片上只用中性名稱（案例 1、案例 2…），不顯示模型標籤、檔名或 prompt id。〔BLS〕
 
 **Q17. 只有一個 seed 可信嗎？seed 變異多大？**
 
 - **變異很大：** 同設定、同卡重跑的絕對 FAD，5090 是 18.0 / 13.6 / 14.6，5070 Ti 是 15.4 / 13.4 / 14.8。prompt CI 會低估訓練變異，所以單一 seed、差距小於約 4.4 FAD 的臂間差異，我們不解讀。〔已確認〕
 - **已多 seed 重現的主張：**
-  - 正式 NFT 在 1.5 上退化（3 seeds × 2 GPUs，全部 GQ FAIL）；
-  - Q4 交互作用（3 seeds）；
+  - 正式 NFT 在 1.5 上退化：共 9 次訓練，全部 GQ FAIL。s42 七次，分布在兩張卡；s43、s44 只在 5090 上跑。
+  - Q4 的 FAD 交互作用（3 seeds）；
   - v1 結果（3 seeds）。
 - **不一致：** DDPO β = .02 vs .04 在各 seed 間不一致。
 - **單 seed：** Phase 3 目前只有 s42，s43/s44 執行中。〔RA；REP 第 10 章〕
@@ -194,12 +205,13 @@
 
 - **在正式設定、200 輪內：**
   - DDPO 比較穩，但主要是因為移動很小；
+  - β = .04 的 6 次 200 輪訓練只有 s43/s44 通過 GQ，其餘四次（R04、R02、s45、s46）多因 CLAP 下界或 KL 上界些微未過而 FAIL；
   - Phase 2 總表的 4 個 GQ PASS 都是 DDPO（β = .04 s43/s44、β = .02 s42/s43），ΔM3 只有 +.02 ~ +.14。〔已確認〕
 - **不是公平的「演算法本身」比較：**
   - 演算法與 LR 同時改變；
   - DDPO 延長到 600 輪也退化（s43 ΔFAD +3.36、s44 +1.16）；
   - 舊 runtime 的 DDPO 在 LR 2e-3 或 β = 0 時崩潰；
-  - 在 ACE-Step v1 上，NFT 3/3 seeds 通過 GQ。
+  - 在 ACE-Step v1 上，正式 NFT 3/3 seeds 通過 GQ（c = 1 為 2/3）。
 - 所以「DDPO 一般比 NFT 好」〔未驗證〕。〔RA；REP 第 4、6 章〕
 
 **Q20. DDPO 為什麼相對穩定？**
@@ -207,7 +219,7 @@
 - **它移動很小：**〔已確認〕
   - Phase 1 第 200 輪驗證 M3 變化 −0.006 [−0.205, +0.162]；
   - matched LR 1e-4 / 4e-5 的 ΔM3 約 +.01。
-- **KL 有作用但不主導：** B3 中 KL 是回復性的，但只改變 1–1.5% 的一步位移。〔描述性〕
+- **KL 有作用但不主導：** B3 中 KL 是回復性的，但對一步位移的影響只有約 0.4%–4%（主要 seed s43/s44 在第 200 輪為 1.5% / 1.0%，見 Q3）。〔描述性〕
 - **參數遠、函數近：** 第 200 輪 DDPO 的 LoRA 參數距離（17.5）比 NFT（5.7–8.4）大，輸出函數卻更接近 Base（固定輸入上的 velocity MSE：DDPO .0029–.0034，R04 例外為 .020；NFT .013–.032）。
 - **可能的解釋：** 4 個 rollout 的 score-function 估計雜訊大，更新在函數空間裡互相抵消。〔可能解釋〕
 - **未驗證：** 「因為 KL 才穩定」。cross-matched regularization（26f `P2_XM_*`）已部署，排隊中，待出。〔REP 第 4、13 章；RA，`matched_lr.md`〕
@@ -283,7 +295,7 @@
   - 在這個 advantage map 下，R0 在數學上等於原始 M3，是 recipe 對照。
 - **s42 正式 test：** 三組 |ΔM3| ≤ .015，LoRA 相對 drift ≈ 2e-4。模型幾乎沒動，reward 定義的差異根本沒有機會表現。這和預註冊的 near-null 預測一致。〔已確認，s42〕
 - **可能原因：**〔可能解釋〕
-  - 總移動量只有 Phase 2 c = 1 的約 1/10；
+  - 總移動量只有 Phase 2 c = 1 的約 1/10。這是組員通知稿 `expr4_phase3_wt/expr4/phase3/docs/TEAMMATE_NOTICE_P3E_20261221.md` §1 的估算，不是正式量測；
   - LR 4e-5 × c_ref 1 相當於 Q4 中「低 LR × 強 reference」那一格，但 batch 設定不同；
   - 只有 50 個 optimizer step；
   - EMA 稀釋。
@@ -292,7 +304,7 @@
 **Q27. Audiobox 真的能補償 M3 的偏差嗎？**
 
 - **部分可以，而且目前只有離線證據。** Stage 0 用既有音檔測試，gate PASS：
-  - Audiobox 會懲罰噪音（PQ −2.59）與 MP3 32 kbps（PQ −0.70）。
+  - Audiobox 會懲罰噪音（SNR 10 dB：PQ −2.588 [−2.726, −2.444]）與 MP3 32 kbps（PQ −0.697 [−0.815, −0.588]）〔P3S0 §1 gate 表〕。
 - **能補的：**
   - 在 Base 類音訊上，6 kHz 低通讓 M3 +0.131，但 z_AB −0.517；R1/R2 把這個加分變成扣分；
   - 對 collapse 樣本（正式 NFT s42），Audiobox 看得出來（z_AB −0.709 [−1.083, −0.353]），M3 看不出來（+0.242，CI 跨 0）。

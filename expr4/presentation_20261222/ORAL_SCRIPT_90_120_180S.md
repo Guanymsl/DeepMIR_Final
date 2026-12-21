@@ -27,17 +27,17 @@
 
 ## 版本 A：90 秒（3 張投影片）
 
-### A1｜Reward 上升，音樂沒有變好（28 秒）
+### A1｜M3 看似上升，品質確定變差（29 秒）
 
-- **核心訊息：** 用 M3 微調後，NFT 的 reward 上升，三項獨立品質指標卻一起變差；DDPO 幾乎不動。
+- **核心訊息：** 用 M3 微調後，NFT 的 M3 點估計上升（單 seed，CI 跨 0），確定的是三項獨立品質指標一起變差；DDPO 只有 CLAP 小幅下降。
 - **圖：** `expr4_phase2_wt/expr4/results/figure2_objective.png`（Expr4 test set 的 CLAP / FAD / KL-PaSST 長條圖）。旁邊放一行數字。
 - **必要數字：**
-  - NFT 驗證集 M3 −0.92 → −0.25；
+  - NFT 驗證集 M3 −0.92 → −0.25（點估計，20 首；第 0→200 輪 +0.677 [−0.017, +1.29]，CI 跨 0）；
   - test 對 Base：ΔFAD +5.89 [4.07, 7.18]、ΔCLAP −0.11、ΔKL-PaSST +0.52；
-  - DDPO：ΔCLAP −0.02，FAD 無顯著變化。
+  - DDPO：ΔCLAP −0.018 [−0.029, −0.007]（小幅但顯著），M3、FAD 幾乎沒動。
 - **圖註（小字）：** s42、事先固定第 200 輪、test 100 首；M3 只在 20 個驗證 prompt 上量。
 - **口頭稿：**
-  > 我負責 RL fine-tuning。我們用組上的 reward model M3，以 LoRA 微調 ACE-Step 1.5，比較 DDPO 和 DiffusionNFT。原始實驗中，NFT 把 M3 從負 0.92 拉到負 0.25，可是 CLAP、FAD、KL-PaSST 三個獨立指標全部顯著變差，FAD 增加 5.9。DDPO 則幾乎沒動。
+  > 我負責 RL fine-tuning。我們用組上的 reward model M3，以 LoRA 微調 ACE-Step 1.5，比較 DDPO 和 DiffusionNFT。原始實驗中，NFT 的 M3 平均從負 0.92 升到負 0.25，但信賴區間跨 0；確定的是 CLAP、FAD、KL-PaSST 三項顯著變差，FAD 增加 5.9。DDPO 只有 CLAP 小幅下降。
 - **英文術語：** reward model、LoRA、fine-tuning、DDPO、DiffusionNFT、CLAP、FAD、KL-PaSST。
 
 ### A2｜不只是 reward hacking（35 秒）
@@ -45,36 +45,36 @@
 - **核心訊息：** 退化有三個成分：
   - reward 偏差；
   - optimization collapse；
-  - reference 太弱，且必須同時搭配高 LR 才會發生。
+  - reference 太弱：在 LR × reference 的 2×2 中，退化集中在高 LR × 弱 reference 那一格。
 - **圖：** `F/e_b3_gradients.png`（B3 梯度比）。時間允許時，右邊加 `F/f_q4_interaction.png`，只放 FAD 那一列。
 - **必要數字：**
   - 低通濾波讓 M3 加分（來源交互 +0.30）；
-  - s42 重跑 ΔM3 −0.55 ~ +0.25，但 ΔFAD 每次都 ≥ +6.6；
+  - s42 七次訓練（含原始，另 6 次重跑）ΔM3 −0.55 ~ +0.25，但 ΔFAD 每次都 ≥ +6.6；
   - reference 梯度 ≤ policy 的 1.6e-4；
-  - Q4 FAD 交互作用 +10.8 / +4.4 / +2.9，三個 seed 的 CI 都不含 0。
+  - Q4 FAD 交互作用 +10.8 / +4.4 / +2.9，三個 seed 的 FAD CI 都不含 0（只測了 LR 4e-5/1e-4 × c 1e-4/1 的 2×2）。
 - **口頭稿：**
-  > 為什麼會這樣？第一，M3 有偏差：把音訊做低通濾波，M3 反而加分。第二，同一設定重跑，有時 M3 不升反降，品質照樣崩壞，這是 optimization collapse。第三，梯度分解顯示，正式的 reference 項只有 policy 梯度的萬分之 1.6，幾乎不起作用；三個 seed 的實驗也顯示，退化需要高學習率加上弱 reference 才會發生。
+  > 原因有三。第一，M3 有偏差：把音訊做低通濾波，M3 反而加分。第二，同一設定重跑，有時 M3 不升反降，品質照樣崩壞，這是 optimization collapse。第三，梯度分解顯示，正式的 reference 項只有 policy 梯度的萬分之 1.6，幾乎不起作用；在 2×2 實驗裡，退化集中在高學習率加弱 reference 那一格。
 - **英文術語：** reward hacking、optimization collapse、gradient decomposition、reference、policy gradient、learning rate。
 
-### A3｜改善嘗試與現況（27 秒）
+### A3｜改善嘗試與現況（26 秒）
 
 - **核心訊息：** 加強正則只做到「不退化」；組員的 ensemble 在規格設定下接近 Base；實驗還在跑。
 - **圖：** 直接做表格，取自 `expr4_phase3_wt/expr4/phase3/docs/P3_S42_TEST_RESULTS_20261221.md`：R0/R1/R2 的 EMA u50 三列，加 B2 一列。目前沒有現成圖檔。
 - **必要數字：**
-  - c = 1：ΔFAD −0.22 ~ +0.46；Phase 2 在 1.5 上沒有 NFT 臂 GQ PASS（Phase 3 R0 EMA 的 PASS 只有 +0.005，被問到再講）；
+  - c = 1：ΔFAD −0.22 ~ +0.46；Phase 2 在 1.5 上沒有 NFT 臂 GQ PASS（Phase 3 R0 EMA 的 PASS 只有 ΔM3 +0.005，口頭稿已帶到）；
   - Phase 3 三組 |ΔM3| ≤ 0.015；
   - 盲聽尚未有正式分析。
 - **口頭稿：**
-  > 把 reference 加強，品質可以回到 Base 附近，但 Phase 2 在 1.5 上沒有任何 NFT 設定通過品質門檻。組員設計的 M3 加 Audiobox ensemble，在 50 次更新下三組都幾乎沒離開 Base。人類盲聽還沒有正式結果，多 seed 和延長訓練仍在進行。謝謝。
+  > 加強 reference，品質能回到 Base 附近，但 Phase 2 沒有 NFT 設定通過品質門檻。組員的 M3 加 Audiobox ensemble，50 次更新後三組都幾乎沒動，唯一過門檻的一組 M3 只多 0.005。盲聽還沒有正式結果，實驗仍在進行。謝謝。
 - **英文術語：** regularization、quality gate、ensemble、Audiobox、update、seed。
 
-**A 版合計：28 + 35 + 27 = 90 秒。**
+**A 版合計：29 + 35 + 26 = 90 秒。**
 
 ---
 
 ## 版本 B：120 秒（4 張投影片）
 
-### B1｜設定：兩種演算法、同一個 reward（27 秒）
+### B1｜設定：兩種演算法、同一個 reward（26 秒）
 
 - **核心訊息：** 同一個 M3、同一個 Base 與 LoRA 起點，只換 RL 演算法；品質另外用三個獨立指標檢查。
 - **圖：** 自製兩欄比較表（目前沒有現成圖檔）。
@@ -93,35 +93,36 @@
   > 我負責 RL fine-tuning。我們用組上的 reward model M3，以 LoRA 微調 ACE-Step 1.5，比較兩種演算法：DDPO 是 policy gradient 加上 KL 正則；DiffusionNFT 不需要 likelihood，在自己的樣本上做 flow-matching 回歸，另外有一個 velocity MSE 的 reference 項。品質用 CLAP、FAD、KL-PaSST 獨立檢查。
 - **英文術語：** policy gradient、KL regularization、likelihood、flow matching、velocity MSE、reference。
 
-### B2｜Reward 不等於音樂品質（26 秒）
+### B2｜Reward 不等於音樂品質（29 秒）
 
-- **核心訊息：** NFT 推高 M3，但三項品質變差、聲音變暗；DDPO 幾乎不動。
+- **核心訊息：** 品質退化每次都出現；M3 在 s42 只是點估計上升（CI 跨 0），在 s43/s44 顯著上升（reward hacking）。DDPO 只有 CLAP 小幅下降。
 - **圖：**
   - 左：`expr4_phase2_wt/expr4/results/figure2_objective.png`；
   - 右：`F/c_spectrum_diff.png`（平均 log-mel 頻譜差）。
   - 右圖也可以換成 `final_project/deliverables_20261221/figures_presentation/mean_spectrum_D100_all_arms.png`。用這張時，圖上的說明要標「單一訓練 seed」。
 - **必要數字：**
-  - M3 −0.92 → −0.25；
+  - M3 −0.92 → −0.25（點估計，20 首驗證 prompt，CI 跨 0）；
   - ΔFAD +5.89、ΔCLAP −0.11、ΔKL +0.52；
-  - 頻譜重心 2167 Hz → 632 Hz（test set）。
+  - 頻譜重心 2167 Hz → 632 Hz（test set）；
+  - s43/s44（D100）：ΔM3 +1.17 / +1.09、ΔFAD +4.6 / +2.7。
 - **口頭稿：**
-  > 原始實驗中，NFT 把驗證集 M3 從負 0.92 拉到負 0.25，但三個獨立指標全部顯著變差，FAD 增加 5.9，頻譜重心從 2167 赫茲掉到 632，聲音明顯變暗。DDPO 的 M3 幾乎沒動。也就是說，reward 上升不等於音樂變好。
+  > 原始實驗，NFT 的 M3 平均從負 0.92 升到負 0.25，但信賴區間跨 0；確定的是三個獨立指標顯著變差，FAD 增加 5.9，頻譜重心從 2167 赫茲掉到 632，聲音變暗。換成 seed 43、44，M3 明顯上升，品質一樣變差。DDPO 只有 CLAP 小幅下降。
 - **英文術語：** reward、spectral centroid、test set。
 
-### B3｜控制實驗：三個成分（35 秒）
+### B3｜控制實驗：三個成分（34 秒）
 
 - **核心訊息：** RM 偏差、optimization collapse、太弱的 reference 搭配高 LR。三者都存在，退化本身每次都出現。
 - **圖：** `F/e_b3_gradients.png`（主圖）。右下角放 `F/d_x05_replication.png` 縮圖（低通 × 來源交互作用）。
 - **必要數字：**
   - 低通交互 M3 +0.304 [0.217, 0.397]，CLAP 方向相反；
-  - s42 重跑 ΔM3 −0.55 ~ +0.25，ΔFAD ≥ +6.6；
+  - s42 七次訓練（含原始，另 6 次重跑）ΔM3 −0.55 ~ +0.25，ΔFAD ≥ +6.6；
   - 梯度比 ≤ 1.6e-4；
-  - Q4 FAD 交互 +10.8 / +4.4 / +2.9。
+  - Q4 FAD 交互 +10.8 / +4.4 / +2.9（只測 2×2；FAD 的三個 CI 都不含 0）。
 - **口頭稿：**
-  > 為什麼會這樣？第一，M3 有偏差：把音訊做低通濾波，M3 反而加分。第二，同一設定重跑，有時 M3 不升反降，品質照樣崩壞，這是 optimization collapse。第三，梯度分解顯示，正式的 reference 項只有 policy 梯度的萬分之 1.6，幾乎不起作用；三個 seed 的實驗也顯示，退化需要高學習率加上弱 reference 才會發生。
+  > 原因有三。第一，M3 有偏差：把音訊做低通濾波，M3 反而加分。第二，同一設定重跑，有時 M3 不升反降，品質照樣崩壞，這是 optimization collapse。第三，梯度分解顯示，正式的 reference 項只有 policy 梯度的萬分之 1.6，幾乎不起作用；在 2×2 實驗裡，退化集中在高學習率加弱 reference 那一格。
 - **英文術語：** low-pass filter、optimization collapse、gradient decomposition、interaction。
 
-### B4｜改善嘗試、最新結果與限制（32 秒）
+### B4｜改善嘗試、最新結果與限制（31 秒）
 
 - **核心訊息：**
   - 加強正則與 reward ensemble 都只做到「不退化」；
@@ -134,12 +135,12 @@
 - **必要數字：**
   - c = 1：ΔM3 +0.14 ~ +0.30、ΔFAD −0.22 ~ +0.46；Phase 2 在 1.5 上沒有 NFT 臂 GQ PASS；
   - Phase 3：|ΔM3| ≤ 0.015；
-  - v1：GQ 3/3 PASS（相對 v1 Base）。
+  - v1 正式設定 GQ 3/3 PASS（c=1 為 2/3；都相對 v1 Base）。
 - **口頭稿：**
-  > 加強 reference 能把品質拉回 Base 附近，但 Phase 2 在 1.5 上沒有 NFT 設定通過品質門檻；組員的 M3 加 Audiobox ensemble，在 50 次更新下也幾乎沒離開 Base。同樣的 NFT 換到 ACE-Step v1，三個 seed 都通過門檻，但兩版差異太多，原因還不確定。盲聽和延長實驗仍在進行。謝謝。
+  > 加強 reference 能把品質拉回 Base 附近，但 Phase 2 沒有 NFT 設定通過門檻；組員的 M3 加 Audiobox ensemble，50 次更新後也幾乎沒動，唯一過門檻的一組 M3 只多 0.005。正式 NFT 換到 ACE-Step v1，三個 seed 都過門檻，但兩版差異太多，原因未定。盲聽和延長實驗仍在進行。謝謝。
 - **英文術語：** quality gate、ensemble、backbone、ACE-Step v1。
 
-**B 版合計：27 + 26 + 35 + 32 = 120 秒。**
+**B 版合計：26 + 29 + 34 + 31 = 120 秒。**
 
 ---
 
@@ -156,18 +157,18 @@
 
 ### C2｜Reward 與品質的落差（35 秒）
 
-- **核心訊息：** NFT 推高 M3，但三項品質一起變差、聲音變暗。之後所有結果都把 reward 和品質分開判斷。
+- **核心訊息：** NFT 的 M3 點估計上升（CI 跨 0），確定的是三項品質一起變差、聲音變暗。之後所有結果都把 reward 和品質分開判斷。
 - **圖：**
   - 左：`expr4_phase2_wt/expr4/results/figure2_objective.png`；
-  - 右：`F/c_spectrogram_examples.png`（3 個固定 prompt 的 log-mel 頻譜）。
+  - 右：`F/c_spectrogram_examples.png`（3 個固定 prompt 的 log-mel 頻譜）。圖上若有 prompt id（如 x_dev_…），放上投影片前裁掉或改成「例 1–3」。
   - 頻譜圖若太擠，改用 `F/c_spectrum_diff.png`。
 - **必要數字：**
-  - M3 −0.92 → −0.25；
+  - M3 −0.92 → −0.25（點估計，20 首驗證 prompt，CI 跨 0）；
   - ΔFAD +5.89、ΔCLAP −0.11、ΔKL +0.52；
   - 重心 2167 → 632 Hz；
   - GQ 定義寫在投影片底部一行。
 - **口頭稿：**
-  > 原始實驗事先固定看第 200 輪。NFT 把驗證集 M3 從負 0.92 拉到負 0.25，但三個獨立指標全部顯著變差，FAD 增加 5.9，頻譜重心從 2167 赫茲掉到 632，聲音明顯變暗；DDPO 則幾乎沒動。所以之後我們都把 reward 和品質分開看，用一個事先定好、不放寬的品質門檻來判斷。
+  > 原始實驗事先固定看第 200 輪。NFT 的 M3 平均從負 0.92 升到負 0.25，但信賴區間跨 0；確定的是三個獨立指標顯著變差，FAD 增加 5.9，頻譜重心從 2167 赫茲掉到 632，聲音變暗；DDPO 只有 CLAP 小幅下降。所以之後我們都把 reward 和品質分開看，用一個事先定好、不放寬的品質門檻來判斷。
 - **英文術語：** checkpoint、spectrogram、quality gate（GQ）。
 
 ### C3｜診斷：三個成分（40 秒）
@@ -181,18 +182,18 @@
   - 右：`F/h_training_variability.png`（同設定重跑）。
 - **必要數字：**
   - 4 kHz 低通、補回響度：M3 交互 +0.304 [0.217, 0.397]，68 題不重疊複驗；CLAP −0.055；
-  - s42 七次重跑 ΔM3 −0.55 ~ +0.25、ΔFAD ≥ +6.6；
+  - s42 七次訓練（含原始 1686，另 6 次重跑）ΔM3 −0.55 ~ +0.25、ΔFAD ≥ +6.6；
   - s43/s44 ΔM3 +1.17 / +1.09；
   - 重跑絕對 FAD 13.6–18.0。
 - **口頭稿：**
-  > 退化有三個成分。第一是 reward 偏差：生成音訊做低通濾波，M3 反而加分，CLAP 卻扣分，在新的 prompt 上也複現。第二，seed 42 同設定重跑七次，品質每次都壞，但 M3 有時比 Base 還低，這是 optimization collapse；seed 43、44 才是典型的 reward hacking。第三，同設定重跑 FAD 可以差到 4 以上，所以單一 seed 的小差異我們不解讀。
+  > 退化有三個成分。第一是 reward 偏差：生成音訊做低通濾波，M3 反而加分，CLAP 卻扣分，在新的 prompt 上也複現。第二，seed 42 同一設定一共訓練七次，品質每次都壞，但 M3 有時比 Base 還低，這是 optimization collapse；seed 43、44 才是典型的 reward hacking。第三，同設定重跑 FAD 可以差到 4 以上，所以單一 seed 的小差異我們不解讀。
 - **英文術語：** reward bias、reward hacking、optimization collapse、seed variability、replication。
 
 ### C4｜機制與 regularization 嘗試（40 秒）
 
 - **核心訊息：**
   - 正式 reference 幾乎不存在；
-  - 加強它只能把模型留在 Base 附近；
+  - 加強它最多把模型留在 Base 附近；
   - 相同 LR 也不等於公平比較。
 - **圖：**
   - 主圖：`F/e_b3_gradients.png`；
@@ -200,11 +201,12 @@
   - 若只能放一張，放 B3。
 - **必要數字：**
   - 梯度比 ≤ 1.6e-4；
-  - Q4 FAD 交互 +10.8 / +4.4 / +2.9；
+  - Q4 FAD 交互 +10.8 / +4.4 / +2.9（只測 2×2；FAD 的三個 CI 都不含 0）；
   - c = 1：ΔFAD −0.22 ~ +0.46；Phase 2 在 1.5 上沒有 NFT 臂 GQ PASS；
-  - matched LR：DDPO 1e-4 ΔM3 +0.008；NFT 弱 reference 6e-4 ΔM3 −2.79、ΔFAD +10.6。
+  - matched LR（s42、5090，皆單 seed）：同為 LR 1e-4，DDPO β=.04 ΔM3 +.008、ΔFAD +.007；NFT 弱 reference（正式 1686）ΔFAD +11.3；成對差 DDPO − NFT 弱 ΔFAD −11.3 [−13.7, −8.6]。
+  - 同為 LR 6e-4：NFT 弱 − DDPO（R04）ΔFAD +11.07 [+9.03, +12.23]、ΔM3 −2.61。NFT 6e-4 臂只有單 seed，s43/s44 複驗 gate 因輸入檢查失敗而未決（26e 重試待跑），投影片上要標「單 seed」。
 - **口頭稿：**
-  > 機制上，我們載入真實 checkpoint 做梯度分解：正式 reference 的梯度只有 policy 的萬分之 1.6，幾乎不存在；三個 seed 的 2×2 也顯示，退化需要高學習率加弱 reference 同時成立。可是把 reference 加強，或改成 adaptive reference，最好也只是避免大幅退化、接近 Base，Phase 2 沒有 NFT 設定通過門檻。另外，相同學習率也不等於公平：同樣 1e-4，DDPO 幾乎不動。
+  > 機制上，我們載入真實 checkpoint 做梯度分解：正式 reference 的梯度只有 policy 的萬分之 1.6，幾乎不存在；三個 seed 的 2×2 裡，退化集中在高學習率加弱 reference 那一格。可是把 reference 加強，或改成 adaptive reference，最好也只是接近 Base，Phase 2 沒有 NFT 設定通過門檻。另外，相同學習率也不等於公平：同樣是 1e-4，DDPO 幾乎不動，NFT 已經退化。
 - **英文術語：** gradient decomposition、AdamW、2×2 factorial、adaptive reference、matched learning rate。
 
 ### C5｜Reward ensemble、最新結果與未來（35 秒）
@@ -220,9 +222,9 @@
 - **必要數字：**
   - Stage 0：6 kHz 低通讓 Base 的 M3 +0.131、z_AB −0.517；hacking 樣本的 R1 仍 +0.99 / +1.11；
   - Phase 3：|ΔM3| ≤ 0.015、LoRA drift ≈ 2e-4；
-  - v1：GQ 3/3 PASS。
+  - v1 正式設定 GQ 3/3 PASS（c=1 為 2/3）。
 - **口頭稿：**
-  > 最後是組員設計的 reward ensemble。離線測試中，Audiobox 會懲罰低通，補上 M3 的偏差，但抓不到 hacking 樣本。實際訓練 50 次更新後，三組 M3 差異都小於 0.015，幾乎沒離開 Base。同樣的 NFT 換到 ACE-Step v1，三個 seed 都通過門檻，原因還在分析。盲聽尚無正式結果，多 seed 和延長訓練正在跑。謝謝。
+  > 最後是組員設計的 reward ensemble。離線測試中，Audiobox 會懲罰低通，補上 M3 的偏差，但抓不到 hacking 樣本。訓練 50 次更新後，三組 M3 差異都小於 0.015，過門檻的那組也只是貼著 Base。正式 NFT 換到 ACE-Step v1，三個 seed 都通過門檻，原因還在分析。盲聽尚無正式結果，延長訓練正在跑。謝謝。
 - **英文術語：** Audiobox Aesthetics、mean ensemble、min ensemble、EMA、backbone。
 
 **C 版合計：30 + 35 + 40 + 40 + 35 = 180 秒。**
@@ -233,23 +235,24 @@
 
 | 口頭說法 | 精確值 | 來源 |
 |---|---|---|
-| M3 負 0.92 → 負 0.25 | 驗證集 20 首：−0.922 → −0.245；第 0→200 輪 +0.677 [−0.017, +1.29]；第 0→150 輪 +0.795 [+0.55, +1.03] | 報告第 4 章（`sections/S02_08.md`）← `expr4_phase2_wt/expr4/results/final_report.md` §7 |
+| M3 平均從負 0.92 升到負 0.25，信賴區間跨 0 | 驗證集 20 首：−0.922 → −0.245；第 0→200 輪 +0.677 [−0.017, +1.29]（跨 0）；第 0→150 輪 +0.795 [+0.55, +1.03]（不是事先固定的評估點）；同一 checkpoint 在 D100 重評 ΔM3 +0.242 [−0.057, +0.530]（跨 0） | 報告第 4 章（`sections/S02_08.md`）← `expr4_phase2_wt/expr4/results/final_report.md` §7；`tables/master_vs_base.md` |
 | FAD 增加 5.9、三項都變差 | test：ΔFAD +5.89 [4.07, 7.18]；ΔCLAP −0.1136 [−0.1409, −0.0866]；ΔKL +0.523 [0.336, 0.712] | 同上 |
-| DDPO 幾乎沒動 | test：ΔCLAP −0.0179 [−0.0291, −0.0074]、ΔFAD −0.05 [−0.29, +0.18]；第 200 輪驗證 M3 變化 −0.006 [−0.205, +0.162] | 同上 |
+| DDPO 只有 CLAP 小幅下降 | test：ΔCLAP −0.0179 [−0.0291, −0.0074]、ΔFAD −0.05 [−0.29, +0.18]；第 200 輪驗證 M3 變化 −0.006 [−0.205, +0.162] | 同上 |
 | 2167 → 632 赫茲 | test set 頻譜重心 Base 2167 Hz → NFT 632 Hz | 同上 |
 | 低通讓 M3 加分 | X05：4 kHz 低通、補回響度，M3 來源交互 +0.304 [+0.217, +0.397]，CLAP −0.055 [−0.081, −0.031]，68 題 | `tmp/report_latest_20261221_0531/REPORT_ASSETS.md` |
-| 重跑時 M3 不升反降 | s42 七次重跑 ΔM3 −0.548 ~ +0.249，ΔFAD ≥ +6.626 | 報告第 6 章；`tables/master_vs_base.md` |
+| 重跑時 M3 不升反降 | s42 七次訓練（含原始 1686，另 6 次重跑）ΔM3 −0.548 ~ +0.249，ΔFAD ≥ +6.626 | 報告第 6 章；`tables/master_vs_base.md` |
 | seed 43、44 是 hacking | ΔM3 +1.170 / +1.094；ΔFAD +4.572 / +2.711 | 同上 |
 | FAD 差到 4 以上 | 5090 同指紋重跑絕對 FAD 18.0 / 13.6 / 14.6 | REPORT_ASSETS（Training variability） |
 | 萬分之 1.6 | c_ref = 1e-4：reference / policy 梯度比 ≤ 1.6e-4；一步位移影響 ≤ .28% | `RESEARCH_HANDOFF_LATEST.md` §3 |
-| 高 LR × 弱 reference | Q4 FAD 交互作用 +10.810 / +4.406 / +2.915，CI 皆不含 0 | REPORT_ASSETS（Q4 interaction） |
+| 退化集中在高 LR × 弱 reference 那一格 | Q4 FAD 交互作用 +10.810 / +4.406 / +2.915，FAD 的三個 CI 皆不含 0（s44 的 CLAP 交互 CI [−0.0451, −0.0003] 只是邊界，不要延伸到四項指標）；只測 LR 4e-5/1e-4 × c 1e-4/1 的 2×2，不能說成必要條件 | REPORT_ASSETS（Q4 interaction）；`tables/q4_factorial.md` |
 | reference 加強只回到 Base 附近 | c = 1 在 5090 s42/43/44：ΔFAD +.464 / +.288 / −.221，ΔM3 +.196 / +.297 / +.139，GQ FAIL / FAIL / NONINF；Phase 2 的 GQ PASS 只有 4 個 DDPO 臂 | REPORT_ASSETS（Master table） |
 | adaptive reference 也沒通過 | AR-pi s42 ΔM3 +.032（NONINF）；s43 / s44 ΔM3 +.478 / +.474，ΔFAD +.855 / +.164，皆 FAIL | 同上 |
-| 同樣 1e-4，DDPO 幾乎不動 | DDPO β=.04 LR 1e-4：ΔM3 +.008 [−.003, +.021]；NFT 弱 reference LR 6e-4：ΔM3 −2.789、ΔFAD +10.61（s42，單 seed） | `tables/matched_lr.md` |
+| 同樣是 1e-4，DDPO 幾乎不動，NFT 已經退化 | s42、5090、單 seed：DDPO β=.04 LR 1e-4 ΔM3 +.008 [−.003, +.021]、ΔFAD +.007；NFT 弱 reference LR 1e-4（正式 1686）ΔFAD +11.306；成對差 DDPO − NFT 弱 ΔFAD −11.298 [−13.674, −8.576]。表頭註明：名目 LR 相同 ≠ 有效步長相同 | `tables/matched_lr.md`、`tables/matched_lr_cross_method.md` |
 | Audiobox 懲罰低通 | Base 6 kHz 低通（響度補回）：M3 +0.131 [0.094, 0.169]，z_AB −0.517 [−0.600, −0.437] | `expr4_phase3_wt/expr4/phase3/docs/offline_report.md` §5.2 |
 | 抓不到 hacking 樣本 | B2s43 / B2s44 的 R1 +0.986 / +1.112；Audiobox CE 隨 M3 上升 | 同上 §1、§5.3 |
+| 唯一過門檻的一組只多 0.005 | R0 EMA u50 ΔM3 +.0054，GQ PASS（單 seed） | `P3_S42_TEST_RESULTS_20261221.md` |
 | 三組差異小於 0.015 | R0/R1/R2 EMA u50 ΔM3 +.0054 / +.0034 / +.0053；raw +.0127 / +.0147 / +.0123；LoRA 相對 drift ≈ 2e-4 | `P3_S42_TEST_RESULTS_20261221.md` |
-| v1 三個 seed 都通過 | v1 正式 NFT s42/43/44：ΔM3 +.748 / +.880 / +1.059，ΔFAD −.766 / −1.138 / −.860，GQ 皆 PASS；v1 Base 絕對 FAD 8.88（1.5 Base 為 6.70） | `tables/backbone_v1_vs_15.md` |
+| v1 三個 seed 都通過 | v1 正式 NFT s42/43/44：ΔM3 +.748 / +.880 / +1.059，ΔFAD −.766 / −1.138 / −.860，GQ 皆 PASS；c=1 為 PASS / FAIL / PASS；v1 Base 絕對 FAD 8.88（1.5 Base 為 6.70） | `tables/backbone_v1_vs_15.md` |
 | 盲聽尚無正式結果 | 12/20 晚：正式完成 0 份，統計 PENDING | `final_project/deliverables_20261221/BLIND_LISTENING_STATUS.md` |
 
 ## 講稿用語規則
@@ -258,3 +261,6 @@
 - 「通過門檻」指 GQ PASS，包含至少一項獨立改善；「回到 Base 附近」不等於「改善」。
 - Rubric 相關只說「近似」，不說「重現」或「否定」。
 - 不提任何人類評分；展示音訊一律說「demonstration，非無偏統計樣本」。
+- 展示音訊與頻譜案例在投影片上用中性名稱（案例 1、案例 2…），不顯示模型標籤、檔名或 prompt id（如 x_dev_…）。
+- 「M3 上升」只對 s43/s44 成立（D100 ΔM3 CI 下界 > 0）。Phase 1 正式 NFT 第 200 輪只能說「點估計上升、CI 跨 0」。
+- LR × reference 只說「在 2×2 中退化集中在高 LR × 弱 reference 那一格」，不說「必要條件」。

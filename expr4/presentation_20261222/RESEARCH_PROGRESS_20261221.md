@@ -6,8 +6,8 @@
 ## 0. 三十秒版
 
 - **做什麼**:用團隊的 reward model **M3** 對 **ACE-Step 1.5**(text-to-music flow model,LoRA)做 RL fine-tuning,比較 **DDPO**(β·KL regularization)與 **DiffusionNFT**(c_ref·velocity-MSE reference term)。
-- **主結果**:正式 DiffusionNFT 設定(c_ref = 1e-4、LR 1e-4)在 9 次訓練(s42 兩張卡 7 次 + s43 + s44)**全部**讓獨立品質指標退化(ΔFAD 最小 +2.711,GQ 全 FAIL)。正式 DDPO 在 200 輪內幾乎不動。〔CONFIRMED / DESCRIPTIVE〕
-- **診斷**:退化不只是 reward hacking(s42 重跑在 M3 下降時也退化);c_ref = 1e-4 在數值上幾乎沒有作用(reference/policy 梯度比 ≤ 1.6e-4);但把 regularization 加強只會讓模型「接近 Base」,沒有任何 1.5 上的 NFT 設定通過 GQ。
+- **主結果**:正式 DiffusionNFT 設定(c_ref = 1e-4、LR 1e-4)在 9 次訓練(s42 兩張卡 7 次 + s43 + s44)**全部**讓獨立品質指標退化(ΔFAD 最小 +2.711,GQ 全 FAIL)。正式 DDPO 在 200 輪內 M3 與 FAD 幾乎不動，但 CLAP 小幅下降(test ΔCLAP −0.0179,CI 不含 0);β .04 的 6 個 200 輪 run 只有 s43、s44 通過 GQ(4/6 FAIL)。〔NFT 退化 CONFIRMED;DDPO DESCRIPTIVE〕
+- **診斷**:退化不只是 reward hacking(s42 的 7 次訓練中，M3 下降的 run 也退化);c_ref = 1e-4 在數值上幾乎沒有作用(reference/policy 梯度比 ≤ 1.6e-4);但把 regularization 加強只會讓模型「接近 Base」:Phase 2 中沒有任何 1.5 上的 NFT 設定通過 GQ(Phase 3 R0 EMA u50 通過，但 ΔM3 只有 +0.005)。
 - **Phase 3(組員規格)**:R0/R1/R2(M3、M3+Audiobox 平均、min)在 LR 4e-5、c_ref 1、50 updates 下全部貼近 Base(test |ΔM3| ≤ 0.015);只有 R0 EMA u50 通過 GQ,效果 +0.005 M3,單一 seed。
 - **真人盲聽**:尚未有正式分析(平台已上線，正式完成問卷數在最近狀態檔中為 0)。
 
@@ -57,7 +57,7 @@
 
    - NFT 頻譜變暗：重心 2167 → 632 Hz,4 kHz 以上能量比 0.0318 → 0.0005;晚期不穩(第 176–200 輪 grad norm 中位數 0.140,訓練 reward +0.166 → −0.300)。〔S02_08 §4.3〕
    - 同 checkpoint 在 D100 重評(5090):A3 NFT ΔM3 +0.242 [−0.057, +0.530]、ΔFAD +6.713 [+4.808, +8.090] → GQ FAIL;A1 DDPO ΔM3 +0.032 [−0.011, +0.075]、ΔFAD −0.420 [−0.806, −0.049]、ΔCLAP 下界 −0.0178 → GQ FAIL(CLAP 非劣界未過)。〔MVB〕
-5. **可支持的結論**:在這組正式設定下，NFT 拉高 M3、同時 CLAP/FAD/KL-PaSST 顯著變差;DDPO 幾乎不動。〔DESCRIPTIVE,單 seed〕
+5. **可支持的結論**:在這組正式設定下，NFT 的 M3 點估計上升，但 CI 跨 0(val 20 首 r0→200 +0.677 [−0.017, +1.29];只有 r150 的 +0.795 [+0.55, +1.03] 顯著，而 r150 不是事先固定的比較點;同 checkpoint 的 D100 重評 +0.242 [−0.057, +0.530] 也跨 0),同時 CLAP/FAD/KL-PaSST 三項顯著變差;DDPO 的 M3 與 FAD 幾乎不動，CLAP 小幅但顯著下降(−0.0179)。〔DESCRIPTIVE,單 seed;此 checkpoint 不符合「reward 改善」〕
 6. **不確定性**:演算法與 LR 同時改變，不能歸因於演算法;只有一個 seed;DDPO 的 M3 CI 半寬約 0.18,只能排除超過約 ±0.2 的變化;沒有人評。〔S02_08 §2.4、§4.3〕
 
 ---
@@ -74,7 +74,7 @@
    - 正式 NFT s42(job 1686,5090):ΔM3 −0.548 [−0.923, −0.184]、ΔFAD +11.306 [+8.624, +13.618]、ΔCLAP −0.1507、ΔKL +0.894 → **collapse 型**;s42 其餘 6 次重跑 ΔM3 −0.343 至 +0.249(CI 都沒有整段 > 0),ΔFAD +6.626 至 +8.626。
    - official-like light(100u):ΔM3 +1.434 [+1.294, +1.586]、ΔFAD +9.454 → hacking 型。
    - DDPO 也會退化：β .04 延長到 600 輪 s43 ΔFAD +3.364 [+2.083, +4.487]、s44 +1.164 [+0.457, +1.881](GQ FAIL);legacy T11(LR 2e-3)ΔFAD +18.238、T13(β = 0)+16.186。
-5. **結論**:正式 NFT 的品質退化每次都出現，但 M3 是否上升依 run 而定 → **不能只用 reward hacking 解釋**。〔DESCRIPTIVE,7 次重跑 + 2 seeds〕
+5. **結論**:正式 NFT 的品質退化每次都出現，但 M3 是否上升依 run 而定 → **不能只用 reward hacking 解釋**。〔DESCRIPTIVE,s42 共 7 次訓練(含原始 1686,即 6 次重跑)+ s43 + s44〕
 6. **不確定性**:「先 hacking、後 collapse 是同一條軌跡的兩個階段」只有 A3 一條完整軌跡支持，標為 HYPOTHESIS。〔S02_08 §6.3–6.4〕
 
 ### 3.2 M3 偏差探針(X05 / X06)
@@ -130,7 +130,7 @@
    - NFT 弱 reference 在 LR 4e-5:ΔFAD +0.336 / −0.216 / −0.119(s42/43/44),GQ FAIL / FAIL / NONINF。
    - DDPO β .04 在 LR 4e-5 / 1e-4:ΔM3 +0.005 [−0.004, +0.016] / +0.008 [−0.003, +0.021],ΔFAD +0.043 / +0.007,GQ NONINF / NONINF(幾乎完全不動)。
    - 同 LR 1e-4:DDPO − NFT 弱 reference ΔFAD −11.298 [−13.674, −8.576];DDPO − NFT c=1 ΔM3 −0.188 [−0.234, −0.146]、ΔFAD −0.457 [−0.796, −0.030]。
-   - NFT 在 LR 6e-4:弱 reference 崩壞(ΔM3 −2.789、ΔFAD +10.610);c = 1 ΔM3 +0.238、ΔFAD +0.643 [+0.144, +1.052] → FAIL。
+   - 同 LR 6e-4(單 seed):NFT 弱 reference 崩壞(ΔM3 −2.789、ΔFAD +10.610),對照同 LR 的 DDPO β .04 R04(5090 s42)ΔM3 −0.177、ΔFAD −0.461;NFT c = 1 ΔM3 +0.238、ΔFAD +0.643 [+0.144, +1.052] → FAIL。NFT 6e-4 兩臂的複驗 gate 為 FAIL(input check),尚未複驗。
    - 複驗 gate:`ddpo_lr4e5` NOT_QUALIFIED(下游永不啟動);另 3 個 gate 因 `_features.npz` 未登記而 FAIL(input check),已由 wave 26e 修正 lineage,`_r2` gate 待跑。〔MLR;HO §16–17〕
 5. **結論**:**相同名目 LR 不等於相同有效步長**;DDPO 在所有測試過的 LR(≤ 6e-4,200 輪)都幾乎不動，NFT 對 LR × reference 很敏感。〔DESCRIPTIVE,3 seeds 同向的交互作用;matched LR 新格為單 seed〕
 6. **不確定性**:matched LR 新格 s43/s44 尚未複驗;Q4 600 輪 14 項已被預註冊 gate 判 NOT_QUALIFIED,不會執行。〔HO §2〕
@@ -142,7 +142,7 @@
 3. **變數**:方法、c 或 β、checkpoint(50/100/200)、固定 bank vs on-policy 輸入、seed。
 4. **結果**
    - NFT(c = 1e-4):reference 梯度 ≤ policy 梯度的 1.6e-4;對一步 AdamW 位移的影響 ≤ 0.28%。換成 c = 1 時，弱 reference 訓練出的 r200 checkpoint 位移改變約 26–39%,c = 1 訓練的 run 約 5–9%。〔HO §3;RA〕〔CONFIRMED,3 seeds,一步局部〕
-   - DDPO(β .04,s42–s46):KL/policy 梯度比 2.87e-2 至 7.86e-2,KL 在一步中的份額 1.42e-2 至 8.06e-2;判定 SUPPORTED(DESCRIPTIVE)「正式 KL 項是 DDPO 更新中主動、拉回 Base 的部分」(配對評估 seeds 43、44)。`P2_B3_DDPO_s42_R04` FAIL(linearity guard .107 > .05),不重跑、不進分析。〔B3D;HO §11〕
+   - DDPO(β .04,s42–s46):DDPO B3 逐 seed(ckpt 50–200,bank 與 on-policy):`ratio @formal` s42 2.87e-2–5.03e-2、s43 3.72e-2–5.48e-2、s44 3.46e-2–6.73e-2、s45 3.45e-2–7.86e-2、s46 4.86e-2–6.08e-2;`disp change @formal`(一步位移改變比例)s42 0.49%–4.04%、s43 0.54%–1.48%、s44 0.38%–1.04%、s45 0.48%–2.46%、s46 0.74%–1.22%;`reg/pol in step` s42 1.60e-2–8.06e-2、s43 1.64e-2–3.65e-2、s44 1.42e-2–2.49e-2、s45 1.61e-2–7.70e-2、s46 2.04e-2–3.19e-2(欄名照 `b3_ddpo/ddpo_vs_nft_b3_table.md`);判定 SUPPORTED(DESCRIPTIVE)「正式 KL 項是 DDPO 更新中主動、拉回 Base 的部分」(配對評估 seeds 43、44)。`P2_B3_DDPO_s42_R04` FAIL(linearity guard .107 > .05),不重跑、不進分析。〔B3D;HO §11〕
 5. **結論**:正式 NFT 的 reference 項幾乎是惰性的;DDPO 的 KL 項在一步中是活的。〔NFT CONFIRMED;DDPO DESCRIPTIVE〕
 6. **不確定性**:B3 是 4 個固定 prompt 的局部一步幾何，**不能證明「DDPO 因為 KL 才穩定」**。〔RA〕
 
@@ -170,7 +170,7 @@
 
 1. **問題**:同一 NFT 配方換到 ACE-Step v1(3.5B)會不會一樣退化?
 2. **變數**:backbone;NFT formal(c 1e-4)與 c = 1,各 s42/s43/s44,5090;每臂只對 v1 自己的 Base(`P2_V1_base_evd`)比較。
-3. **執行狀態(已核對 ledger)**:`P2_V1_smoke_5090`、`P2_V1_smoke_ws2`、`P2_V1_base_evd`、`P2_V1_nft_formal_s42/s43/s44`、`P2_V1_nft_strong_s42/s43/s44`、`P2_V1_exp_gate_formal/strong` **全部作業 PASS**。v1 checkpoint:GitHub `ace-step/ACE-Step` @ `2571b814`,weights manifest sha256 `5a360f6d…c945`(`expr4_phase3_wt/expr4/ext/docs/PHASE2_V1_IMPL.md`)。v1 DDPO:已實作、已合併到 phase3 分支(commit a10f8ad),本機沒有部署紀錄 → **尚未執行**。〔LEAD;V1D〕
+3. **執行狀態(已核對 ledger)**:`P2_V1_smoke_5090`、`P2_V1_smoke_ws2`、`P2_V1_base_evd`、`P2_V1_nft_formal_s42/s43/s44`、`P2_V1_nft_strong_s42/s43/s44`、`P2_V1_exp_gate_formal/strong` **全部作業 PASS**。v1 checkpoint:GitHub `ace-step/ACE-Step` @ `2571b814`,weights manifest sha256 `5a360f6d…c945`(`expr4_phase3_wt/expr4/ext/docs/PHASE2_V1_IMPL.md`)。v1 DDPO:已實作、已合併到 phase3 分支(commit a10f8ad);**待審查，未部署，尚未執行**。〔LEAD;V1D〕
 4. **結果**〔V1T〕
    - v1 Base 絕對值:M3 −1.372、FAD 8.88、CLAP 0.1580;v1 Base − 1.5 Base:ΔM3 −0.544、ΔFAD +2.174、ΔCLAP −0.0743、ΔKL +0.640(不同模型，描述性)。
    - v1 NFT formal s42/43/44:ΔM3 +0.748 / +0.880 / +1.059;ΔFAD −0.766 / −1.138 / −0.860;ΔKL −0.173 / −0.124 / −0.175 → **GQ PASS ×3**。同配方在 1.5:ΔFAD +11.306 / +4.572 / +2.711 → FAIL ×3。DiD ΔFAD −12.072 / −5.710 / −3.571(CI 皆 < 0)。
@@ -236,7 +236,7 @@
 | 26g:Adaptive Reference V2(`pi_rl`、`pi_ema_db` + 同卡對照，5070 Ti) | 下限 0.1 + 速率限制 0.25(+ EMA 訊號、死區)能否消除 V1 震盪 | **已部署**(plan `1c68be13`);gate 修正 A1 在結果前完成;尚無結果;s43/s44 留在 `ext/gated/` 未部署 | DR26G;AR2 |
 | P3E:R0/R1/R2 延長到 100/200 updates、R3 = Audiobox-only、多 seed、matched update | 檢驗 near-null 是否只是步數不足 | **已實作，未部署，等組員同意**(`codex/x-p3ext` 303b0ea;另有 consent.json 機械閘) | HO §18;SCH |
 | Matched-shape regularization(`codex/x-reg`) | DDPO 用 velocity-MSE、NFT 用 DDPO 加權 MSE | 實作中，完成後需審查 | SCH;HO §5 |
-| v1 DDPO(`codex/x-v1ddpo` → 合併 a10f8ad) | 補齊 backbone × method 四格 | 已實作並合併，本機無部署紀錄(待審查/部署) | V1D;git log |
+| v1 DDPO(`codex/x-v1ddpo` → 合併 a10f8ad) | 補齊 backbone × method 四格 | 已部署(wave 26h,12/21 05:57:47Z,獨立審查 ADOPT),排在 Phase 3 s44 之後，尚無結果 | V1D;git log |
 | Rubric 完整移植(`codex/x-rubric`) | r32/α64、40 步/shift 3、fp32、EMA evaluation | 實作中;EMA evaluation 留待後續批次 | SCH |
 | 真人盲聽 | 真人偏好 | 平台上線，正式統計 **PENDING** | BL |
 
@@ -245,24 +245,24 @@
 ## 6. 最重要的研究發現(依證據強度排序)
 
 1. **正式 DiffusionNFT 設定在 ACE-Step 1.5 上穩定造成品質退化。** 9 次訓練(s42 兩卡 7 次 + s43 + s44)全部 GQ FAIL,ΔFAD 最小 +2.711,CI 全部 > 0。〔CONFIRMED〕〔MVB〕
-2. **M3 上升 ≠ 品質改善，而且退化不只是 reward hacking。** s43/s44 是 M3 ↑ + 品質 ↓(hacking);s42 重跑 M3 −0.548 時一樣退化(collapse)。M3 有可量測的 low-pass 偏差(X05 交互 +0.304;Stage 0 6 kHz LPF +0.131)。〔CONFIRMED(偏差)/ DESCRIPTIVE(分類)〕
-3. **c_ref = 1e-4 在數值上幾乎惰性，但「加強 regularization」只能把模型留在 Base 附近。** B3:reference/policy 梯度比 ≤ 1.6e-4;劑量 c 0.3 → 3 讓 ΔM3 +0.528 → +0.051、ΔFAD +1.442 → +0.275 一起收斂;1.5 上沒有任何 NFT 臂通過 GQ(最好 NONINF)。〔CONFIRMED(B3、代數)/ DESCRIPTIVE(劑量、AR)〕
+2. **M3 上升 ≠ 品質改善，而且退化不只是 reward hacking。** s43/s44 是 M3 ↑ + 品質 ↓(hacking);s42 原始 run(1686)M3 −0.548 時一樣退化(collapse)。M3 有可量測的 low-pass 偏差(X05 交互 +0.304;Stage 0 6 kHz LPF +0.131)。〔CONFIRMED(偏差)/ DESCRIPTIVE(分類)〕
+3. **c_ref = 1e-4 在數值上幾乎惰性，但「加強 regularization」只能把模型留在 Base 附近。** B3:reference/policy 梯度比 ≤ 1.6e-4;劑量 c 0.3 → 3 讓 ΔM3 +0.528 → +0.051、ΔFAD +1.442 → +0.275 一起收斂;Phase 2 中 1.5 上沒有任何 NFT 臂通過 GQ(最好 NONINF;Phase 3 R0 EMA u50 雖判 PASS,但 ΔM3 只有 +0.005)。〔CONFIRMED(B3、代數)/ DESCRIPTIVE(劑量、AR)〕
 4. **相同名目 LR 不是公平比較。** 同 LR 1e-4:DDPO ΔM3 +0.008、ΔFAD +0.007;NFT 弱 reference ΔFAD +11.306。NFT 的退化集中在高 LR × 弱 reference(Q4 交互 FAD +10.8 / +4.4 / +2.9,3 seeds 同向)。〔DESCRIPTIVE〕
 5. **訓練隨機性很大，prompt CI 會低估它。** 同設定同卡 FAD 13.6–18.0;rep3 − rep2 ΔFAD +0.924 [+0.344, +1.584]。訓練 seed 才是複驗單位。〔CONFIRMED〕
 6. **Audiobox 只能部分補償 M3 的偏差。** offline 能抓到 B2 型 collapse(AB z −0.709)並懲罰 LPF,但不會懲罰 M3-hacking 候選(R1 仍給 +0.986 / +1.112)。Phase 3 訓練三臂都貼近 Base,訓練面沒有證據。〔DESCRIPTIVE〕
-7. **同一 NFT 配方在 ACE-Step v1 通過 GQ(3/3 seeds)、在 1.5 退化(3/3)。** 可信的描述性差異，但混雜模型大小、vocoder、text encoder、Base 品質等多項因素。〔DESCRIPTIVE,3 seeds〕
+7. **同一正式 NFT 配方(c_ref 1e-4)在 ACE-Step v1 通過 GQ(3/3 seeds;c = 1 為 2/3)、在 1.5 退化(3/3)。** 可信的描述性差異，但混雜模型大小、vocoder、text encoder、Base 品質等多項因素。〔DESCRIPTIVE,3 seeds〕
 
 ---
 
 ## 7. 十個關鍵問題(每題標示證據等級)
 
 **Q1. 為什麼 Original NFT 發生品質退化?**
-- 已確認證據:①正式設定 9 次訓練全部退化〔MVB〕;②c_ref = 1e-4 的 reference 梯度 ≤ policy 的 1.6e-4,一步位移影響 ≤ 0.28%,等於幾乎沒有拉回 Base 的力量;NFT 的 old policy soft update 只跟隨目前策略、不錨定 Base〔HO §3;S02_08 §3.5〕;③退化需要「高 LR × 弱 reference」:LR 4e-5 時同樣弱 reference 的 ΔFAD 只有 +0.336 / −0.216 / −0.119〔MLR〕;④退化型態是頻譜變暗(D100 重心 Base 1755 Hz → 1686 run 622 Hz)〔ABS〕。
+- 已確認證據:①正式設定 9 次訓練全部退化〔MVB〕;②c_ref = 1e-4 的 reference 梯度 ≤ policy 的 1.6e-4,一步位移影響 ≤ 0.28%,等於幾乎沒有拉回 Base 的力量;NFT 的 old policy soft update 只跟隨目前策略、不錨定 Base〔HO §3;S02_08 §3.5〕;③在 Q4 的 2×2 格子(LR 4e-5 / 1e-4 × c 1e-4 / 1)內，退化集中在高 LR × 弱 reference 那一格，FAD 交互作用三個 seed 的 CI 都 > 0;LR 4e-5 時同樣弱 reference 的 ΔFAD 只有 +0.336 / −0.216 / −0.119〔MLR〕。這是 DESCRIPTIVE 的交互作用，不能證明「高 LR 加弱 reference」是退化的必要條件;④退化型態是頻譜變暗(D100 重心 Base 1755 Hz → 1686 run 622 Hz)〔ABS〕。
 - 可能解釋:M3 偏好較暗的聲音(X05、Stage 0),給了 drift 方向;加上幾乎沒有 reference 約束，大步長下最佳化失穩(Phase 1 晚期 grad norm 上升、訓練 reward 回落)。
 - 尚未驗證假說:「先 hacking、後 collapse 是同一條軌跡的兩階段」;「M3 只在 Base 頻譜支持內可信」。〔S02_08 §5.4、§6.4〕
 
 **Q2. 為什麼 DDPO 相對穩定?**
-- 已確認證據(DESCRIPTIVE):DDPO 在 200 輪內幾乎不動(β .04 六個 run ΔM3 −0.177 至 +0.105;LR 4e-5 / 1e-4 ΔM3 +0.005 / +0.008)〔MVB;MLR〕;B3 顯示 KL 項在一步中是活的、拉回 Base(KL/policy 梯度比 2.87e-2–7.86e-2)〔B3D〕。
+- 已確認證據(DESCRIPTIVE):DDPO 在 200 輪內幾乎不動(β .04 六個 run ΔM3 −0.177 至 +0.105;LR 4e-5 / 1e-4 ΔM3 +0.005 / +0.008)〔MVB;MLR〕;B3 顯示 KL 項在一步中是活的、拉回 Base(`ratio @formal` 依 seed 介於 2.87e-2 與 7.86e-2,`disp change @formal` 依 seed 介於 0.38% 與 4.04%,逐 seed 範圍見 §3.6)〔B3D〕。但 β .04 的 200 輪 run 只有 s43、s44 通過 GQ,R04、R02、s45、s46 都因 CLAP 下界或 KL 上界未過而 FAIL;Phase 1 的 A1 checkpoint 也因 CLAP 下界 FAIL。
 - 但「穩定」只是「200 輪內動得很少」:延長到 600 輪(ΔFAD +3.364 / +1.164)、LR 2e-3(T11 ΔFAD +18.238)、β = 0(T13 ΔFAD +16.186)都會退化。〔MVB;S02_08 §6.3〕
 - 可能解釋:KL 錨定 Base + 有效步長小。尚未驗證：B3 是局部一步幾何，不能證明「因為 KL 才穩定」;26f cross-matched 臂(DDPO β 9.03e-4)會直接檢驗，若 |ΔM3| ≤ .05,較可能是估計器或 LR 而非 regularizer 強度。〔W26F §B〕
 
@@ -278,7 +278,7 @@
 - 結論:**在我們的設定下 c = 1e-4 確實過弱(幾乎惰性)**〔已確認〕;但「過弱是退化的唯一原因」或「調強就能改善」都不成立(見 Q6)。
 
 **Q5. 相同 LR 是否代表公平比較?** 否。
-- 已確認證據(DESCRIPTIVE):同 LR 1e-4,DDPO 幾乎不動(ΔFAD +0.007),NFT 弱 reference ΔFAD +11.306、c = 1 ΔM3 +0.196;同 LR 6e-4,NFT 弱 reference 崩壞(ΔM3 −2.789)。表頭明載「matched nominal LR does not mean matched effective step size」。〔MLR;MLRX〕
+- 已確認證據(DESCRIPTIVE):同 LR 1e-4,DDPO 幾乎不動(ΔFAD +0.007),NFT 弱 reference ΔFAD +11.306、c = 1 ΔM3 +0.196;同 LR 6e-4(單 seed):NFT 弱 reference 崩壞(ΔM3 −2.789、ΔFAD +10.610),同 LR 的 DDPO R04 則是 ΔM3 −0.177、ΔFAD −0.461;NFT 6e-4 的複驗 gate FAIL(input check)。表頭明載「matched nominal LR does not mean matched effective step size」。〔MLR;MLRX〕
 - 可能解釋：兩法的 loss 尺度、估計器變異、on/off-policy 取樣都不同，AdamW 下的有效位移也不同。
 - 尚未驗證:matched displacement / matched KL budget 的比較(matched-shape regularization 實作中;matched-LR s43/s44 複驗等 26e gate)。
 
@@ -302,7 +302,7 @@
 - 尚未驗證:是步數不足(D-STEP)、EMA 稀釋(D-EMA)還是強 reference 平衡(D-REF)——診斷結果在本機文件來源未載明;延長到 100/200 updates(P3E)等組員同意。
 
 **Q10. ACE-Step v1/v1.5 是否存在可信的差異?**
-- 已確認證據(DESCRIPTIVE,3 seeds 同向):同一正式 NFT 配方在 v1 GQ PASS 3/3、在 1.5 FAIL 3/3;DiD ΔFAD −12.072 / −5.710 / −3.571,CI 皆 < 0。作為「backbone × 配方」的描述性差異是可信的。〔V1T〕
+- 已確認證據(DESCRIPTIVE,3 seeds 同向):同一正式 NFT 配方(c_ref 1e-4)在 v1 GQ PASS 3/3(c = 1 為 2/3)、在 1.5 FAIL 3/3;DiD ΔFAD −12.072 / −5.710 / −3.571,CI 皆 < 0。作為「backbone × 配方」的描述性差異是可信的。〔V1T〕
 - 不能說:「v1 比較好」或「backbone 是原因」。v1 Base 本身比 1.5 Base 差(ΔFAD +2.174、ΔCLAP −0.0743),兩者在大小、shift、text encoder、vocoder 頻寬都不同;v1 NFT 仍讓重心下降約 0.9–1.1 kHz;沒有 v1 DDPO、沒有人評。〔V1T 表頭〕
 
 ---
