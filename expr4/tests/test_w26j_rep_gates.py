@@ -431,6 +431,18 @@ def test_reg_ddpo_c_failed_is_hold(tree):
     assert rec["roles"]["equivalence"] is None and DDPO_C not in rec["inputs"] and DDPO_C not in rec["gq_vs_base"]
 
 
+def test_reg_ddpo_no_trigger_is_not_qualified(tree):
+    tree.arm(DDPO_X, m3=.7, d=4e-3, **GQ_PASS)          # |dM3| = .70 and D ratio exactly 2: neither triggers
+    tree.arm(DDPO_N, d=2e-3, **GQ_PASS)
+    tree.arm(DDPO_C, d=2e-3, **GQ_PASS)
+    res, rec = _reg_gate(tree, "P2X_REG_rep_gate_ddpo")
+    assert rec["decision"] == "NOT_QUALIFIED" and res["failed"] == ["scientific_gate_not_qualified"]
+    assert rec["outcome"] == "NO_MEASURABLE_DIFFERENCE_AT_PREREGISTERED_THRESHOLDS" and rec["g2_applied"] is True
+    assert _on(rec["conditions"]) == [] and not rec["g1_implementation_equivalence"]["hold"]
+    assert rec["conditions"]["T4_drift_ratio"]["ratio"] == 2.0
+    assert rec["conditions"]["T2_m3_point"]["abs_delta"] == pytest.approx(.7)
+
+
 @pytest.mark.parametrize("cause,kw", [("gq_differs_from_control", GQ_FAIL), ("fad_point_vs_control", {"shift": .5}),
                                       ("m3_point_vs_control", {"m3": -.85})])
 def test_reg_ddpo_c_differs_is_hold(tree, cause, kw):
@@ -682,6 +694,8 @@ def test_replicate_changes_only_the_allowed_fields(i, tmp_path):
     a["lora"].pop("init_seed"), b["lora"].pop("init_seed")
     a["ext"]["changed"].remove("seed")
     a["ext"].pop("seed", None)
+    if "ext" not in b:                       # formal s42 control (overrides {}): no train.ext block at all
+        assert not src["overrides"] and a.pop("ext") == {"changed": []}
     assert a == b                                                        # nothing but the seed differs from s42
     assert R.optional_code(e) == R.optional_code(src)                    # same code record (reference_term -> reg_match)
 
