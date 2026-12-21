@@ -218,7 +218,7 @@
 | B2(formal NFT s42 r200) | +0.3119 | −0.6123 | −0.11359 | +0.5226 | +5.893 | FAIL |
 | B3(NFT c=1 s42 r200) | +0.2070 | +0.2100 | +0.00707 | +0.0188 | +0.462 | FAIL |
 
-   - validation(20 prompts;KL/FAD 用 19 首):LEAD 摘要 u10–u50 Base M3 −0.922、z_AB −0.129、FAD 9.31;三臂 M3 −0.931…−0.915、z_AB −0.144…−0.119、FAD 9.31–9.39、|ΔCLAP| ≤ .005、ΔKL −.026…+.003;LoRA 相對 drift ≈ 2e-4。HO §17 的 s42 u5–u50 摘要為 |ΔM3| ≤ 0.02、|Δz_AB| ≤ 0.02、|ΔCLAP| ≤ 0.006、|ΔKL| ≤ 0.02、|ΔFAD| ≤ 0.11。**兩份摘要的 KL 範圍不一致(−.026 vs ≤ .02),18:00 版需回原始 validation 表核對。**
+   - validation(20 prompts;KL/FAD 用 19 首):LEAD 摘要 u10–u50 Base M3 −0.922、z_AB −0.129、FAD 9.31;三臂 M3 −0.931…−0.915、z_AB −0.144…−0.119、FAD 9.31–9.39、|ΔCLAP| ≤ .005、ΔKL-PaSST 介於 −.009 與 +.017 之間(已核對原始表:`P3_RAWEMA_R*_S*/p3_ckpt_eval.json`,R0–R2 的 raw/EMA、u5–u50 共 48 個平均值);LoRA 相對 drift ≈ 2e-4。HO §17 的 s42 u5–u50 摘要為 |ΔM3| ≤ 0.02、|Δz_AB| ≤ 0.02、|ΔCLAP| ≤ 0.006、|ΔKL| ≤ 0.02、|ΔFAD| ≤ 0.11,與原始表一致(先前 lead 摘要中的「−.026…+.003」有誤，已更正)。
    - 一致性檢查:B2 在 Phase 3 test 的 ΔCLAP −0.11359、ΔKL +0.5226、ΔFAD +5.893,與 Phase 1 test 的 NFT − Base(−0.1136、+0.523、+5.89)一致。〔P3T;S02_08 §4.3〕
 5. **結論**:三種 reward 在這個配方下都貼近 Base,與預註冊預期的 near-null 一致;R0 EMA u50 的 GQ PASS 效果極小(+0.005 M3),單 seed。〔DESCRIPTIVE〕
 6. **不確定性**:policy 幾乎沒動，所以**無法**從訓練結果判斷 ensemble 是否有幫助;D-STEP / D-EMA / D-REF 診斷結果在本機文件中來源未載明;calibration 正式版已由 P3_CAL 產生(HO §15–16),數值細節本文件未核對。
