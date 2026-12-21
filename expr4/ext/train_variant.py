@@ -64,12 +64,16 @@ Overrides (YAML `overrides:`; values equal to the formal ones are no-ops, so `se
                                reward_corrected (per clip, ";"-joined) and rc_phi_nan, only when RC is active.
                                Validation and EVD keep the raw M3. eval.py / eval_common.py join the checkpoint code
                                record of RC runs.
-  backend: acestep_v1          ACE-Step v1 3.5B instead of the formal ACE-Step 1.5 Base (PHASE2_V1_IMPL.md; NFT only):
+  backend: acestep_v1          ACE-Step v1 3.5B instead of the formal ACE-Step 1.5 Base (PHASE2_V1_IMPL.md):
                                train.acestep -> algorithms/policy_v1.V1_ACESTEP (pinned weights revision, manifest
                                sha256, upstream commit, 50 steps, shift 3, omega 0, CFG 1, 108 frames cut to
                                duration_s), lora.target_modules -> [to_q, to_k, to_v, to_out.0]. The run builds
                                policy_v1.ExprV1Policy, generates its own round-0 validation (the formal round 0 is the
                                1.5 model) and adds policy_v1.code_record() to its checkpoint code record.
+                               ddpo + backend (PHASE2X_V1DDPO_PREREG.md): the same train section (train.ddpo unchanged:
+                               flow_sde, noise 0.7, clip, beta, parity rules); only V1_DDPO_OVERRIDES may accompany it;
+                               the run builds policy_v1_ddpo.ExprV1DDPOPolicy (Flow-SDE trajectories on the v1 grid) and
+                               also adds policy_v1_ddpo.code_record() to its checkpoint code record.
   --- ported from the teammate branch 9954a3b (review RUBRIC_BRANCH_REVIEW_9954a3b.md, fixes F2-F4; Phase 3) ---
   prompts_per_round P          train.prompts_per_round (P > 1: diffusion_nft only, not with adaptive_g / prompt_sampling /
                                reward_correction). One update = P prompts x G clips (prompts (r-1)P .. rP-1 of the train
@@ -138,6 +142,7 @@ BATCH_FIELDS = ["prompts_per_round", "batch_reward_std", "zero_signal_skipped"] 
 EMA_KEYS = ("decay", "use_for_eval", "warmup")
 ZERO_SIGNAL = ("step", "skip")
 PORTED_KEYS = ("prompts_per_round", "batch_std_mode", "batch_std_floor", "ema", "zero_signal")
+V1_DDPO_OVERRIDES = ("backend", "seed", "rounds", "prompt_order", "kl_beta", "learning_rate")   # validated with v1 DDPO
 ADAPTIVE_G ={"first": 2, "expand_to": 8, "warmup": 10, "budget": 800, "max_rounds": 400}
 PROMPT_SAMPLING = {"mix": 0.8, "ema": 0.5, "quantile": 90.0, "iw_clip": [0.2, 5.0]}
 METHOD_ALIASES = {"ddpo": "ddpo", "nft": "diffusion_nft", "diffusion_nft": "diffusion_nft"}
@@ -409,7 +414,13 @@ def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int
         name = str(ov["backend"])
         if name != "acestep_v1":
             raise ValueError(f"backend {name!r} unknown (only acestep_v1; the formal ACE-Step 1.5 Base needs no override)")
-        need("diffusion_nft", "backend")
+        if method == "ddpo":                            # v1 DDPO (PHASE2X_V1DDPO_PREREG.md): validated overrides only
+            extra = sorted(set(ov) - set(V1_DDPO_OVERRIDES))
+            if extra:
+                raise ValueError(f"backend acestep_v1 with ddpo cannot be combined with {extra} (not validated with "
+                                 f"the v1 DDPO policy; allowed {list(V1_DDPO_OVERRIDES)})")
+        else:
+            need("diffusion_nft", "backend")
         clash = sorted(k for k in PORTED_KEYS if k in ov) + (["advantage: batch_std"]
                                                              if str(ov.get("advantage")) == "batch_std" else [])
         if clash:                                       # F4: the ported paths are not validated with ExprV1Policy
@@ -724,6 +735,9 @@ class ExtTrainer(T.Trainer):
         if self.x.get("backend") == "acestep_v1":                  # v1 runs: policy_v1.py + pinned upstream / weights
             from algorithms import policy_v1 as V1
             rec.update(V1.code_record())
+            if self.method == "ddpo":                               # v1 DDPO runs only: the Flow-SDE module
+                from algorithms import policy_v1_ddpo as V1D
+                rec.update(V1D.code_record())
         ar = self.x.get("adaptive_reference")
         if ar and ar.get("controller") in AR_V2_CONTROLLERS:        # V2 controllers: record the module (only then)
             f = HERE / "adaptive_ref_v2.py"
@@ -1357,6 +1371,11 @@ def policy_config_problems(policy, cfg: dict) -> list[str]:
                 out.append("policy time grid differs from (steps, shift) of the config")
         except ImportError:                                   # no GCCA on the path (pure unit tests)
             pass
+    if (tc.get("ext") or {}).get("backend") == "acestep_v1" and getattr(policy, "noise_level", None) is not None:
+        d = tc["ddpo"]                                        # v1 DDPO policy: its Flow-SDE law is the config's
+        if (policy.transition_type, float(policy.noise_level)) != (d["transition"], float(d["noise_level"])):
+            out.append(f"policy Flow-SDE ({policy.transition_type}, {policy.noise_level}) != config "
+                       f"({d['transition']}, {d['noise_level']})")
     plc = getattr(policy, "lora_cfg", None)
     if isinstance(plc, dict):
         for k in ("r", "alpha"):
@@ -1480,7 +1499,9 @@ def run(cfg: dict, exp: dict, out, log=None, *, policy=None, reward=None, evd_fn
         evd_ok = done and verify_evd(p, final_round(p))[0]
         if not (done and evd_ok):
             if policy is None:
-                if (p["cfg"]["train"].get("ext") or {}).get("backend") == "acestep_v1":
+                if (p["cfg"]["train"].get("ext") or {}).get("backend") == "acestep_v1" and p["method"] == "ddpo":
+                    from algorithms.policy_v1_ddpo import build_policy_v1_ddpo as build_policy
+                elif (p["cfg"]["train"].get("ext") or {}).get("backend") == "acestep_v1":
                     from algorithms.policy_v1 import build_policy_v1 as build_policy
                 else:
                     from algorithms.policy import build_policy
@@ -1562,7 +1583,21 @@ def _rc_row_ok(row: dict, rc: dict, tc: dict) -> bool:
                 and int(row.get("rc_phi_nan") or 0) == want["phi_nan"] and adv_ok)
 
 
-def _log_checks(rd: Path, tc: dict) -> dict:
+def _ddpo_log_checks(rows: list[dict], gates: dict) -> dict:
+    """v1 DDPO smoke gates (YAML `ddpo_gates`, PHASE2X_V1DDPO_PREREG.md): total parity events (per-element replay /
+    rollout log-prob gap > train.ddpo.parity.record_above) <= parity_events_max; '_' entries are reported only."""
+    if set(gates) != {"parity_events_max"}:
+        raise ValueError(f"ddpo_gates must be exactly {{parity_events_max}}, got {sorted(gates)}")
+    col = lambda k: [float(x[k]) for x in rows if x.get(k) not in (None, "")]          # noqa: E731
+    ev = col("ddpo_parity_events")
+    return {"ddpo_parity_events_le_max": bool(rows) and len(ev) == len(rows) and sum(ev) <= int(gates["parity_events_max"]),
+            "_ddpo_parity_events": sum(ev), "_ddpo_logprob_check_max": max(col("logprob_check_max"), default=None),
+            "_ddpo_mean_gap_max": max(col("ddpo_mean_gap_max"), default=None),
+            "_ddpo_first_pass_max": max(col("ddpo_first_pass_max"), default=None),
+            "_ddpo_kl_mean": (sum(col("ddpo_kl")) / len(col("ddpo_kl"))) if col("ddpo_kl") else None}
+
+
+def _log_checks(rd: Path, tc: dict, ddpo_gates: dict | None = None) -> dict:
     rows = C.read_csv(rd / "training_log.csv")
     res = C.read_csv(rd / "resources.csv") if (rd / "resources.csv").is_file() else []
     gn = [float(x["grad_norm"]) for x in rows]
@@ -1578,6 +1613,8 @@ def _log_checks(rd: Path, tc: dict) -> dict:
         hooks["timesteps_stratified"] = bool(rows) and all(
             [stratum(int(t), steps, n) for t in clip.split(",")] == list(range(n))
             for x in rows for clip in x["timesteps"].split("|"))
+    if ddpo_gates is not None:                          # v1 DDPO smoke only (None = every other smoke, unchanged)
+        hooks.update(_ddpo_log_checks(rows, ddpo_gates))
     return {**hooks, "grad_finite_nonzero": all(math.isfinite(g) and g > 0 for g in gn),
             "rewards_finite": bool(rw) and all(math.isfinite(v) for v in rw),
             "one_step_per_round": [int(x["optimizer_steps"]) for x in rows] == [1] * len(rows),
@@ -1601,6 +1638,19 @@ def run_smoke(cfg: dict, exp: dict, out: Path, log, *, policy=None, reward=None,
     checks, counts, expected, notes, report = {}, {}, {}, ["SMOKE - not a result"], {"variants": {}}
     try:
         base = formal_base(cfg)
+        v1 = [(v.get("overrides") or {}).get("backend") == "acestep_v1" for v in exp["variants"]]
+        if any(v1) and not all(v1):
+            raise ValueError(f"{exp_id}: a smoke cannot mix ACE-Step 1.5 and v1 variants (one policy per smoke)")
+        if exp.get("ddpo_gates") is not None and not (all(v1) and all(_method(v) == "ddpo" for v in exp["variants"])):
+            raise ValueError(f"{exp_id}: ddpo_gates apply to a smoke whose variants are all v1 DDPO")
+        if policy is None and all(v1):                  # v1 smoke (PHASE2X_V1DDPO_PREREG.md): built at the base init seed
+            m0 = "ddpo" if any(_method(v) == "ddpo" for v in exp["variants"]) else "diffusion_nft"
+            vcfg = apply_overrides(base, m0, {"backend": "acestep_v1"})
+            if m0 == "ddpo":
+                from algorithms.policy_v1_ddpo import build_policy_v1_ddpo as build_v1
+            else:
+                from algorithms.policy_v1 import build_policy_v1 as build_v1
+            policy = build_v1(vcfg)
         if policy is None:
             from algorithms.policy import build_policy
             policy = build_policy(base)
@@ -1644,7 +1694,8 @@ def run_smoke(cfg: dict, exp: dict, out: Path, log, *, policy=None, reward=None,
             counts[name], expected[name] = cnt, want
             checks[f"{name}_run_verified"] = not bad
             checks[f"{name}_counts"] = cnt == want
-            lc = _log_checks(p["run_dir"], p["cfg"]["train"])
+            lc = (_log_checks(p["run_dir"], p["cfg"]["train"]) if exp.get("ddpo_gates") is None else
+                  _log_checks(p["run_dir"], p["cfg"]["train"], ddpo_gates=dict(exp["ddpo_gates"])))
             for k, x in lc.items():
                 if not k.startswith("_"):
                     checks[f"{name}_{k}"] = x

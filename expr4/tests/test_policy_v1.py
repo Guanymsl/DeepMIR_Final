@@ -81,8 +81,10 @@ def test_backend_override_resolution(cfg):
     s = TV.apply_overrides(cfg, "diffusion_nft", {"backend": "acestep_v1", "nft.reference_coefficient": 1.0, "seed": 43})
     assert s["train"]["diffusion_nft"]["reference_coefficient"] == 1.0 and s["train"]["lora"]["init_seed"] == 43
     assert s["train"]["acestep"]["backend"] == "acestep_v1"
-    with pytest.raises(ValueError, match="applies to diffusion_nft only"):
-        TV.apply_overrides(cfg, "ddpo", {"backend": "acestep_v1"})
+    d = TV.apply_overrides(cfg, "ddpo", {"backend": "acestep_v1"})             # v1 DDPO: PHASE2X_V1DDPO_PREREG.md
+    assert d["train"] == out["train"] and d["train"]["ddpo"] == cfg["train"]["ddpo"]  # (tests/test_v1_ddpo.py)
+    with pytest.raises(ValueError, match="with ddpo cannot be combined"):
+        TV.apply_overrides(cfg, "ddpo", {"backend": "acestep_v1", "advantage": "rank"})
     for bad in ("acestep_v15", "v1", "ACE-Step-v1"):
         with pytest.raises(ValueError, match="backend"):
             TV.apply_overrides(cfg, "diffusion_nft", {"backend": bad})

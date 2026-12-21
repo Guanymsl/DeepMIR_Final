@@ -1,0 +1,35 @@
+# PHASE2X_V1DDPO_PREREG.md section 5: real-model smoke of the ACE-Step v1 Flow-SDE DDPO path (algorithms/policy_v1_ddpo.py)
+# on the RTX 5090. SMOKE - not a result. 3 formal-DDPO rounds (method ddpo, backend acestep_v1, real M3) through ExtTrainer
+# with the resume test after round 2, no EVD. Gates (all must hold): run verified, counts, gradient finite and > 0, rewards
+# finite, one optimizer step per round, resume restores the state, zero DDPO parity events (ddpo_gates), trainer reserved
+# VRAM / card memory within the 5090 limits. algorithms/ddpo.py aborts the run on a time-grid or std mismatch, a parity
+# gap above train.ddpo.parity.abort_above or a first-pass log-ratio above first_pass_limit.
+# minutes_estimate 10: v1 load with the full weight sha256 check (~2-3 min), own round-0 validation (20 clips), 3 rounds
+# (~11 s each), round-3 validation (20 clips); controller minutes = 3 x estimate.
+id: P2_V1D_smoke
+type: train_variant
+question: 'SMOKE (not a result): 3 real formal-DDPO rounds on ACE-Step v1 3.5B (Flow-SDE rollouts on the v1 grid) with
+  checkpoint restore and the zero-parity-event gate, RTX 5090, no EVD; PHASE2X_V1DDPO_PREREG.md.'
+limits:
+  trainer_vram_reserved_gb: 30.0
+  gpu_used_gb: 31.5
+ddpo_gates:
+  parity_events_max: 0
+variants:
+- name: v1d_ddpo3
+  method: ddpo
+  resume_test: true
+  resume_after: 2
+  overrides:
+    backend: acestep_v1
+    rounds: 3
+expected: {}
+minutes_estimate: 10
+controller:
+  lane: 0
+  priority: 152
+  minutes: 30
+  mem_gb: 48
+  cpus: 8
+  after: [P2_V1_smoke_5090]
+  after_ended: [P3X_TEST_R0_s44, P3X_TEST_R1_s44, P3X_TEST_R2_s44]
