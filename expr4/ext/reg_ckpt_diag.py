@@ -32,7 +32,8 @@ Shapes at the target method's matched mean (MATCHED; the arms' own coefficients)
   DDPO  constant  c = 4.428e-3 * MSE_sde            profile  0.04 * w_j * MSE_sde   (= 0.04 KL_j, the formal term)
   NFT   constant  c = 1e-4 * MSE_fwd                profile  1e-4 * w_j / wbar * MSE_fwd
 w_j = b_j^2 / (2 sigma_j^2) from the policy's transition (reg_match.kl_weights, checked against the configured grid).
-Gradients are means over the pairs of a prompt (training normalisation 1 / (G n)); pooled = mean over prompts; 5
+Gradients are plain means over the K pairs of a prompt (clips carry 13/13/12/12 of them; a training round's 1 / (G n)
+is the same kind of pair mean); pooled = mean over prompts; 5
 t-bands j in [10 b, 10 b + 10) for the pooled split.
 
 Recorded per checkpoint: matched gradient ratios ||g_reg|| / ||g_pol|| per shape (per prompt and pooled), cosines
@@ -42,7 +43,7 @@ change ||d_s - d_0|| / ||d_0||, analytic AdamW decomposition with its policy / r
 to the reference, mean MSE_sde, KL, MSE_fwd, by band). Gates (each a named failure): every analytic AdamW error <=
 ADAMW_TOLERANCE (1e-3); KL value parity |sum KL - sum w MSE_sde| / |sum w MSE_sde| <= parity_tolerance at every
 checkpoint, and for DDPO targets the pooled gradient parity ||sum g_KL - sum w g_MSE_sde|| / ||sum w g_MSE_sde|| <=
-parity_tolerance (1e-3, pre-registered; never raised); counts == expected. Output: reg_ckpt_diag.json and
+parity_tolerance (PARITY_TOLERANCE = 1e-3, pre-registered; a YAML value that differs is refused); counts == expected. Output: reg_ckpt_diag.json and
 reg_ckpt_pairs.csv. Smoke (P2X_REG_smoke `reg_ckpt_diag`): smoke() on the smoke sub-runs, same code.
 """
 from __future__ import annotations
@@ -178,8 +179,7 @@ def _ddpo_pair(policy, tr, j, adv, clip, noise_seed, pars):
         out = policy.log_probability(tr, j)
         ref_mean, ref_v = out[2].detach().float(), out[3].detach().float()
         del out
-    with torch.no_grad():
-        old = policy.log_probability(tr, j)[1][0].detach()
+    old = policy.log_probability(tr, j)[1][0].detach()          # training layout (grad mode), as ddpo_update
     frames, channels = tr.xs.shape[-2:]
     _, joint, mean, v = policy.log_probability(tr, j)
     loss, _, _ = ppo_loss((joint[0] - old) / (frames * channels), adv.to(dev), clip)
@@ -345,14 +345,14 @@ def checkpoint(policy, target, rnd, state, sha, bank, plan, w, coefs, spec, log,
     rec["values"]["own_term_shape"] = ("constant" if (own is None and method == "diffusion_nft")
                                        or (own is not None and own["form"] == "velocity_mse") else "profile")
     rec["values"]["kl_value_parity_rel_error"] = abs(sums["kl"] - sums["wmse"]) / max(abs(sums["wmse"]), 1e-30)
-    if rec["values"]["kl_value_parity_rel_error"] > float(spec.get("parity_tolerance", PARITY_TOLERANCE)):
+    if not rec["values"]["kl_value_parity_rel_error"] <= PARITY_TOLERANCE:
         failures.append("kl_wmse_value_parity")
     if method == "ddpo":
         sw = sum(bands["sw"][1:], bands["sw"][0].clone())
         err = float((skl - sw).norm()) / max(float(sw.norm()), 1e-30)
         rec["gradient_parity"] = {"rel_error": err, "kl_sum_norm": float(skl.norm()), "wmse_sum_norm": float(sw.norm()),
                                   "cosine": vector_metrics(skl, sw)["cosine"]}
-        if not math.isfinite(err) or err > float(spec.get("parity_tolerance", PARITY_TOLERANCE)):
+        if not math.isfinite(err) or err > PARITY_TOLERANCE:
             failures.append("kl_wmse_gradient_parity")
     for item, g_pol, shapes in per_prompt:
         p = {"sample_id": item["sample_id"], "zero_variance": item["zero_variance"],
@@ -375,6 +375,8 @@ def diagnose(base, targets, unavailable, spec, policy, reward, log, out: Path, *
     out.mkdir(parents=True, exist_ok=True)
     if spec.get("matched") is not None and spec["matched"] != MATCHED:
         raise ValueError(f"matched constants {spec['matched']} differ from the pre-registered {MATCHED}")
+    if spec.get("parity_tolerance") is not None and float(spec["parity_tolerance"]) != PARITY_TOLERANCE:
+        raise ValueError(f"parity_tolerance {spec['parity_tolerance']} differs from the pre-registered {PARITY_TOLERANCE}")
     failures = ["target_unavailable"] if unavailable else []
     rounds = [int(r) for r in spec["rounds"]]
     if not rounds or any(r <= 0 for r in rounds) or rounds != sorted(set(rounds)):
@@ -457,7 +459,7 @@ def diagnose(base, targets, unavailable, spec, policy, reward, log, out: Path, *
                       "AdamW steps on saved checkpoints; OFF-POLICY Base bank (never the on-policy gradient of a trained "
                       "checkpoint).", "rounds": rounds, "n_prompts": n_prompts, "pair_plan": "index j on clip j mod G",
             "grid_weights": None if not targets else w, "matched": spec.get("matched") or MATCHED,
-            "parity_tolerance": float(spec.get("parity_tolerance", PARITY_TOLERANCE)),
+            "parity_tolerance": PARITY_TOLERANCE,
             "adamw_tolerance": D.ADAMW_TOLERANCE, "max_adamw_analytic_rel_error": max(adamw_errors, default=None),
             "bank": bank_rec, "unavailable": unavailable, "targets": reports, "summary": summary,
             "failures": sorted(set(failures)), "counts": counts, "expected": expected,

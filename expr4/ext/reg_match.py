@@ -1,5 +1,4 @@
-"""Matched-regularization variants of the reference term (ext/docs/DDPO_NFT_REGULARIZATION_MATH.md,
-ext/docs/PHASE2X_REG_PREREG.md). Extension only, opt-in: NOT used by any formal run or by any YAML that existed before
+"""Matched-regularization variants of the reference term (ext/docs/PHASE2X_REG_PREREG.md, section 2 = the math). Extension only, opt-in: NOT used by any formal run or by any YAML that existed before
 this module. Only an experiment with `overrides: reference_term: {...}` reaches it (ext/train_variant.apply_overrides
 -> ExtTrainer.update); without that key the formal algorithms/ddpo.ddpo_update and algorithms/diffusion_nft.nft_update
 run unchanged, and the resolved config, the training fingerprint and the trainer code record are untouched (this file
@@ -401,7 +400,7 @@ def log_checks(rows: list[dict], reg: dict, tc: dict) -> dict:
     out = {"reg_columns_consistent": cols and all(math.isclose(float(r["reg_coef_mean"]), want(r), rel_tol=1e-9)
                                                   for r in rows)}
     if reg["form"] == "ddpo_weighted_mse" and rows and rows[0].get("method") == "ddpo":
-        b = effective_kl_beta(reg, w)
-        out["reg_equiv_kl_parity"] = all(abs(float(r["reg_term"]) - b * float(r["ddpo_kl"]))
-                                         <= 1e-3 * abs(b * float(r["ddpo_kl"])) + 1e-12 for r in rows)
+        b = effective_kl_beta(reg, w)            # abs floor 1e-12: round 1 has KL = MSE = 0 exactly (reference adapter)
+        out["reg_equiv_kl_parity"] = cols and all(abs(float(r["reg_term"]) - b * float(r["ddpo_kl"]))
+                                                  <= 1e-3 * abs(b * float(r["ddpo_kl"])) + 1e-12 for r in rows)
     return out

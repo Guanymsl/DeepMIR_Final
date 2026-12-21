@@ -1,0 +1,35 @@
+# Phase 2X-REG (PHASE2X_REG_PREREG.md): DDPO vs NFT matched regularization, RTX 5090 lane 0.
+# Arm (c) - reproduction: implementation-equivalence check of (a).
+id: P2X_REG_ddpo_wmse_s42
+type: train_variant
+method: ddpo
+question: 'REPRODUCTION (implementation-equivalence check, never replicated): DDPO s42 with the formal KL computed as the weighted velocity MSE 0.04 w_k mean (v - v_ref)^2; must reproduce (a)'
+overrides:
+  reference_term:
+    form: ddpo_weighted_mse
+    kl_beta: 0.04
+expected:
+  rounds: 200
+  optimizer_steps: 200
+  training_log_rows: 200
+  backward_calls: 3200
+  generated_samples: 800
+  checkpoints: &id001
+  - 0
+  - 50
+  - 100
+  - 150
+  - 200
+  val_rounds: *id001
+  evd: true
+minutes_estimate: 42
+controller:
+  lane: 0
+  priority: 150
+  minutes: 126
+  mem_gb: 40
+  cpus: 6
+  after:
+  - XS_smoke_train
+  - X00_devset
+  - P2X_REG_smoke

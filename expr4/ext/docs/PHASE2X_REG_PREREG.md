@@ -59,7 +59,7 @@ Flow-SDE 轉移（gcca `GuidedPolicy.transition`，`flow_sde`，noise level a = 
 3. `reference_term` 不存在時 `ddpo_update_reg`／`nft_update_reg` 與正式 update 逐位元相同；NFT 全部 c_k = 1e-4 時也
    逐位元相同。
 4. NFT profile：policy 梯度精確為 0 的設定下（old = current、advantage 0），梯度 = Σ c_j ∇deviation / (G n)，
-   相對 ≤ 1e-5。
+   相對 ≤ 1e-5。（此項的比較對象已依 §10 修正；容差不變。）
 5. 3 輪 fake-policy 訓練：(c) 與 (a) 每輪 `ddpo_kl` 相對差 ≤ 1e-3，第 3 輪 LoRA 每個 tensor
    ‖θ_c − θ_a‖ ≤ 1e-3 ‖θ_a − θ_0‖。
 6. 回歸：所有既有 YAML 的 resolved train 設定、train fingerprint、expected counts 與 base commit b1ba8eb 逐位元相同
@@ -79,7 +79,7 @@ Flow-SDE 轉移（gcca `GuidedPolicy.transition`，`flow_sde`，noise level a = 
 
 Smoke 內容：5 個 3 輪 variant（ddpo_mse、ddpo_wmse、ddpo_formal、nft_wmse、nft_formal），每個做 checkpoint restore
 測試；檢查 `reg_columns_consistent`、ddpo_wmse 每輪 `reg_equiv_kl_parity`（真 bf16 DiT 上 reg_term = β·KL，相對
-1e-3）、VRAM 上限 15 GB；最後在 5 個 sub-run 的第 3 輪 checkpoint 上跑 reg_ckpt_diag（1 prompt），所有 diag gate 須過。
+1e-3，另有 1e-12 絕對下限：第 1 輪 adapter 等於 reference，KL 與 MSE 皆精確為 0）、VRAM 上限 15 GB；最後在 5 個 sub-run 的第 3 輪 checkpoint 上跑 reg_ckpt_diag（1 prompt），所有 diag gate 須過。
 
 ## 6. Checkpoint 診斷 `P2X_REG_ckpt_diag`（ANALYSIS ONLY，不訓練）
 
@@ -109,7 +109,8 @@ M3 平均；GQ = 對同卡 Base `X01_cfg_1v7` 的 prompt 配對 bootstrap 95% CI
 **G0 smoke：** `P2X_REG_smoke` 非 PASS → 五個 arm 都不執行（controller `after`）。
 
 **G1 實作等價（(c) vs (a)）：** (c) 的每輪 `reg_equiv_kl_parity` 必須成立（否則 (c) 由 verify_run 判 FAIL）。若
-|FAD(c) − FAD(a)| > 4.4、或 |M̄3(c) − M̄3(a)| > 0.80、或 GQ(c) ≠ GQ(a)，則判 **HOLD**：DDPO 配對（(b) vs (a)）不解讀、
+(c) 經 controller retry 後非 PASS（含 EVD），或 |FAD(c) − FAD(a)| > 4.4、或 |M̄3(c) − M̄3(a)| > 0.80、或
+GQ(c) ≠ GQ(a)，則判 **HOLD**：DDPO 配對（(b) vs (a)）不解讀、
 不複驗，直到找出原因。門檻 4.4／0.80 即既有 25o/25r 的同設定重跑變異門檻。
 
 **G2 複驗條件**（配對 P_DDPO = ((b), (a))、P_NFT = ((e), (d))，以 X 表 ablation、N 表對照）：
@@ -139,3 +140,14 @@ G1、G2 每個 trigger 的數值與判定；diag 的 ratio／cosine／band／Ada
 - diag 的 bank 是 Base 軌跡，對訓練後 checkpoint 是 off-policy，不能當成其 on-policy 梯度。
 - 本研究不比較 estimator；若 (b)／(e) 與對照有差，只能歸因於正則化形狀（在本設定、本 seed）。
 - 不使用最終保留集；不更動任何既有 YAML 或正式結果。
+
+## 10. 審查前修正紀錄（2026-12-21，任何 GPU 結果之前）
+
+- §4.4 原寫法的測試在 lab CPU 失敗：更新梯度與單獨的 Σ c_j ∇deviation / (G n) 相對差 3.0e-5 > 1e-5。原因在測試設計，
+  不在程式：old = current 且 advantage 0 時，nft_loss 的兩個 policy 分支在 `current` 上精確抵銷，但 autograd 先把
+  deviation 分支加到其中一個 policy 分支、再加另一個，fp32 加總損失約 ulp(policy 分支)，相對於很小的 c_j ∇deviation
+  就是 1e-5 等級。修正後的 §4.4：(a) c_j 全為 0 時梯度精確為 0；(b) 更新中每次 tnft nft_loss 呼叫收到的
+  reference_coefficient 正是該 grid index 的 c_j；(c) 更新梯度等於逐 pair 手算 Σ nft_loss(c_j) / (G n) 的梯度，相對
+  ≤ 1e-5（容差未改）。nft_loss 對 reference_coefficient 為線性（objective.py:35-36），所以 (b)+(c) 足以確認形狀。
+- 獨立審查意見已採納：YAML 的 `parity_tolerance` 必須等於程式常數 1e-3（否則拒絕）；G1 補上 (c) 非 PASS 即 HOLD；
+  `reg_equiv_kl_parity` 的 1e-12 絕對下限寫入 §5；diag 的 old log-prob 改為與 ddpo_update 相同的 grad mode。

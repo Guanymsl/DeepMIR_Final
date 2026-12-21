@@ -90,7 +90,7 @@ Overrides (YAML `overrides:`; values equal to the formal ones are no-ops, so `se
   zero_signal: skip            batch path only: an update whose advantages are all exactly 0 (every prompt group has
                                constant reward) does no backward, no optimizer step, no old / EMA update; it is logged
                                (skipped = 1) and its prompts are consumed. Default (absent) = formal `step`.
-  --- matched regularization (ext/reg_match.py, PHASE2X_REG_PREREG.md, DDPO_NFT_REGULARIZATION_MATH.md) ---
+  --- matched regularization (ext/reg_match.py, ext/docs/PHASE2X_REG_PREREG.md) ---
   reference_term: {form, ...}  replaces the method's reference term (prompts_per_round 1; combinable only with
                                reg_match.COMPATIBLE: seed, learning_rate, rounds, prompt_order):
                                  DDPO {form: velocity_mse, coefficient: c}   beta KL_k -> c mean (v - v_ref)^2 at the
