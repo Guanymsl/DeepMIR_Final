@@ -1,6 +1,7 @@
 # 老師可能提問：28 題（RL fine-tuning 部分）
 
 > **版本：** 12/21 第一版，數字快照同 [PRESENTATION_HANDOFF_20261221.md](PRESENTATION_HANDOFF_20261221.md)；18:00 凍結版若有不同，以凍結版為準。
+> **18:00 快照 = commit `496c7c2`。** s44 與三 seed 彙整是之後追加的，標「18:00 快照後追加(s44 正式 test 12/21 18:18 完成)」。
 >
 > **證據等級：**
 > - 〔已確認〕：有預註冊、多 seed 或代數／程式事實支持；
@@ -17,6 +18,8 @@
 > - HO：`expr4_phase2_wt/notes/RESEARCH_HANDOFF_LATEST.md`；
 > - P3T：`expr4_phase3_wt/expr4/phase3/docs/P3_S42_TEST_RESULTS_20261221.md`；
 > - P3T43：Phase 3 s43 正式 test 統計 `P3X_TEST_STATS_s43`（`p3_test_stats.json`，paired vs B0，100 TEST prompts，18:00 快照）；
+> - P3T44：Phase 3 s44 正式 test 統計 `P3X_TEST_STATS_s44`（本機副本 `tmp/p3_stats_3seed/P3X_TEST_STATS_s44.json`；18:00 快照後追加）；
+> - P3T3：三 seed 彙整 `expr4_phase3_wt/expr4/phase3/docs/P3_THREE_SEED_RESULTS_20261221.md` 與 `phase3/tables/p3_three_seed_summary.csv`（A4 規則；18:00 快照後追加）；
 > - P3S0：同資料夾的 `offline_report.md`；
 > - P3M：同資料夾的 `MATH_CHECKS_P3.md`；
 > - BLS：`final_project/deliverables_20261221/BLIND_LISTENING_STATUS.md`。
@@ -106,6 +109,7 @@
   - raw 權重比 EMA 動得多一點：raw ΔM3 +.012 ~ +.015、ΔFAD 約 +.06；EMA ΔM3 +.003 ~ +.005。
   - 兩者都接近 Base，所以 null 不只是 EMA 稀釋造成的。〔已確認，s42〕〔P3T〕
 - **Phase 3 s43 test：** raw u50 ΔM3 −.004 ~ +.013（CI 全跨 0），EMA u50 +.0003 ~ +.0027；9 個比較全為 NONINF。raw 一樣只多動一點，結論同 s42。〔已確認，s43〕〔P3T43〕
+- **18:00 快照後追加(s44 正式 test 12/21 18:18 完成)：三 seed 彙整（A4）。** raw u50 每組都在低通方向 replicated：ΔM3 R0 +0.0140、R2 +0.0115（R1 未 replicated：s43 −0.004）；Δz_AB 上升；ΔFAD +0.037 / +0.061 / +0.062；centroid −32.0 / −12.3 / −10.6 Hz。EMA u50 沒有任何 replicated 的 centroid 或 FAD 變化，也就是 EMA 把它藏住了。這是 Phase 1/2 hacking 機制的方向，幅度約 Phase 2 的 1/100，遠在 FAD +0.50 界限內。〔描述性，3 seeds，A4 符號一致〕〔P3T3〕
 - **限制：** Phase 2 trainer 不評估 EMA 權重，所以 26f 的 EMA 臂在審查時被移除，留待後續批次。〔HO §18〕
 
 ---
@@ -191,7 +195,7 @@
   - Q4 的 FAD 交互作用（3 seeds）；
   - v1 結果（3 seeds）。
 - **不一致：** DDPO β = .02 vs .04 在各 seed 間不一致。
-- **seed 數：** Phase 3 目前有 s42、s43 兩個 seed 的正式 test；s44 還在訓練，test 預計 18:30–19:00，三 seed 結論等 s44。〔RA；REP 第 10 章；P3T43〕
+- **seed 數：** Phase 3 目前有 s42、s43 兩個 seed 的正式 test；18:00 快照後追加(s44 正式 test 12/21 18:18 完成)：s44 也已完成，三 seed 依 A4 規則彙整：三個 seed 符號一致**且** s42 的 CI 不含 0，才叫 replicated。這是符號一致性的說法，不是 seed 層級的顯著性檢定。〔RA；REP 第 10 章；P3T43；P3T3〕
 
 **Q18. 會不會是 GPU 或程式 bug？**
 
@@ -237,7 +241,7 @@
   - **延長到 600 輪：** ΔFAD +.86，FAIL。強 reference 是延緩退化，不是消除退化。〔描述性〕
 - **為什麼最多只能回到 Base：** reference 錨定的是 Base，所以邏輯上最多拉回 Base。
 - **獨立改善只出現在：** DDPO 的小幅更新（KL-PaSST 下降）和 v1。
-- **Phase 3 R0 EMA：** s42 單一 seed 判 GQ PASS，但 ΔM3 只有 +.005，實質上就是 Base；s43 沒有重現（ΔM3 +.0003 [−.0055, +.0060]，NONINF）；等 s44。〔RA；P3T；P3T43〕
+- **Phase 3 R0 EMA：** s42 單一 seed 判 GQ PASS，但 ΔM3 只有 +.005，實質上就是 Base；s43 沒有重現（ΔM3 +.0003 [−.0055, +.0060]，NONINF）；18:00 快照後追加(s44 正式 test 12/21 18:18 完成)：s42 的 R0 EMA PASS 在 s43、s44 都沒有重現（s44 ΔM3 +0.0025 [−0.0031, +0.0077]，NONINF）。〔RA；P3T；P3T43；P3T44〕
 
 **Q22. Adaptive Reference 有效嗎？**
 
@@ -300,14 +304,20 @@
   - EMA u50 ΔM3：R0 +.0003 [−.0055, +.0060]、R1 +.0016 [−.0039, +.0072]、R2 +.0027 [−.0028, +.0085]；ΔFAD +.028 / +.009 / +.019；
   - raw u50 ΔM3：R0 +.0129 [−.0087, +.0336]、R1 −.0041 [−.0302, +.0172]、R2 +.0081 [−.0030, +.0192]；
   - 唯一 CI 排除 0 的是 R2 raw 的 Δz_AB +.0204 [+.0055, +.0357]，但 R2 = min 本身含 Audiobox，z_AB 對 R2 不是獨立指標，不算改善；
-  - **s42 的「R0 EMA u50 GQ PASS（ΔM3 +.0054）」在 s43 沒有重現。** 三 seed 結論等 s44（test 約 18:30–19:00）。
+  - **s42 的「R0 EMA u50 GQ PASS（ΔM3 +.0054）」在 s43 沒有重現。** 18:00 快照後追加(s44 正式 test 12/21 18:18 完成)：三 seed 結論見下一點。
+- **18:00 快照後追加(s44 正式 test 12/21 18:18 完成)：s44 正式 test 與三 seed 彙整（A4 規則）**〔P3T44；P3T3〕
+  - s44：9 個比較全為 GQ NONINF；EMA u50 ΔM3 R0 +0.0025 [−0.0031, +0.0077]、R1 +0.0020 [−0.0035, +0.0076]、R2 +0.0045 [−0.0006, +0.0100]；ΔFAD −0.003 / +0.010 / +0.010；
+  - **s42 的 R0 EMA PASS 在 s43、s44 都沒有重現。** 三 seed 下每組都「非劣、無獨立改善」；
+  - A4：三個 seed 符號一致**且** s42 的 CI 不含 0，才叫 replicated。EMA u50 ΔM3 合併平均 R0 +0.0027 [三 seed 範圍 +0.0003, +0.0054]、R1 +0.0023、R2 +0.0042，都沒有 replicated；
+  - raw u50 每組都在低通方向 replicated：ΔM3 R0 +0.0140、R2 +0.0115（R1 未 replicated：s43 −0.004）；Δz_AB 上升；ΔFAD +0.037 / +0.061 / +0.062；centroid −32.0 / −12.3 / −10.6 Hz。這是 Phase 1/2 hacking 機制的方向，幅度約 Phase 2 的 1/100，遠在 FAD +0.50 界限內；EMA 把它藏住了；
+  - 組間的 raw 比較（例如 R0 的 centroid 降幅較大）沒有預註冊，只算 exploratory；不能說 ensemble 能防止 hacking。〔描述性，3 seeds〕
 - **可能原因：**〔可能解釋〕
   - 總移動量只有 Phase 2 c = 1 的約 1/10。這是組員通知稿 `expr4_phase3_wt/expr4/phase3/docs/TEAMMATE_NOTICE_P3E_20261221.md` §1 的估算，不是正式量測；
   - LR 4e-5 × c_ref 1 相當於 Q4 中「低 LR × 強 reference」那一格，但 batch 設定不同；
   - 只有 50 個 optimizer step；
   - EMA 稀釋（但 s42、s43 的 raw 權重也只多動一點）。
 - **一句話：** 在這個預算（LR 4e-5、c_ref 1、50 updates）下，Phase 3 停在 Base，與預註冊的 null 一致；不是 ensemble 失敗，而是訓練量不足以讓 reward 定義的差異出現。〔可能解釋〕
-- **下一步（P3E，組員已同意 A–E）：** 延長到 100/200 updates、R3 = Audiobox-only 對照、多 seed、raw/EMA 檢查點評估、matched effective update。放在 wave 26j Part (B)（102 項），獨立審查中，約 18:00（台灣）部署，**尚無結果**。〔未驗證〕〔P3T；P3M；HO §17–18〕
+- **下一步（P3E，組員已同意 A–E）：** 延長到 100/200 updates、R3 = Audiobox-only 對照、多 seed、raw/EMA 檢查點評估、matched effective update。放在 wave 26j Part (B)（102 項），獨立審查中，約 18:00（台灣）部署，**尚無結果**。18:00 快照後更新：12/21 09:53Z（17:53 台灣）已隨 wave 26j 部署；截至 12:00Z，9 個 R0–R2 fork 全 PASS、GATE_ENT_s42 OPEN、R3 s42/s43 S1–S3 PASS，**仍無 P3E 結果**。〔未驗證〕〔P3T；P3M；HO §17–18〕
 
 **Q27. Audiobox 真的能補償 M3 的偏差嗎？**
 
@@ -339,6 +349,7 @@
   - DDPO 一般比較好；
   - 任何人類偏好結論。
 - **下一步：** 見 [FUTURE_RESEARCH_ROADMAP.md](FUTURE_RESEARCH_ROADMAP.md)。
-  - **已部署：** Phase 3 s43/s44（s43 已出：全 NONINF；s44 訓練中）、Adaptive Reference V2、Rubric 單因素、cross-matched regularization、26h（v1 DDPO）、26i（matched-shape regularization + Rubric 完整移植，16 項）；
+  - **已部署：** Phase 3 s43/s44（s43 已出：全 NONINF；18:00 快照後追加(s44 正式 test 12/21 18:18 完成)：s44 已出，全 NONINF，三 seed 彙整完成）、Adaptive Reference V2、Rubric 單因素、cross-matched regularization、26h（v1 DDPO）、26i（matched-shape regularization + Rubric 完整移植，16 項）；
   - **獨立審查中、約 18:00 部署：** 26j——(A) XM、RSF、Rubric 單因素臂的 s43/s44 複驗（不依結果決定，22 項）；(B) P3E（組員已同意，102 項：100/200 updates、R3 Audiobox-only、多 seed、raw/EMA、matched effective update）；
-  - **實作中、未部署：** AR2/REG 的預註冊複驗 gate。〔HO §17–18〕
+  - **18:00 快照後更新：** 26j 已於 12/21 09:53Z 部署（Part A 22 項 + P3E 102 項）；
+  - **實作中、未部署：** AR2/REG 的預註冊複驗 gate（26j Part B；18:00 快照後：仍在實作／審查）。〔HO §17–18〕

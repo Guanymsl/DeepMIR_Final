@@ -3,6 +3,7 @@
 > 所有路徑相對於課程資料夾 `深度學習於音樂分析及生成/`。本文件只做索引，沒有產生任何新圖或新音訊。
 > 圖的數字快照：`tmp/report_latest_20261221_0531/`(遠端自動建置 2026-12-21 05:31Z,最新);`expr4_phase2_wt/notes/expr4_phase2_report/assets/figures/` 是 12/20 13:31Z 的舊版同名圖，**簡報請優先用 tmp 版**,18:00 凍結版出來後再換。
 > 共同限制:D100 開發集;95% CI = prompt-paired bootstrap,不含 training-seed 變異;所有「品質」都是自動指標，不是人評。
+> 18:00 快照 = commit `496c7c2`;§8 的三 seed 表是之後追加的(標「18:00 快照後追加(s44 正式 test 12/21 18:18 完成)」)。
 
 ## 建議優先順序(2–3 分鐘報告用)
 
@@ -74,7 +75,10 @@
 - **現成檔案：無。** `expr4/phase3/figures/` 的 fig03–fig07(reward 曲線、品質曲線、訓練穩定度、final test、reward-quality tradeoff)都標為 pending,尚未畫出。
 - **可用表格**:`expr4_phase3_wt/expr4/phase3/docs/P3_S42_TEST_RESULTS_20261221.md`(R0/R1/R2 × EMA u50 / raw u50 / val-selected,加 B1/B2/B3,相對 B0 的 ΔM3、Δz_AB、ΔCLAP、ΔKL、ΔFAD、GQ)。
 - **建議自製**:一張橫向長條圖，ΔM3(或 Δz_AB)放 R0/R1/R2 EMA u50(+0.0054 / +0.0034 / +0.0053)與 B2(+0.3119)、B3(+0.2070)並排;對數軸或分兩格，讓「三組貼近 Base、B2/B3 動很多」一眼看出。標題建議「Phase 3(s42,test 100 題):三種 reward 都貼近 Base」。
-- 限制：單 seed;本機來源沒有 CI;s43/s44 複驗(26d)進行中。
+- **18:00 快照後追加(s44 正式 test 12/21 18:18 完成)**:三 seed 表 `expr4_phase3_wt/expr4/phase3/tables/p3_three_seed_headline.md`(R0/R1/R2 × EMA u50 / raw u50 / val-selected,逐 seed 值、s42 CI、合併平均與範圍、A4 replicated、三 seed 的 GQ)與完整版 `p3_three_seed_summary.csv`(99 列，另含 CE、PQ、centroid、rolloff85);解讀見 `phase3/docs/P3_THREE_SEED_RESULTS_20261221.md`。
+  - 建議自製:R0/R1/R2 EMA u50 的 ΔM3 三欄小表(s42 / s43 / s44:+0.0054 / +0.0003 / +0.0025、+0.0034 / +0.0016 / +0.0020、+0.0053 / +0.0027 / +0.0045);s42 的 R0 EMA PASS 在 s43、s44 都沒有重現。
+  - 若要講 raw 漂移:raw u50 的 Δcentroid 三 seed 點圖(R0 −18.8 / −44.5 / −32.9、R1 −14.3 / −7.1 / −15.6、R2 −8.0 / −2.0 / −21.9 Hz;合併 −32.0 / −12.3 / −10.6),標題建議「raw u50 三 seed 都朝低通方向小幅移動，EMA u50 看不到」。組間差異沒有預註冊(exploratory),圖上不要畫成檢定結果;沒有現成圖檔。
+- 限制：單 seed;本機來源沒有 CI;18:00 快照後追加(s44 正式 test 12/21 18:18 完成):s43/s44 複驗(26d)已完成，三 seed 表見上;三 seed 的 replicated 是符號一致性(A4),不是 seed 層級的顯著性檢定。
 
 ## 9. 真人盲聽結果
 
@@ -104,5 +108,5 @@
 | ACE-Step v1 vs 1.5 | 無 | `tables/backbone_v1_vs_15.csv`(各臂對自己 backbone 的 Base,含 DiD) |
 | Rubric approx + LOO | 無 | `tables/rubric_loo.csv` |
 | DDPO β .02 vs .04 | 無 | `tables/ddpo_beta.csv` |
-| Phase 3 R0/R1/R2 | 無(fig03–07 pending) | `P3_S42_TEST_RESULTS_20261221.md` |
+| Phase 3 R0/R1/R2 | 無(fig03–07 pending) | `P3_S42_TEST_RESULTS_20261221.md`;`phase3/tables/p3_three_seed_headline.md`(三 seed,18:00 快照後追加) |
 | 真人盲聽 | 無(PENDING) | 無 |
