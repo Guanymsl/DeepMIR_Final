@@ -325,19 +325,24 @@ def rsf_table(stats, ld):
 
 
 # ------------------------------------------------------------------------------------------------ XM (26f B)
+XM_NODE = {"ddpo": "third GPU", "nft": "fourth GPU"}      # XM_EPS_PREREG_AMENDMENT_1B node split
+
+
 def xm_table(stats, ld):
     meta = stats["meta"]
     header = ["method", "regularization", "seed", "key", "arm_id", "card", "rounds", "state"] + \
              [f"vsBase_{c}" for c in DC4] + ["abs_FAD", "abs_M3", "GQ_vs_Base", "formal_key", "formal_arm_id",
                                              "formal_state", "formal_vsBase_dM3_95CI", "formal_GQ"] + \
              [f"XMminusFormal_{c}" for c in DC4] + ["LoRA_D_final", "refdev_last", "formal_refdev_last",
-                                                   "prediction_check_26fB", "card_check"]
+                                                   "prediction_check_26fB", "card_check"] + \
+             [f"XMminusFormal_DiD_{c}" for c in DC4] + ["XMminusFormal_comparison"]
     rows = []
     for tag, (iid, lab) in XM.items():
         for s in SEEDS3:
             key, fk = f"xm_{tag}_s{s}", XM_FORMAL[tag][s]
             m, rb, fr = meta[key], vb(stats, key), vb(stats, fk)
             x = fam(stats, "xm_vs_formal", f"{tag} s{s}: XM - formal")
+            xd = fam(stats, "xm_vs_formal_did", f"{tag} s{s}: (XM - own Base) - (formal - its Base)")
             d, dfm = delta(rb, "m3"), delta(fr, "m3")
             if d is None:
                 pred = "pending"
@@ -356,9 +361,12 @@ def xm_table(stats, ld):
                          meta[fk]["id"] + (f" / {meta[fk]['model']}" if meta[fk]["model"] else ""),
                          NW.arm_state(stats, fk), T.ci(fr, "m3", 3), fr.get("gq", "")] + c4(x) +
                         [d_final(ld, key), refdev(stats, key), refdev(stats, fk), pred,
-                         card_check(stats, rb, fr, x)])
-    T.write("xm_cross_matched", header, rows, "Cross-matched regularization strength (wave 26f B; RTX 5090, 200 "
-            "updates): XM arm vs same-card Base and vs the formal same-seed run", NOTE + " NFT c_ref 4.428e-3 = the "
+                         card_check(stats, rb, fr, x)] + c4(xd) +
+                        [f"cross-card: XM trained on {m['card']} ({XM_NODE[tag]}) vs formal on {meta[fk]['card']}; the "
+                         "DiD cancels the generation part only (XM_EPS_PREREG_AMENDMENT_1 A3.3(ii))"])
+    T.write("xm_cross_matched", header, rows, "Cross-matched regularization strength (wave 26f B; RTX 5070 Ti, DDPO "
+            "arm third GPU / NFT arm fourth GPU per XM_EPS_PREREG_AMENDMENT_1 / 1B, 200 updates): XM arm vs its own "
+            "node's Base and vs the formal same-seed run (cross-card: raw and DiD)", NOTE + " NFT c_ref 4.428e-3 = the "
             "uniform-grid mean of DDPO β·w_k at β .04; DDPO β 9.03e-4 = NFT's formal c 1e-4 (DDPO_NFT_REGULARIZATION_MATH). "
             "Formal comparators (5090): NFT s42 = 1686 (P2_Q4_modern_base_s42), s43/s44 = P2_Q4_high_weak_s4x_u200; "
             "DDPO s42 = R04 rerun (X09_rep_evd, re-evaluation item: no training log), s43/s44 = round-200 snapshot of "

@@ -1,10 +1,11 @@
 # Wave 26j (ext/docs/PHASE2X_W26J_PREREG.md): seed-44 replication of P2_XM_ddpo_b903em6_s42, outcome-independent (every s42 arm of its
 # track is replicated); only seed, id, question, priority and the `after` on P2_XM_ddpo_b903em6_s42 differ. Starts only after P2_XM_ddpo_b903em6_s42 PASS.
+# XM_EPS_PREREG_AMENDMENT_1B (node split): trained and D100-evaluated on the third GPU (RTX 5070 Ti, lane 2); same-card Base the Base clips of P3EL_R1_s42_u200 (same node).
 id: P2_XM_ddpo_b903em6_s44
 type: train_variant
 method: ddpo
 question: 'Cross-matched strength: formal DDPO with KL beta 9.03e-4, whose uniform-grid mean weight equals the formal
-  NFT c_ref 1e-4 (DDPO_NFT_REGULARIZATION_MATH), so DDPO carries NFT-strength regularization; s44, RTX 5090, 200 updates; seed replication of P2_XM_ddpo_b903em6_s42 (wave 26j)'
+  NFT c_ref 1e-4 (DDPO_NFT_REGULARIZATION_MATH), so DDPO carries NFT-strength regularization; s44, RTX 5070 Ti third GPU (amendment 1b), 200 updates; seed replication of P2_XM_ddpo_b903em6_s42 (wave 26j)'
 overrides: {seed: 44, kl_beta: 0.000903}
 expected:
   rounds: 200
@@ -22,7 +23,7 @@ expected:
   evd: true
 minutes_estimate: 48
 controller:
-  lane: 0
+  lane: 2
   priority: 203
   minutes: 144
   mem_gb: 40

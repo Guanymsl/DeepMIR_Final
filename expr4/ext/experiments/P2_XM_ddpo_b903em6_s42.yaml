@@ -1,9 +1,10 @@
 # Wave 26f (ext/docs/PHASE2X_W26F_PREREG.md): cross-matched regularization strength (ablation, descriptive, single seed).
+# XM_EPS_PREREG_AMENDMENT_1B (node split): trained and D100-evaluated on the third GPU (RTX 5070 Ti, lane 2); same-card Base the Base clips of P3EL_R1_s42_u200 (same node).
 id: P2_XM_ddpo_b903em6_s42
 type: train_variant
 method: ddpo
 question: 'Cross-matched strength: formal DDPO with KL beta 9.03e-4, whose uniform-grid mean weight equals the formal
-  NFT c_ref 1e-4 (DDPO_NFT_REGULARIZATION_MATH), so DDPO carries NFT-strength regularization; s42, RTX 5090, 200 updates'
+  NFT c_ref 1e-4 (DDPO_NFT_REGULARIZATION_MATH), so DDPO carries NFT-strength regularization; s42, RTX 5070 Ti third GPU (amendment 1b), 200 updates'
 overrides: {kl_beta: 0.000903}
 expected:
   rounds: 200
@@ -21,7 +22,7 @@ expected:
   evd: true
 minutes_estimate: 48
 controller:
-  lane: 0
+  lane: 2
   priority: 151
   minutes: 144
   mem_gb: 40

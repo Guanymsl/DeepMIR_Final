@@ -1,0 +1,162 @@
+# wave 30i-Bp (XM_EPS_PREREG_AMENDMENT_1 A1 / A3.3(i) and 1B; committed before any XM record): the same-card Base for
+# the XM NFT arm on the fourth GPU (lane 3).  ACE-Step 1.5 Base on D100, k0, CFG 1, 50 steps: the X01b protocol of
+# X01b_ctrl_5070 (models [base] only; same metrics, embeddings on, same group_by), generated on the fourth GPU before the
+# first XM item.  For information only (never a gate): per-clip wav sha256 match and max |diff| against the second GPU's
+# Base clips of X01b_ctrl_5070 (= the clips of the pipeline's base5070).  Not an alias of W30I_WS4_EVAL: that item scores
+# without embeddings (FAD bootstrap draws need them) and uses block ws4q.  Memory: the W30I_WS4_EVAL type (100 Base clips,
+# one model; whole card about 10.4 GB, tree about 6.5 GB on the same card type).  Estimate 10 min (embeddings on),
+# controller.minutes = 3 x estimate, 12 GB / 8 CPUs.  Lane 3 after both qualification items PASS (review P30I M1).
+id: P2_WS4_base_evd
+type: gen_eval
+question: Same-card ACE-Step 1.5 Base on D100 (k0, CFG 1, 50 steps; X01b protocol) on the fourth GPU, for the XM NFT arm (XM_EPS_PREREG
+  amendments 1 / 1b).
+gpu_contains: '5070'
+dev_n: 100
+grid:
+- block: main
+  models:
+  - base
+  cfg_scale:
+  - 1
+  steps:
+  - 50
+  k:
+  - 0
+checks:
+  dit_calls: true
+  cross_gpu: X01b_ctrl_5070
+  sha_vs:
+    item: X01b_ctrl_5070
+    model: base
+    gate: false
+    prompts:
+    - x_dev_000
+    - x_dev_001
+    - x_dev_002
+    - x_dev_003
+    - x_dev_004
+    - x_dev_005
+    - x_dev_006
+    - x_dev_007
+    - x_dev_008
+    - x_dev_009
+    - x_dev_010
+    - x_dev_011
+    - x_dev_012
+    - x_dev_013
+    - x_dev_014
+    - x_dev_015
+    - x_dev_016
+    - x_dev_017
+    - x_dev_018
+    - x_dev_019
+    - x_dev_020
+    - x_dev_021
+    - x_dev_022
+    - x_dev_023
+    - x_dev_024
+    - x_dev_025
+    - x_dev_026
+    - x_dev_027
+    - x_dev_028
+    - x_dev_029
+    - x_dev_030
+    - x_dev_031
+    - x_dev_032
+    - x_dev_033
+    - x_dev_034
+    - x_dev_035
+    - x_dev_036
+    - x_dev_037
+    - x_dev_038
+    - x_dev_039
+    - x_dev_040
+    - x_dev_041
+    - x_dev_042
+    - x_dev_043
+    - x_dev_044
+    - x_dev_045
+    - x_dev_046
+    - x_dev_047
+    - x_dev_048
+    - x_dev_049
+    - x_dev_050
+    - x_dev_051
+    - x_dev_052
+    - x_dev_053
+    - x_dev_054
+    - x_dev_055
+    - x_dev_056
+    - x_dev_057
+    - x_dev_058
+    - x_dev_059
+    - x_dev_060
+    - x_dev_061
+    - x_dev_062
+    - x_dev_063
+    - x_dev_064
+    - x_dev_065
+    - x_dev_066
+    - x_dev_067
+    - x_dev_068
+    - x_dev_069
+    - x_dev_070
+    - x_dev_071
+    - x_dev_072
+    - x_dev_073
+    - x_dev_074
+    - x_dev_075
+    - x_dev_076
+    - x_dev_077
+    - x_dev_078
+    - x_dev_079
+    - x_dev_080
+    - x_dev_081
+    - x_dev_082
+    - x_dev_083
+    - x_dev_084
+    - x_dev_085
+    - x_dev_086
+    - x_dev_087
+    - x_dev_088
+    - x_dev_089
+    - x_dev_090
+    - x_dev_091
+    - x_dev_092
+    - x_dev_093
+    - x_dev_094
+    - x_dev_095
+    - x_dev_096
+    - x_dev_097
+    - x_dev_098
+    - x_dev_099
+score:
+  metrics:
+  - m3
+  - clap
+  - kl
+  - fad
+  - spectral
+  embeddings: true
+  group_by:
+  - block
+  - model
+  - cfg_scale
+  - steps
+compare:
+- - main|base|cfg1|s50
+  - X01b_ctrl_5070:main|base|cfg1|s50
+expected:
+  clips: 100
+minutes_estimate: 10
+controller:
+  lane: 3
+  priority: 12
+  minutes: 30
+  mem_gb: 12
+  cpus: 8
+  ws2_shared_clap: true
+  after:
+  - X00_devset
+  - W30I_WS4_EVAL
+  - W30I_WS4_SMOKE

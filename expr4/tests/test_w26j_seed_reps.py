@@ -3,6 +3,7 @@
 Each replicate is its s42 YAML with only seed, id, question, header comment, priority and the `after` on its s42 arm
 changed; lane-0 replicates keep the P3X s44 barrier.
 """
+import hashlib
 import re
 from pathlib import Path
 
@@ -58,7 +59,7 @@ def test_only_allowed_fields_differ(src, s, rep):
     assert cb.pop("priority") == PRIORITY[(src, s)] and ca.pop("priority") < 200
     assert cb.pop("after") == [src] + ca.pop("after")
     assert ca == cb                     # lane, minutes, mem_gb, cpus, after_ended, ws2_shared_clap unchanged
-    if cb["lane"] == 0:
+    if cb["lane"] == 0 or src.startswith("P2_XM_"):      # XM keeps the barrier on its amendment-1 / 1B lane
         assert cb["after_ended"] == BARRIER
     drop = ("id", "question", "overrides", "controller")
     assert {k: v for k, v in a.items() if k not in drop} == {k: v for k, v in b.items() if k not in drop}
@@ -84,3 +85,27 @@ def test_replicate_resolves_with_the_new_seed(src, s, rep, tmp_path):
         assert TV.expected_counts(cfg) == TV.expected_counts(cfg42)
         assert C.train_fingerprint(cfg) != C.train_fingerprint(cfg42)
     assert int(cfg["train"]["lora"]["init_seed"]) == s and "seed" in cfg["train"]["ext"]["changed"]
+
+
+# XM_EPS_PREREG_AMENDMENT_1 (A1) / 1B (node split): the six XM YAMLs differ from their reviewed text (sha256 pinned below)
+# only in controller.lane, the card words of `question` and one added comment line, equally in s42 and its replicates.
+XM_ORIG = {"P2_XM_ddpo_b903em6_s42": "7c6a749af769015fe89d5a46674e588e1dc69c0969799928c3cea0ca33643548",
+           "P2_XM_ddpo_b903em6_s43": "d625174b204a44cca9e591156b087ff31257bda0efc12aad66e80ee8ca9245b0",
+           "P2_XM_ddpo_b903em6_s44": "5738c327ccaf7391940482ecbb627ab86522d3fa1d4903936449d03944677b4d",
+           "P2_XM_nft_c4428em6_s42": "eb598625cb49c382abe83f3298a4b7ce3c8649027b2547ca06dc77847602584f",
+           "P2_XM_nft_c4428em6_s43": "374e1826dd85939b21d13a3ee4c2867688c32bd651dea6c066b01295b4609513",
+           "P2_XM_nft_c4428em6_s44": "2005f740073f834469b1089e9bf3c436e01d53c2fbd228c1ab074a990687ef30"}
+XM_NODE = {"ddpo_b903em6": ("third", 2, "1b"), "nft_c4428em6": ("fourth", 3, "1")}      # all seeds of an arm on one node
+
+
+@pytest.mark.parametrize("name", sorted(XM_ORIG))
+def test_xm_amendment1_changes_only_lane_card_words_and_comment(name):
+    gpu, lane, am = XM_NODE[name[len("P2_XM_"):-4]]
+    t = (EXP / f"{name}.yaml").read_text(encoding="utf-8")
+    note = [ln for ln in t.splitlines(True) if ln.startswith("# XM_EPS_PREREG_AMENDMENT_1")]
+    assert len(note) == 1 and f"{gpu} GPU (RTX 5070 Ti, lane {lane})" in note[0]
+    new_q = f"RTX 5070 Ti {gpu} GPU (amendment {am})"
+    assert t.count(new_q) == 1 and "RTX 5090" not in t and t.count(f"\n  lane: {lane}\n") == 1
+    assert _load(name)["controller"]["lane"] == lane and new_q in _load(name)["question"]
+    back = t.replace(note[0], "").replace(new_q, "RTX 5090").replace(f"\n  lane: {lane}\n", "\n  lane: 0\n")
+    assert hashlib.sha256(back.encode("utf-8")).hexdigest() == XM_ORIG[name]
