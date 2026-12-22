@@ -36,5 +36,5 @@ cat > "$TMP/BUNDLE_INFO.json" <<EOF
  "math_ref": "$MATH_REF", "math_commit": "$MATH_SHA", "prereg_sha256": "$GOT"}
 EOF
 ( cd "$TMP" && find . -type f ! -name MANIFEST.sha256 -printf '%P\n' | LC_ALL=C sort | xargs -d '\n' sha256sum > MANIFEST.sha256 )
-tar -czf "$OUT" -C "$TMP" .
+tar --force-local -czf "$OUT" -C "$TMP" .   # --force-local: a "C:/..." path is not a remote host
 echo "bundle $OUT: $(wc -l < "$TMP/MANIFEST.sha256") files; head $(git rev-parse --short HEAD); math ${MATH_SHA:0:7}"
