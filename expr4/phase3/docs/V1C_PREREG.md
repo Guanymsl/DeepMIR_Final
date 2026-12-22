@@ -22,6 +22,19 @@ s43 / s44 item would have ended FAIL before generating. (b) §7 adds the GPU mem
 A ws3 smoke with the fixed code ran F_s43 / S_s43 / F_s44 / S_s44 on 2 TEST prompts each in a scratch folder; no metric
 value of it was displayed (only exit codes, peaks, seeds and LoRA hashes), and it is never a result.
 
+Revision 4 (2026-12-22 ~12:50 TW, still before any V1C record; no design change). Source of the GPU peak: the ACE-Step
+v1 generator (7.6 GiB allocated) stayed resident while the M3 / Audiobox scorers and the CLAP-PaSST extractor
+subprocess ran, which gave 84.6 % of the card at one full M3 batch (rev 3 note). Change (code only): `p3_test`
+generates the clips of every record of an item first, then releases the generator it built (no reference left, `gc`,
+`torch.cuda.empty_cache`), and only then loads the scorers. Generation settings, seeds, prompts and every batch size
+are unchanged, and so are the scores, which are the same functions of the same waves. Re-measured on ws3 with the real
+code (scratch folder, Base + F_s43 + S_s43 on 16 TEST prompts each = two full M3 batches per record): peak whole-card
+GPU memory **8,716 MiB = 53.5 %** (generation phase; scoring phase ≤ 7,608 MiB = 46.7 %), peak tree memory 8.1 GiB,
+node MemAvailable ≥ 22.5 GiB. Same clips, same scores on real data: the 4 Base TEST clips shared with the rev 3 smoke
+(old code) are byte-identical; CLAP, KL-PaSST, M3 and the spectral metrics are identical, and the Audiobox axes differ
+by at most 4.8e-7 (relative 1e-7; batch composition 4 vs 16 clips). Only those differences were displayed, not the
+values.
+
 ## 1. Question
 
 On D100 (the 100-prompt development set) the v1 original-recipe NFT (c_ref 1e-4) was GQ PASS against its own v1 Base in
@@ -120,9 +133,10 @@ reporting). Does the same pattern hold on prompts that took no part in any v1 de
   8.0-8.6 GiB, node MemAvailable ≥ 22.0 GiB, whole-card GPU memory 81.5-83.1 % with 2-6 prompts and **84.6 % (13,796 of
   16,303 MiB) with 8 prompts, i.e. one full M3 scoring batch of 8** (the v1 model in the job plus the CLAP / PaSST
   extractor subprocess, which scores one clip at a time). The 100-prompt items score 12 full batches of 8 plus one of 4,
-  so the 85 % stop leaves only about 60 MiB: a stop is a real possibility. The threshold and the batch stay as they are;
-  a V1C item that reaches the stop ends FAIL under the fallback below (no retry with other settings). P3EL (ACE-Step
-  1.5, 8 prompts): 5.5 GiB, 60.6 %.
+  so the 85 % stop would have left only about 60 MiB. **Rev 4:** with the generator released before scoring, the same
+  path peaks at 8,716 MiB = 53.5 % (16 prompts per record, Base and NFT s43), tree memory 8.1 GiB. The threshold and
+  the batch are unchanged; a V1C item that reaches a stop still ends FAIL under the fallback below (no retry with other
+  settings). P3EL (ACE-Step 1.5, 8 prompts): 5.5 GiB, 60.6 %.
 - **Fallback decided in advance.** A V1C item that hits a guard (or fails otherwise) ends FAIL and is never retried
   automatically (the controller never relaunches a recorded item). The only allowed remedy is ONE reviewed `_r2` set that
   re-runs the whole V1C set (`V0` plus all six models) either on the same card (ws3) or on the 5090 after the P3E queue,
