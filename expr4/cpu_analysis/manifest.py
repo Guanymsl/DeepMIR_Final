@@ -31,7 +31,7 @@ def node_label(host: str) -> str:
     h = (host or "").split(":")[0].strip()
     if not h:
         return ""
-    m = re.search(r"ws(\d*)$", h)
+    m = re.search(r"ws(\d*)$", h) if "gpu-ws" in h else None
     if m:
         return f"<ws{m.group(1)}-node>"
     return "<node>"
@@ -117,11 +117,13 @@ def recipe(cfg: dict, ov: dict, method: str) -> dict:
     g = ov.get("group_size", t.get("group_size"))
     p = ov.get("prompts_per_round", t.get("prompts_per_round"))
     rounds = ov.get("rounds", get(cfg, "ext", "expected", "rounds", default=t.get("rounds")))
-    ema = ov.get("ema", t.get("ema"))
+    ema = ov.get("ema", t.get("ema", get(t, "ext", "ema")))
     if isinstance(ema, dict):
         ema = ema.get("decay", json.dumps(ema, sort_keys=True))
     rw = get(t, "reward", "kind", default="")
     arm = get(cfg, "ext", "arm", default="") or get(cfg, "ext", "reward_arm", default="") or ""
+    if get(t, "ext", "p3") is not None:
+        rw = f"{rw}+p3" if rw else "p3"
     try:
         rpu = int(g) * int(p)
     except (TypeError, ValueError):
@@ -142,7 +144,14 @@ def one(d: Path, root: Path, top: str) -> dict:
     cfg = load_yaml(cf_p) if cf_p else {}
     ext = cfg.get("ext", {}) or {}
     ov = ext.get("overrides") or {}
-    method = str(ext.get("method") or get(cfg, "train", "method") or (d.name if top == "runs" else ""))
+    run_ = d / "run" if (d / "run").is_dir() else d
+    tl_ = first(run_ / "training_log.csv", d / "training_log.csv")
+    log0 = {}
+    if tl_:
+        with open(tl_, newline="") as fh:
+            log0 = next(csv.DictReader(fh), {}) or {}
+    method = str(ext.get("method") or get(cfg, "train", "method") or log0.get("method")
+                 or (d.name if top == "runs" else ""))
     row = {k: "" for k in COLS}
     row.update(id=d.name, root=top, type=S.get("type") or ext.get("type") or ("expr4_formal" if top == "runs" else ""),
                generator=generator(cfg, ov), state=S.get("state", "NOSTATUS"),
@@ -159,7 +168,12 @@ def one(d: Path, root: Path, top: str) -> dict:
             pass
     if cfg:
         row.update(recipe(cfg, ov, method))
-        row["seed"] = ov.get("seed", ext.get("seed", get(cfg, "train", "seed", default="")))
+        row["seed"] = ov.get("seed", ext.get("seed", get(cfg, "train", "seed", default=cfg.get("seed", ""))))
+        if log0.get("lr") not in (None, ""):
+            row["lr"] = log0["lr"]                       # the learning rate the trainer actually logged (update 1)
+        m_arm = re.search(r"_(R\d)(?:_|$)", d.name)
+        if m_arm and not row["reward_arm"]:
+            row["reward_arm"] = m_arm.group(1)
     run = d / "run" if (d / "run").is_dir() else d
     ck = run / "checkpoints"
     if ck.is_dir():

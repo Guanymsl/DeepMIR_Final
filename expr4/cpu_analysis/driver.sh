@@ -6,7 +6,8 @@
 #   E4CPU_OUT   output root (<SHARED>/expr4_cpu/out);  EXPR4_ROOT  experiment root (read only)
 #   E4CPU_PY    training venv python (numpy/scipy/soundfile/torch);  E4CPU_M3PY  M3 venv python
 #   E4CPU_NODE  node name for the guard's GPU-job check;  ROBUST_RM_REPO, E4CPU_PATH_PREFIX (git shim dir)
-# Every stage runs under guard.py (tree RSS <= 6 GiB, <= 4 GiB while a GPU job runs on the node; stop if node
+# Every stage runs under guard.py (tree RSS <= 6 GiB, <= 4 GiB while a GPU job runs on the node -- 5 GiB for the M3
+# stages, measured peak 4.47 GiB; stop if node
 # MemAvailable < 10 GiB), nice 19, ionice idle, 4 threads.  A finished stage writes $E4CPU_OUT/.done/<stage>; a
 # stage stopped for memory (rc 97/98) waits for MemAvailable >= 14 GiB and is retried at most 3 times.
 set -u
@@ -16,8 +17,9 @@ mkdir -p "$OUT/.done" "$OUT/logs"
 export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 NUMEXPR_NUM_THREADS=4 TORCH_NUM_THREADS=4
 export CUDA_VISIBLE_DEVICES=""          # CPU only, never touch the GPU
 export PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
-GUARD=(/usr/bin/python3 "$CA/guard.py" --rss-gib 6 --rss-gib-gpu 4 --min-avail-gib 10 --node "$E4CPU_NODE"
-       --log "$OUT/logs/guard.jsonl" --)
+guard() { /usr/bin/python3 "$CA/guard.py" --rss-gib 6 --rss-gib-gpu "${GPU_CAP:-4}" --min-avail-gib 10 \
+            --node "$E4CPU_NODE" --log "$OUT/logs/guard.jsonl" -- "$@"; }
+gpu_on_node() { squeue -h -w "$E4CPU_NODE" -t R -o %b 2>/dev/null | grep -qi gpu; }
 NICE=(nice -n 19 ionice -c3)
 
 avail_gib() { awk '/MemAvailable/ {printf "%d", $2/1048576}' /proc/meminfo; }
@@ -28,11 +30,16 @@ run() {   # run STAGE VMEM_GIB CMD...
   local try rc
   for try in 1 2 3 4; do
     echo "[driver] $(date -u +%FT%TZ) start $st (try $try, MemAvailable $(avail_gib) GiB)"
-    ( ulimit -v $((vm * 1024 * 1024)); "${GUARD[@]}" "${NICE[@]}" "$@" ) >> "$OUT/logs/$st.log" 2>&1
+    ( ulimit -v $((vm * 1024 * 1024)); guard "${NICE[@]}" "$@" ) >> "$OUT/logs/$st.log" 2>&1
     rc=$?
     if [ $rc -eq 0 ]; then date -u +%FT%TZ > "$OUT/.done/$st"; echo "[driver] $st PASS"; return 0; fi
-    if [ $rc -eq 97 ] || [ $rc -eq 98 ]; then
-      echo "[driver] $st stopped by guard (rc $rc); waiting for MemAvailable >= 14 GiB"
+    if [ $rc -eq 97 ]; then
+      echo "[driver] $st stopped by guard for RSS (rc 97); waiting until no GPU job runs on the node"
+      while gpu_on_node; do sleep 300; done
+      continue
+    fi
+    if [ $rc -eq 98 ]; then
+      echo "[driver] $st stopped by guard for MemAvailable (rc 98); waiting for MemAvailable >= 14 GiB"
       while [ "$(avail_gib)" -lt 14 ]; do sleep 120; done
       continue
     fi
@@ -51,7 +58,7 @@ for st in "$@"; do
     tests)    run tests 8 "$E4CPU_PY" "$CA/tests/test_signals.py" || exit 1 ;;
     sources)  run sources 4 "$E4CPU_PY" "$CA/make_sources.py" --root "$EXPR4_ROOT" --set d100_base \
                 --out "$OUT/p0a/sources_d100_base.csv" ;;
-    timing_m3) mkdir -p "$OUT/p0a"; run timing_m3 24 "${M3ENV[@]}" "$E4CPU_M3PY" "$CA/score_rm.py" --rm m3 \
+    timing_m3) mkdir -p "$OUT/p0a"; GPU_CAP=5 run timing_m3 24 "${M3ENV[@]}" "$E4CPU_M3PY" "$CA/score_rm.py" --rm m3 \
                 --sources "$OUT/p0a/sources_d100_base.csv" --out "$OUT/p0a/timing_m3.csv" --limit 5 \
                 --conditions identity,lp4000 ;;
     timing_ab) run timing_ab 24 "$E4CPU_PY" "$CA/score_rm.py" --rm audiobox \
@@ -62,14 +69,14 @@ for st in "$@"; do
     curves)   run curves 8 "$E4CPU_PY" "$CA/curves.py" --root "$EXPR4_ROOT" --manifest "$OUT/c1/RUN_MANIFEST.csv" \
                 --out "$OUT/c4" ;;
     clips)    run clips 8 "$E4CPU_PY" "$CA/collect.py" --root "$EXPR4_ROOT" --out "$OUT/c2" ;;
-    features) run features 12 "$E4CPU_PY" "$CA/run_features.py" --root "$EXPR4_ROOT" --clips "$OUT/c2/clips.csv" \
+    features) run features 12 env OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 "$E4CPU_PY" "$CA/run_features.py" --root "$EXPR4_ROOT" --clips "$OUT/c2/clips.csv" \
                 --out "$OUT/c2/features.csv" --workers 3 --tier 1 ;;
-    features_val) run features_val 12 "$E4CPU_PY" "$CA/run_features.py" --root "$EXPR4_ROOT" \
+    features_val) run features_val 12 env OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 "$E4CPU_PY" "$CA/run_features.py" --root "$EXPR4_ROOT" \
                 --clips "$OUT/c2/clips.csv" --out "$OUT/c2/features.csv" --workers 3 --tier 2 ;;
     pairs)    run pairs 8 "$E4CPU_PY" "$CA/pairs.py" --root "$EXPR4_ROOT" --c2 "$OUT/c2" --manifest "$OUT/c1/RUN_MANIFEST.csv" \
                 --out "$OUT/c2" ;;
     analysis) run analysis 8 "$E4CPU_PY" "$CA/analysis.py" --root "$EXPR4_ROOT" --out "$OUT" ;;
-    p0a_m3)   run p0a_m3 24 "${M3ENV[@]}" "$E4CPU_M3PY" "$CA/score_rm.py" --rm m3 \
+    p0a_m3)   GPU_CAP=5 run p0a_m3 24 "${M3ENV[@]}" "$E4CPU_M3PY" "$CA/score_rm.py" --rm m3 \
                 --sources "$OUT/p0a/sources_d100_base.csv" --out "$OUT/p0a/d100_m3.csv" ;;
     p0a_ab)   run p0a_ab 24 "$E4CPU_PY" "$CA/score_rm.py" --rm audiobox \
                 --sources "$OUT/p0a/sources_d100_base.csv" --out "$OUT/p0a/d100_ab.csv" \
