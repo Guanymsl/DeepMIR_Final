@@ -96,11 +96,11 @@ def test_ou_factor_inverse():
     assert P3.F_ou(0.0) == 1.0
 
 
-def test_p3_analysis_on_committed_data():
+def test_p3_analysis_on_committed_data(tmp_path):
     if not (DATA / "eps_probe_slim.json").exists():
         pytest.skip("committed Phase 3 data missing")
-    P3.main()
-    r = json.loads((Path(__file__).resolve().parents[1] / "results" / "p3_eps_mechanism.json").read_text(encoding="utf-8"))
+    P3.main(out_dir=tmp_path)  # never overwrite the committed results/ JSON from a test
+    r = json.loads((tmp_path / "p3_eps_mechanism.json").read_text(encoding="utf-8"))
     rows = r["T2_unified_model"]["rows"]
     # the measurement path reproduces the pre-registered formal rho (XM_EPS_PREREG.md: .987 / .970 / .977)
     for run, pre in (("ddpo_s42_formal", 0.987), ("ddpo_s43", 0.970), ("ddpo_s44", 0.977)):
@@ -111,6 +111,13 @@ def test_p3_analysis_on_committed_data():
     u4 = r["T2_unified_model"]["U4_adam_normalised_pull"]
     assert u4["h0"] > 0 and u4["h1"] > 0
     assert set(u4["xm_exploratory_forecast_rho_U1"]) == {"42", "43", "44"}
+    # fair constant comparators exist for every test set (review H2) and the group-level check covers 16 groups
+    for g in u4["summary"].values():
+        assert {"mean_abs_ln_err_const_per_beta_s42", "mean_abs_ln_err_const_single_s42"} <= set(g)
+    assert u4["group_level_mechanism_check"]["s42"]["n_groups"] == 16
+    # the A / B split multiplies back to the pooled ratio: rho_U3 = sum_x share_sim_x * rho_U3_x
+    ab = r["T2_unified_model"]["group_extra"]["AB_decomposition_b04"]["42"]
+    assert all(v["rho_U3"] > 0 and 0 < v["share_of_measured_d2"] < 1 for v in ab.values())
     # every row of the counterfactual table is 1 at the actual eps
     kr = r["T1_eps_counterfactual"]["eps_list"].index(1e-8)
     for fam in r["T1_eps_counterfactual"]["families"].values():
@@ -162,3 +169,15 @@ def test_dir_dynamics_subspace_overlap():
     assert abs(DD.sub_overlap(same, rot, 50, {"m|v": A0}, {"m|v": A0})["vo"] - 1) < 1e-9
     o = DD.sub_overlap(same, other, 50, None, None)
     assert o["baseline_vo"] == r / d_out and o["vo"] < 5 * r / d_out
+
+
+def test_calibration_intermittent_noise_and_l3b_unbiased():
+    """Review M2 / M3 additions to p3_replay_calibration: intermittent noise has unit variance and the right active
+    fraction; the Phase 2 L3b formula is unbiased for stationary white noise at an eps-free scale."""
+    from math_analysis import p3_replay_calibration as C
+    x = C._noise(1_000_000, torch.Generator().manual_seed(0), ("inter", 0.05))
+    assert abs(float((x ** 2).mean()) - 1.0) < 0.03
+    assert abs(float((x != 0).double().mean()) - 0.05) < 0.002
+    n = 8000
+    p, V = C.walk(lambda t: 1e-6, n, 3, want_v=True)
+    assert abs(C.l3b_pred_d2(V, n) / float((p ** 2).sum()) - 1.0) < 0.05

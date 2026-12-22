@@ -22,7 +22,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from math_analysis.common import save  # noqa: E402
+from math_analysis.common import _clean, save  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "real" / "data"
@@ -190,9 +190,53 @@ def t2(E, S, G):
         grp_beta[gk] = {"b04_mean": float(np.mean(a)), "b02_mean": float(np.mean(b)),
                         "ratio_paired_mean": float(np.mean([y / x for x, y in zip(a, b)])),
                         "n_seed_ratio_gt1": sum(y > x for x, y in zip(a, b))}
+    # (review M1) one-sided sign test of the 5 paired U3 ratios, and what a pull proportional to beta would predict
+    n_gt = kl["rho_U3_sim_nonstationary"]["n_ratio_gt_1"]
+    sign_p = sum(math.comb(5, j) for j in range(n_gt, 6)) / 2 ** 5
+    ou_halving = {SEED(r): F_ou(F_inv(rows[r]["rho_U3_sim_nonstationary"]) / 2) / rows[r]["rho_U3_sim_nonstationary"]
+                  for r in FAMILIES["ddpo15_b04"]}
+    k3 = kl["rho_U3_sim_nonstationary"]["k_fit_s42"]
+    beta_share = {"OU_form_h_linear_in_beta_s42": None,  # filled from U4 below (0.04 h1 / h)
+                  "loglinear_form_s42": k3 * 0.04 / -math.log(rows["ddpo_s42_formal"]["rho_U3_sim_nonstationary"])}
+    kl["beta_proportional_pull_check"] = {
+        "one_sided_sign_test_p_U3": sign_p,
+        "OU_pred_ratio_if_pull_prop_beta_h0_0": ou_halving,
+        "obs_U3_ratio_range": [min(kl["rho_U3_sim_nonstationary"]["ratios_b02_over_b04_s42_46"]),
+                               max(kl["rho_U3_sim_nonstationary"]["ratios_b02_over_b04_s42_46"])],
+        "beta_share_of_extra_shrink_at_.04": beta_share,
+        "note": "post hoc (review M1); U1 retention passes but U1 is the wrong baseline; on U3 the improvement is below .02"}
+    # (review M2) A / B split of the nonstationarity factor (U3/U2) and of rho_U3, 1.5 DDPO beta .04, 5 seeds
+    ab = {}
+    for r in FAMILIES["ddpo15_b04"]:
+        sm = S["runs"][r]
+        m, seg, sta = sm["measured"]["d2_groups"], sm["sim"]["seg|1e-08"]["d2_groups"], sm["sim"]["stat|1e-08"]["d2_groups"]
+        ab[SEED(r)] = {x: {"U3_over_U2": sum(v for g, v in seg.items() if g[0] == x) / sum(v for g, v in sta.items() if g[0] == x),
+                           "rho_U3": sum(v for g, v in m.items() if g[0] == x) / sum(v for g, v in seg.items() if g[0] == x),
+                           "share_of_measured_d2": sum(v for g, v in m.items() if g[0] == x) / sum(m.values())}
+                       for x in ("A", "B")}
+    # (review M7 / H3) paired contrast ln ratio(v/o) - ln ratio(q/k) of the beta .02 / .04 rho_U3 ratio (pooled groups)
+
+    def pooled_rho(run, sel):
+        sm = S["runs"][run]
+        gs = [g for g in sm["measured"]["d2_groups"] if sel(g)]
+        return sum(sm["measured"]["d2_groups"][g] for g in gs) / sum(sm["sim"]["seg|1e-08"]["d2_groups"][g] for g in gs)
+    contrast = {}
+    for r4, r2 in zip(FAMILIES["ddpo15_b04"], FAMILIES["ddpo15_b02"]):
+        lr_ = lambda sel: math.log(pooled_rho(r2, sel) / pooled_rho(r4, sel))  # noqa: E731
+        contrast[SEED(r4)] = {"A_vo_minus_A_qk": lr_(lambda g: g[0] == "A" and g[-1] in "vo") - lr_(lambda g: g[0] == "A" and g[-1] in "qk"),
+                              "all_vo_minus_all_qk": lr_(lambda g: g[-1] in "vo") - lr_(lambda g: g[-1] in "qk")}
+    m42 = S["runs"]["ddpo_s42_formal"]["measured"]["d2_groups"]
+    g_mean = {gk: float(np.mean([rows[r]["group_rho_U3"][gk] for r in FAMILIES["ddpo15_b04"]])) for gk in m42}
+    extra = {"AB_decomposition_b04": ab, "paired_contrast_vo_minus_qk": contrast,
+             "vo_share_of_measured_d2_s42": sum(v for g, v in m42.items() if g[-1] in "vo") / sum(m42.values()),
+             "group_rho_U3_b04_5seed_mean_range": [min(g_mean.values()), max(g_mean.values())],
+             "group_rho_U3_b04_argmax": max(g_mean, key=g_mean.get),
+             "n_groups_rho_U3_below_1": sum(v < 1 for v in g_mean.values()),
+             "note": "post hoc (added after the independent review)"}
     u4 = u4_pull(E, rows)
+    beta_share["OU_form_h_linear_in_beta_s42"] = u4["share_of_h_from_beta_at_.04"]
     return {"rows": rows, "rung_mean_abs_ln_err": rungs, "kl_term": kl, "lr_family": lr_rows, "group_beta_effect": grp_beta,
-            "U4_adam_normalised_pull": u4}
+            "group_extra": extra, "U4_adam_normalised_pull": u4}
 
 
 def F_ou(x):
@@ -239,8 +283,36 @@ def u4_pull(E, rows):
                       "h_implied": h_of(run)}
     groups = {"1.5_seeds_43_46": FAMILIES["ddpo15_b04"][1:] + FAMILIES["ddpo15_b02"][1:], "1.5_lr_family": FAMILIES["ddpo15_lr"],
               "v1_transfer": FAMILIES["ddpo_v1"]}
+    # fair nulls (review H2): also 2 / 1 constants from seed 42. "per beta": rho_U3 of s42 at the same beta;
+    # "single": rho_U3 of s42 beta .04 for every test run. ("no pull" = rho_U3 1, already excluded by the U3 residual.)
+    c04, c02 = rows["ddpo_s42_formal"]["rho_U3_sim_nonstationary"], rows["ddpo_b02_s42"]["rho_U3_sim_nonstationary"]
+    for run, t_ in tests.items():
+        o = t_["obs_rho_U3"]
+        t_["ln_err_const_per_beta_s42"] = math.log((c02 if run in FAMILIES["ddpo15_b02"] else c04) / o)
+        t_["ln_err_const_single_s42"] = math.log(c04 / o)
     summ = {g: {"mean_abs_ln_err": float(np.mean([abs(tests[r]["ln_err"]) for r in rs])),
-                "mean_abs_ln_err_no_pull": float(np.mean([abs(tests[r]["ln_err_no_pull"]) for r in rs]))} for g, rs in groups.items()}
+                "mean_abs_ln_err_no_pull": float(np.mean([abs(tests[r]["ln_err_no_pull"]) for r in rs])),
+                "mean_abs_ln_err_const_per_beta_s42": float(np.mean([abs(tests[r]["ln_err_const_per_beta_s42"]) for r in rs])),
+                "mean_abs_ln_err_const_single_s42": float(np.mean([abs(tests[r]["ln_err_const_single_s42"]) for r in rs]))}
+            for g, rs in groups.items()}
+    # group-level mechanism check (review H2): with a common h, eta h / (sqrt(v)+eps) predicts most shrink where sqrt(v)
+    # is smallest, i.e. a strongly positive Spearman between group median sqrt(v_hat) and group rho_U3.
+
+    def grp_sqrtv(run, gk):
+        ab_, att, proj = gk.split("/")
+        an = E["runs"][run]["rounds"]["200"]["anatomy"]
+        return st.median([a[ab_]["median_log10_sqrtv"] for mk, a in an.items() if mk.split(".")[1] == att and mk.split(".")[2] == proj])
+
+    def spearman(x, y):
+        rk = lambda z: np.argsort(np.argsort(z))  # noqa: E731
+        return float(np.corrcoef(rk(x), rk(y))[0, 1])
+    gks = sorted(rows["ddpo_s42_formal"]["group_rho_U3"])
+    grp = {}
+    for tag, rs in (("s42", ["ddpo_s42_formal"]), ("b04_5seed_mean", FAMILIES["ddpo15_b04"])):
+        xs = [float(np.mean([grp_sqrtv(r, g) for r in rs])) for g in gks]
+        ys = [float(np.mean([rows[r]["group_rho_U3"][g] for r in rs])) for g in gks]
+        grp[tag] = {"spearman_group_median_sqrtv_vs_group_rho_U3": spearman(xs, ys), "n_groups": len(gks),
+                    "median_sqrtv": {g: 10 ** x for g, x in zip(gks, xs)}, "rho_U3": dict(zip(gks, ys))}
     # exploratory XM forecast of the prereg quantity: rho_U1(XM) ~ rho_U1(formal, seed) x F(x_XM) / F(x_formal)
     xm = {}
     for s in (42, 43, 44):
@@ -258,8 +330,12 @@ def u4_pull(E, rows):
         ctrl[s] = {"d_E1_over_d_formal": walk * math.sqrt(f_e1 / f_f), "replay_walk_ratio_eps1e-10": walk,
                    "Delta_U4": math.log(f_e2 / f_e1) - math.log(f_x / f_f)}
     return {"h0": h0, "h1": h1, "share_of_h_from_beta_at_.04": 0.04 * h1 / (h0 + 0.04 * h1), "tests": tests, "summary": summ,
-            "xm_exploratory_forecast_rho_U1": xm, "eps_kl_control_draft": ctrl,
-            "caveat": "h0 is a beta-independent restoring term of unidentified origin; the XM forecast is exploratory (not prereg)"}
+            "group_level_mechanism_check": grp, "xm_exploratory_forecast_rho_U1": xm, "eps_kl_control_draft": ctrl,
+            "caveat": "POST HOC: the U4 form (OU F, global s_med) was chosen after all U3 residuals were seen. h0 is a linear "
+                      "extrapolation to beta = 0 from two beta values on one seed and exists only if h is linear in beta. "
+                      "Against a fair constant (s42 rho_U3 per beta) U4 discriminates only on the lr family; on v1 it is "
+                      "worse than the constant; the group ranking does not follow 1/sqrt(v). Descriptive fit, mechanism "
+                      "not supported. The XM forecast is exploratory (not prereg)."}
 
 
 # ---------------------------------------------------------------- T3: LoRA A/B anatomy
@@ -312,7 +388,7 @@ def t3(E):
                                     "n_modules": len(pa)}
     # lr scaling (1.5 DDPO, seed 42, beta .04): mean v_hat_A and ||B||^2 vs lr
     runs = ["ddpo_lr4e5_s42", "ddpo_lr1e4_s42", "ddpo_lr3e4_s42", "ddpo_s42_formal"]
-    lrs, vA, vB, B2s, fA = [], [], [], [], []
+    lrs, vA, vB, B2s, A2s, fA = [], [], [], [], [], []
     for run in runs:
         R = E["runs"][run]["rounds"]["200"]
         lrs.append(R["lr"])
@@ -320,13 +396,25 @@ def t3(E):
         vA.append(np.mean([a["A"]["mean_v"] for a in an.values() if "A" in a]))
         vB.append(np.mean([a["B"]["mean_v"] for a in an.values() if "B" in a]))
         B2s.append(sum(a["B"]["norm2"] for a in an.values() if "B" in a))
+        A2s.append(sum(a["A"]["norm2"] for a in an.values() if "A" in a))
         gr = R["groups"]
         fA.append(sum(v["frac_lt_10eps"] * v["n"] for k, v in gr.items() if k.startswith("A")) / sum(v["n"] for k, v in gr.items() if k.startswith("A")))
     L = np.log(lrs)
     out["lr_scaling"] = {"runs": runs, "lr": lrs, "mean_vA": vA, "mean_vB": vB, "B_norm2_total": B2s, "fracA_lt10eps": fA,
                          "slope_log_vA_vs_log_lr": float(np.polyfit(L, np.log(vA), 1)[0]),
                          "slope_log_B2_vs_log_lr": float(np.polyfit(L, np.log(B2s), 1)[0]),
-                         "slope_log_vB_vs_log_lr": float(np.polyfit(L, np.log(vB), 1)[0])}
+                         "slope_log_vB_vs_log_lr": float(np.polyfit(L, np.log(vB), 1)[0]),
+                         "A_norm2_total": A2s, "slope_log_A2_vs_log_lr": float(np.polyfit(L, np.log(A2s), 1)[0])}
+    ls_ = out["lr_scaling"]
+    # corollary (ii), isotropic: v_A / v_B = ||B||^2 / ||A||^2 -> predicted slope of v_A (review L1)
+    ls_["pred_slope_vA_isotropic"] = ls_["slope_log_vB_vs_log_lr"] + ls_["slope_log_B2_vs_log_lr"] - ls_["slope_log_A2_vs_log_lr"]
+    # (review M6) per-coordinate v_B level at r200, NFT c1e-4 (4 runs) over DDPO beta .04 (5 seeds): all 20 pairs
+
+    def vB_mean(run):
+        return float(np.mean([a["B"]["mean_v"] for a in E["runs"][run]["rounds"]["200"]["anatomy"].values() if "B" in a]))
+    rat = [vB_mean(n) / vB_mean(d) for n in FAMILIES["nft15_c1e-4"] for d in FAMILIES["ddpo15_b04"]]
+    out["vB_ratio_nft_over_ddpo_r200"] = {"range": [min(rat), max(rat)], "rms_range": [math.sqrt(min(rat)), math.sqrt(max(rat))],
+                                          "definition": "module mean of per-coordinate mean v_hat_B; all 4 x 5 pairs"}
     pc = E["column_profile_corr"]
     sel = {}
     for f, rs in FAMILIES.items():
@@ -461,14 +549,19 @@ def t6_dynamics():
     return out
 
 
-def main(quick=False):
+def main(quick=False, out_dir=None):
+    """Writes results/p3_eps_mechanism.json, or <out_dir>/p3_eps_mechanism.json if out_dir is given (tests)."""
     E, S, G = load()
     res = {"T1_eps_counterfactual": t1(E), "T2_unified_model": t2(E, S, G), "T3_lora_anatomy": t3(E),
            "T4_T6_weight_space": t4_t6(E), "T6_feature_comovement_D100": t6_features(), "T6_direction_dynamics": t6_dynamics(),
            "notes": ["REAL: every number comes from saved AdamW state / LoRA tensors / logs (read-only); "
                      "APPROX: the one-step and walk counterfactuals hold the gradient sequence fixed (no feedback).",
                      "XM / REG checkpoints are not read; the XM forecast in T2 is exploratory and not part of the prereg."]}
-    save("p3_eps_mechanism", res)
+    if out_dir is None:
+        save("p3_eps_mechanism", res)
+    else:
+        Path(out_dir, "p3_eps_mechanism.json").write_text(json.dumps(_clean(res), indent=1, ensure_ascii=False, sort_keys=True),
+                                                           encoding="utf-8")
     return res
 
 

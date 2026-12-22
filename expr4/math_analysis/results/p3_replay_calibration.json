@@ -90,12 +90,96 @@
    "d2_round_over_segconst|1e-07": 0.988547
   }
  },
+ "C4_continuous_profiles": {
+  "power_prop_sqrt_t|1e-06": {
+   "L3b_over_truth": 0.768313,
+   "U2_stat_over_truth": 0.771232,
+   "U3_seg_over_truth": 0.965998,
+   "frac_clipped": 0.0
+  },
+  "power_prop_sqrt_t|1e-07": {
+   "L3b_over_truth": 0.787847,
+   "U2_stat_over_truth": 0.809522,
+   "U3_seg_over_truth": 0.980665,
+   "frac_clipped": 0.0
+  },
+  "power_prop_t|1e-06": {
+   "L3b_over_truth": 0.638761,
+   "U2_stat_over_truth": 0.644032,
+   "U3_seg_over_truth": 0.949638,
+   "frac_clipped": 0.0
+  },
+  "power_prop_t|1e-07": {
+   "L3b_over_truth": 0.668339,
+   "U2_stat_over_truth": 0.712707,
+   "U3_seg_over_truth": 0.982145,
+   "frac_clipped": 0.0
+  },
+  "stationary|1e-06": {
+   "L3b_over_truth": 1.00197,
+   "U2_stat_over_truth": 1.00234,
+   "U3_seg_over_truth": 1.00536,
+   "frac_clipped": 0.0
+  },
+  "stationary|1e-07": {
+   "L3b_over_truth": 1.00515,
+   "U2_stat_over_truth": 1.0018,
+   "U3_seg_over_truth": 1.00374,
+   "frac_clipped": 0.0
+  }
+ },
+ "C5_intermittency": {
+  "q0.05|1e-06": {
+   "frac_clipped": 0.0303875,
+   "kappa_replay": 0.156225,
+   "kappa_truth": 0.136253,
+   "truth_over_U3": 0.788757
+  },
+  "q0.05|1e-07": {
+   "frac_clipped": 0.0301675,
+   "kappa_replay": 0.142067,
+   "kappa_truth": 0.124065,
+   "truth_over_U3": 0.808035
+  },
+  "q0.2|1e-06": {
+   "frac_clipped": 7.5e-06,
+   "kappa_replay": 0.176153,
+   "kappa_truth": 0.170674,
+   "truth_over_U3": 0.933019
+  },
+  "q0.2|1e-07": {
+   "frac_clipped": 1e-05,
+   "kappa_replay": 0.161373,
+   "kappa_truth": 0.156425,
+   "truth_over_U3": 0.934037
+  },
+  "q1|1e-06": {
+   "frac_clipped": 0.0,
+   "kappa_replay": 0.180445,
+   "kappa_truth": 0.180928,
+   "truth_over_U3": 1.00283
+  },
+  "q1|1e-07": {
+   "frac_clipped": 0.0,
+   "kappa_replay": 0.165595,
+   "kappa_truth": 0.166088,
+   "truth_over_U3": 1.00459
+  }
+ },
  "n_coords": 100000,
- "seconds": 197.93,
+ "seconds": 320.17,
  "summary": {
   "C3_ratio_range": [
    0.967722,
    1.05326
+  ],
+  "L3b_over_truth_power_prop_t": [
+   0.638761,
+   0.668339
+  ],
+  "L3b_over_truth_stationary": [
+   1.00197,
+   1.00515
   ],
   "U2_over_truth_lora_A_like": [
    0.676264,
@@ -111,6 +195,28 @@
    0.969774,
    1.00906
   ],
-  "verdict": "the replay is unbiased to a few % under these checks, so the 25-27 % U3 residual is not a replay artefact of segment solving, heavy-tailed v_hat noise or round-to-round scale variability"
+  "U3_over_truth_within_segment_growth": {
+   "power_prop_sqrt_t|1e-06": 0.965998,
+   "power_prop_sqrt_t|1e-07": 0.980665,
+   "power_prop_t|1e-06": 0.949638,
+   "power_prop_t|1e-07": 0.982145
+  },
+  "kappa_truth_intermittent": {
+   "q0.05|1e-06": 0.136253,
+   "q0.05|1e-07": 0.124065,
+   "q0.2|1e-06": 0.170674,
+   "q0.2|1e-07": 0.156425,
+   "q1|1e-06": 0.180928,
+   "q1|1e-07": 0.166088
+  },
+  "truth_over_U3_intermittent": {
+   "q0.05|1e-06": 0.788757,
+   "q0.05|1e-07": 0.808035,
+   "q0.2|1e-06": 0.933019,
+   "q0.2|1e-07": 0.934037,
+   "q1|1e-06": 1.00283,
+   "q1|1e-07": 1.00459
+  },
+  "verdict": "the segmented replay is unbiased to a few % for segment solving, heavy-tailed v_hat noise and a common round-to-round scale (C1-C3); L3b is unbiased for stationary white noise, so U3/U1 measures nonstationarity (C4); continuous within-segment growth makes U3 under-predict slightly (conservative); per-coordinate intermittency (C5) makes the Gaussian replay over-predict with no restoring force, so part of the U3 residual can be intermittency; its size is bounded only through kappa_bar"
  }
 }
