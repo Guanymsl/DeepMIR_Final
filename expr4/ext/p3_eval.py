@@ -248,8 +248,30 @@ def formal_reusable(base: dict, model: str, rows: list[dict], gpu: str, seed_fn=
     return out, "reused (prompts, seed, settings, card, sha256 match)"
 
 
+def run_init_seed(base: dict, eid: str, sd: dict) -> int:
+    """train.lora.init_seed of the ext run ext/<eid>, read from the run's own run/resolved_config.yaml (an `overrides:
+    seed: s` run is trained from LoRA init seed s). The file must be the config the checkpoint was trained with: its
+    header train fingerprint, the fingerprint recomputed from its body and the checkpoint's `fingerprint` all agree."""
+    import re
+    import yaml
+    p = C.path(base, "ext", eid, "run", "resolved_config.yaml")
+    if not p.is_file():
+        raise RuntimeError(f"ext/{eid}: run/resolved_config.yaml missing (the run's LoRA init seed is unknown)")
+    text = p.read_text(encoding="utf-8")
+    m = re.search(r"train fingerprint = ([0-9a-f]{64})", text.splitlines()[0] if text else "")
+    rc = yaml.safe_load(text) or {}
+    if not m or m.group(1) != sd.get("fingerprint") or C.train_fingerprint(rc) != m.group(1):
+        raise RuntimeError(f"ext/{eid}: run/resolved_config.yaml is not the training config of the checkpoint "
+                           "(train fingerprints differ)")
+    return int(rc["train"]["lora"]["init_seed"])
+
+
 def ext_state(base: dict, spec: str, policy) -> tuple[dict, str]:
-    """ext:<ID>:r<R> -> the LoRA of an accepted ext run checkpoint (STATUS PASS, complete checkpoint, same init)."""
+    """ext:<ID>:r<R> -> the LoRA of an accepted ext run checkpoint (STATUS PASS, complete checkpoint, same init).
+    "Same init" = the checkpoint's reference LoRA is the initial LoRA of the run's own init seed (run_init_seed) on
+    this policy: wave 27a fix for the seed 43 / 44 runs (`overrides: seed` also sets train.lora.init_seed), whose
+    reference A differs from the base config's seed 42. The policy is put back to the base init afterwards."""
+    from ext import train_variant as TV
     _, eid, rr = spec.split(":")
     r = int(rr.lstrip("r"))
     st = C.read_json(C.path(base, "ext", eid, "STATUS.json"), {}) or {}
@@ -260,8 +282,19 @@ def ext_state(base: dict, spec: str, policy) -> tuple[dict, str]:
     if not meta:
         raise RuntimeError(f"{spec}: checkpoint incomplete")
     sd = torch.load(d / "state.pt", map_location="cpu", weights_only=False)
-    if sd["reference_sha256"] != policy.lora_sha256(policy.reference_state):
-        raise RuntimeError(f"{spec}: trained from another LoRA init")
+    seed, built = run_init_seed(base, eid, sd), int(base["train"]["lora"]["init_seed"])
+    if seed == built:
+        ref_sha = policy.lora_sha256(policy.reference_state)
+    else:
+        rcfg = _reset_cfg(base)
+        try:
+            TV.reset_policy(policy, dict(rcfg, train=dict(rcfg["train"], lora=dict(rcfg["train"]["lora"], init_seed=seed))),
+                            built)
+            ref_sha = policy.lora_sha256(policy.reference_state)
+        finally:
+            TV.reset_policy(policy, rcfg, built)
+    if sd["reference_sha256"] != ref_sha:
+        raise RuntimeError(f"{spec}: trained from another LoRA init (not the init of its own seed {seed})")
     return sd["lora"], meta["state_sha256"]
 
 

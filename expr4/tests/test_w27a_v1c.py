@@ -561,6 +561,78 @@ def test_v1_test_items_end_to_end(tree):
 
 
 @needs_gcca
+@pytest.mark.parametrize("method", ["nft", "ddpo"])
+@pytest.mark.parametrize("seed", [42, 43, 44])
+def test_v1c_ext_runs_of_every_seed(tree, monkeypatch, seed, method):
+    """Wave 27a fix: P2_V1_nft_formal / nft_strong / P2_V1D_ddpo_formal s43 / s44 were trained with `overrides: seed`,
+    which also sets train.lora.init_seed, so their reference LoRA A is not the base config's (seed 42). As on the
+    cluster, the training policy is built from the run's own config (init seed = s) and the TEST policy from the base
+    config (seed 42); ext_state checks the checkpoint's reference against the init of the run's own seed (read from
+    run/resolved_config.yaml), the clips use the trained LoRA, and the policy is back at the base init afterwards."""
+    import reward as RW
+    import test_ext_train_helpers as H
+    import v1_fakes as VF
+    from algorithms import policy_v1 as V1P
+    from algorithms import policy_v1_ddpo as V1D
+    from algorithms import v1_config as V1
+    from ext import p3_eval as PE
+    from ext import train_variant as TV
+    cfg, _ = tree
+    root = C.root(cfg)
+
+    def build(c, device="cuda"):                       # what build_policy_v1(_ddpo)(run config) gives, on the fakes
+        tc = dict(c["train"])
+        if method == "ddpo":
+            return V1D.ExprV1DDPOPolicy(tc, c["duration_s"], c["sample_rate"], c["lyrics"], c["instrumental"],
+                                        device="cpu", parts=VF.parts(2))
+        return V1P.ExprV1Policy(tc, c["duration_s"], c["sample_rate"], c["lyrics"], c["instrumental"], device="cpu",
+                                parts=VF.parts(2))
+    monkeypatch.setattr(V1P, "build_policy_v1", build)
+    monkeypatch.setattr(V1D, "build_policy_v1_ddpo", build)
+    rid = f"V1X_{method}_s{seed}"
+    ov = {"backend": "acestep_v1", "rounds": 2, **({"seed": seed} if seed != 42 else {})}
+    st = TV.run(cfg, H.exp(rid, "diffusion_nft" if method == "nft" else "ddpo", ov), root / "ext" / rid,
+                reward=RW.MockReward(), evd_fn=H.EvdStub())
+    assert st["state"] == "PASS", st["failed"]
+    C.write_json(root / "ext" / rid / "STATUS.json", {"state": "PASS"})
+    rc = yaml.safe_load((root / "ext" / rid / "run" / "resolved_config.yaml").read_text(encoding="utf-8"))
+    assert rc["train"]["lora"]["init_seed"] == seed
+    v1 = dict(cfg, train=V1.v1_train_section(cfg["train"]))
+    pol = VF.make_v1_policy(cfg, n_blocks=2)                  # the TEST policy: base config, LoRA init seed 42
+    assert int(v1["train"]["lora"]["init_seed"]) == 42
+    base_ref = pol.lora_sha256(pol.reference_state)
+    sd = torch.load(root / "ext" / rid / "run" / "checkpoints" / "round_002" / "state.pt", weights_only=False)
+    assert (sd["reference_sha256"] == base_ref) == (seed == 42)          # the s43 / s44 reference is another init
+    spec = f"ext:{rid}:r002"
+    lora, sha = PE.ext_state(v1, spec, pol)
+    assert pol.lora_sha256(lora) == pol.lora_sha256(sd["lora"]) and pol.lora_sha256(pol.reference_state) == base_ref
+    t = _texp(f"V1C_TEST_X_{method}_s{seed}", {f"F_s{seed}": spec}, backend="acestep_v1")
+    st = PE.run_test(v1, t, root / "ext" / t["id"], policy=pol, scorer=_scorer(cfg), evaluator=FakeEval())
+    assert _ok(st), (st["failed"], st["notes"])
+    clips = C.read_csv(root / "ext" / t["id"] / f"F_s{seed}" / "clips.csv")
+    assert {x["lora_sha256"] for x in clips} == {pol.lora_sha256(sd["lora"])}
+    assert pol.lora_sha256(pol.reference_state) == base_ref
+    # the check itself is unchanged: a checkpoint whose reference is not the init of the run's seed is refused
+    monkeypatch.setattr(PE, "run_init_seed", lambda b, e, s: seed + 1)
+    with pytest.raises(RuntimeError, match="trained from another LoRA init"):
+        PE.ext_state(v1, spec, pol)
+    assert pol.lora_sha256(pol.reference_state) == base_ref
+    monkeypatch.undo()
+    # the seed comes only from the run's own resolved config, and only if it is the checkpoint's training config
+    rp = root / "ext" / rid / "run" / "resolved_config.yaml"
+    text = rp.read_text(encoding="utf-8")
+    other = 45
+    rp.write_text(text.replace(f"init_seed: {seed}", f"init_seed: {other}"), encoding="utf-8")
+    with pytest.raises(RuntimeError, match="train fingerprints differ"):
+        PE.ext_state(v1, spec, pol)
+    rp.unlink()
+    with pytest.raises(RuntimeError, match="resolved_config.yaml missing"):
+        PE.ext_state(v1, spec, pol)
+    rp.write_text(text, encoding="utf-8")
+    assert PE.ext_state(v1, spec, pol)[1] == sha
+
+
+@needs_gcca
 def test_init_on_the_15_policy_equals_formal_b0_and_default_stats_unchanged(tree):
     """`init` on ACE-Step 1.5 = the formal baseline model: same LoRA, same seeds -> byte-identical clips. Without a
     comparator the statistics keep the B0 + R0 EMA u50 loop and write no comparator / replication / layer keys."""
