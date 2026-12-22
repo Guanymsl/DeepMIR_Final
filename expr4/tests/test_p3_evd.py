@@ -316,8 +316,8 @@ def test_code_lists_existing_items_unchanged():
     for p in sorted(EXP.glob("*.yaml")):
         if p.stem in (ITEM, "P3EL_R1_s42_u200", "P3EL_R0_s42_u200", "P3EL_R2_s42_u200"):   # p3e: items of waves 27a /
             continue                                       # 27b: tests/test_w27a_v1c.py, test_w27b_v1e.py (stale since 27b)
-        if p.read_text(encoding="utf-8").startswith("# wave 28"):   # wave 28 code lists: tests/test_w28_sft.py
-            continue
+        if p.read_text(encoding="utf-8").startswith(("# wave 28", "# wave 29")):   # wave 28 / 29 code lists:
+            continue                                       # tests/test_w28_sft.py, tests/test_w29_pilots.py
         x = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
         assert R.p3_gen_models(x) == [] and R.optional_code(x) == _optional_code_201b0d4(x), p.stem
         n += x.get("type") == "gen_eval"
