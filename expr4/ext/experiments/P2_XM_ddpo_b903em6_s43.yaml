@@ -1,6 +1,6 @@
 # Wave 26j (ext/docs/PHASE2X_W26J_PREREG.md): seed-43 replication of P2_XM_ddpo_b903em6_s42, outcome-independent (every s42 arm of its
 # track is replicated); only seed, id, question, priority and the `after` on P2_XM_ddpo_b903em6_s42 differ. Starts only after P2_XM_ddpo_b903em6_s42 PASS.
-# XM_EPS_PREREG_AMENDMENT_1B (node split): trained and D100-evaluated on the third GPU (RTX 5070 Ti, lane 2); same-card Base the Base clips of P3EL_R1_s42_u200 (same node).
+# XM_EPS_PREREG_AMENDMENT_1B (node split): trained and D100-evaluated on the third GPU (RTX 5070 Ti, lane 2); same-card Base the Base clips of P3EL_R1_s42_u200 (same node), after W30I_WS3_SMOKE PASS. controller.mem_gb 40 is stale: the plan request is 12 GB (p24 lane_set, wave 30i-Bp).
 id: P2_XM_ddpo_b903em6_s43
 type: train_variant
 method: ddpo

@@ -1,0 +1,39 @@
+# wave 30i-Bp (review P30IBP B1, fix (b); XM_EPS_PREREG amendment 1 A1 applied to the third GPU): training qualification
+# of the third GPU (lane 2), which so far ran inference / evaluation only.  SMOKE - not a result.  Exactly the recipe of
+# W30I_WS4_SMOKE (= the reviewed ws2 resume smoke P2_WS2_resume_smoke unchanged + EVD of the NFT variant): G4 DDPO and
+# DiffusionNFT, 3 rounds each, resume test after round 2, EVD; limits trainer reserved <= 12.8 GB, whole card <= 13.6 GB
+# (decimal GB, run_smoke checks); the wave-27a watchdog launcher also stops the job at 85 % of the card or 12 GiB tree
+# memory.  Nothing is changed to fit 16 GB.  Same card type and node RAM as the fourth GPU.  Lane 2, priority 899 (before
+# the XM DDPO items, after every lane-2 core item); XM DDPO s42 waits for this item's PASS.  The lane-2 inference-only rule
+# is lifted for the XM DDPO arm only, conditional on this PASS.  A FAIL is not retried and keeps the DDPO arm off lane 2.
+id: W30I_WS3_SMOKE
+type: train_variant
+question: Actual G4 DDPO and NFT training, checkpoint restore and EVD on the third GPU within the 16 GB budget; no mock scores.
+limits:
+  trainer_vram_reserved_gb: 12.8
+  gpu_used_gb: 13.6
+variants:
+- name: ddpo_g4
+  method: ddpo
+  resume_test: true
+  resume_after: 2
+  overrides:
+    rounds: 3
+- name: nft_g4
+  method: diffusion_nft
+  resume_test: true
+  resume_after: 2
+  evd: true
+  overrides:
+    rounds: 3
+expected: {}
+minutes_estimate: 12
+controller:
+  lane: 2
+  priority: 899
+  minutes: 36
+  mem_gb: 12
+  cpus: 8
+  ws2_shared_clap: true
+  after:
+  - X00_devset

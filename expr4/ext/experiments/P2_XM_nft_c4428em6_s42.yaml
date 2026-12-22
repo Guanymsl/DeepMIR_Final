@@ -1,5 +1,5 @@
 # Wave 26f (ext/docs/PHASE2X_W26F_PREREG.md): cross-matched regularization strength (ablation, descriptive, single seed).
-# XM_EPS_PREREG_AMENDMENT_1 (A1): trained and D100-evaluated on the fourth GPU (RTX 5070 Ti, lane 3); same-card Base P2_WS4_base_evd.
+# XM_EPS_PREREG_AMENDMENT_1 (A1): trained and D100-evaluated on the fourth GPU (RTX 5070 Ti, lane 3); same-card Base P2_WS4_base_evd. controller.mem_gb 40 is stale: the plan request is 12 GB (p24 lane_set, wave 30i-Bp).
 id: P2_XM_nft_c4428em6_s42
 type: train_variant
 method: diffusion_nft

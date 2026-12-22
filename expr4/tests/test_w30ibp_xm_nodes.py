@@ -59,3 +59,17 @@ def test_registry_xm_cards_bases_and_did():
             assert raw[0] == {f"xm_{tag}_s{s}": 1, fk: -1} and raw[1]["comparison"].startswith("cross-card")
             assert did[0] == {f"xm_{tag}_s{s}": 1, RG.XM_BASE[tag]: -1, fk: -1, "base5090": 1}
             assert did[1]["comparison"].startswith("cross-card difference in differences")
+
+
+def test_ws3_training_smoke_is_the_ws4_recipe_on_lane_2():
+    from ext import run_ext as R
+    a, b = _load("W30I_WS4_SMOKE"), _load("W30I_WS3_SMOKE")
+    txt = (EXP / "W30I_WS3_SMOKE.yaml").read_text(encoding="utf-8")
+    assert txt.startswith("# wave 30i") and not any(w in txt.lower() for w in FORBIDDEN) and "/shared/" not in txt
+    drop = ("id", "question", "controller")
+    assert {k: v for k, v in a.items() if k not in drop} == {k: v for k, v in b.items() if k not in drop}
+    ca, cb = dict(a["controller"]), dict(b["controller"])
+    assert cb == {"lane": 2, "priority": 899, "minutes": ca["minutes"], "mem_gb": 12, "cpus": 8, "ws2_shared_clap": True,
+                  "after": ["X00_devset"]}
+    assert b["limits"] == {"trainer_vram_reserved_gb": 12.8, "gpu_used_gb": 13.6} and "third GPU" in b["question"]
+    R.handler(b["type"])
