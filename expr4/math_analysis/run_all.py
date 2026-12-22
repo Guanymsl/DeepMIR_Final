@@ -10,7 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 ITEMS = ["m1_ddpo_nft", "m2_bias_drift", "m3_ref_dose", "m4_snr_kl", "m5_ensemble", "m6_prior_bias", "m7_fixes",
-         "p1b_ema", "p2_warning"]
+         "p1b_ema", "p2_warning", "q1_gap_uncertainty", "q1_ladder"]
 
 
 def main(quick: bool = False) -> None:

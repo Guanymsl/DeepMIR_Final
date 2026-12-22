@@ -1,0 +1,555 @@
+{
+ "bank": {
+  "clips": 4,
+  "paired": "identical bank (same cohort hash) in all 9 cells",
+  "prompts": 4,
+  "timesteps": 4,
+  "values_per_checkpoint": 64
+ },
+ "cluster": {
+  "R04_over_formal_s42": {
+   "ci95": [
+    1.11674,
+    20.1509
+   ],
+   "p_below_ceiling": 0.4076
+  },
+  "all5_s42": {
+   "ci95": [
+    8.6131,
+    11.7389
+   ],
+   "p_below_ceiling": 0.0
+  },
+  "all5_s43": {
+   "ci95": [
+    6.64828,
+    8.38677
+   ],
+   "p_below_ceiling": 0.0
+  },
+  "all5_s44": {
+   "ci95": [
+    3.64614,
+    4.97328
+   ],
+   "p_below_ceiling": 0.77545
+  },
+  "all6_s42": {
+   "ci95": [
+    2.30351,
+    11.402
+   ],
+   "p_below_ceiling": 0.31265
+  },
+  "all6_s43": {
+   "ci95": [
+    1.79791,
+    8.09686
+   ],
+   "p_below_ceiling": 0.5425
+  },
+  "all6_s44": {
+   "ci95": [
+    0.979766,
+    4.78308
+   ],
+   "p_below_ceiling": 0.9125
+  },
+  "brief_s42": {
+   "ci95": [
+    8.61559,
+    11.2571
+   ],
+   "p_below_ceiling": 0.0
+  },
+  "brief_s43": {
+   "ci95": [
+    6.66032,
+    8.11653
+   ],
+   "p_below_ceiling": 0.0
+  },
+  "brief_s44": {
+   "ci95": [
+    3.66729,
+    4.78628
+   ],
+   "p_below_ceiling": 0.8549
+  },
+  "geo_mean_same_seed": {
+   "ci95": [
+    5.58849,
+    7.07389
+   ],
+   "p_below_ceiling": 0.0
+  },
+  "run_level_mean3_over_mean5": {
+   "ci95": [
+    6.36152,
+    8.30532
+   ],
+   "p_below_ceiling": 0.0
+  },
+  "run_level_mean3_over_mean6": {
+   "ci95": [
+    1.69414,
+    8.03225
+   ],
+   "p_below_ceiling": 0.5606
+  },
+  "same_seed_s42": {
+   "ci95": [
+    9.45435,
+    12.0993
+   ],
+   "p_below_ceiling": 0.0
+  },
+  "same_seed_s43": {
+   "ci95": [
+    6.0835,
+    7.73655
+   ],
+   "p_below_ceiling": 0.0
+  },
+  "same_seed_s44": {
+   "ci95": [
+    2.84756,
+    4.054
+   ],
+   "p_below_ceiling": 0.99885
+  },
+  "withR04_s42": {
+   "ci95": [
+    1.31959,
+    10.8604
+   ],
+   "p_below_ceiling": 0.56265
+  },
+  "withR04_s43": {
+   "ci95": [
+    1.03331,
+    7.73785
+   ],
+   "p_below_ceiling": 0.6466
+  },
+  "withR04_s44": {
+   "ci95": [
+    0.563243,
+    4.54393
+   ],
+   "p_below_ceiling": 0.9603
+  }
+ },
+ "items": {
+  "R04_over_formal_s42": {
+   "ci95": [
+    1.39753,
+    15.2525
+   ],
+   "p_below_ceiling": 0.27455
+  },
+  "all5_s42": {
+   "ci95": [
+    9.18471,
+    11.1893
+   ],
+   "p_below_ceiling": 0.0
+  },
+  "all5_s43": {
+   "ci95": [
+    6.87565,
+    8.20297
+   ],
+   "p_below_ceiling": 0.0
+  },
+  "all5_s44": {
+   "ci95": [
+    3.80429,
+    4.68369
+   ],
+   "p_below_ceiling": 0.86815
+  },
+  "all6_s42": {
+   "ci95": [
+    3.04552,
+    9.97365
+   ],
+   "p_below_ceiling": 0.25385
+  },
+  "all6_s43": {
+   "ci95": [
+    2.30566,
+    7.24234
+   ],
+   "p_below_ceiling": 0.6034
+  },
+  "all6_s44": {
+   "ci95": [
+    1.26742,
+    4.10242
+   ],
+   "p_below_ceiling": 0.9951
+  },
+  "brief_s42": {
+   "ci95": [
+    9.13496,
+    10.8929
+   ],
+   "p_below_ceiling": 0.0
+  },
+  "brief_s43": {
+   "ci95": [
+    6.83343,
+    8.04492
+   ],
+   "p_below_ceiling": 0.0
+  },
+  "brief_s44": {
+   "ci95": [
+    3.7847,
+    4.58992
+   ],
+   "p_below_ceiling": 0.9277
+  },
+  "geo_mean_same_seed": {
+   "ci95": [
+    5.83804,
+    6.76574
+   ],
+   "p_below_ceiling": 0.0
+  },
+  "run_level_mean3_over_mean5": {
+   "ci95": [
+    6.69491,
+    7.92912
+   ],
+   "p_below_ceiling": 0.0
+  },
+  "run_level_mean3_over_mean6": {
+   "ci95": [
+    2.21154,
+    7.08487
+   ],
+   "p_below_ceiling": 0.64065
+  },
+  "same_seed_s42": {
+   "ci95": [
+    10.0031,
+    11.8139
+   ],
+   "p_below_ceiling": 0.0
+  },
+  "same_seed_s43": {
+   "ci95": [
+    6.21052,
+    7.6032
+   ],
+   "p_below_ceiling": 0.0
+  },
+  "same_seed_s44": {
+   "ci95": [
+    2.98486,
+    3.69993
+   ],
+   "p_below_ceiling": 1.0
+  },
+  "withR04_s42": {
+   "ci95": [
+    1.80408,
+    9.32968
+   ],
+   "p_below_ceiling": 0.64285
+  },
+  "withR04_s43": {
+   "ci95": [
+    1.36796,
+    6.78581
+   ],
+   "p_below_ceiling": 0.8159
+  },
+  "withR04_s44": {
+   "ci95": [
+    0.752688,
+    3.83013
+   ],
+   "p_below_ceiling": 0.9984
+  }
+ },
+ "label": "REAL (paired bootstrap over the fixed bank; descriptive). Seed-level resampling with 3 NFT seeds understates between-seed variance; the primary run-level interval is the log-scale Welch t interval. R04 is excluded by the NUMERICAL_AUDIT rule (same-seed replicate, B3 linearity FAIL) and appears only as a sensitivity row. Prompt-level resampling with P = 4 is coarse.",
+ "nft_s42_replicate_note": "Only R03 has a bank value. The formal s42 run and R03 share seed and data order; their r200 displacements have cosine .906 and distances 8.466 vs 8.364 (drift_geometry_slim.json). Scaling Y with the coherent part d^2 - d_n^2 (Q1 L4) gives Y_formal / Y_R03 = 1.03; the log values of 4 same-seed replicates spread +-14%.",
+ "per_run_Y": {
+  "cluster": {
+   "ddpo42": {
+    "Y": 0.00289096,
+    "ci95": [
+     0.00269561,
+     0.00313295
+    ],
+    "rel_halfwidth": 0.0756404
+   },
+   "ddpo42R04": {
+    "Y": 0.0199953,
+    "ci95": [
+     0.00328023,
+     0.057809
+    ],
+    "rel_halfwidth": 1.36354
+   },
+   "ddpo43": {
+    "Y": 0.00340119,
+    "ci95": [
+     0.00317514,
+     0.00362963
+    ],
+    "rel_halfwidth": 0.0668132
+   },
+   "ddpo44": {
+    "Y": 0.00392708,
+    "ci95": [
+     0.00364353,
+     0.00423928
+    ],
+    "rel_halfwidth": 0.0758523
+   },
+   "ddpo45": {
+    "Y": 0.00273969,
+    "ci95": [
+     0.00255193,
+     0.00292829
+    ],
+    "rel_halfwidth": 0.0686871
+   },
+   "ddpo46": {
+    "Y": 0.00254945,
+    "ci95": [
+     0.00238336,
+     0.0027457
+    ],
+    "rel_halfwidth": 0.0710612
+   },
+   "nft42": {
+    "Y": 0.0315785,
+    "ci95": [
+     0.0270824,
+     0.0362589
+    ],
+    "rel_halfwidth": 0.145296
+   },
+   "nft43": {
+    "Y": 0.0233982,
+    "ci95": [
+     0.0207711,
+     0.0258705
+    ],
+    "rel_halfwidth": 0.10897
+   },
+   "nft44": {
+    "Y": 0.0130242,
+    "ci95": [
+     0.0114093,
+     0.0152822
+    ],
+    "rel_halfwidth": 0.14868
+   }
+  },
+  "items": {
+   "ddpo42": {
+    "Y": 0.00289096,
+    "ci95": [
+     0.00273639,
+     0.0030724
+    ],
+    "rel_halfwidth": 0.0581149
+   },
+   "ddpo42R04": {
+    "Y": 0.0199953,
+    "ci95": [
+     0.00400204,
+     0.0439124
+    ],
+    "rel_halfwidth": 0.997993
+   },
+   "ddpo43": {
+    "Y": 0.00340119,
+    "ci95": [
+     0.00320983,
+     0.00359989
+    ],
+    "rel_halfwidth": 0.0573417
+   },
+   "ddpo44": {
+    "Y": 0.00392708,
+    "ci95": [
+     0.003705,
+     0.00417815
+    ],
+    "rel_halfwidth": 0.060242
+   },
+   "ddpo45": {
+    "Y": 0.00273969,
+    "ci95": [
+     0.0025924,
+     0.00287439
+    ],
+    "rel_halfwidth": 0.0514637
+   },
+   "ddpo46": {
+    "Y": 0.00254945,
+    "ci95": [
+     0.00240436,
+     0.0027084
+    ],
+    "rel_halfwidth": 0.0596284
+   },
+   "nft42": {
+    "Y": 0.0315785,
+    "ci95": [
+     0.0285028,
+     0.0347513
+    ],
+    "rel_halfwidth": 0.0989347
+   },
+   "nft43": {
+    "Y": 0.0233982,
+    "ci95": [
+     0.0213623,
+     0.0254449
+    ],
+    "rel_halfwidth": 0.0872406
+   },
+   "nft44": {
+    "Y": 0.0130242,
+    "ci95": [
+     0.0118344,
+     0.0144235
+    ],
+    "rel_halfwidth": 0.099394
+   }
+  }
+ },
+ "point": {
+  "R04_over_formal_s42": 6.91649,
+  "all5_s42": 10.1811,
+  "all5_s43": 7.54375,
+  "all5_s44": 4.19908,
+  "all6_s42": 5.33666,
+  "all6_s43": 3.95422,
+  "all6_s44": 2.20104,
+  "brief_s42": 10.0374,
+  "brief_s43": 7.43728,
+  "brief_s44": 4.13982,
+  "geo_mean_same_seed": 6.29305,
+  "run_level_mean3_over_mean5": 7.30798,
+  "run_level_mean3_over_mean6": 3.83064,
+  "same_seed_s42": 10.9232,
+  "same_seed_s43": 6.87943,
+  "same_seed_s44": 3.31651,
+  "withR04_s42": 3.60383,
+  "withR04_s43": 2.67027,
+  "withR04_s44": 1.48636
+ },
+ "robust_Y": {
+  "ddpo42": {
+   "mean": 0.00289096,
+   "median_items": 0.00287825,
+   "top_value_share": 0.039401,
+   "trimmed_mean_10pct": 0.00266395
+  },
+  "ddpo42R04": {
+   "mean": 0.0199953,
+   "median_items": 0.00373865,
+   "top_value_share": 0.526383,
+   "trimmed_mean_10pct": 0.00359431
+  },
+  "ddpo43": {
+   "mean": 0.00340119,
+   "median_items": 0.00336795,
+   "top_value_share": 0.0359427,
+   "trimmed_mean_10pct": 0.00317477
+  },
+  "ddpo44": {
+   "mean": 0.00392708,
+   "median_items": 0.00386689,
+   "top_value_share": 0.0267382,
+   "trimmed_mean_10pct": 0.00390064
+  },
+  "ddpo45": {
+   "mean": 0.00273969,
+   "median_items": 0.00276536,
+   "top_value_share": 0.0371906,
+   "trimmed_mean_10pct": 0.00252713
+  },
+  "ddpo46": {
+   "mean": 0.00254945,
+   "median_items": 0.00254894,
+   "top_value_share": 0.0421243,
+   "trimmed_mean_10pct": 0.00223641
+  },
+  "nft42": {
+   "mean": 0.0315785,
+   "median_items": 0.0305969,
+   "top_value_share": 0.0774512,
+   "trimmed_mean_10pct": 0.0206464
+  },
+  "nft43": {
+   "mean": 0.0233982,
+   "median_items": 0.0225993,
+   "top_value_share": 0.0695309,
+   "trimmed_mean_10pct": 0.0159832
+  },
+  "nft44": {
+   "mean": 0.0130242,
+   "median_items": 0.0122085,
+   "top_value_share": 0.0897166,
+   "trimmed_mean_10pct": 0.00894468
+  }
+ },
+ "robust_gaps": {
+  "median_items": {
+   "R04_over_formal": 1.29893,
+   "same_seed_s42": 10.6304,
+   "same_seed_s43": 6.7101,
+   "same_seed_s44": 3.15719
+  },
+  "trimmed_mean_10pct": {
+   "R04_over_formal": 1.34924,
+   "same_seed_s42": 7.7503,
+   "same_seed_s43": 5.03445,
+   "same_seed_s44": 2.29313
+  }
+ },
+ "seconds": 12.72,
+ "seeds_plus_cluster": {
+  "SENSITIVITY_ONLY_mean3_over_mean6_withR04": {
+   "ci95": [
+    1.10734,
+    10.0835
+   ],
+   "note": "R04 is a same-seed replicate of DDPO s42 with a B3 linearity FAIL (.107); excluded by the NUMERICAL_AUDIT rule, not an independent seed; sensitivity row only",
+   "point": 3.83064
+  },
+  "mean3_over_mean5": {
+   "ci95": [
+    4.36904,
+    10.6048
+   ],
+   "p_below_ceiling": 0.02855,
+   "point": 7.30798
+  },
+  "note": "3 NFT seeds give only 10 distinct resamples; this percentile interval understates between-seed variance. The primary run-level interval is welch_log_t."
+ },
+ "welch_log_t": {
+  "ci95": [
+   2.5275,
+   19.0767
+  ],
+  "df": 2.36793,
+  "log_sd_ddpo": 0.174774,
+  "log_sd_nft": 0.450467,
+  "n_ddpo": 5,
+  "n_nft": 3,
+  "p_one_sided_below_ceiling": 0.112295,
+  "ratio_geo_means": 6.9438
+ }
+}
