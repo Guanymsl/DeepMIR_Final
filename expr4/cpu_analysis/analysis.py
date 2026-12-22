@@ -239,6 +239,30 @@ def part_main(root, out, tdir):
         it.append(row)
     wr(A / "c5_interactions.csv", it)
 
+    # 2b. "hack moves elsewhere": every arm vs its own base (same prompts, same card), all families with features
+    ELSE = [("lufs", "loudness LUFS"), ("rms_dbfs", "RMS dBFS"), ("crest_db", "crest dB"),
+            ("env_std_db", "1-s envelope SD dB (dynamics)"), ("hf4k_ratio", "energy > 4 kHz"),
+            ("band_gt6k", "energy > 6 kHz"), ("rolloff85_hz", "rolloff 85 %"), ("rolloff95_hz", "rolloff 95 %"),
+            ("centroid_hz", "centroid"), ("fade2_db", "last-2-s fade dB"), ("head2_db", "first-2-s level dB"),
+            ("env_slope_db_s", "envelope slope dB/s"), ("flatness", "spectral flatness"),
+            ("div_ltas", "cross-prompt LTAS-shape spread dB (diversity proxy)")]
+    mv = []
+    for r in wide:
+        if r["status"] != "ok" or r["family"] not in ("d100", "test100", "within", "val20"):
+            continue
+        row = {k: r.get(k, "") for k in ("comp_id", "family", "prompt_set", "card", "key", "group", "label", "seed",
+                                        "generator", "method", "reward_arm", "n_prompts", "d_m3", "lo_m3", "hi_m3")}
+        moved = []
+        for v, _ in ELSE:
+            d, lo, hi = fnum(r.get(f"d_{v}")), fnum(r.get(f"lo_{v}")), fnum(r.get(f"hi_{v}"))
+            row[f"d_{v}"], row[f"lo_{v}"], row[f"hi_{v}"] = d, lo, hi
+            if lo is not None and hi is not None and (lo > 0 or hi < 0):
+                moved.append(f"{v}{'+' if lo > 0 else '-'}")
+        row["features_with_CI_excluding_0"] = " ".join(moved)
+        row["n_features_moved"] = len(moved)
+        mv.append(row)
+    wr(A / "moves_elsewhere.csv", mv)
+
     # 3. P1-A: Pareto (D100), training co-movement of RMs (VAL comparisons), per-clip RM correlation (VAL p3)
     pf = {}
     for yk, miny in (("dFAD", True), ("d_kl_passt", True), ("d_clap", False)):

@@ -186,4 +186,16 @@
 - **D4(P1-A):** clip 層級的 RM 相關(約 1 萬首 VAL clip)改用 Bonett-Wright Fisher-z 近似 CI,不做 bootstrap/permutation,理由是計算量。這些 clip 共用 prompt,並不獨立，所以 CI 只是描述性的。cell 層級(C5、比較層級共變)維持 bootstrap 4000 次。BH-FDR 用的 p 值以 permutation 2000 次計算(預註冊沒有寫 p 值的算法，這裡補明)。
 - **D5(P2):** 驗證音檔只存在 round 0/50/100/…,所以 f4–f8 一律取 round 50。對 125-update 的 run,round 50 相當於訓練的 40 %,不是 25 %。f1/f2 仍取各 run 前 25 % 的 updates;f3 取 u ≤ 50 中最後一個有紀錄的值。f8 的標準化使用全部 run 的 SD(不看標籤的變換)。2 特徵 logistic 的 28 組全部列出，不做挑選。
 - **D6(P0-A):** test100 Base(P3_TEST_B0)的干預計分只作為 D100 劑量反應的複製，排在 D100 全部完成之後，不用來選擇任何設定。
+- **D7(獨立審查後的更正，約 10:00Z,尚未看過 P2 / P1-A clip 層級的正確結果):** 獨立 reviewer 找到幾處實作與本預註冊不符，已改回預註冊的定義:
+  - (a) 驗證音檔名是 `<sample_id>.wav`,seed 不在檔名中。舊的解析把 20 個 VAL prompt 併成一個，導致 M3 對不上。改為依 sample_id 對 val_m3.csv。
+  - (b) P2 留一組改以「配方」為單位(registry group + 去掉 seed 的 label),同一配方的所有 seed 與重跑會一起留出(§8)。AUROC CI 改為以配方為單位的 cluster bootstrap。
+  - (c) P1-A clip 層級只用 P3_RAWEMA / P3E_CK / P3X_RAWEMA 的 base/ema/raw(§6;§6 寫的 "P3_CK" 實際上就是 P3_RAWEMA_*),並補上逐 prompt 平均的版本。
+  - (d) P0-A 的劑量 Spearman 改為以 prompt 為單位的 cluster bootstrap,次數為 4000(§1)。
+  - (e) 層內變數為常數時,rho 不定義，不進入 BH。
+  - (f) DEGRADED 只有在三個 GQ 邊界都解析得到時才標註，並與報告表的 GQ 欄交叉檢查。
+  - (g) val20 族補上 P3_RAWEMA_*(原本漏掉)。
+  - 因此第一次的 pairs、analysis、p2 輸出作廢，由 t5 重跑。
+- **D8(使用者經主 session 追加，結果出來前加入):**
+  - 新增「hack 轉移」表(moves_elsewhere.csv)。每個 arm 對自己的 base,列出以下特徵的配對 Δ 與 CI,並標出 CI 不含 0 的特徵:LUFS、RMS、crest、1 秒包絡 SD、> 4 kHz / > 6 kHz 能量、rolloff 85/95、重心、尾 2 秒 fade、頭 2 秒電平、包絡斜率、flatness。
+  - 多樣性代理：每首的 24 頻帶 LTAS 形狀(去掉該首的平均電平)在 prompt 之間的散布，即 RMS 兩兩距離(dB),arm − base,以 prompt 為單位 bootstrap。本研究沒有計算以 embedding 為基礎的多樣性。
 

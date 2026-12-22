@@ -144,6 +144,26 @@ def test_rankdata_ties():
     assert SU.rankdata([5, 5, 5]).tolist() == [2.0, 2.0, 2.0]
 
 
+def test_ltas_spread_diversity_proxy():
+    import pairs as PR
+
+    class FakeStore:
+        def __init__(self, tabs):
+            self.tabs = tabs
+
+        def table(self, rows, variables):
+            return self.tabs[rows]
+    rng = np.random.default_rng(1)
+    base = {f"p{i}": {v: [float(x)] for v, x in zip(PR.LT_VARS, rng.normal(0, 3, len(PR.LT_VARS)))} for i in range(30)}
+    same = {p: {v: [d[v][0] + 5.0] for v in PR.LT_VARS} for p, d in base.items()}      # level shift only
+    flat = {p: {v: [0.0] for v in PR.LT_VARS} for p in base}                            # no diversity
+    st = FakeStore({"b": base, "s": same, "f": flat})
+    a, b, d, lo, hi, n = PR.ltas_spread(st, "s", "b", 200, 0)
+    assert n == 30 and abs(d) < 1e-9                       # a pure level change does not change the shape spread
+    a, b, d, lo, hi, n = PR.ltas_spread(st, "f", "b", 200, 0)
+    assert a == 0.0 and d < 0 and hi < 0                  # collapsed shapes: spread lower, CI excludes 0
+
+
 def test_val_parse_sample_id_names():
     import collect as C
     m3 = {"e4_val_007": ("123456", "0.5")}

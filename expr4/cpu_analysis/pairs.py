@@ -136,6 +136,32 @@ def compare(store, arm_rows, base_rows, variables, n_boot, rng_seed):
     return res, len(prompts)
 
 
+def ltas_spread(store, arm_rows, base_rows, n_boot, rng_seed):
+    """Cross-prompt diversity proxy: spread of the level-normalised long-term spectrum shape across prompts,
+    sqrt(2 * sum_b var_b) = RMS pairwise distance (dB) between per-prompt LTAS shapes (24 log bands, each prompt's
+    mean band level removed).  Arm and base on the shared prompts; bootstrap over prompts (same indices for both).
+    Returns (arm, base, delta, lo, hi, n).  A proxy only: no embedding-based diversity is computed."""
+    A, B = store.table(arm_rows, LT_VARS), store.table(base_rows, LT_VARS)
+    prompts = [p for p in sorted(set(A) & set(B)) if all(A[p].get(v) for v in LT_VARS) and all(B[p].get(v) for v in LT_VARS)]
+    if len(prompts) < 5:
+        return (math.nan,) * 5 + (len(prompts),)
+    XA = np.array([[np.mean(A[p][v]) for v in LT_VARS] for p in prompts])
+    XB = np.array([[np.mean(B[p][v]) for v in LT_VARS] for p in prompts])
+    XA -= XA.mean(axis=1, keepdims=True)
+    XB -= XB.mean(axis=1, keepdims=True)
+
+    def sp(X):
+        return float(np.sqrt(2 * X.var(axis=0, ddof=1).sum()))
+    a, b = sp(XA), sp(XB)
+    rng = np.random.default_rng(rng_seed)
+    bs = []
+    for _ in range(n_boot):
+        i = rng.integers(0, len(prompts), len(prompts))
+        if len(set(i.tolist())) > 2:
+            bs.append(sp(XA[i]) - sp(XB[i]))
+    return a, b, a - b, float(np.quantile(bs, .025)), float(np.quantile(bs, .975)), len(prompts)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", required=True)
@@ -278,6 +304,10 @@ def main():
             long_rows.append({**lab, "var": v, **r})
             w[f"d_{v}"] = r["delta"]
             w[f"lo_{v}"], w[f"hi_{v}"] = r["lo"], r["hi"]
+        if c["family"] in ("d100", "test100", "within", "val20"):
+            sa, sb_, sd, slo, shi, sn = ltas_spread(store, ar, br, 1000, SEED + ci)
+            w.update({"div_ltas_arm": sa, "div_ltas_base": sb_, "d_div_ltas": sd, "lo_div_ltas": slo,
+                      "hi_div_ltas": shi, "n_div_ltas": sn})
         wide_rows.append(w)
         if c["family"] in ("d100", "test100", "within", "val20"):
             lr_, _ = compare(store, ar, br, LT_VARS, 2, SEED)
@@ -291,7 +321,8 @@ def main():
         w.writeheader()
         w.writerows(long_rows)
     wcols = lab_cols + ["n_prompts", "n_arm_clips", "n_base_clips", "status"] + \
-        [f"{p}_{v}" for v in variables for p in ("d", "lo", "hi")]
+        [f"{p}_{v}" for v in variables for p in ("d", "lo", "hi")] + \
+        ["div_ltas_arm", "div_ltas_base", "d_div_ltas", "lo_div_ltas", "hi_div_ltas", "n_div_ltas"]
     with open(out / f"c2_pairs_wide{sfx}.csv", "w", newline="") as f:
         w = csv.DictWriter(f, wcols, extrasaction="ignore")
         w.writeheader()
