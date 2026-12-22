@@ -22,8 +22,9 @@ Safety: read-only on <EXPR4_ROOT>; every file it writes (outputs, state, lock, l
 under E4AUTO_BASE (<SHARED>/expr4_auto), never on the login node's own disk. It never touches the experiment controller,
 its files, or any job but its own `e4auto-*` jobs, and it holds no list of controller lanes / nodes (a lane added later
 changes nothing here). Slurm: at most one own e4auto job at a time, submitted only when the node can start it at once
-while leaving E4AUTO_KEEP_CPUS / E4AUTO_KEEP_MEM_MB free for a GPU job if none runs there; a job still PENDING 30 s after
-submission is cancelled (own job id only), so no pending job is left on the node. Idempotent: each task keeps the hash
+and, afterwards, can still start the next GPU job waiting for it (headroom >= max(E4AUTO_KEEP_CPUS / _MEM_MB, largest own
+pending request), counting what a running GPU job releases when every GPU of the node is busy; node_ready); a job still
+PENDING 30 s after submission is cancelled (own job id only), so no pending job of ours is left on the node. Idempotent: each task keeps the hash
 of its inputs and skips unchanged inputs; bounded retries (3 per input hash). One instance: a lock file under
 E4AUTO_BASE/run (flock, or an O_EXCL pid file where the shared file system has no flock) + a heartbeat check.
 """
@@ -92,6 +93,31 @@ def username() -> str:
     return os.environ.get("USER") or os.environ.get("LOGNAME") or pwd.getpwuid(os.getuid()).pw_name
 
 
+def _int(x):
+    try:
+        return int(str(x).strip())
+    except ValueError:
+        return None
+
+
+def mem_mb(x) -> int | None:
+    """Slurm memory field (%m: '48G', '16384M', '512K', '1T', bare number = MB) -> MB; None if unparsable."""
+    m = re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*([KMGT]?)B?\s*", str(x), re.I)
+    if not m:
+        return None
+    return int(float(m.group(1)) * {"K": 1 / 1024, "": 1, "M": 1, "G": 1024, "T": 1024 * 1024}[m.group(2).upper()])
+
+
+def gres_gpus(g: str) -> int:
+    """scontrol Gres ('gpu:1', 'gpu:rtx:2(S:0)', '(null)') -> number of GPUs (0 when none)."""
+    n = 0
+    for part in str(g).split(","):
+        m = re.match(r"^gpu(?::[^:(]+)?:(\d+)", part.strip())
+        if m:
+            n += int(m.group(1))
+    return n
+
+
 def parse_utc(s: str) -> float:
     import calendar
     return float(calendar.timegm(time.strptime(s, "%Y-%m-%dT%H:%M:%SZ")))
@@ -113,6 +139,7 @@ class Config:
         self.job_rss_gib = round(0.9 * self.job_mem_mb / 1024, 2)
         self.keep_cpus = int(e.get("E4AUTO_KEEP_CPUS") or 8)          # largest lane-0 request: 8 CPUs
         self.keep_mem_mb = int(e.get("E4AUTO_KEEP_MEM_MB") or 65536)  # largest lane-0 request: 64 GB
+        self.pending_policy = (e.get("E4AUTO_PENDING_POLICY") or "headroom").strip().lower()   # headroom | strict
         self.job_py = e.get("E4AUTO_JOB_PY") or str(self.base.parent / "gcca" / ".venv" / "bin" / "python")
         self.xm_glob = e.get("E4AUTO_XM_GLOB") or "P2_XM_ddpo_*"
         self.xm_scorer = Path(e.get("E4AUTO_XM_SCORER") or self.code / XM_SCORER_REL)
@@ -149,23 +176,31 @@ class Slurm:
                 rows.append({"id": p[0], "name": p[1], "state": p[2], "nodes": p[3] if len(p) > 3 else ""})
         return rows
 
-    def pending_on_node(self, node: str) -> list[str] | None:
-        """Own PENDING jobs that could land on `node` (pinned there or unpinned)."""
-        out = self._run(["squeue", "-h", "-u", self.user, "-t", "PD", "-o", "%i|%j|%n"])
+    def pending_on_node(self, node: str) -> list[dict] | None:
+        """Own PENDING jobs that could land on `node`: requested there (%n; note `squeue -w` does not list pinned
+        pending jobs) or unpinned. Each: id, name, cpus, mem_mb, gpu."""
+        out = self._run(["squeue", "-h", "-u", self.user, "-t", "PD", "-o", "%i|%j|%n|%C|%m|%b"])
         if out is None:
             return None
         hits = []
         for line in out.splitlines():
             p = line.strip().split("|")
-            if len(p) >= 3 and (p[2] in ("", "(null)") or node in p[2].split(",")):
-                hits.append(p[0])
+            if len(p) >= 6 and (p[2] in ("", "(null)") or node in p[2].split(",")):
+                hits.append({"id": p[0], "name": p[1], "cpus": _int(p[3]), "mem_mb": mem_mb(p[4]),
+                             "gpu": "gpu" in p[5].lower()})
         return hits
 
-    def gpu_job_running(self, node: str) -> bool | None:
-        out = self._run(["squeue", "-h", "-w", node, "-t", "R", "-o", "%b"])
+    def running_on_node(self, node: str) -> list[dict] | None:
+        """RUNNING jobs on `node` (anyone's): cpus, mem_mb, gpu."""
+        out = self._run(["squeue", "-h", "-w", node, "-t", "R", "-o", "%i|%b|%C|%m"])
         if out is None:
             return None
-        return any("gpu" in line.lower() for line in out.splitlines())
+        rows = []
+        for line in out.splitlines():
+            p = line.strip().split("|")
+            if len(p) >= 4:
+                rows.append({"id": p[0], "gpu": "gpu" in p[1].lower(), "cpus": _int(p[2]), "mem_mb": mem_mb(p[3])})
+        return rows
 
     def node_info(self, node: str) -> dict | None:
         out = self._run(["scontrol", "show", "node", node])
@@ -180,7 +215,8 @@ class Slurm:
             tot = int(kv.get("CPUEfctv") or kv.get("CPUTot"))
             return {"state": kv.get("State", ""), "cpus_free": tot - int(kv.get("CPUAlloc", 0)),
                     "mem_free_mb": int(kv.get("RealMemory")) - int(kv.get("AllocMem", 0)),
-                    "partitions": [x for x in kv.get("Partitions", "").split(",") if x]}
+                    "partitions": [x for x in kv.get("Partitions", "").split(",") if x],
+                    "gpus": gres_gpus(kv.get("Gres", ""))}
         except (TypeError, ValueError):
             return None
 
@@ -428,6 +464,10 @@ class Runner:
         return None, facts
 
     def node_ready(self) -> tuple[bool, str]:
+        """Submit only if our job can start now and, afterwards, the node can still start the next GPU job that is
+        waiting for it (or a lane-sized one): headroom >= max(E4AUTO_KEEP_*, largest own pending request).
+        Headroom = free now - our job, plus, when every GPU of the node is busy, what the smallest running GPU job
+        releases when it ends (the next GPU job cannot start before that). No lane / node list is involved."""
         s, node, c = self.slurm, self.cfg.node, self.cfg
         jobs = s.own_jobs()
         if jobs is None:
@@ -438,8 +478,9 @@ class Runner:
         pend = s.pending_on_node(node)
         if pend is None:
             return False, "squeue (pending) failed (fail closed)"
-        if pend:
-            return False, f"own pending job(s) {pend[:3]} could land on the node; not adding another (controller courtesy)"
+        if pend and c.pending_policy == "strict":
+            return False, (f"own pending job(s) {[p['id'] for p in pend][:3]} could land on the node "
+                           "(E4AUTO_PENDING_POLICY=strict)")
         info = s.node_info(node)
         if info is None:
             return False, "scontrol show node failed (fail closed)"
@@ -448,15 +489,28 @@ class Runner:
             return False, f"node state {info['state']}"
         if info["cpus_free"] < c.job_cpus or info["mem_free_mb"] < c.job_mem_mb:
             return False, f"node lacks {c.job_cpus} CPUs / {c.job_mem_mb} MB now ({info})"
-        gpu = s.gpu_job_running(node)
-        if gpu is None:
-            return False, "squeue (gpu jobs) failed (fail closed)"
-        if not gpu and (info["cpus_free"] - c.job_cpus < c.keep_cpus or
-                        info["mem_free_mb"] - c.job_mem_mb < c.keep_mem_mb):
-            return False, (f"no GPU job on the node and our job would leave < {c.keep_cpus} CPUs / {c.keep_mem_mb} MB "
-                           "for one")
+        run = s.running_on_node(node)
+        if run is None:
+            return False, "squeue (running jobs) failed (fail closed)"
+        gpu_run = [r for r in run if r["gpu"]]
+        if any(r["cpus"] is None or r["mem_mb"] is None for r in gpu_run) or \
+                any(p["cpus"] is None or p["mem_mb"] is None for p in pend):
+            return False, "could not parse a job's CPU / memory request (fail closed)"
+        back_cpu = back_mem = 0
+        if gpu_run and len(gpu_run) >= max(1, info["gpus"]):
+            small = min(gpu_run, key=lambda r: (r["mem_mb"], r["cpus"]))
+            back_cpu, back_mem = small["cpus"], small["mem_mb"]
+        need_cpu = max([c.keep_cpus] + [p["cpus"] for p in pend])
+        need_mem = max([c.keep_mem_mb] + [p["mem_mb"] for p in pend])
+        head_cpu = info["cpus_free"] - c.job_cpus + back_cpu
+        head_mem = info["mem_free_mb"] - c.job_mem_mb + back_mem
+        facts = (f"free {info['cpus_free']} CPU / {info['mem_free_mb']} MB, GPU jobs {len(gpu_run)}/{info['gpus']}, "
+                 f"pending here {[p['id'] for p in pend][:3]}, headroom after ours {head_cpu} CPU / {head_mem} MB, "
+                 f"needed {need_cpu} / {need_mem}")
+        if head_cpu < need_cpu or head_mem < need_mem:
+            return False, f"our job would leave too little for the next GPU job ({facts})"
         self._node_partitions = info.get("partitions") or []
-        return True, f"node ok ({info}, gpu job running: {gpu})"
+        return True, f"node ok ({facts})"
 
     def _xm_job_script(self, outdir: Path, input_hash: str, facts: dict) -> str:
         c = self.cfg

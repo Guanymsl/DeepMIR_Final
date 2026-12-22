@@ -29,8 +29,9 @@ class FakeSlurm:
         self.jobs = {}              # id -> state ("PENDING", "RUNNING"); absent = left the queue
         self.names = {}
         self.calls = []
-        self.node = {"state": "IDLE", "cpus_free": 32, "mem_free_mb": 110000, "partitions": ["partX", "partY"]}
-        self.gpu = True
+        self.node = {"state": "IDLE", "cpus_free": 32, "mem_free_mb": 110000, "partitions": ["partX", "partY"],
+                     "gpus": 1}
+        self.running = [{"id": "9", "gpu": True, "cpus": 8, "mem_mb": 49152}]     # a GPU job on the node
         self.other_pending = []
         self.fail = set()
         self.next_id = 100
@@ -45,8 +46,8 @@ class FakeSlurm:
     def pending_on_node(self, node):
         return None if "squeue" in self.fail else list(self.other_pending)
 
-    def gpu_job_running(self, node):
-        return self.gpu
+    def running_on_node(self, node):
+        return [dict(r) for r in self.running]
 
     def node_info(self, node):
         return dict(self.node)
@@ -237,20 +238,35 @@ class TestXM(RunnerBase):
     def test_node_courtesy_checks(self):
         self.xm_items()
         self.xm_setup()
-        self.slurm.other_pending = ["55"]
-        self.runner().tick()
+        # strict policy: any own pending job that could land on the node blocks the submission
+        self.slurm.other_pending = [{"id": "55", "name": "ctl", "cpus": 8, "mem_mb": 49152, "gpu": True}]
+        self.runner(E4AUTO_PENDING_POLICY="strict").tick()
         self.assertIn("pending", self.reason()[1])
+        # headroom policy (default): the pending GPU job needs the node's only GPU, busy now; when the running GPU
+        # job ends, 32 - 2 + 8 CPUs and 110000 - 4096 + 49152 MB are left for it: allowed
+        self.slurm.node = {"state": "MIXED", "cpus_free": 12, "mem_free_mb": 60848, "gpus": 1, "partitions": []}
+        self.assertTrue(self.runner().node_ready()[0])
+        # a pending job larger than what would be left blocks it
+        self.slurm.other_pending = [{"id": "56", "name": "ctl", "cpus": 8, "mem_mb": 120000, "gpu": True}]
+        ok, why = self.runner().node_ready()
+        self.assertFalse(ok)
+        self.assertIn("too little", why)
+        # two GPUs, one free: nothing comes back, the free slot can start a GPU job now
         self.slurm.other_pending = []
-        self.slurm.node = {"state": "MIXED+DRAIN", "cpus_free": 32, "mem_free_mb": 100000}
+        self.slurm.node = {"state": "MIXED", "cpus_free": 12, "mem_free_mb": 60848, "gpus": 2, "partitions": []}
+        ok, why = self.runner().node_ready()
+        self.assertFalse(ok)                                                     # 60848 - 4096 < 65536
+        self.assertIn("too little", why)
+        self.slurm.node = {"state": "MIXED+DRAIN", "cpus_free": 32, "mem_free_mb": 100000, "gpus": 1}
         self.runner().tick()
         self.assertIn("node state", self.reason()[1])
-        self.slurm.node = {"state": "MIXED", "cpus_free": 1, "mem_free_mb": 100000}
+        self.slurm.node = {"state": "MIXED", "cpus_free": 1, "mem_free_mb": 100000, "gpus": 1}
         self.runner().tick()
         self.assertIn("lacks", self.reason()[1])
-        self.slurm.node = {"state": "IDLE", "cpus_free": 9, "mem_free_mb": 100000}
-        self.slurm.gpu = False                                                   # keep room for a GPU job
+        self.slurm.node = {"state": "IDLE", "cpus_free": 9, "mem_free_mb": 100000, "gpus": 1}
+        self.slurm.running = []                                                  # keep room for a GPU job
         self.runner().tick()
-        self.assertIn("would leave", self.reason()[1])
+        self.assertIn("too little", self.reason()[1])
         self.slurm.fail.add("squeue")
         self.runner().tick()
         self.assertIn("fail closed", self.reason()[1])
@@ -356,6 +372,28 @@ class TestXM(RunnerBase):
         self.assertEqual(rec["prereg_sha256"], RN.XM_PREREG_SHA256)
         self.assertTrue((final / "guard.jsonl").is_file())
         self.assertGreater(float(rec["min_avail_gib"]), 0)
+
+
+class TestSlurmParsing(unittest.TestCase):
+    def test_fields(self):
+        self.assertEqual(RN.mem_mb("48G"), 49152)
+        self.assertEqual(RN.mem_mb("16384M"), 16384)
+        self.assertEqual(RN.mem_mb("4000"), 4000)
+        self.assertIsNone(RN.mem_mb("4G?"))
+        self.assertEqual(RN.gres_gpus("gpu:1"), 1)
+        self.assertEqual(RN.gres_gpus("gpu:rtx:2(S:0)"), 2)
+        self.assertEqual(RN.gres_gpus("(null)"), 0)
+
+    def test_squeue_parsing(self):
+        s = RN.Slurm("u")
+        s._run = lambda args: ("2301|ctl_a|nodeA|8|48G|gres/gpu:1\n2300|ctl_b|nodeB|6|40G|gres/gpu:1\n"
+                               "2302|cpu_c||2|4G|N/A\n") if "PD" in args else "2287|gres/gpu:1|8|48G\n"
+        pend = s.pending_on_node("nodeA")
+        self.assertEqual([p["id"] for p in pend], ["2301", "2302"])             # pinned here, and unpinned
+        self.assertEqual(pend[0]["mem_mb"], 49152)
+        self.assertTrue(pend[0]["gpu"])
+        self.assertFalse(pend[1]["gpu"])
+        self.assertEqual(s.running_on_node("nodeA"), [{"id": "2287", "gpu": True, "cpus": 8, "mem_mb": 49152}])
 
 
 class TestW29(RunnerBase):

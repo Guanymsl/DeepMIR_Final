@@ -44,7 +44,7 @@ stop() {
   host=$("$PY" -c "import json,sys;print(json.load(open(sys.argv[1]))['host'])" "$inst" 2>/dev/null)
   if [ "$host" != "$(hostname)" ]; then echo "the loop runs on another host ($host); stop it there"; return 1; fi
   if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && tr '\0' ' ' < "/proc/$pid/cmdline" | grep -q "runner.py loop"; then
-    kill -TERM "$pid" && echo "$(ts) sent SIGTERM to $pid" | tee -a "$BASE/logs/control.log"
+    kill -TERM "$pid" && echo "$(ts) sent SIGTERM to $pid (it exits after its current step)" | tee -a "$BASE/logs/control.log"
   else
     echo "no running loop (pid $pid)"
   fi
@@ -54,7 +54,11 @@ case "${1:-status}" in
   start)   start ;;
   ensure)  start quiet ;;
   stop)    stop ;;
-  restart) stop; for _ in $(seq 1 30); do "$PY" -B "$HERE/runner.py" probe-lock && break; sleep 2; done; start ;;
+  restart) stop                                     # the loop exits after its current step (at most a few minutes)
+           for _ in $(seq 1 150); do "$PY" -B "$HERE/runner.py" probe-lock; [ $? -ne 1 ] && break; sleep 2; done
+           "$PY" -B "$HERE/runner.py" probe-lock
+           if [ $? -eq 1 ]; then echo "old loop still holds the lock after 300 s: not restarted"; exit 1; fi
+           start ;;
   tick)    "$PY" -B "$HERE/runner.py" tick ;;
   status)  "$PY" -B "$HERE/runner.py" status ;;
   *) sed -n '2,13p' "$0"; exit 2 ;;

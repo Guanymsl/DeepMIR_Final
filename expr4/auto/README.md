@@ -62,10 +62,15 @@ readouts. It keeps running when the laptop is off or no Claude session is open. 
 * XM job: CPU only (`CUDA_VISIBLE_DEVICES=""`, no gres), `--cpus-per-task <= 2`, thread caps, honest `--mem`
   (`E4AUTO_JOB_MEM_MB`, 4096), 60 min, `nice 19 ionice -c3`, under `cpu_analysis/guard.py` (tree RSS <= 90 % of the
   request; stops when node MemAvailable < 25 % of MemTotal, also checked before start). Node: `E4AUTO_NODE`, the
-  large-RAM node, not a small-RAM GPU-lane node. Submitted only when: no own `e4auto-*` job exists, no own pending job
-  could land on the node, the node is IDLE / MIXED without drain / down flags, it has the CPUs and memory now, and, when
-  no GPU job runs there, `E4AUTO_KEEP_CPUS` / `E4AUTO_KEEP_MEM_MB` stay free for one. A job still PENDING 30 s after
-  submission is cancelled (own job id only). At most 3 attempts per input hash, then BLOCKED until the inputs change.
+  large-RAM node, not a small-RAM GPU-lane node. Submitted only when: no own `e4auto-*` job exists, the node is IDLE /
+  MIXED without drain / down flags, it has the CPUs and memory now, and afterwards the next GPU job can still start
+  there: headroom >= max(`E4AUTO_KEEP_CPUS` / `E4AUTO_KEEP_MEM_MB`, the largest own pending job that could land on the
+  node), where headroom = free now - our job, plus what the smallest running GPU job releases when every GPU of the node
+  is busy (the next GPU job cannot start earlier). Pinned pending jobs are read from the requested node list (`%n`;
+  `squeue -w` does not list them). `E4AUTO_PENDING_POLICY=strict` instead refuses while any own pending job could land
+  on the node (this can starve the XM job while the controller keeps a queued job per lane). A job still PENDING 30 s
+  after submission is cancelled (own job id only). At most 3 attempts per input hash, then BLOCKED until the inputs
+  change.
 * Never touches the experiment controller, its files or crontab lines, or any job but its own. It holds no list of
   controller lanes or nodes, so a lane added later (for example a fourth GPU node) needs no change here.
 * One instance: lock file under `<SHARED>/expr4_auto/run` (flock, or an O_EXCL pid file where flock is unavailable),
