@@ -55,7 +55,7 @@
 
 - s42 的 log 值是它自己 bank 值的 45 倍。s43、s44 的 bank 值反而比 log 值大。
 - 結論：兩個數量級的差距來自**輸入分布**,也就是 s42 後期自己生成的樣本，不是參數本身，也不是共同輸入上的函數。
-- 限制：bank 只有 2 個 prompt × 4 個 clip,取 SDE 狀態；s42 的 bank target 是同 seed 的 R03,不是 1686 本身(軌跡相同，見 A2)。25s 會用前向加噪的固定 bank,並同時算 checkpoint 自己的樣本。
+- 限制：bank 只有 4 個 prompt × 4 個 clip × 4 個 timestep(64 個值;2026-12-22 更正：原寫「2 個 prompt × 4 個 clip」與 B3 JSON 不符，經數學線與獨立審查核對，見 notes/math_analysis_20261222/MATH_RESULTS.md Phase 2),取 SDE 狀態；s42 的 bank target 是同 seed 的 R03,不是 1686 本身(軌跡相同，見 A2)。25s 會用前向加噪的固定 bank,並同時算 checkpoint 自己的樣本。
 
 ## A4. 判定：logging bug 還是 training behavior
 - **排除 logging bug**:同一份程式與 fingerprint、同樣的量測時點與 dtype、前 100 輪同量級，而且 4 個同 seed run 在相同輪數爆升。
