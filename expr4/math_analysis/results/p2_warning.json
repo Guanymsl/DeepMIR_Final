@@ -1,0 +1,109 @@
+{
+ "A_toy": {
+  "label": "SIM (toy, 40 calibration + 40 held-out runs; thresholds set on calibration controls only)",
+  "median_collapse_t": 122.0,
+  "signals": {
+   "divergence": {
+    "detected_before_collapse": 20,
+    "false_alarms": 0,
+    "median_lead_updates": 46.5,
+    "missed_or_late": 0,
+    "n_collapse_test": 20,
+    "n_control_test": 20,
+    "threshold": 1.04564
+   },
+   "drift": {
+    "detected_before_collapse": 20,
+    "false_alarms": 0,
+    "median_lead_updates": 73.0,
+    "missed_or_late": 0,
+    "n_collapse_test": 20,
+    "n_control_test": 20,
+    "threshold": 1.35467
+   },
+   "f": {
+    "detected_before_collapse": 20,
+    "false_alarms": 0,
+    "median_lead_updates": 59.0,
+    "missed_or_late": 0,
+    "n_collapse_test": 20,
+    "n_control_test": 20,
+    "threshold": -1.05523
+   },
+   "ref_ratio": {
+    "detected_before_collapse": 20,
+    "false_alarms": 1,
+    "median_lead_updates": 112.0,
+    "missed_or_late": 0,
+    "n_collapse_test": 20,
+    "n_control_test": 20,
+    "threshold": -0.135745
+   },
+   "reward_growth": {
+    "detected_before_collapse": 0,
+    "false_alarms": 0,
+    "median_lead_updates": null,
+    "missed_or_late": 20,
+    "n_collapse_test": 20,
+    "n_control_test": 20,
+    "threshold": 0.138822
+   }
+  }
+ },
+ "B_real_p1a": {
+  "first_centroid_below_85pct": 100,
+  "first_clap_below_start_minus_0.02": 200,
+  "first_hf_below_70pct": 100,
+  "first_m3_below_previous_checkpoint": 200,
+  "first_rolloff_below_85pct": 100,
+  "label": "REAL (P1a V20, one NFT run s42, checkpoints every 50 rounds: lead resolution 50 rounds; no independent validation set for the thresholds -> descriptive only)",
+  "trajectory": [
+   {
+    "centroid": 1645.05,
+    "clap": 0.257988,
+    "clap_lo": 0.211581,
+    "hf": 0.00722178,
+    "m3": -0.921916,
+    "rolloff": 2958.64,
+    "round": 0
+   },
+   {
+    "centroid": 1617.41,
+    "clap": 0.26349,
+    "clap_lo": 0.215903,
+    "hf": 0.00682053,
+    "m3": -0.883787,
+    "rolloff": 2916.37,
+    "round": 50
+   },
+   {
+    "centroid": 1370.47,
+    "clap": 0.270715,
+    "clap_lo": 0.228376,
+    "hf": 0.00383803,
+    "m3": -0.561898,
+    "rolloff": 2370.32,
+    "round": 100
+   },
+   {
+    "centroid": 899.841,
+    "clap": 0.243638,
+    "clap_lo": 0.203961,
+    "hf": 0.000605017,
+    "m3": -0.126801,
+    "rolloff": 1440.73,
+    "round": 150
+   },
+   {
+    "centroid": 581.451,
+    "clap": 0.16095,
+    "clap_lo": 0.111862,
+    "hf": 7.72906e-05,
+    "m3": -0.245435,
+    "rolloff": 764.828,
+    "round": 200
+   }
+  ]
+ },
+ "seconds": 6.34
+}

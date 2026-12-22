@@ -1,0 +1,226 @@
+{
+ "A_tilt": {
+  "abs_err_shift": 2.22045e-16,
+  "abs_err_tilt": 5.22145e-12,
+  "gaussian_shift_closed": 0.64,
+  "gaussian_shift_numeric": 0.64,
+  "label": "THEOREM (numeric integration)",
+  "tilt_cov": -0.0326519,
+  "tilt_fd": -0.0326519
+ },
+ "B_region": {
+  "all_rule_ok": true,
+  "label": "THEOREM (two-region prior: p*(B) > 1/2 iff beta < b_B / log((1 - p0)/p0) ~ b_B / log(1/p0))",
+  "rows": [
+   {
+    "beta": 0.1,
+    "beta_crit_exact": 0.45512,
+    "beta_crit_small_p0": 0.434294,
+    "p0_B": 0.1,
+    "post_B": 0.999592,
+    "rule_ok": true
+   },
+   {
+    "beta": 0.2,
+    "beta_crit_exact": 0.45512,
+    "beta_crit_small_p0": 0.434294,
+    "p0_B": 0.1,
+    "post_B": 0.942826,
+    "rule_ok": true
+   },
+   {
+    "beta": 0.3,
+    "beta_crit_exact": 0.45512,
+    "beta_crit_small_p0": 0.434294,
+    "p0_B": 0.1,
+    "post_B": 0.756964,
+    "rule_ok": true
+   },
+   {
+    "beta": 0.5,
+    "beta_crit_exact": 0.45512,
+    "beta_crit_small_p0": 0.434294,
+    "p0_B": 0.1,
+    "post_B": 0.450853,
+    "rule_ok": true
+   },
+   {
+    "beta": 1.0,
+    "beta_crit_exact": 0.45512,
+    "beta_crit_small_p0": 0.434294,
+    "p0_B": 0.1,
+    "post_B": 0.231969,
+    "rule_ok": true
+   },
+   {
+    "beta": 0.1,
+    "beta_crit_exact": 0.217622,
+    "beta_crit_small_p0": 0.217147,
+    "p0_B": 0.01,
+    "post_B": 0.995526,
+    "rule_ok": true
+   },
+   {
+    "beta": 0.2,
+    "beta_crit_exact": 0.217622,
+    "beta_crit_small_p0": 0.217147,
+    "p0_B": 0.01,
+    "post_B": 0.59986,
+    "rule_ok": true
+   },
+   {
+    "beta": 0.3,
+    "beta_crit_exact": 0.217622,
+    "beta_crit_small_p0": 0.217147,
+    "p0_B": 0.01,
+    "post_B": 0.220667,
+    "rule_ok": true
+   },
+   {
+    "beta": 0.5,
+    "beta_crit_exact": 0.217622,
+    "beta_crit_small_p0": 0.217147,
+    "p0_B": 0.01,
+    "post_B": 0.0694532,
+    "rule_ok": true
+   },
+   {
+    "beta": 1.0,
+    "beta_crit_exact": 0.217622,
+    "beta_crit_small_p0": 0.217147,
+    "p0_B": 0.01,
+    "post_B": 0.0267236,
+    "rule_ok": true
+   },
+   {
+    "beta": 0.1,
+    "beta_crit_exact": 0.144786,
+    "beta_crit_small_p0": 0.144765,
+    "p0_B": 0.001,
+    "post_B": 0.956613,
+    "rule_ok": true
+   },
+   {
+    "beta": 0.2,
+    "beta_crit_exact": 0.144786,
+    "beta_crit_small_p0": 0.144765,
+    "p0_B": 0.001,
+    "post_B": 0.129346,
+    "rule_ok": true
+   },
+   {
+    "beta": 0.3,
+    "beta_crit_exact": 0.144786,
+    "beta_crit_small_p0": 0.144765,
+    "p0_B": 0.001,
+    "post_B": 0.0272938,
+    "rule_ok": true
+   },
+   {
+    "beta": 0.5,
+    "beta_crit_exact": 0.144786,
+    "beta_crit_small_p0": 0.144765,
+    "p0_B": 0.001,
+    "post_B": 0.00734215,
+    "rule_ok": true
+   },
+   {
+    "beta": 1.0,
+    "beta_crit_exact": 0.144786,
+    "beta_crit_small_p0": 0.144765,
+    "p0_B": 0.001,
+    "post_B": 0.00271362,
+    "rule_ok": true
+   }
+  ]
+ },
+ "C_frechet": {
+  "curve": [
+   {
+    "dFD": 6.18902,
+    "step_toward_ref": -1.0
+   },
+   {
+    "dFD": 2.85245,
+    "step_toward_ref": -0.5
+   },
+   {
+    "dFD": -0.0803932,
+    "step_toward_ref": 0.0
+   },
+   {
+    "dFD": -2.07581,
+    "step_toward_ref": 0.5
+   },
+   {
+    "dFD": -3.46727,
+    "step_toward_ref": 1.0
+   },
+   {
+    "dFD": -4.29677,
+    "step_toward_ref": 1.5
+   },
+   {
+    "dFD": -4.62565,
+    "step_toward_ref": 2.0
+   },
+   {
+    "dFD": -4.29303,
+    "step_toward_ref": 2.5
+   },
+   {
+    "dFD": -3.2662,
+    "step_toward_ref": 3.0
+   }
+  ],
+  "label": "THEOREM (exact for a pure mean shift; sqrtm check)",
+  "max_abs_err": 1.77636e-15
+ },
+ "D_p0c": {
+  "discriminable_now": [
+   "H4 (spectral drift sizes, REAL)"
+  ],
+  "hypotheses": {
+   "H1_shift": "v1 uses shift 3 (74% of grid steps at t > 0.5), 1.5 shift 1; Flow-SDE w_k and the NFT residual weight t/sqrt(den) both depend on the grid -> different effective step",
+   "H2_prior_mass": "v1 Base is brighter (+1139 Hz vs 1.5, but v1 vocoder ~16 kHz: not comparable) -> less prior mass in the dark region, needs more drift (M6-B)",
+   "H3_fad_geometry": "if the v1 Base embedding mean lies on the bright side of the FAD reference and 1.5 near it, the same darkening lowers v1 FAD and raises 1.5 FAD (M6-C, first order)",
+   "H4_moves_less": "v1 moves less in spectral units - ARGUED AGAINST: both drop ~0.9-1.1 kHz",
+   "H5_post_training": "ACE-Step 1.5 was itself post-trained with DiffusionNFT (intrinsic reward); which released weights include it is unclear (literature note) -> confounds all of the above",
+   "H6_lora_size": "v1 LoRA 7.86M (estimate) vs 1.5 5.51M params; Adam per-coordinate step makes the random-walk norm scale with sqrt(n_params) (M1-D)"
+  },
+  "label": "REAL (report: COMPLETE_RESEARCH_REPORT part 4 §9, FINAL_RESULTS_SUMMARY G3) + HYPOTHESES",
+  "measured": {
+   "1.5_formal_nft_s43_s44_dM3": [
+    1.17,
+    1.094
+   ],
+   "1.5_formal_nft_s43_s44_dcentroid_hz": [
+    -876,
+    -648
+   ],
+   "1.5_formal_s42_collapse": "M3 -0.548 below Base at r200 (beyond the M3 peak)",
+   "hz_per_m3_median": {
+    "1.5": -872,
+    "v1": -1085
+   },
+   "v1_formal_nft_dM3": [
+    0.748,
+    0.88,
+    1.059
+   ],
+   "v1_formal_nft_dcentroid_hz": [
+    -937,
+    -883,
+    -1108
+   ]
+  },
+  "needs_open_requests": [
+   "H3: VGGish means of Base / reference for both backbones",
+   "H2: within-prompt centroid distribution on each Base pool",
+   "H1: a shift-matched v1 run (not planned; would be new GPU)",
+   "H5: release notes / weight provenance (literature, no GPU)",
+   "H6: logged parameter drift of v1 vs 1.5 runs"
+  ]
+ },
+ "seconds": 0.0
+}

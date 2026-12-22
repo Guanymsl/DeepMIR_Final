@@ -1,7 +1,7 @@
 {
  "A_snr": {
-  "label": "THEOREM (formulas; batch-std formula exact as P -> inf) + SIM (n = 40000 batches, r = .3)",
-  "max_rel_err_P_ge_4": 0.0499431,
+  "label": "THEOREM (formulas; batch-std formula exact as P -> inf) + SIM (n = 200000 batches, r = .3)",
+  "max_rel_err_P_ge_4": 0.0488729,
   "phase3_vs_phase2_snr_ratio_theory": 2.1708,
   "real_label": "REAL (expr4/phase3/tables/training_stability.csv, column adv_e_a2, 9 runs x 50 updates)",
   "real_phase3_E_A2": {
@@ -25,133 +25,133 @@
    {
     "G": 4,
     "P": 1,
-    "batch_sim": 0.479825,
+    "batch_sim": 0.488792,
     "batch_theory": 0.519615,
-    "group_sim": 0.479825,
+    "group_sim": 0.488792,
     "group_theory": 0.478731,
-    "rel_err_batch": 0.0765759,
-    "rel_err_group": 0.00228625,
+    "rel_err_batch": 0.0593186,
+    "rel_err_group": 0.0210173,
     "tau_between": 0.0
    },
    {
     "G": 4,
     "P": 1,
-    "batch_sim": 0.479825,
+    "batch_sim": 0.488792,
     "batch_theory": 0.519615,
-    "group_sim": 0.479825,
+    "group_sim": 0.488792,
     "group_theory": 0.478731,
-    "rel_err_batch": 0.0765759,
-    "rel_err_group": 0.00228625,
+    "rel_err_batch": 0.0593186,
+    "rel_err_group": 0.0210173,
     "tau_between": 1.0
    },
    {
     "G": 4,
     "P": 4,
-    "batch_sim": 1.04183,
+    "batch_sim": 1.03655,
     "batch_theory": 1.03923,
-    "group_sim": 0.992017,
+    "group_sim": 0.983548,
     "group_theory": 0.957461,
-    "rel_err_batch": 0.00249713,
-    "rel_err_group": 0.0360904,
+    "rel_err_batch": 0.00258406,
+    "rel_err_group": 0.0272453,
     "tau_between": 0.0
    },
    {
     "G": 4,
     "P": 4,
-    "batch_sim": 1.0038,
+    "batch_sim": 0.998562,
     "batch_theory": 1.03923,
-    "group_sim": 0.992017,
+    "group_sim": 0.983548,
     "group_theory": 0.957461,
-    "rel_err_batch": 0.0340908,
-    "rel_err_group": 0.0360904,
+    "rel_err_batch": 0.0391336,
+    "rel_err_group": 0.0272453,
     "tau_between": 1.0
    },
    {
     "G": 16,
     "P": 1,
-    "batch_sim": 1.18058,
+    "batch_sim": 1.17321,
     "batch_theory": 1.1619,
-    "group_sim": 1.18058,
+    "group_sim": 1.17321,
     "group_theory": 1.1427,
-    "rel_err_batch": 0.0160812,
-    "rel_err_group": 0.0331451,
+    "rel_err_batch": 0.00974086,
+    "rel_err_group": 0.0266983,
     "tau_between": 0.0
    },
    {
     "G": 16,
     "P": 1,
-    "batch_sim": 1.18058,
+    "batch_sim": 1.17321,
     "batch_theory": 1.1619,
-    "group_sim": 1.18058,
+    "group_sim": 1.17321,
     "group_theory": 1.1427,
-    "rel_err_batch": 0.0160812,
-    "rel_err_group": 0.0331451,
+    "rel_err_batch": 0.00974086,
+    "rel_err_group": 0.0266983,
     "tau_between": 1.0
    },
    {
     "G": 4,
     "P": 16,
-    "batch_sim": 2.09528,
+    "batch_sim": 2.08389,
     "batch_theory": 2.07846,
-    "group_sim": 1.97454,
+    "group_sim": 1.96346,
     "group_theory": 1.91492,
-    "rel_err_batch": 0.00809385,
-    "rel_err_group": 0.0311303,
+    "rel_err_batch": 0.0026108,
+    "rel_err_group": 0.0253464,
     "tau_between": 0.0
    },
    {
     "G": 4,
     "P": 16,
-    "batch_sim": 2.00582,
+    "batch_sim": 1.99442,
     "batch_theory": 2.07846,
-    "group_sim": 1.97454,
+    "group_sim": 1.96346,
     "group_theory": 1.91492,
-    "rel_err_batch": 0.0349478,
-    "rel_err_group": 0.0311303,
+    "rel_err_batch": 0.0404333,
+    "rel_err_group": 0.0253464,
     "tau_between": 1.0
    },
    {
     "G": 8,
     "P": 4,
-    "batch_sim": 1.59526,
+    "batch_sim": 1.59939,
     "batch_theory": 1.58745,
-    "group_sim": 1.56327,
+    "group_sim": 1.5667,
     "group_theory": 1.53194,
-    "rel_err_batch": 0.00491747,
-    "rel_err_group": 0.0204506,
+    "rel_err_batch": 0.00752358,
+    "rel_err_group": 0.0226912,
     "tau_between": 0.0
    },
    {
     "G": 8,
     "P": 4,
-    "batch_sim": 1.50817,
+    "batch_sim": 1.50987,
     "batch_theory": 1.58745,
-    "group_sim": 1.56327,
+    "group_sim": 1.5667,
     "group_theory": 1.53194,
-    "rel_err_batch": 0.0499431,
-    "rel_err_group": 0.0204506,
+    "rel_err_batch": 0.0488729,
+    "rel_err_group": 0.0226912,
     "tau_between": 1.0
    },
    {
     "G": 4,
     "P": 8,
-    "batch_sim": 1.4711,
+    "batch_sim": 1.47287,
     "batch_theory": 1.46969,
-    "group_sim": 1.3922,
+    "group_sim": 1.39,
     "group_theory": 1.35406,
-    "rel_err_batch": 0.000954666,
-    "rel_err_group": 0.0281745,
+    "rel_err_batch": 0.00215906,
+    "rel_err_group": 0.026543,
     "tau_between": 0.0
    },
    {
     "G": 4,
     "P": 8,
-    "batch_sim": 1.40932,
+    "batch_sim": 1.41004,
     "batch_theory": 1.46969,
-    "group_sim": 1.3922,
+    "group_sim": 1.39,
     "group_theory": 1.35406,
-    "rel_err_batch": 0.0410815,
-    "rel_err_group": 0.0281745,
+    "rel_err_batch": 0.0405873,
+    "rel_err_group": 0.026543,
     "tau_between": 1.0
    }
   ]
@@ -160,9 +160,9 @@
   "ar_delta_over_floor": 3.57987,
   "ddpo_beta04_path_over_nft_kappa_fwd": 0.0397888,
   "floor_2sv2": 0.00016928,
-  "floor_mean_mc": 0.000569473,
+  "floor_mean_mc": 0.000569268,
   "floor_mean_theory": 0.00056928,
-  "floor_var_rel_err": 0.0144712,
+  "floor_var_rel_err": 0.0251285,
   "kappa_fwd": 0.795331,
   "label": "THEOREM (Gaussian mean shift; non-central chi^2) + MC",
   "max_rel_err_D": 8.37293e-15,
@@ -194,43 +194,43 @@
  },
  "D_drift_ratio": {
   "label": "APPROX (M1-D per-coordinate drift components + anisotropy gain gamma) vs REAL 4-10x (fixed-bank velocity MSE r200: NFT .013-.032, DDPO .0029-.0034, NUM:12,49-54)",
-  "limit_gamma_inf": 5.14978,
+  "limit_gamma_inf": 4.45674,
   "measured_ratio": {
    "s42": 10.0317,
    "s43": 7.42857,
    "s44": 4.12698
   },
-  "param_space_rms_ratio_ddpo_over_nft": 1.71153,
+  "param_space_rms_ratio_ddpo_over_nft": 1.69754,
   "rows": [
    {
     "gamma": 1,
-    "velocity_drift_ratio_nft_over_ddpo": 0.341375
+    "velocity_drift_ratio_nft_over_ddpo": 0.347023
    },
    {
     "gamma": 3,
-    "velocity_drift_ratio_nft_over_ddpo": 0.626058
+    "velocity_drift_ratio_nft_over_ddpo": 0.633457
    },
    {
     "gamma": 10,
-    "velocity_drift_ratio_nft_over_ddpo": 1.40255
+    "velocity_drift_ratio_nft_over_ddpo": 1.38321
    },
    {
     "gamma": 30,
-    "velocity_drift_ratio_nft_over_ddpo": 2.63558
+    "velocity_drift_ratio_nft_over_ddpo": 2.4869
    },
    {
     "gamma": 100,
-    "velocity_drift_ratio_nft_over_ddpo": 3.9813
+    "velocity_drift_ratio_nft_over_ddpo": 3.5839
    },
    {
     "gamma": 1000,
-    "velocity_drift_ratio_nft_over_ddpo": 5.00153
+    "velocity_drift_ratio_nft_over_ddpo": 4.34978
    },
    {
     "gamma": 1000000.0,
-    "velocity_drift_ratio_nft_over_ddpo": 5.14962
+    "velocity_drift_ratio_nft_over_ddpo": 4.45663
    }
   ]
  },
- "seconds": 8.41
+ "seconds": 31.44
 }

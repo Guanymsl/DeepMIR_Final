@@ -225,5 +225,5 @@
   },
   "xm_rule": "XM NFT at c = 4.428e-3 lies in the free-drift regime: Delta FAD within the weak-reference rerun range (abs FAD >= 13.6 on 5090 D100) and centroid <= 0.6 x Base. Falsified if Delta FAD < +4 (half the weak plateau) with centroid >= 0.8 x Base."
  },
- "seconds": 32.91
+ "seconds": 9.97
 }

@@ -1,0 +1,9 @@
+m1_ddpo_nft: 31.7 s
+m2_bias_drift: 11.2 s
+m3_ref_dose: 10.0 s
+m4_snr_kl: 31.4 s
+m5_ensemble: 6.9 s
+m6_prior_bias: 0.0 s
+m7_fixes: 14.6 s
+p1b_ema: 1.1 s
+p2_warning: 6.3 s
