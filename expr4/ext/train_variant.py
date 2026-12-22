@@ -1467,10 +1467,12 @@ def policy_config_problems(policy, cfg: dict) -> list[str]:
     if any(p.dtype != torch.float32 for p in getattr(policy, "lora_params", [])):
         out.append("LoRA master weights are not fp32")
     if (tc.get("ext") or {}).get("backend") != "acestep_v1":    # wave 28 (SFT_PREREG): the DiT checkpoint of the config
+        from ext import sft as SFT
         pm = getattr(policy, "acestep_model_config", None)
-        if pm is not None and pm != a["model_config"]:
-            out.append(f"policy DiT {pm} != config {a['model_config']}")
-        want = a.get("weights_sha256")                        # set by a generator override (ext/sft.py) only;
+        want = a.get("weights_sha256")                        # set by a generator override (ext/sft.py) only
+        other = {g["model_config"] for g in SFT.GENERATORS.values()}
+        if (want is not None or pm in other) and pm != a["model_config"]:   # an override config needs its DiT; a policy
+            out.append(f"policy DiT {pm} != config {a['model_config']}")   # built on an override DiT never serves another
         if want is not None and getattr(policy, "checkpoint_sha256", None) != want:   # a policy without the record fails
             out.append(f"policy DiT weights sha256 {str(getattr(policy, 'checkpoint_sha256', ''))[:12]} != pinned "
                        f"{str(want)[:12]}")

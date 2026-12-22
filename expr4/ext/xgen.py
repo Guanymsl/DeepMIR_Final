@@ -1,4 +1,4 @@
-"""Wave 28 `xgen_report` items (XGEN_core, XGEN_full; phase3/docs/SFT_PREREG.md section 7): the cross-generator
+"""Wave 28 `xgen_report` items (MATRIX_core, MATRIX_full; phase3/docs/SFT_PREREG.md section 7): the cross-generator
 generator x algorithm x reward comparison of finished TEST records. CPU only; reads finished records, writes only into
 its own folder, selects nothing and feeds no training decision.
 

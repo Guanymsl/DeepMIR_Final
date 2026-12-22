@@ -62,7 +62,7 @@ Three generators, the same recipes:
   P3E; TEST (100 prompts) is never seen before the test items.
 - **Test scoring:** every test item scores with **P3_CAL** (one common scale for R0 / R1 / R2 columns across
   generators, as V1C / V1E). The cross-generator report publishes each generator's own calibration constants and every
-  record's raw M3 / CE / PQ next to the normalised values (XGEN `normalisation.csv`).
+  record's raw M3 / CE / PQ next to the normalised values (MATRIX_* `normalisation.csv`).
 
 ## 4. Arms (every arm: seeds 42 / 43 / 44; only the named column differs from the counterpart)
 
@@ -108,12 +108,12 @@ P3E ran in stages (u0-50, gate, u50-100, S5 gate, u100-200). For SFT and v1 each
 - **TEST:** the formal 100 TEST prompts, seed rule `formal_test`, CFG 1, 50 steps, 10 s, `reuse_formal false`, metrics
   and FAD references as P3_TEST / V1C (`ext/P3_TEST_shared`).
 - **Cards:** 1.5 Base records on the RTX 5090 (the card of B0 / B1 / B2): W28B_TEST_NFT / DDPO / MEANO. SFT and v1
-  records on ws3 (RTX 5070 Ti, as V1C / V1E). Same-card check on ws3: XC_TEST_B0 / B12 / P3E. Note: the formal runs
+  records on ws3 (RTX 5070 Ti, as V1C / V1E). Same-card check on ws3: CARD_TEST_B0 / B12 / P3E. Note: the formal runs
   (`runs/ddpo`, `runs/diffusion_nft`) were trained on an RTX 5070 Ti, their s43 / s44 counterparts and all wave-28
   trainings on the 5090.
 - **Listening (local only):** D100 clips (k = 0, the 12 public prompts inside) for SFT Base, the s42 SFT / v1 P3E-recipe
   arms (EMA and raw at F) through gen_eval on ws3, and the EVD clips of the s42 train_variant arms. Blind packs are built
-  by XGEN with the key outside git. Nothing goes to the listening website or HUMAN_EVAL without the user's decision.
+  by the MATRIX_* items with the key outside git. Nothing goes to the listening website or HUMAN_EVAL without the user's decision.
 
 ## 7. Statistics and decision rules (as P3E / V1C / V1E)
 
@@ -136,9 +136,9 @@ P3E ran in stages (u0-50, gate, u50-100, S5 gate, u100-200). For SFT and v1 each
   SFT_MEANO, V1_R0 / R1, SFT_R2.
 - **Lane 2 (ws3): SFT_CAL, every SFT / v1 test, the same-card items and listening**, priorities 30–49, one strict chain
   that follows the lane-0 order (each test after its training).
-- **Lane 1 (ws2): statistics and XGEN only** (CPU-light).
+- **Lane 1 (ws2): statistics and the MATRIX_* report only** (CPU-light).
 - No main item depends on wave 28; a main item can be delayed by at most one wave-28 job of its lane.
-- **Cut order:** first SFT_R2 (+ its tests, listening, statistics, XGEN_full), then F3 / F4 as whole arms (+ XGEN_v1p3).
+- **Cut order:** first SFT_R2 (+ its tests, listening, statistics, MATRIX_full), then F3 / F4 as whole arms (+ MATRIX_v1p3).
   Never a core seed, never a formal test. A cut is a documented `hold_set` in the deployed spec.
 
 ## 9. Limitations

@@ -33,7 +33,7 @@ BARRIER = ["P3X_TEST_R0_s44", "P3X_TEST_R1_s44", "P3X_TEST_R2_s44"]
 # 8f83b031baf41379c9a02297be80e84da58b4e39fa010a29e138eb46edeb79db); a config without weights_sha256 / reward takes
 # the 27b paths (tests/test_w28_sft.py: the configs of every existing counterpart are unchanged), so the pin is the 28 file.
 B1BA8EB_SHA256 = {"algorithms/policy.py": "3ceb8c7a08521320a7a48808fb6d259e8a90f8f72fac8acc9980be304fff4b9a",
-                  "ext/train_variant.py": "d56a1adec66b30e418d3d4a9b4bca4d18e07001442901f5f4342cc9a1e00425c"}
+                  "ext/train_variant.py": "cd011684f28079cd632cef17cf6219450725c4fe04397e5e9dee25b93cc9731a"}
 W26I_PRIORITY = {"P2X_REG_smoke": 180,
                  "P2X_REG_ddpo_kl_s42": 181,
                  "P2X_REG_ddpo_mse_s42": 182,

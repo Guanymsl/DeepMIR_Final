@@ -141,15 +141,15 @@ def test_cut_sets_do_not_block_kept_items():
         return out
     r2 = closure([f"SFT_R2_s{s}" for s in SEEDS])
     assert r2 == {f"SFT_R2_s{s}" for s in SEEDS} | {f"SFT_TEST_R2_s{s}" for s in SEEDS} | \
-        {"LST_SFT_R2_s42", "SFT_STATS_R2", "XGEN_full"}
+        {"LST_SFT_R2_s42", "SFT_STATS_R2", "MATRIX_full"}
     v1 = closure([f"V1_{a}_s{s}" for a in ("R0", "R1") for s in SEEDS])     # V1_SMK_p3 (pre-barrier) is kept
-    assert "XGEN_v1p3" in v1 and "XGEN_core" not in v1 and r2 <= v1          # cut 2 includes cut 1 (R2 is last)
+    assert "MATRIX_v1p3" in v1 and "MATRIX_core" not in v1 and r2 <= v1          # cut 2 includes cut 1 (R2 is last)
     assert v1 - r2 == {f"V1_{a}_s{s}" for a in ("R0", "R1") for s in SEEDS} | \
         {f"V1_TEST_{a}_s{s}" for a in ("R0", "R1") for s in SEEDS} | {"LST_V1_R0_s42", "LST_V1_R1_s42", "V1_STATS_P3",
-                                                                       "XGEN_v1p3"}
+                                                                       "MATRIX_v1p3"}
     assert not [i for i in v1 - r2 if i.startswith(("SFT_NFT", "SFT_R0", "SFT_R1", "SFT_DDPO", "SFT_MEANO", "BASE_"))]
     core = closure(["SFT_CAL"])
-    assert "XGEN_core" in core
+    assert "MATRIX_core" in core
 
 
 def test_counterparts_differ_only_in_the_changed_column():
@@ -332,6 +332,9 @@ def test_policy_must_carry_the_pinned_dit(tmp_path):
     assert TV.policy_config_problems(_Pol(SFT.MODEL_CONFIG, "e" * 64), sft)
     assert TV.policy_config_problems(_Pol("acestep-v15-base", SFT.WEIGHTS_SHA256), sft)
     assert TV.policy_config_problems(_Pol("acestep-v15-base", None), base) == []        # Base: unchanged behaviour
+    assert TV.policy_config_problems(_Pol("FAKE", None), base) == []                    # test doubles as before
+    assert TV.policy_config_problems(_Pol(SFT.MODEL_CONFIG, SFT.WEIGHTS_SHA256), base)  # an SFT policy never serves Base
+    assert TV.policy_config_problems(_Pol("FAKE", SFT.WEIGHTS_SHA256), sft)
     with pytest.raises(RuntimeError, match="generator mismatch"):
         SFT.check_same_generator(SFT.MODEL_CONFIG, "acestep-v15-base", "x")
     SFT.check_same_generator("acestep-v15-base", None, "x")
@@ -416,7 +419,7 @@ def test_frozen_sft_calibration_refusals(tmp_path):
 # ---------------------------------------------------------------------------------------------------- xgen
 def test_xgen_cells_and_by_rule_absence(tmp_path):
     from ext import xgen as XG
-    for i in ("XGEN_core", "XGEN_v1p3", "XGEN_full"):
+    for i in ("MATRIX_core", "MATRIX_v1p3", "MATRIX_full"):
         e = load(i)
         cells = XG.check_cells(e["cells"])
         assert set(e) <= XG.KEYS and {c["gen"] for c in cells} == {"v15_base", "v15_sft", "v1"}
@@ -424,7 +427,7 @@ def test_xgen_cells_and_by_rule_absence(tmp_path):
         req = {c["item"] for c in cells if c["required"]}
         assert req <= set(NEW), sorted(req - set(NEW))                          # only wave-28 records are required
         assert req <= set(e["controller"]["after_ended"])
-    assert len(XG.check_cells(load("XGEN_full")["cells"])) > len(XG.check_cells(load("XGEN_core")["cells"]))
+    assert len(XG.check_cells(load("MATRIX_full")["cells"])) > len(XG.check_cells(load("MATRIX_core")["cells"]))
     d = tmp_path / "ext" / "T1"
     C.write_json(d / "p3_test_index.json", {"gpu": "g", "seed_rule": "formal_test", "records": {},
                                             "notes": ["R0v_s42: sftp3:SFT_R0_s42:valsel not evaluated: NA"]})

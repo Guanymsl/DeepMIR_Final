@@ -32,7 +32,7 @@ Wave 27b (phase3/docs/V1E_PREREG.md): v1e_calibration (V1E_CAL; top-level `backe
 Wave 28 (phase3/docs/SFT_PREREG.md): a top-level `generator: acestep_v15_sft` (types sft.GENERATOR_TYPES) swaps the DiT
 folder + pinned weights sha256 into cfg.train.acestep before anything else (ext/sft.apply_generator; train fingerprint);
 sft_calibration (SFT_CAL) / sft_p3_train (SFT_R0/R1/R2_*, SFT_SMK_p3): ext/sft.py; p3_test / gen_eval accept
-sftp3:<ID>:<pick> (and p3_test p3e:<ID>:<pick>) specs; xgen_report (XGEN_*: cross-generator statistics, figures and
+sftp3:<ID>:<pick> (and p3_test p3e:<ID>:<pick>) specs; xgen_report (MATRIX_*: cross-generator statistics, figures and
 local blind packs): ext/xgen.py. An experiment with `generator` adds ext/sft.py to its code_sha256. v1p3_train (V1_R0/R1_*,
 V1_SMK_p3; top-level `backend: acestep_v1`): the same single-job P3E recipe on ACE-Step v1 (ext/sft.py profiles).
 v1e_train also trains the 1.5 Base / SFT DiT with the MEANO reward (ext/v1e.py, SFT_PREREG F1 / F2).

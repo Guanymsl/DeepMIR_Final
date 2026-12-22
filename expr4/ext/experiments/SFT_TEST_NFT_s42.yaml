@@ -19,6 +19,6 @@ controller:
   cpus: 8
   after: []
   after_ended:
-  - XC_TEST_P3E
+  - CARD_TEST_P3E
   - SFT_NFT_s42
   ws2_shared_clap: true
