@@ -314,7 +314,9 @@ def test_code_lists_existing_items_unchanged():
     assert R.code_sha256("gen_eval", R.optional_code(e)) != R.code_sha256("gen_eval")
     n = 0
     for p in sorted(EXP.glob("*.yaml")):
-        if p.stem in (ITEM, "P3EL_R1_s42_u200"):           # wave 27a's p3e: item: tests/test_w27a_v1c.py
+        if p.stem in (ITEM, "P3EL_R1_s42_u200", "P3EL_R0_s42_u200", "P3EL_R2_s42_u200"):   # p3e: items of waves 27a /
+            continue                                       # 27b: tests/test_w27a_v1c.py, test_w27b_v1e.py (stale since 27b)
+        if p.stem in (ITEM, "P3EL_R1_s42_u200"):
             continue
         if p.read_text(encoding="utf-8").startswith("# wave 28"):   # wave 28 code lists: tests/test_w28_sft.py
             continue
