@@ -1,0 +1,455 @@
+--- a/launch.py (expr4_phase3_w26j_v1)
++++ b/launch.py (expr4_w27a_launch_v1)
+@@ -1,21 +1,39 @@
+-"""Phase 23b launcher: run ONE Expr4 stage command from this bundle (kind expr4_stage).
++"""Wave 27a launcher (third GPU, lane 2): run ONE Expr4 stage command from this bundle (kind expr4_stage), under a
++software memory / GPU-memory watchdog.
+ 
+-The bundle root is a minimal repo checkout: expr4/, temporal_nft/tnft/, research/study10s/rm/{reward_adapter,
+-m3_score_server}.py and research/study10s/pipeline/pins/FREEZE.public.json.  EXPR4_REPO, TNFT_ROOT and EXPR4_RM_ADAPTER_DIR
+-are always set to this bundle (a spec that sets them is refused), so nothing is imported from a mutable checkout.
+-Changes from phase 23a (review notes N1, N3): the stage is stopped KILL_MARGIN_S = 90 s before the launcher deadline (SIGTERM
+-wait 30 s + SIGKILL wait 10 s + reader 5 s + sampling <= 21 s < 90 s); the memory guard compares GiB with the GiB request.
+-
+-Called by run_job.e4_run as  launch.py --ticket T --results R --stage S --outcome O --deadline EPOCH [--dry-run].
+-The ticket's "expr4" spec gives python, cwd (inside this bundle), argv, env, the Slurm request and the STATUS.json path;
+-run_job checks STATUS.json itself afterwards.  The child gets a clean environment (a short allowlist of the job's variables,
+-EXPR4_ROOT, then the spec's env).  Every 15 s one row goes to <outcome dir>/resources.csv: elapsed, process-tree RSS, node
+-MemAvailable, GPU utilisation and memory (nvidia-smi), free disk under EXPR4_ROOT.  Slurm on this cluster does not enforce
+---mem, so the launcher stops the child's process group when its tree RSS exceeds the requested memory, and at the deadline.
+-Exit 0 = the command exited 0; 75 = deadline reached; 1 = anything else.  Nothing is retried here.
++Same contract as the phase 23b launcher (expr4_p23b_v2/launch.py): the bundle root is a minimal repo checkout; EXPR4_REPO,
++TNFT_ROOT and EXPR4_RM_ADAPTER_DIR always point at this bundle; the child gets a clean environment (allowlist + EXPR4_ROOT
+++ the spec's env); the stage is stopped KILL_MARGIN_S = 90 s before the deadline. Called by run_job.e4_run as
++launch.py --ticket T --results R --stage S --outcome O --deadline EPOCH [--dry-run]. Exit 0 = the command exited 0;
++75 = deadline reached; 1 = anything else (guard stop, child failure). Nothing is retried here, and the controller never
++relaunches a recorded item: a stopped item ends FAIL; a rerun is a new reviewed item.
++
++WATCHDOG = SOFTWARE PROTECTION, NOT A CGROUP HARD LIMIT. Slurm on this cluster does not enforce --mem (no cgroup memory
++limit), so this launcher polls and stops ITS OWN process group:
++  * every SAMPLE_S = 0.5 s: process-tree memory = RSS + swapped-out pages (VmSwap) of the child and every descendant
++    (from /proc; RSS alone undercounts once the kernel swaps part of a cold allocation out, as the first ws3 smoke showed)
++    and node MemAvailable (/proc/meminfo MemAvailable, never MemFree: page cache is reclaimable);
++  * every GPU_SAMPLE_S = 1 s (separate thread): nvidia-smi whole-card memory.used / memory.total and the per-process
++    compute memory (--query-compute-apps), split into our own process tree (every pid seen in it so far, so a
++    subprocess that just exited is not reported as another user's) and other pids;
++  * tree memory >= RSS_WARN_GIB (14 GiB): warning row in resources.csv and in the outcome (once per crossing);
++  * tree memory >= the requested memory (slurm.mem_gb, GiB = Slurm G), card memory >= VRAM_STOP_FRAC (85 %) of the card,
++    or node MemAvailable < NODE_MIN_AVAIL_GIB (6 GiB): stop = SIGTERM to our process group, then SIGKILL. Host-memory
++    stops (tree memory, node MemAvailable) wait at most MEM_GRACE_S = 5 s, polling every 0.5 s, and send SIGKILL at once
++    if the tree reaches the request + MEM_HARD_EXTRA_GIB (1 GiB) or MemAvailable falls below NODE_HARD_AVAIL_GIB (4 GiB);
++    GPU-memory, deadline and operator stops wait STOP_GRACE_S = 30 s (the GPU is this job's alone). Reason, peaks and
++    the per-process memory at the stop go to the outcome; exit 1. Other users' processes are never signalled.
++Polling can miss an allocation that rises and falls between two samples, and cannot stop the kernel OOM killer from acting
++first on an extremely fast spike; the batch size and every experimental setting stay as registered (an out-of-memory stop
++is reported, never worked around).
++If this launcher is SIGKILLed, the child still ends: the child has PR_SET_PDEATHSIG = SIGTERM, and a small guardian process
++(PR_SET_PDEATHSIG = SIGUSR1) sends SIGTERM, then SIGKILL after 10 s, to the child's process group. A descendant that leaves
++the process group (setsid) is outside this protection. A file STOP_REQUEST next to the outcome stops the stage the same way
++(operator stop). After the child exits, its log tail is scanned for CUDA / host out-of-memory and the exit signal is recorded.
+ """
+ import argparse
+ import csv
++import ctypes
+ import json
+ import os
+ from pathlib import Path
+@@ -29,46 +47,144 @@
+ HERE = Path(__file__).resolve().parent
+ KEEP = ("HOME", "USER", "LOGNAME", "PATH", "LANG", "LC_ALL", "TMPDIR", "CUDA_VISIBLE_DEVICES", "HF_HUB_OFFLINE",
+         "TRANSFORMERS_OFFLINE", "TOKENIZERS_PARALLELISM", "OMP_NUM_THREADS")
+-SAMPLE_S, KILL_MARGIN_S, TIMEOUT_EXIT = 15, 90, 75
++THREAD_VARS = ("MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS")   # = OMP_NUM_THREADS unless the spec sets them
++SAMPLE_S, GPU_SAMPLE_S, ROW_EVERY_S, KILL_MARGIN_S, TIMEOUT_EXIT = 0.5, 1.0, 5.0, 90, 75
++RSS_WARN_GIB, VRAM_STOP_FRAC, NODE_MIN_AVAIL_GIB = 14.0, 0.85, 6.0
++MEM_GRACE_S, MEM_HARD_EXTRA_GIB, NODE_HARD_AVAIL_GIB, STOP_GRACE_S = 5.0, 1.0, 4.0, 30.0
++PR_SET_PDEATHSIG = 1
+ PINNED_TO_BUNDLE = ("EXPR4_REPO", "TNFT_ROOT", "EXPR4_RM_ADAPTER_DIR")
+-FIELDS = ["elapsed_s", "tree_rss_gb", "node_mem_available_gb", "gpu_util_pct", "gpu_mem_used_mib", "disk_free_gb"]
++FIELDS = ["elapsed_s", "tree_mem_gib", "tree_rss_gib", "tree_swap_gib", "tree_pids", "node_mem_available_gib",
++          "gpu_util_pct", "gpu_mem_used_mib", "gpu_mem_total_mib", "gpu_mem_frac", "own_gpu_mib", "other_gpu_pids", "disk_free_gb", "event"]
++GUARDIAN = r"""
++import ctypes, os, signal, sys, time
++lp, pg = int(sys.argv[1]), int(sys.argv[2])
++def bye(*_):
++    for sig, wait in ((signal.SIGTERM, 10), (signal.SIGKILL, 0)):
++        try:
++            os.killpg(pg, sig)
++        except ProcessLookupError:
++            os._exit(0)
++        t = time.time() + wait
++        while time.time() < t:
++            try:
++                os.killpg(pg, 0)
++            except ProcessLookupError:
++                os._exit(0)
++            time.sleep(0.2)
++    os._exit(0)
++signal.signal(signal.SIGUSR1, bye)
++signal.signal(signal.SIGTERM, lambda *_: os._exit(0))      # the launcher ends the guardian with SIGTERM when it is done
++ctypes.CDLL(None, use_errno=True).prctl(1, int(signal.SIGUSR1))
++if os.getppid() != lp:
++    bye()
++while True:
++    time.sleep(0.5)
++    if os.getppid() != lp:
++        bye()
++    try:
++        os.killpg(pg, 0)
++    except ProcessLookupError:
++        os._exit(0)
++    except PermissionError:
++        pass
++"""
+ 
+ 
+-def tree_rss_gb(pid):
+-    """Resident memory of pid and all its descendants (from /proc), in GiB (= Slurm's G)."""
+-    parent, rss = {}, {}
++def proc_table():
++    """{pid: (ppid, rss bytes, comm)} from /proc."""
++    tab = {}
++    page = os.sysconf("SC_PAGE_SIZE")
+     for d in Path("/proc").iterdir():
+         if not d.name.isdigit():
+             continue
+         try:
+             stat = (d/"stat").read_text()
+-            parent[int(d.name)] = int(stat[stat.rindex(")") + 2:].split()[1])
+-            rss[int(d.name)] = int((d/"statm").read_text().split()[1]) * os.sysconf("SC_PAGE_SIZE")
++            rest = stat[stat.rindex(")") + 2:].split()
++            tab[int(d.name)] = (int(rest[1]), int((d/"statm").read_text().split()[1]) * page,
++                                stat[stat.index("(") + 1:stat.rindex(")")])
+         except (OSError, ValueError, IndexError):
+             continue
++    return tab
++
++
++def tree_of(pid, tab):
+     tree, grew = {pid}, True
+     while grew:
+-        more = {p for p, pp in parent.items() if pp in tree and p not in tree}
++        more = {p for p, v in tab.items() if v[0] in tree and p not in tree}
+         tree |= more
+         grew = bool(more)
+-    return sum(rss.get(p, 0) for p in tree) / 2**30
++    return {p for p in tree if p in tab}
+ 
+ 
+-def node_available_gb():
++def swap_bytes(pid):
++    """VmSwap of one process (bytes; 0 when unreadable)."""
++    try:
++        for line in Path(f"/proc/{pid}/status").read_text().splitlines():
++            if line.startswith("VmSwap:"):
++                return int(line.split()[1]) * 1024
++    except (OSError, ValueError, IndexError):
++        pass
++    return 0
++
++
++def tree_rss_gib(pid):
++    """Resident + swapped memory of pid and all its descendants (from /proc), in GiB (= Slurm's G)."""
++    tab = proc_table()
++    pids = tree_of(pid, tab)
++    return (sum(tab[p][1] for p in pids) + sum(swap_bytes(p) for p in pids)) / 2**30
++
++
++def node_available_gib():
++    """/proc/meminfo MemAvailable (kB) in GiB; MemFree is never used (page cache is reclaimable)."""
+     for line in Path("/proc/meminfo").read_text().splitlines():
+         if line.startswith("MemAvailable:"):
+-            return int(line.split()[1]) / 1e6
++            return int(line.split()[1]) * 1024 / 2**30
+     return None
+ 
+ 
+ def gpu_now():
++    """(max utilisation %, used MiB, total MiB, max used / total over the visible cards) or Nones."""
++    try:
++        out = subprocess.run(["nvidia-smi", "--query-gpu=utilization.gpu,memory.used,memory.total",
++                              "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=20).stdout
++        rows = [[float(v) for v in x.split(",")] for x in out.strip().splitlines()]
++        return (max(r[0] for r in rows), sum(r[1] for r in rows), sum(r[2] for r in rows),
++                max(r[1] / r[2] for r in rows if r[2] > 0))
++    except (OSError, ValueError, ZeroDivisionError, subprocess.SubprocessError):
++        return None, None, None, None
++
++
++def gpu_apps():
++    """{pid: used MiB} of every compute process nvidia-smi reports (empty when unavailable)."""
+     try:
+-        out = subprocess.run(["nvidia-smi", "--query-gpu=utilization.gpu,memory.used", "--format=csv,noheader,nounits"],
+-                             capture_output=True, text=True, timeout=20).stdout.strip().splitlines()
+-        util, mem = zip(*[(float(a), float(b)) for a, b in (x.split(",") for x in out)])
+-        return max(util), sum(mem)
++        out = subprocess.run(["nvidia-smi", "--query-compute-apps=pid,used_memory", "--format=csv,noheader,nounits"],
++                             capture_output=True, text=True, timeout=20).stdout
++        apps = {}
++        for x in out.strip().splitlines():
++            p, m = x.split(",")
++            apps[int(p)] = apps.get(int(p), 0.0) + (float(m) if m.strip().replace(".", "").isdigit() else 0.0)
++        return apps
+     except (OSError, ValueError, subprocess.SubprocessError):
+-        return None, None
++        return {}
++
++
++def failure_hint(log_path, rc, stopped=False):
++    """What the child's exit says: signal, CUDA / host out-of-memory in the last 400 log lines."""
++    hints = []
++    if rc is not None and rc < 0:
++        why = (" (sent by this launcher's stop)" if stopped else
++               " (SIGKILL not sent by this launcher: possibly the kernel OOM killer)" if rc == -9 else "")
++        hints.append(f"child killed by signal {-rc}{why}")
++    try:
++        tail = Path(log_path).read_text(errors="replace").splitlines()[-400:]
++    except OSError:
++        tail = []
++    text = "\n".join(tail)
++    if "CUDA out of memory" in text or "OutOfMemoryError" in text:
++        hints.append("CUDA out-of-memory in the child log")
++    if "MemoryError" in text.replace("OutOfMemoryError", ""):
++        hints.append("host out-of-memory (MemoryError) in the child log")
++    return hints
+ 
+ 
+ def spec_problem(job):
+@@ -88,6 +204,23 @@
+     return None
+ 
+ 
++def _child_setup():
++    """In the child before exec: SIGTERM when the launcher dies (the process group is also covered by the guardian)."""
++    ctypes.CDLL(None, use_errno=True).prctl(PR_SET_PDEATHSIG, int(signal.SIGTERM))
++
++
++class GpuSampler(threading.Thread):
++    def __init__(self):
++        super().__init__(daemon=True)
++        self.latest, self.halt = {}, threading.Event()
++
++    def run(self):
++        while not self.halt.is_set():
++            util, used, total, frac = gpu_now()
++            self.latest = {"util": util, "used": used, "total": total, "frac": frac, "apps": gpu_apps(), "t": time.time()}
++            self.halt.wait(GPU_SAMPLE_S)
++
++
+ def main():
+     ap = argparse.ArgumentParser()
+     for k in ("--ticket", "--results", "--stage", "--outcome"):
+@@ -103,25 +236,36 @@
+     env = {k: os.environ[k] for k in KEEP if k in os.environ}
+     env.update({k: v for k, v in os.environ.items() if k.startswith("SLURM_")})
+     env.update(PYTHONDONTWRITEBYTECODE="1", PYTHONUNBUFFERED="1", EXPR4_ROOT=t["root"])
++    if env.get("OMP_NUM_THREADS"):
++        env.update({k: env["OMP_NUM_THREADS"] for k in THREAD_VARS})
+     env.update(t["env"])
+     env.update(EXPR4_REPO=str(HERE), TNFT_ROOT=str(HERE/"temporal_nft"), EXPR4_RM_ADAPTER_DIR=str(HERE/"research"/"study10s"/"rm"))
+     cmd, cwd = [t["python"], "-B", *t["argv"]], (HERE/t["cwd"]).resolve()
++    limit = float(t["slurm"]["mem_gb"])
++    guard = {"rss_stop_gib": limit, "rss_warn_gib": RSS_WARN_GIB, "gpu_mem_stop_frac": VRAM_STOP_FRAC,
++             "node_min_available_gib": NODE_MIN_AVAIL_GIB, "sample_s": SAMPLE_S, "gpu_sample_s": GPU_SAMPLE_S,
++             "kind": "software watchdog (polling), not a cgroup hard limit"}
+     if a.dry_run:
+-        print(json.dumps({"cmd": cmd, "cwd": str(cwd), "env": sorted(env), "mem_gb": t["slurm"]["mem_gb"]}))
++        print(json.dumps({"cmd": cmd, "cwd": str(cwd), "env": sorted(env), "mem_gb": t["slurm"]["mem_gb"], "guard": guard}))
+         return 0
+     out = Path(a.outcome)
+     if env.get("ACESTEP_PROJECT_ROOT"):                  # ACE-Step's progress / cache files (never the shared GCCA tree)
+         Path(env["ACESTEP_PROJECT_ROOT"]).mkdir(parents=True, exist_ok=True)
+-    log_path, res_path = out.parent/"stage.log", out.parent/"resources.csv"
+-    limit, stop_at, t0 = t["slurm"]["mem_gb"], a.deadline - KILL_MARGIN_S, time.time()
+-    print(f"launch.py: {' '.join(cmd)} (cwd {cwd}); memory guard {limit} GB; deadline in {stop_at - t0:.0f} s", flush=True)
+-    peak = {"tree_rss_gb": 0.0, "gpu_mem_used_mib": 0.0}
+-    reason = None
++    log_path, res_path, stop_file = out.parent/"stage.log", out.parent/"resources.csv", out.parent/"STOP_REQUEST"
++    stop_at, t0 = a.deadline - KILL_MARGIN_S, time.time()
++    print(f"launch.py: {' '.join(cmd)} (cwd {cwd}); watchdog {json.dumps(guard)}; deadline in {stop_at - t0:.0f} s",
++          flush=True)
++    peak = {"tree_mem_gib": 0.0, "tree_rss_gib": 0.0, "tree_swap_gib": 0.0, "gpu_mem_used_mib": 0.0, "gpu_mem_frac": 0.0,
++            "own_gpu_mib": 0.0, "node_min_available_gib": None}
++    warnings, others_seen, ever = [], set(), set()
++    reason, at_stop = None, None
+     with open(log_path, "w", encoding="utf-8", errors="replace") as log, open(res_path, "w", newline="") as rf:
+         w = csv.DictWriter(rf, FIELDS)
+         w.writeheader()
+         child = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+-                                 errors="replace", start_new_session=True)
++                                 errors="replace", start_new_session=True, preexec_fn=_child_setup)
++        guardian = subprocess.Popen([sys.executable, "-c", GUARDIAN, str(os.getpid()), str(child.pid)],
++                                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+ 
+         def tee():
+             for line in child.stdout:
+@@ -131,47 +275,141 @@
+                 sys.stdout.flush()
+         reader = threading.Thread(target=tee, daemon=True)
+         reader.start()
+-        next_sample = 0.0
++        gs = GpuSampler()
++        gs.start()
++        next_row, warned = 0.0, False
+         while child.poll() is None:
+             now = time.time()
+             if now >= stop_at:
+                 reason = reason or "deadline reached"
+-            if now >= next_sample and not reason:
+-                rss = tree_rss_gb(child.pid)
+-                util, mem = gpu_now()
+-                row = {"elapsed_s": round(now - t0, 1), "tree_rss_gb": round(rss, 3), "node_mem_available_gb":
+-                       round(node_available_gb() or -1, 3), "gpu_util_pct": util, "gpu_mem_used_mib": mem,
+-                       "disk_free_gb": round(shutil.disk_usage(t["root"]).free / 1e9, 1)}
+-                w.writerow(row)
+-                rf.flush()
+-                peak["tree_rss_gb"] = max(peak["tree_rss_gb"], rss)
+-                peak["gpu_mem_used_mib"] = max(peak["gpu_mem_used_mib"], mem or 0.0)
+-                next_sample = now + SAMPLE_S
+-                if rss > limit:
+-                    reason = f"memory guard: process tree RSS {rss:.1f} GiB > requested {limit} GiB"
++            if not reason:
++                tab = proc_table()
++                pids = tree_of(child.pid, tab)
++                ever |= set(pids)
++                swp = {p: swap_bytes(p) for p in pids}
++                rss_only = sum(tab[p][1] for p in pids) / 2**30
++                swap = sum(swp.values()) / 2**30
++                rss = rss_only + swap                         # the guarded tree memory (RSS + swap)
++                avail = node_available_gib()
++                g = gs.latest
++                apps = g.get("apps") or {}
++                own_gpu = sum(m for p, m in apps.items() if p in ever)
++                others = sorted(p for p in apps if p not in ever)
++                others_seen |= set(others)
++                peak["tree_mem_gib"] = max(peak["tree_mem_gib"], rss)
++                peak["tree_rss_gib"] = max(peak["tree_rss_gib"], rss_only)
++                peak["tree_swap_gib"] = max(peak["tree_swap_gib"], swap)
++                peak["gpu_mem_used_mib"] = max(peak["gpu_mem_used_mib"], g.get("used") or 0.0)
++                peak["gpu_mem_frac"] = max(peak["gpu_mem_frac"], g.get("frac") or 0.0)
++                peak["own_gpu_mib"] = max(peak["own_gpu_mib"], own_gpu)
++                if avail is not None:
++                    peak["node_min_available_gib"] = avail if peak["node_min_available_gib"] is None else \
++                        min(peak["node_min_available_gib"], avail)
++                event = ""
++                if rss >= limit:
++                    reason = (f"memory guard: process tree memory {rss:.2f} GiB (RSS {rss_only:.2f} + swap {swap:.2f}) >= "
++                              f"requested {limit:g} GiB")
++                elif g.get("frac") is not None and g["frac"] >= VRAM_STOP_FRAC:
++                    reason = (f"GPU memory guard: card memory {g['used']:.0f} / {g['total']:.0f} MiB = {g['frac']:.1%} >= "
++                              f"{VRAM_STOP_FRAC:.0%} (own processes {own_gpu:.0f} MiB, other pids {others})")
++                elif avail is not None and avail < NODE_MIN_AVAIL_GIB:
++                    reason = f"node guard: MemAvailable {avail:.2f} GiB < {NODE_MIN_AVAIL_GIB:g} GiB"
++                elif stop_file.exists():
++                    reason = "stop request file (operator stop)"
++                if rss >= RSS_WARN_GIB and not warned:
++                    warned = True
++                    warnings.append({"elapsed_s": round(now - t0, 1), "tree_mem_gib": round(rss, 3),
++                                     "tree_swap_gib": round(swap, 3), "warning": f"process tree memory >= {RSS_WARN_GIB:g} GiB"})
++                    event = "rss_warning"
++                    print(f"launch.py: WARNING process tree memory {rss:.2f} GiB (swap {swap:.2f}) >= {RSS_WARN_GIB:g} GiB",
++                          flush=True)
++                elif rss < RSS_WARN_GIB - 0.5:
++                    warned = False
++                if reason:
++                    event = "stop"
++                    at_stop = {"elapsed_s": round(now - t0, 2), "tree_mem_gib": round(rss, 3),
++                               "tree_rss_gib": round(rss_only, 3), "tree_swap_gib": round(swap, 3),
++                               "node_mem_available_gib": round(avail, 3) if avail is not None else None,
++                               "gpu": {k: g.get(k) for k in ("used", "total", "frac")}, "own_gpu_mib": own_gpu,
++                               "other_gpu_pids": others,
++                               "processes": sorted(({"pid": p, "ppid": tab[p][0], "comm": tab[p][2],
++                                                     "rss_gib": round(tab[p][1] / 2**30, 3),
++                                                     "swap_gib": round(swp[p] / 2**30, 3)} for p in pids),
++                                                   key=lambda x: -(x["rss_gib"] + x["swap_gib"]))[:12]}
++                if event or now >= next_row:
++                    w.writerow({"elapsed_s": round(now - t0, 2), "tree_mem_gib": round(rss, 3),
++                                "tree_rss_gib": round(rss_only, 3), "tree_swap_gib": round(swap, 3), "tree_pids": len(pids),
++                                "node_mem_available_gib": round(avail, 3) if avail is not None else -1,
++                                "gpu_util_pct": g.get("util"), "gpu_mem_used_mib": g.get("used"),
++                                "gpu_mem_total_mib": g.get("total"),
++                                "gpu_mem_frac": round(g["frac"], 4) if g.get("frac") is not None else None,
++                                "own_gpu_mib": own_gpu, "other_gpu_pids": " ".join(map(str, others)),
++                                "disk_free_gb": round(shutil.disk_usage(t["root"]).free / 1e9, 1), "event": event})
++                    rf.flush()
++                    next_row = now + ROW_EVERY_S
+             if reason:
+                 print(f"launch.py: stopping the stage ({reason})", flush=True)
+-                for sig, wait in ((signal.SIGTERM, 30), (signal.SIGKILL, 10)):
++                host_mem = reason.startswith(("memory guard", "node guard"))
++                at_stop = at_stop or {"elapsed_s": round(time.time() - t0, 2)}     # deadline stops set no sample here
++                try:
++                    os.killpg(child.pid, signal.SIGTERM)
++                except ProcessLookupError:
++                    pass
++                end = time.time() + (MEM_GRACE_S if host_mem else STOP_GRACE_S)
++                while child.poll() is None and time.time() < end:
++                    time.sleep(SAMPLE_S)
++                    if host_mem:                  # still growing, or the node close to exhaustion: SIGKILL at once
++                        tab = proc_table()
++                        gp = tree_of(child.pid, tab)
++                        mem = (sum(tab[p][1] for p in gp) + sum(swap_bytes(p) for p in gp)) / 2**30
++                        avail = node_available_gib()
++                        peak["tree_mem_gib"] = max(peak["tree_mem_gib"], mem)
++                        if mem >= limit + MEM_HARD_EXTRA_GIB or (avail is not None and avail < NODE_HARD_AVAIL_GIB):
++                            at_stop["escalated"] = {"elapsed_s": round(time.time() - t0, 2), "tree_mem_gib": round(mem, 3),
++                                                    "node_mem_available_gib": avail}
++                            break
++                if child.poll() is None or host_mem:  # host-memory stop: the whole group, also descendants of an exited child
+                     try:
+-                        os.killpg(child.pid, sig)
++                        os.killpg(child.pid, signal.SIGKILL)
+                     except ProcessLookupError:
+-                        break
+-                    try:
+-                        child.wait(timeout=wait)
+-                        break
+-                    except subprocess.TimeoutExpired:
+-                        continue
++                        pass
++                    at_stop["sigkill_s"] = round(time.time() - t0, 2)
++                try:
++                    child.wait(timeout=10)
++                except subprocess.TimeoutExpired:
++                    pass
+                 break
+-            time.sleep(1)
++            time.sleep(SAMPLE_S)
+         rc = child.wait()
++        gs.halt.set()
+         reader.join(timeout=5 if reason else 30)
++        try:                                     # the guardian is only needed while the launcher could die first
++            guardian.terminate()
++            guardian.wait(timeout=5)
++        except (OSError, subprocess.TimeoutExpired):
++            guardian.kill()
++        try:
++            os.killpg(child.pid, 0)
++            leftover = True
++        except (ProcessLookupError, PermissionError):
++            leftover = False
++        if leftover:                             # descendants still in the group after the child exited
++            try:
++                os.killpg(child.pid, signal.SIGKILL)
++            except ProcessLookupError:
++                pass
+     timeout = reason == "deadline reached"
+     state = "COMPLETED" if rc == 0 and not reason else ("TIMEOUT" if timeout else "FAIL")
+-    Path(out).write_text(json.dumps({"state": state, "exit_code": rc, "reason": reason, "seconds": round(time.time() - t0, 1),
+-                                     "peak_tree_rss_gb": round(peak["tree_rss_gb"], 3),
+-                                     "peak_gpu_mem_used_mib": peak["gpu_mem_used_mib"], "cmd": cmd, "log": str(log_path),
+-                                     "resources": str(res_path)}, indent=1))
+-    print(f"launch.py: {state} (exit {rc}{', ' + reason if reason else ''})", flush=True)
++    hints = failure_hint(log_path, rc, stopped=bool(reason)) if state != "COMPLETED" else []
++    Path(out).write_text(json.dumps({
++        "state": state, "exit_code": rc, "reason": reason, "child_failure": hints, "seconds": round(time.time() - t0, 1),
++        "peak_tree_rss_gb": round(peak["tree_mem_gib"], 3), "peak_gpu_mem_used_mib": peak["gpu_mem_used_mib"],
++        "peak": {k: (round(v, 4) if isinstance(v, float) else v) for k, v in peak.items()}, "guard": guard,
++        "warnings": warnings, "at_stop": at_stop, "other_gpu_pids_seen": sorted(others_seen),
++        "leftover_group_killed": leftover, "retry": "never (a stopped item ends FAIL; a rerun is a new reviewed item)",
++        "cmd": cmd, "log": str(log_path), "resources": str(res_path)}, indent=1))
++    print(f"launch.py: {state} (exit {rc}{', ' + reason if reason else ''}{'; ' + '; '.join(hints) if hints else ''})",
++          flush=True)
+     return 0 if state == "COMPLETED" else (TIMEOUT_EXIT if timeout else 1)
+ 
+ 

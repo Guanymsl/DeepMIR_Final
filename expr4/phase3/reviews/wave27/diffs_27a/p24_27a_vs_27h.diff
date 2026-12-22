@@ -1,0 +1,109 @@
+--- ../expr4_phase3_wave27h/phase24_candidate/p24.py	2026-12-22 11:37:06.112344000 +0800
++++ phase24_candidate/p24.py	2026-12-22 11:54:21.595589700 +0800
+@@ -37,7 +37,11 @@
+ Pending-job policy (`pending`).  run.slurm verifies after10/SHA256SUMS when a job starts and run_job.e4_run re-reads the
+ job's plan item and recomputes its payload, so a deploy must not change anything a starting job reads.
+   * a wave WITH a controller-code change: refused while any controller job (tnft-post10-*) is in any state other than
+-    RUNNING for >= 2 min (phase-23c rule);
++    RUNNING for >= 2 min (phase-23c rule); except (wave 27a) a wave whose ONLY changed controller file is gates.py: it
++    allows the same queued e4x_* jobs as a wave without a code change, provided that for every one of them the live
++    (pre-wave) gates.py and the post-wave gates.py give identical e4_spec_problem, e4_item_digest, review,
++    e4_review_problem and e4_payload results (gates_neutral), so a job starting on either side of the rename reads the
++    same decisions;
+   * a wave WITHOUT a code change: additionally allowed are queued e4x_* jobs (PENDING / CONFIGURING / RUNNING / COMPLETING,
+     any age) whose item is in the live plan, is not one of this wave's items, has an ATTEMPT record and a ticket with
+     expr4.queue = true.  Such a wave only appends items, adds files with new names and rewrites the plan.json row of
+@@ -295,9 +299,9 @@
+                "status": f"ext/{xid}/STATUS.json",
+                "accept": {"state": "PASS", "stage": f"ext:{xid}", "failed": [], "mock_rm": False},
+                "slurm": {"mem_gb": slurm["mem_gb"], "cpus": slurm["cpus"]}, "queue": True})
+-    if c.get("ws2_shared_clap") is True:
+-        if entry["lane"] != 1:
+-            die("the isolated ws2 CLAP environment is only permitted on lane 1")
++    if c.get("ws2_shared_clap") is True:            # wave 27a: also lane 2 (ws3 has no node-local CLAP cache either)
++        if entry["lane"] not in (1, 2):
++            die("the isolated shared CLAP environment is only permitted on lanes 1 and 2")
+         cache = f"{root}/ext/cache/clap_music_w25g"
+         e4["env"].update(EXPR4_CLAP_CKPT=f"{cache}/music_audioset_epoch_15_esc_90.14.pt",
+                          EXPR4_CLAP_HF_CACHE=f"{cache}/hub")
+@@ -630,8 +634,53 @@
+           f"{S['priority_set'] or 'none'}, hold_set {S['hold_set'] or 'none'} (no traces), plan end {end.isoformat()}")
+ 
+ 
++def _dry_root(m):
++    """The same EXPR4_ROOT redirection patch_e4root applies to the imported gates (dry runs only), on a module object."""
++    r = os.environ.get("P24_TEST_E4ROOT")
++    if r:
++        if os.environ.get("P24_DRY_RUN") != "1":
++            die("P24_TEST_E4ROOT is for dry runs only (P24_DRY_RUN=1)")
++        m.EXPR4_ROOT = Path(r)
++    return m
++
++
++def _gates_module(path, name):
++    spec = importlib.util.spec_from_file_location(name, path)
++    m = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(m)
++    return _dry_root(m)
++
++
++def gates_neutral(home, items):
++    """Wave 27a: [] if, for every queued e4x item id in `items`, the live (pre-wave) home/gates.py and the post-wave gates.py
++    give identical e4_spec_problem, e4_item_digest, review, e4_review_problem and e4_payload; else the differing items.
++    Deploy: home/gates.py is the pre-wave file, CAND/<code_dir>/gates.py the post-wave one.  Rollback (p24.py and the spec
++    run from the deploy backup): home/gates.py is the post-wave file, <backup>/code/gates.py the pre-wave one."""
++    pre_pin, post_pin = S["live_sha256"]["gates.py"], after_sha("gates.py")
++    before = next((f for f in (home/"gates.py", CAND/"code"/"gates.py") if f.is_file() and sha(f) == pre_pin), None)
++    after = next((f for f in (CAND/S["code_dir"]/"gates.py", home/"gates.py") if f.is_file() and sha(f) == post_pin), None)
++    if before is None or after is None:
++        die("cannot find both the pinned pre-wave and post-wave gates.py (home, code_dir, backup code/); refusing")
++    old, new = _gates_module(before, "p24_gates_before"), _gates_module(after, "p24_gates_after_neutral")
++    plan = {i["id"]: i for i in read(home/"plan.json")["items"]}
++    jobs = read(home/"state.json").get("jobs", {})
++
++    def verdicts(g, it):
++        out = []
++        for f in (lambda: g.e4_spec_problem(it), lambda: g.e4_item_digest(it), lambda: g.review(home, it, jobs),
++                  lambda: g.e4_review_problem(it, g.review(home, it, jobs)) if g.review(home, it, jobs) else "no review",
++                  lambda: g.e4_payload(home, it, jobs)):
++            try:
++                out.append(f())
++            except Exception as exc:                # noqa: BLE001 - the same exception on both sides is identical
++                out.append(["error", type(exc).__name__, str(exc)])
++        return json.dumps(out, sort_keys=True, default=str)
++    return [k for k in items if k not in plan or verdicts(old, plan[k]) != verdicts(new, plan[k])]
++
++
+ def pending(home, rows, out=None):
+     jobs = read(home/"state.json").get("jobs", {})
++    gates_only = S["controller_code_change"] and changed_code() == ["gates.py"]
+     plan_ids = {i["id"] for i in read(home/"plan.json")["items"]}
+     ours, e4x = set(new_ids()) | set(S["priority_set"]) | set(S["hold_set"]), SLURM_PREFIX + S["item_prefix"]
+     bad, allowed = [], []
+@@ -649,7 +698,7 @@
+         young = bool(re.fullmatch(r"(0|1):\d\d", elapsed))
+         if st == "RUNNING" and not young:
+             continue                                    # past run.slurm's start checks and run_job's plan read (23c rule)
+-        if S["controller_code_change"]:
++        if S["controller_code_change"] and not gates_only:
+             bad.append(f"{name} {st} {elapsed} (this wave changes controller code)")
+             continue
+         tk = home/"tickets"/f"{item}.json"
+@@ -660,11 +709,16 @@
+             continue
+         bad.append(f"{name} {st} {elapsed} (only queued e4x_* jobs with an unchanged plan item, ATTEMPT record and queue "
+                    "ticket may be pending or starting during a deploy)")
++    if gates_only and allowed:
++        differ = gates_neutral(home, [a.split(":", 1)[0] for a in allowed])
++        if differ:
++            bad.append(f"the gates.py change is not neutral for queued items {differ}")
+     if bad:
+         die(f"controller Slurm job(s) not allowed during this deploy: {bad}; refusing")
+     if out:
+         Path(out).write_text("".join(f"{a}\n" for a in allowed))
+-    print(f"pending PASS: {'queued e4x jobs allowed (items unchanged): ' + ' '.join(allowed) if allowed else 'no controller job pending or starting'}")
++    neutral = " (gates.py change verified neutral for them)" if gates_only and allowed else ""
++    print(f"pending PASS: {'queued e4x jobs allowed (items unchanged): ' + ' '.join(allowed) + neutral if allowed else 'no controller job pending or starting'}")
+ 
+ 
+ def stage_copy(src, dst, mode_of):

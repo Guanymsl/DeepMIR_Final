@@ -1,0 +1,29 @@
+# Deploy record: wave 27h (hold the deferred items; v1 DDPO before the P3E S5 tail)
+
+- **Authorization.** The 2026-12-22 user three-task directive (see `DEPLOY_RECORD_P27P.md`). It also says to schedule for overall completion time and dependencies, with short downstream human-dependent work first.
+- **Deployed** 2026-12-22T03:53:23Z.
+  - Plan `77cdc64f…` → `21741c19…`, 551 items.
+  - Live check: plan sha `21741c19`, `SHA256SUMS` OK, no HOLD file, cron entries intact, 42 holds present, V1D priorities 110 / 113.
+- **Change 1: hold.** The 42 items wave 27p moved to 900–996 get a `hold` reason string: XM s42–s44, REG, Rubric full pilot, RSF s44, RSL.
+  - `advance.held()` (phase 20) skips a held item before launch, in both the main loop and the resume path.
+  - Removing the field releases the item. A release is a later reviewed wave with `hold_set {id: [reason, null]}`; this was tested.
+  - Settings, reviews, digests (all 551 unchanged) and results are untouched. No other item depends on a held item.
+  - Why: wave 27p's review N1. A priority change alone still lets a ready deferred item fill an idle slot and delay a later-ready P3E CK / TEST_STATS item, because the controller never preempts.
+- **Change 2: priority.** `P2_V1D_smoke` and `P2_V1D_ddpo_formal_s42/s43/s44` move from 152–155 to 110–113, ahead of the remaining P3E S5 training (120). The two queued P3E S5 jobs keep their Slurm places.
+  - Lane-0 total work is unchanged (reviewer simulation: 14.90 h busy either way, from the end of the user's own job `csi-umi-q4`).
+  - V1D finishes about 7.7 h earlier, so the ws3 V1C-DDPO test100 and the DDPO listening audio can run in parallel with the P3E tail.
+  - Cost: the last P3E TEST finishes about 2.2–2.9 h later (central about 2.8 h). The V1E items of wave 27b are to take 114–117.
+- **Tool.** p24 gains `hold_set {id: [old, new]}`, modelled on `priority_set`. old/new is null (no field) or a reason string.
+  - It is refused for a traced item, an existing Slurm job of that name, or an old-value mismatch.
+  - An empty hold_set leaves the plan byte-identical.
+  - Diff: `../../tools/p24_hold_set_27h.diff`. Negative tests: `../../tools/neg_hold_set_27h.py`, 15/15 (the reviewer added 20 more cases, all PASS).
+- **Tests.**
+  - Dry run PASS: fake deploy, duplicate refusal, rollback.
+  - 127/127 identical decisions; 42/42 holds as specified (`check_holds`, simulated and live).
+  - Pending-job policy: the 3 queued P3E jobs were allowed.
+- **Review.** `INDEPENDENT_REVIEW_P27H.md`, ADOPT, no blocker. Non-blocking:
+  - N1: the P3E cost is about 2.2–2.9 h, not 2 h (stated above).
+  - N2: wave 27a must be repinned and rebuilt on this plan, with its p24 merged.
+  - N3: holds are strict, so lanes idle after the three tasks until a release wave. A hand edit would break SHA256SUMS.
+  - N4–N7: tool-hardening and cosmetic points.
+- **Rollback.** `rollback-phase24-27h-*.sh` works until any of the 46 changed items gets a trace. V1D_smoke gets one once lane 0 frees up after `csi-umi-q4` and the two queued P3E jobs.

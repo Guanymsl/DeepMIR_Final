@@ -1,0 +1,23 @@
+# Deploy record: wave 27r (release the short deferred items as fillers)
+
+- **Authorization.** User chat, 2026-12-22, about 04:20Z: 「全部授權你部署 然後自主推進 多利用實驗室的gpu 不要讓她空轉」. The three-task priority and the 「延後」 of XM / REG / Rubric full pilot / RSF / RSL still stand. 27r reads 「延後」 as "only after the three tasks": a deferred item runs only when no three-task item is ready on its lane.
+- **Deployed** 2026-12-22T04:48:07Z.
+  - Plan `21741c19…` → `02bb0651…`.
+  - Live check: plan sha `02bb0651`, `SHA256SUMS` OK, no HOLD file, cron entries intact, 3 holds left, V1D still at 110–113.
+- **Change.** The 27h `hold` is removed from 39 of the 42 deferred items. They keep priority 900–996, so every three-task item (all < 900) launches first.
+  - Still held: `RSF_p8bstd_s44` (about 161 min), `RSF_ts39_s44` (about 75 min) and `RUB_full_pilot25_s42` (about 87 min). A later wave releases them after P3E TEST_STATS.
+  - `RUB_full_gate` is released but still waits on the held pilot.
+- **Expected effect** (reviewer model, measured runtimes, 8 scenarios):
+  - 0 min delay to the three tasks in the expected timeline.
+  - Lane 1 (ws2) runs the 13 released RSF s44 / RSL fillers from about 06:37Z to 13:20Z, at least 4 h before P3E TEST_STATS / MATCHED. Individual CK jobs start 18–45 min later; no item depends on them.
+  - Lane 0 fillers (XM, REG, RUB smoke_full / base4030) can only start after the last P3E TEST is submitted.
+  - Worst cases: lane 1 about 54 min (two 27-min fillers); lane 0 about 75–85 min, and only for an item that arrives after the P3E tail.
+- **Tests.**
+  - Dry run PASS: fake deploy, duplicate refusal, rollback.
+  - 127/127 identical decisions; 39/39 holds as specified (simulated and live).
+  - The pending policy passed with the real squeue.
+- **Review.** `INDEPENDENT_REVIEW_P27R.md`, ADOPT, no blocker. Non-blocking:
+  - N1: 27r and 27a both pinned plan 21741c19. 27a / 27b are rebuilt on the post-27r plan before their deploys; no waiter was running.
+  - N3: XM / REG / RSL have no measured runtime here. 37–42 min is more likely for XM / REG.
+  - Moderate risk that the user reads the release as against 「延後」: told plainly in the report to the user. Any item without a trace can be held again by a reviewed `hold_set` wave.
+- **Rollback.** `rollback-phase24-27r-*.sh` works until the first released item gets a ticket (expected about 06:37Z).

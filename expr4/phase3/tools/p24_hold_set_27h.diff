@@ -1,0 +1,172 @@
+--- p24_before_holdset.py	2026-12-22 11:37:05.956438800 +0800
++++ p24.py	2026-12-22 11:37:06.112344000 +0800
+@@ -7,10 +7,14 @@
+     {item_id: [old, new]}).  "priority" is not pinned by the item's review (gates.EXPR4_ITEM_KEYS), so the item's review,
+     digest, bundle and payload stay valid; only the controller's launch order changes.  Refused once the item has any
+     record, ticket, result or artifact, or a controller Slurm job of that name exists;
++  - optionally (wave 27h) the "hold" of existing expr4 items that have no trace yet (spec hold_set
++    {item_id: [old, new]}, old/new = null (no hold field) or a non-empty reason string).  advance.held() skips an item with
++    a non-empty hold before it is considered for launch; removing the field releases it.  "hold" is not pinned by the
++    item's review either (gates.EXPR4_ITEM_KEYS); the same no-trace / no-Slurm-job refusals as priority_set apply;
+   - one NEW reviewed bundle reviewed/<bundle> = the launcher files of spec launcher_bundle (launch.py, temporal_nft/tnft,
+     research/study10s/...) + the current expr4/ tree (code, configs, docs, ext/; never results, caches, audio, images, pdf);
+   - one plan item e4x_<ID> per ext/experiments/<ID>.yaml listed in the bundle's ORDER file (spec order), with its review.
+-Existing plan items (apart from a priority_set priority), reviews, bundles, tickets and results are never edited.
++Existing plan items (apart from a priority_set priority / hold_set hold), reviews, bundles, tickets and results are never edited.
+ Every command takes the spec first:
+ 
+   p24.py SPEC build SRC                bundle + items from SRC (repo root holding expr4/); writes EXPECTED (spec expected),
+@@ -100,14 +104,21 @@
+     if p.parent != CAND:
+         die(f"the spec must be a file in {CAND} (got {p})")
+     s = read(p)
+-    if set(s) - {"note", "previous", "order_add", "retry_after_ended", "priority_set"} != SPEC_KEYS:
++    if set(s) - {"note", "previous", "order_add", "retry_after_ended", "priority_set", "hold_set"} != SPEC_KEYS:
+         die(f"spec keys differ from {sorted(SPEC_KEYS)} (+ optional note / previous / order_add / retry_after_ended / "
+-            "priority_set)")
++            "priority_set / hold_set)")
+     ps = s.setdefault("priority_set", {})
+     if not isinstance(ps, dict) or not all(
+             isinstance(k, str) and k.startswith(s["item_prefix"]) and ID_RE.fullmatch(k) and isinstance(v, list) and len(v) == 2
+             and all(type(x) is int and 0 <= x <= 999 for x in v) and v[0] != v[1] for k, v in ps.items()):
+         die("spec priority_set must be {e4x item id: [old int, new int]} with 0 <= priority <= 999 and old != new")
++    hs = s.setdefault("hold_set", {})
++    hold_ok = lambda x: x is None or (isinstance(x, str) and x.strip() == x and 0 < len(x) <= 300)
++    if not isinstance(hs, dict) or not all(
++            isinstance(k, str) and k.startswith(s["item_prefix"]) and ID_RE.fullmatch(k) and isinstance(v, list) and len(v) == 2
++            and all(hold_ok(x) for x in v) and v[0] != v[1] for k, v in hs.items()):
++        die("spec hold_set must be {e4x item id: [old, new]} with old / new = null (no hold) or a non-empty reason "
++            "string (<= 300 chars, no surrounding blanks) and old != new")
+     if not all(isinstance(e, dict) and set(e) == {"exp_prefix", "lane", "priority"} for e in s.get("order_add", [])):
+         die("spec order_add must be a list of {exp_prefix, lane, priority}")
+     if not re.fullmatch(r"[0-9a-z]+", s["wave"]) or not re.fullmatch(r"[A-Za-z0-9_]+", s["bundle"]) or \
+@@ -196,11 +207,23 @@
+                 f"{'' if len(hit) != 1 else ', gate ' + repr(hit[0].get('gate')) + ', priority ' + repr(hit[0].get('priority'))}"
+                 f", not one expr4 item at priority {old}")
+         hit[0]["priority"] = val
++    for k, (old, val) in S["hold_set"].items():
++        hit = [i for i in kept if i.get("id") == k]
++        if len(hit) != 1 or hit[0].get("gate") != "expr4" or hit[0].get("hold") != old or (old is None and "hold" in hit[0]):
++            die(f"hold_set {k}: the base plan has {len(hit)} such item(s)"
++                f"{'' if len(hit) != 1 else ', gate ' + repr(hit[0].get('gate')) + ', hold ' + repr(hit[0].get('hold', '<absent>'))}"
++                f", not one expr4 item with hold {old!r}")
++        if val is None:
++            del hit[0]["hold"]
++        else:
++            hit[0]["hold"] = val
+     new["items"] = kept + items
+     data = serialize(new, fmt)
+     back = json.loads(data)
+-    strip = lambda its: [{a: b for a, b in i.items() if not (a == "priority" and i.get("id") in S["priority_set"])} for i in its]
++    strip = lambda its: [{a: b for a, b in i.items() if not (a == "priority" and i.get("id") in S["priority_set"])
++                          and not (a == "hold" and i.get("id") in S["hold_set"])} for i in its]
+     assert strip(back["items"][:len(base["items"])]) == strip(base["items"]) and \
++        all(i.get("hold") == S["hold_set"][i["id"]][1] for i in back["items"] if i["id"] in S["hold_set"]) and \
+         all(i["priority"] == S["priority_set"].get(i["id"], [None, j["priority"]])[1]
+             for i, j in zip(back["items"], base["items"])) and \
+         {k: v for k, v in back.items() if k not in S["plan_set"]} \
+@@ -525,7 +548,7 @@
+            "items": items, "item_sha256": {i["id"]: g.e4_item_digest(i) for i in items}, "item_yaml_sha256": ysha,
+            "ready_at_deploy_if_lock_pinned": [i["id"] for i in items if not deps(i)],
+            "skipped": skipped, "already_deployed": deployed, "lock_sha256": g.EXPR4_LOCK_SHA256,
+-           "plan_set": S["plan_set"], "priority_set": S["priority_set"], "base_plan_sha256": S["live_sha256"]["plan.json"],
++           "plan_set": S["plan_set"], "priority_set": S["priority_set"], "hold_set": S["hold_set"], "base_plan_sha256": S["live_sha256"]["plan.json"],
+            "new_plan_sha256": hashlib.sha256(new_plan).hexdigest(),
+            "code_after": {f: after_sha(f) for f in CODE}, "changed_code": changed_code(),
+            "built_from": str(src), "build_started_utc": started, "built_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+@@ -536,7 +559,7 @@
+           f"code change {changed_code() or 'none'}; new plan {exp['new_plan_sha256'][:12]}")
+     for s in skipped:
+         print(f"  skipped {s.get('yaml') or s.get('exp_prefix')}: {s['reason']}")
+-    if not items and not S["plan_set"] and not S["priority_set"] and not changed_code():
++    if not items and not S["plan_set"] and not S["priority_set"] and not S["hold_set"] and not changed_code():
+         print("  NOTHING TO DEPLOY yet: 0 items (deploy_phase24.sh refuses this wave until a rebuild finds items)")
+     if exp["non_text_files"]:
+         print(f"  NOTE non-text files bundled: {exp['non_text_files']}")
+@@ -568,13 +591,16 @@
+ 
+ def precheck(home, root):
+     exp = check_spec_unchanged()
+-    if not exp["items"] and not S["plan_set"] and not S["priority_set"] and not changed_code():
+-        die(f"wave {S['wave']} has nothing to deploy: 0 items (see EXPECTED skipped), no plan value, no priority, no code change")
++    if not exp["items"] and not S["plan_set"] and not S["priority_set"] and not S["hold_set"] and not changed_code():
++        die(f"wave {S['wave']} has nothing to deploy: 0 items (see EXPECTED skipped), no plan value, no priority, no hold, "
++            "no code change")
+     if exp.get("priority_set", {}) != S["priority_set"]:
+         die("EXPECTED priority_set differs from the spec; rebuild + new review")
+-    started = [k for k in S["priority_set"] if has_trace(home, k)]
++    if exp.get("hold_set", {}) != S["hold_set"]:
++        die("EXPECTED hold_set differs from the spec; rebuild + new review")
++    started = [k for k in sorted(set(S["priority_set"]) | set(S["hold_set"])) if has_trace(home, k)]
+     if started:
+-        die(f"priority_set items already have a record / ticket / result / artifact: {started}; nothing changed")
++        die(f"priority_set / hold_set items already have a record / ticket / result / artifact: {started}; nothing changed")
+     bad = [f for f in PINNED if sha(home/f) != S["live_sha256"][f]]
+     if bad:
+         die(f"live files differ from the spec pins: {bad}; nothing changed")
+@@ -601,13 +627,13 @@
+         die("not enough plan time left for the longest new item")
+     print(f"precheck PASS: wave {S['wave']} live pins, no traces of {len(ids)} new items, bundle {S['bundle']} / report / "
+           f"reviews absent, output folders free, LOCK pinned, code change {changed_code() or 'none'}, priority_set "
+-          f"{S['priority_set'] or 'none'} (no traces), plan end {end.isoformat()}")
++          f"{S['priority_set'] or 'none'}, hold_set {S['hold_set'] or 'none'} (no traces), plan end {end.isoformat()}")
+ 
+ 
+ def pending(home, rows, out=None):
+     jobs = read(home/"state.json").get("jobs", {})
+     plan_ids = {i["id"] for i in read(home/"plan.json")["items"]}
+-    ours, e4x = set(new_ids()) | set(S["priority_set"]), SLURM_PREFIX + S["item_prefix"]
++    ours, e4x = set(new_ids()) | set(S["priority_set"]) | set(S["hold_set"]), SLURM_PREFIX + S["item_prefix"]
+     bad, allowed = [], []
+     for r in rows:
+         if not r.strip():
+@@ -762,6 +788,23 @@
+     return bad
+ 
+ 
++def check_holds(home, label):
++    """wave 27h: every hold_set item, as the controller of HOME reads it (advance.held), is held iff its new hold is a
++    string (advance.eligibility does not look at holds, so the decisions above are unchanged by a hold)."""
++    if not S["hold_set"]:
++        return []
++    adv = load(Path(home).resolve(), "advance")
++    plan = {i["id"]: i for i in read(Path(home)/"plan.json")["items"]}
++    bad = []
++    for k, (_, val) in sorted(S["hold_set"].items()):
++        got = adv.held(plan[k]) if k in plan else "missing"
++        want = f"Held: {val}" if val is not None else ""
++        if got != want:
++            bad.append(f"{k}: advance.held gives {got!r}, not {want!r}")
++    print(f"{label} {len(S['hold_set'])} hold_set items: {len(S['hold_set']) - len(bad)} as specified")
++    return bad
++
++
+ def simulate(old_home, new_home):
+     _, _, old = decisions(Path(old_home))
+     _, g, new = decisions(Path(new_home))
+@@ -770,14 +813,14 @@
+     extra = sorted(set(new) - set(old))
+     print(f"simulate: {len(old)} pre-existing items without a record: {len(old) - len(diff)} identical decisions, "
+           f"{len(diff)} different {sorted(diff)}")
+-    bad = check_new(new_home, g, new, "simulate:")
++    bad = check_new(new_home, g, new, "simulate:") + check_holds(new_home, "simulate:")
+     if diff or extra != sorted(ids) or bad:
+         die(f"simulation refused: decisions differ {diff} / new items {extra} vs {sorted(ids)} / {bad}")
+ 
+ 
+ def live_check(home):
+     _, g, dec = decisions(Path(home))
+-    bad = check_new(home, g, dec, "live decision")
++    bad = check_new(home, g, dec, "live decision") + check_holds(home, "live hold")
+     if bad:
+         die(f"live check failed: {bad}")
+ 
+@@ -787,7 +830,7 @@
+     now = {n: sha(home/n) for n in inst}
+     if now != inst:
+         die(f"{sorted(n for n in inst if now[n] != inst[n])} changed after wave {S['wave']}; roll that back first")
+-    recs = [k for k in list(new_ids()) + list(S["priority_set"]) if has_trace(home, k)]
++    recs = [k for k in list(new_ids()) + list(S["priority_set"]) + list(S["hold_set"]) if has_trace(home, k)]
+     if recs:
+         die(f"a wave-{S['wave']} item already has a record ({recs}); a rollback would orphan it - review by hand")
+     print("rollback-check PASS")
