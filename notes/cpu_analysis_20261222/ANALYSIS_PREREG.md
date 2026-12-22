@@ -178,4 +178,12 @@
 
 ## 11. 偏離紀錄(只附加)
 
-(尚無)
+以下於 2026-12-22 約 09:15Z 記錄。此時看過的只有：5 首的計時結果、特徵驗證，以及用部分特徵(15k/37.7k)跑的程式冒煙測試輸出。尚未看過任何 P0-A 劑量反應或 P2 結果。
+
+- **D1(運作參數):** 節點有 GPU job 時,M3 計分階段的 guard RSS 上限設為 5 GiB(預設是 4 GiB)。理由是 5 首計時量到 M3 峰值 4.47 GiB。總上限 6 GiB 與 MemAvailable < 10 GiB 停止條件不變。
+- **D2(C1):** 第一次 manifest 用的程式有欄位推導錯誤(P3/P3E 的 method/lr/seed 空白)。已修正並重跑 manifest 與 curves,第一次輸出作廢。
+- **D3(C2/C5):** registry 中狀態為 NOT_STARTED 或 GATED 的 arm 沒有音檔(XM、REG、部分 LR/RSF/AR2、RUB full)。這些 arm 在 c2_pairs_wide 中以 "missing arm" 列出，不會被默默刪除，也不進入 C5。
+- **D4(P1-A):** clip 層級的 RM 相關(約 1 萬首 VAL clip)改用 Bonett-Wright Fisher-z 近似 CI,不做 bootstrap/permutation,理由是計算量。這些 clip 共用 prompt,並不獨立，所以 CI 只是描述性的。cell 層級(C5、比較層級共變)維持 bootstrap 4000 次。BH-FDR 用的 p 值以 permutation 2000 次計算(預註冊沒有寫 p 值的算法，這裡補明)。
+- **D5(P2):** 驗證音檔只存在 round 0/50/100/…,所以 f4–f8 一律取 round 50。對 125-update 的 run,round 50 相當於訓練的 40 %,不是 25 %。f1/f2 仍取各 run 前 25 % 的 updates;f3 取 u ≤ 50 中最後一個有紀錄的值。f8 的標準化使用全部 run 的 SD(不看標籤的變換)。2 特徵 logistic 的 28 組全部列出，不做挑選。
+- **D6(P0-A):** test100 Base(P3_TEST_B0)的干預計分只作為 D100 劑量反應的複製，排在 D100 全部完成之後，不用來選擇任何設定。
+

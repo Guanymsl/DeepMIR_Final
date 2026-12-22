@@ -108,7 +108,7 @@ def method_of(r, man):
     return s or "other"
 
 
-def spearman_matrix(cells, variables, stratum, fdr_vars, n_boot=2000, n_perm=2000, approx_ci=False):
+def spearman_matrix(cells, variables, stratum, fdr_vars, n_boot=SU.N_BOOT, n_perm=2000, approx_ci=False):
     """Pairwise Spearman over cells.  Cell-level: percentile bootstrap CI over cells + permutation p (vectorized on
     ranks).  approx_ci=True (large clip-level n): Bonett-Wright Fisher-z interval, no permutation p."""
     rows = []
