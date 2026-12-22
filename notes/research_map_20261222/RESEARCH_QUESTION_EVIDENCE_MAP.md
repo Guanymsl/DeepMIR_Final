@@ -5,7 +5,7 @@
 
 ## 0. 來源縮寫與狀態快照
 
-| 縮寫 | 檔案（R = `C:/Users/User/Desktop/台大電機/大四上/深度學習於音樂分析及生成`） |
+| 縮寫 | 檔案（R = 專案根目錄(本機路徑已移除)） |
 |---|---|
 | CRR | `R/expr4_phase3_wt/notes/final_inventory_20261222/COMPLETE_RESEARCH_REPORT.md`（2248 行） |
 | FRS | 同資料夾 `FINAL_RESULTS_SUMMARY.md`（447 行） |
