@@ -286,6 +286,7 @@ class Runner:
             self.code_status = {"ok": ok, "sha256": None, "problem": "no MANIFEST.sha256 in the code copy"}
             return ok
         bad = []
+        cache = getattr(self, "_man_cache", {})              # rel -> ((size, mtime_ns), sha): rehash changed files only
         for line in man.read_text(encoding="utf-8").splitlines():
             if not line.strip():
                 continue
@@ -293,8 +294,14 @@ class Runner:
             rel = rel.strip().lstrip("*")
             if rel.startswith("./"):
                 rel = rel[2:]
-            if sha256_file(self.cfg.code / rel) != want:
+            f = self.cfg.code / rel
+            st = self._fstat(f)
+            got = cache[rel][1] if st and rel in cache and cache[rel][0] == st else sha256_file(f)
+            if st:
+                cache[rel] = (st, got)
+            if got != want:
                 bad.append(rel)
+        self._man_cache = cache
         self.code_status = {"ok": not bad, "sha256": sha256_file(man),
                             "problem": f"{len(bad)} file(s) differ from MANIFEST: {bad[:5]}" if bad else None}
         return not bad

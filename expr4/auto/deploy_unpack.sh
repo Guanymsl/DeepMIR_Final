@@ -18,6 +18,6 @@ STAMP=$(date -u +%Y%m%dT%H%M%SZ)
 if [ -d "$B/code" ]; then mv "$B/code" "$B/code.prev.$STAMP"; fi
 mv "$B/code.new" "$B/code"
 chmod +x "$B/code/expr4/auto/"*.sh
-ls -1d "$B"/code.prev.* 2>/dev/null | head -n -3 | xargs -r rm -rf          # keep the last 3 previous copies
+{ ls -1d "$B"/code.prev.* 2>/dev/null || true; } | head -n -3 | xargs -r rm -rf   # keep the last 3 previous copies
 echo "installed $(cat "$B/code/BUNDLE_INFO.json" | tr -d '\n')"
 echo "next: bash $B/code/expr4/auto/expr4_auto.sh restart   (or start, the first time)"
