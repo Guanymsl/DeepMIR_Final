@@ -1,0 +1,89 @@
+label,model,validation,n_runs,n_groups,n_pos,auroc_oos,auroc_lo,auroc_hi,balanced_acc_oos,dropped_groups,note
+DEGRADED,f1_reward_slope,"LOGO (group = recipe, all seeds)",120,66,95,0.5418947368421053,0.4005850000549167,0.663660705013241,0.5473684210526315,,sign and threshold chosen on training folds only; CI = cluster bootstrap over recipes
+DEGRADED,f2_gradnorm_median,"LOGO (group = recipe, all seeds)",120,66,95,0.5671578947368421,0.4142245112281869,0.7370927550254867,0.5631578947368421,,sign and threshold chosen on training folds only; CI = cluster bootstrap over recipes
+DEGRADED,f3_refdev_u50,"LOGO (group = recipe, all seeds)",120,66,95,0.6968421052631579,0.568765761756416,0.8026491241675315,0.6294736842105263,,sign and threshold chosen on training folds only; CI = cluster bootstrap over recipes
+DEGRADED,f4_val_dm3_r50,"LOGO (group = recipe, all seeds)",120,66,95,0.6842105263157895,0.5791097266217882,0.808127944907575,0.6536842105263158,,sign and threshold chosen on training folds only; CI = cluster bootstrap over recipes
+DEGRADED,f5_val_dcentroid_r50,"LOGO (group = recipe, all seeds)",118,66,93,0.7268817204301076,0.6320774936868687,0.8316843583396801,0.6073118279569892,,sign and threshold chosen on training folds only; CI = cluster bootstrap over recipes
+DEGRADED,f6_val_dhf4k_r50,"LOGO (group = recipe, all seeds)",118,66,93,0.6843010752688172,0.5714155568088152,0.8101024996680646,0.6825806451612904,,sign and threshold chosen on training folds only; CI = cluster bootstrap over recipes
+DEGRADED,f7_val_drolloff85_r50,"LOGO (group = recipe, all seeds)",118,66,93,0.7161290322580646,0.6186934223184223,0.826531106628698,0.5335483870967742,,sign and threshold chosen on training folds only; CI = cluster bootstrap over recipes
+DEGRADED,f8_m3_minus_clap,"LOGO (group = recipe, all seeds)",0,,0,,,,,,too few runs/classes/groups
+DEGRADED,f1_reward_slope,train P2 -> test legacy T + v1,30,,21,0.21693121693121692,0.030223285486443388,0.4961999999999998,,,sign chosen on P2 only
+DEGRADED,f2_gradnorm_median,train P2 -> test legacy T + v1,30,,21,0.4021164021164021,0.09581538461538462,0.964366883116883,,,sign chosen on P2 only
+DEGRADED,f3_refdev_u50,train P2 -> test legacy T + v1,30,,21,0.7301587301587301,0.3436458333333333,0.9231351981351982,,,sign chosen on P2 only
+DEGRADED,f4_val_dm3_r50,train P2 -> test legacy T + v1,30,,21,0.5925925925925926,0.3569327731092437,0.9454644268774703,,,sign chosen on P2 only
+DEGRADED,f5_val_dcentroid_r50,train P2 -> test legacy T + v1,30,,21,0.6349206349206349,0.42857142857142855,0.9365575396825396,,,sign chosen on P2 only
+DEGRADED,f6_val_dhf4k_r50,train P2 -> test legacy T + v1,30,,21,0.544973544973545,0.2983822115384615,0.9496008403361343,,,sign chosen on P2 only
+DEGRADED,f7_val_drolloff85_r50,train P2 -> test legacy T + v1,30,,21,0.6137566137566137,0.4065934065934066,0.9231351981351982,,,sign chosen on P2 only
+DEGRADED,f8_m3_minus_clap,train P2 -> test legacy T + v1,0,,0,,,,,,too few runs/classes
+DEGRADED,"logit(f1_reward_slope,f2_gradnorm_median)","LOGO, L2=1",120,,95,0.3970526315789474,0.24372098752899923,0.5738332177531205,,,"all 28 pairs listed: exploratory, no selection"
+DEGRADED,"logit(f1_reward_slope,f3_refdev_u50)","LOGO, L2=1",120,,95,0.18610526315789475,0.10234652447935697,0.2903230043964192,,,"all 28 pairs listed: exploratory, no selection"
+DEGRADED,"logit(f1_reward_slope,f4_val_dm3_r50)","LOGO, L2=1",120,,95,0.5385263157894736,0.4048580065937062,0.6697532748918924,,,"all 28 pairs listed: exploratory, no selection"
+DEGRADED,"logit(f1_reward_slope,f5_val_dcentroid_r50)","LOGO, L2=1",118,,93,0.7135483870967742,0.5995472093175424,0.8235361713633359,,,"all 28 pairs listed: exploratory, no selection"
+DEGRADED,"logit(f1_reward_slope,f6_val_dhf4k_r50)","LOGO, L2=1",118,,93,0.6997849462365592,0.5808771486349849,0.8201340032383188,,,"all 28 pairs listed: exploratory, no selection"
+DEGRADED,"logit(f1_reward_slope,f7_val_drolloff85_r50)","LOGO, L2=1",118,,93,0.7144086021505376,0.6040211071789686,0.8220141981303393,,,"all 28 pairs listed: exploratory, no selection"
+DEGRADED,"logit(f1_reward_slope,f8_m3_minus_clap)","LOGO, L2=1",0,,0,,,,,,too few runs/classes/groups
+DEGRADED,"logit(f2_gradnorm_median,f3_refdev_u50)","LOGO, L2=1",120,,95,0.43705263157894736,0.2858321805661144,0.6094464285714286,,,"all 28 pairs listed: exploratory, no selection"
+DEGRADED,"logit(f2_gradnorm_median,f4_val_dm3_r50)","LOGO, L2=1",120,,95,0.47789473684210526,0.3361256182096853,0.6451053400083437,,,"all 28 pairs listed: exploratory, no selection"
+DEGRADED,"logit(f2_gradnorm_median,f5_val_dcentroid_r50)","LOGO, L2=1",118,,93,0.6034408602150537,0.4822825292397661,0.7355865442054959,,,"all 28 pairs listed: exploratory, no selection"
+DEGRADED,"logit(f2_gradnorm_median,f6_val_dhf4k_r50)","LOGO, L2=1",118,,93,0.6008602150537634,0.4841290782966577,0.7348540088383838,,,"all 28 pairs listed: exploratory, no selection"
+DEGRADED,"logit(f2_gradnorm_median,f7_val_drolloff85_r50)","LOGO, L2=1",118,,93,0.5836559139784946,0.46126333040630474,0.7165140780272359,,,"all 28 pairs listed: exploratory, no selection"
+DEGRADED,"logit(f2_gradnorm_median,f8_m3_minus_clap)","LOGO, L2=1",0,,0,,,,,,too few runs/classes/groups
+DEGRADED,"logit(f3_refdev_u50,f4_val_dm3_r50)","LOGO, L2=1",120,,95,0.4168421052631579,0.2990375284329723,0.5576014983164983,,,"all 28 pairs listed: exploratory, no selection"
+DEGRADED,"logit(f3_refdev_u50,f5_val_dcentroid_r50)","LOGO, L2=1",118,,93,0.6275268817204301,0.5251371284965035,0.7500027448397013,,,"all 28 pairs listed: exploratory, no selection"
+DEGRADED,"logit(f3_refdev_u50,f6_val_dhf4k_r50)","LOGO, L2=1",118,,93,0.5939784946236559,0.4822599842733489,0.7216008192389005,,,"all 28 pairs listed: exploratory, no selection"
+DEGRADED,"logit(f3_refdev_u50,f7_val_drolloff85_r50)","LOGO, L2=1",118,,93,0.5896774193548387,0.4814912790697674,0.7142940685045948,,,"all 28 pairs listed: exploratory, no selection"
+DEGRADED,"logit(f3_refdev_u50,f8_m3_minus_clap)","LOGO, L2=1",0,,0,,,,,,too few runs/classes/groups
+DEGRADED,"logit(f4_val_dm3_r50,f5_val_dcentroid_r50)","LOGO, L2=1",118,,93,0.621505376344086,0.5210660195259188,0.7404324556004923,,,"all 28 pairs listed: exploratory, no selection"
+DEGRADED,"logit(f4_val_dm3_r50,f6_val_dhf4k_r50)","LOGO, L2=1",118,,93,0.5944086021505376,0.4827922435401879,0.7186667424701838,,,"all 28 pairs listed: exploratory, no selection"
+DEGRADED,"logit(f4_val_dm3_r50,f7_val_drolloff85_r50)","LOGO, L2=1",118,,93,0.584516129032258,0.47996720679012345,0.7013731361868955,,,"all 28 pairs listed: exploratory, no selection"
+DEGRADED,"logit(f4_val_dm3_r50,f8_m3_minus_clap)","LOGO, L2=1",0,,0,,,,,,too few runs/classes/groups
+DEGRADED,"logit(f5_val_dcentroid_r50,f6_val_dhf4k_r50)","LOGO, L2=1",118,,93,0.6055913978494624,0.49850599669148055,0.7301467670742003,,,"all 28 pairs listed: exploratory, no selection"
+DEGRADED,"logit(f5_val_dcentroid_r50,f7_val_drolloff85_r50)","LOGO, L2=1",118,,93,0.6210752688172043,0.519881007824143,0.7428608891108891,,,"all 28 pairs listed: exploratory, no selection"
+DEGRADED,"logit(f5_val_dcentroid_r50,f8_m3_minus_clap)","LOGO, L2=1",0,,0,,,,,,too few runs/classes/groups
+DEGRADED,"logit(f6_val_dhf4k_r50,f7_val_drolloff85_r50)","LOGO, L2=1",118,,93,0.5918279569892473,0.47892288248355824,0.7147703047766297,,,"all 28 pairs listed: exploratory, no selection"
+DEGRADED,"logit(f6_val_dhf4k_r50,f8_m3_minus_clap)","LOGO, L2=1",0,,0,,,,,,too few runs/classes/groups
+DEGRADED,"logit(f7_val_drolloff85_r50,f8_m3_minus_clap)","LOGO, L2=1",0,,0,,,,,,too few runs/classes/groups
+SEVERE,f1_reward_slope,"LOGO (group = recipe, all seeds)",120,66,45,0.546074074074074,0.4300762195121951,0.6573365079365079,0.5066666666666667,,sign and threshold chosen on training folds only; CI = cluster bootstrap over recipes
+SEVERE,f2_gradnorm_median,"LOGO (group = recipe, all seeds)",120,66,45,0.6005925925925926,0.43837321999418777,0.7319543598524763,0.5533333333333333,,sign and threshold chosen on training folds only; CI = cluster bootstrap over recipes
+SEVERE,f3_refdev_u50,"LOGO (group = recipe, all seeds)",120,66,45,0.786962962962963,0.6595825179386823,0.9035094992871898,0.72,,sign and threshold chosen on training folds only; CI = cluster bootstrap over recipes
+SEVERE,f4_val_dm3_r50,"LOGO (group = recipe, all seeds)",120,66,45,0.7742222222222223,0.6750719034895385,0.8756337555642838,0.6355555555555555,,sign and threshold chosen on training folds only; CI = cluster bootstrap over recipes
+SEVERE,f5_val_dcentroid_r50,"LOGO (group = recipe, all seeds)",118,66,44,0.8068181818181818,0.7011744999486248,0.9096848214285714,0.6937960687960688,,sign and threshold chosen on training folds only; CI = cluster bootstrap over recipes
+SEVERE,f6_val_dhf4k_r50,"LOGO (group = recipe, all seeds)",118,66,44,0.7742628992628993,0.6567214275526213,0.8919182329625367,0.730036855036855,,sign and threshold chosen on training folds only; CI = cluster bootstrap over recipes
+SEVERE,f7_val_drolloff85_r50,"LOGO (group = recipe, all seeds)",118,66,44,0.792997542997543,0.6800518617021277,0.9045408586881455,0.7143734643734644,,sign and threshold chosen on training folds only; CI = cluster bootstrap over recipes
+SEVERE,f8_m3_minus_clap,"LOGO (group = recipe, all seeds)",0,,0,,,,,,too few runs/classes/groups
+SEVERE,f1_reward_slope,train P2 -> test legacy T + v1,30,,13,0.3031674208144796,0.10184178743961352,0.5779710673941441,,,sign chosen on P2 only
+SEVERE,f2_gradnorm_median,train P2 -> test legacy T + v1,30,,13,0.5701357466063348,0.3105331262939958,0.9230861244019138,,,sign chosen on P2 only
+SEVERE,f3_refdev_u50,train P2 -> test legacy T + v1,30,,13,0.6153846153846154,0.2875350140056022,0.8344030708874457,,,sign chosen on P2 only
+SEVERE,f4_val_dm3_r50,train P2 -> test legacy T + v1,30,,13,0.6244343891402715,0.4020837349784718,0.8421124141876429,,,sign chosen on P2 only
+SEVERE,f5_val_dcentroid_r50,train P2 -> test legacy T + v1,30,,13,0.6244343891402715,0.42590579710144927,0.8434422348484848,,,sign chosen on P2 only
+SEVERE,f6_val_dhf4k_r50,train P2 -> test legacy T + v1,30,,13,0.5429864253393665,0.3216720779220779,0.8106643356643356,,,sign chosen on P2 only
+SEVERE,f7_val_drolloff85_r50,train P2 -> test legacy T + v1,30,,13,0.6018099547511312,0.3928505291005291,0.8246780996780997,,,sign chosen on P2 only
+SEVERE,f8_m3_minus_clap,train P2 -> test legacy T + v1,0,,0,,,,,,too few runs/classes
+SEVERE,"logit(f1_reward_slope,f2_gradnorm_median)","LOGO, L2=1",120,,45,0.488,0.3376382229093785,0.6531592376418417,,,"all 28 pairs listed: exploratory, no selection"
+SEVERE,"logit(f1_reward_slope,f3_refdev_u50)","LOGO, L2=1",120,,45,0.3848888888888889,0.2393928397815511,0.5578067162761083,,,"all 28 pairs listed: exploratory, no selection"
+SEVERE,"logit(f1_reward_slope,f4_val_dm3_r50)","LOGO, L2=1",120,,45,0.5576296296296296,0.3811797664141414,0.7416238981297557,,,"all 28 pairs listed: exploratory, no selection"
+SEVERE,"logit(f1_reward_slope,f5_val_dcentroid_r50)","LOGO, L2=1",118,,44,0.7303439803439803,0.5739546937283148,0.8770395032927718,,,"all 28 pairs listed: exploratory, no selection"
+SEVERE,"logit(f1_reward_slope,f6_val_dhf4k_r50)","LOGO, L2=1",118,,44,0.710995085995086,0.550955843469064,0.867039322284858,,,"all 28 pairs listed: exploratory, no selection"
+SEVERE,"logit(f1_reward_slope,f7_val_drolloff85_r50)","LOGO, L2=1",118,,44,0.7266584766584766,0.5714012041598249,0.8738769088237173,,,"all 28 pairs listed: exploratory, no selection"
+SEVERE,"logit(f1_reward_slope,f8_m3_minus_clap)","LOGO, L2=1",0,,0,,,,,,too few runs/classes/groups
+SEVERE,"logit(f2_gradnorm_median,f3_refdev_u50)","LOGO, L2=1",120,,45,0.4951111111111111,0.32483255003646383,0.6679486215538847,,,"all 28 pairs listed: exploratory, no selection"
+SEVERE,"logit(f2_gradnorm_median,f4_val_dm3_r50)","LOGO, L2=1",120,,45,0.5863703703703703,0.43798541857262013,0.7307399594093844,,,"all 28 pairs listed: exploratory, no selection"
+SEVERE,"logit(f2_gradnorm_median,f5_val_dcentroid_r50)","LOGO, L2=1",118,,44,0.687960687960688,0.511141720788688,0.8658739177489178,,,"all 28 pairs listed: exploratory, no selection"
+SEVERE,"logit(f2_gradnorm_median,f6_val_dhf4k_r50)","LOGO, L2=1",118,,44,0.6790540540540541,0.5032601151262414,0.8595335276967929,,,"all 28 pairs listed: exploratory, no selection"
+SEVERE,"logit(f2_gradnorm_median,f7_val_drolloff85_r50)","LOGO, L2=1",118,,44,0.675982800982801,0.497805221244075,0.8594040848832698,,,"all 28 pairs listed: exploratory, no selection"
+SEVERE,"logit(f2_gradnorm_median,f8_m3_minus_clap)","LOGO, L2=1",0,,0,,,,,,too few runs/classes/groups
+SEVERE,"logit(f3_refdev_u50,f4_val_dm3_r50)","LOGO, L2=1",120,,45,0.6728888888888889,0.4749954212454212,0.8615819622778397,,,"all 28 pairs listed: exploratory, no selection"
+SEVERE,"logit(f3_refdev_u50,f5_val_dcentroid_r50)","LOGO, L2=1",118,,44,0.6941031941031941,0.5098975274725275,0.8757166519920757,,,"all 28 pairs listed: exploratory, no selection"
+SEVERE,"logit(f3_refdev_u50,f6_val_dhf4k_r50)","LOGO, L2=1",118,,44,0.6876535626535627,0.5124094559515008,0.8662792770754643,,,"all 28 pairs listed: exploratory, no selection"
+SEVERE,"logit(f3_refdev_u50,f7_val_drolloff85_r50)","LOGO, L2=1",118,,44,0.6815110565110565,0.4977778035917571,0.8683425958985583,,,"all 28 pairs listed: exploratory, no selection"
+SEVERE,"logit(f3_refdev_u50,f8_m3_minus_clap)","LOGO, L2=1",0,,0,,,,,,too few runs/classes/groups
+SEVERE,"logit(f4_val_dm3_r50,f5_val_dcentroid_r50)","LOGO, L2=1",118,,44,0.6888820638820639,0.5080904460835968,0.8732245906620906,,,"all 28 pairs listed: exploratory, no selection"
+SEVERE,"logit(f4_val_dm3_r50,f6_val_dhf4k_r50)","LOGO, L2=1",118,,44,0.683968058968059,0.5112252631825703,0.8614272087382552,,,"all 28 pairs listed: exploratory, no selection"
+SEVERE,"logit(f4_val_dm3_r50,f7_val_drolloff85_r50)","LOGO, L2=1",118,,44,0.6750614250614251,0.4927946241065064,0.8611966518146068,,,"all 28 pairs listed: exploratory, no selection"
+SEVERE,"logit(f4_val_dm3_r50,f8_m3_minus_clap)","LOGO, L2=1",0,,0,,,,,,too few runs/classes/groups
+SEVERE,"logit(f5_val_dcentroid_r50,f6_val_dhf4k_r50)","LOGO, L2=1",118,,44,0.6842751842751843,0.5048669359671347,0.864707831850689,,,"all 28 pairs listed: exploratory, no selection"
+SEVERE,"logit(f5_val_dcentroid_r50,f7_val_drolloff85_r50)","LOGO, L2=1",118,,44,0.6855036855036855,0.5044600900576761,0.8689310890380805,,,"all 28 pairs listed: exploratory, no selection"
+SEVERE,"logit(f5_val_dcentroid_r50,f8_m3_minus_clap)","LOGO, L2=1",0,,0,,,,,,too few runs/classes/groups
+SEVERE,"logit(f6_val_dhf4k_r50,f7_val_drolloff85_r50)","LOGO, L2=1",118,,44,0.6827395577395577,0.5053018507901244,0.8626531240652586,,,"all 28 pairs listed: exploratory, no selection"
+SEVERE,"logit(f6_val_dhf4k_r50,f8_m3_minus_clap)","LOGO, L2=1",0,,0,,,,,,too few runs/classes/groups
+SEVERE,"logit(f7_val_drolloff85_r50,f8_m3_minus_clap)","LOGO, L2=1",0,,0,,,,,,too few runs/classes/groups

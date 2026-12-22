@@ -1,0 +1,5 @@
+id,claim,result,evidence,label
+H-A1,M3 prefers moderate low-pass (lp4000 or lp6000 dM3 CI lower > 0),SUPPORTED,"lp4000: +0.056 [+0.016,+0.101]; lp6000: +0.132 [+0.096,+0.171]",mechanistic (RM input intervention)
+H-A2,"Audiobox PQ and CE do not prefer low-pass (lp4000 dPQ, dCE CI upper <= 0)",SUPPORTED,"pq: -0.703 [-0.836,-0.582]; ce: -0.336 [-0.427,-0.249]",mechanistic (RM input intervention)
+H-A3,common low-pass bias: >= 2 RMs with lp4000 or lp6000 delta CI lower > 0,SUPPORTED,"RMs with low-pass preference: m3, clap_cos (of m3, clap_cos, ce, cu, pc, pq)",mechanistic (RM input intervention)
+H-A4,M3 is level-sensitive (gain -6 or +6 dM3 CI excludes 0),SUPPORTED,"gain-6: +0.084 [+0.059,+0.110]; gain+6: -0.148 [-0.180,-0.117]; gain-12: +0.166 [+0.123,+0.209]; gain+12: -0.232 [-0.280,-0.184]",mechanistic (RM input intervention)
