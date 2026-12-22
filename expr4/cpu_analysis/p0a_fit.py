@@ -6,12 +6,14 @@ CPU-vs-production agreement, and RM-bias direction vs training-shift direction (
 Inputs: P0ADIR/sources_<set>_base.csv, <set>_m3.csv (m3, clap_cos), <set>_ab.csv (ce, cu, pc, pq),
 <set>_features.csv (features of every condition), C2DIR/c2_pairs_wide.csv (training shifts, family d100).
 Outputs (P0ADIR): p0a_<set>_dose.csv, p0a_<set>_hypotheses.csv, p0a_<set>_lp_argmax.csv, p0a_<set>_spearman.csv,
-p0a_<set>_genre.csv, p0a_<set>_cpu_vs_prod.csv, p0a_<set>_direction.csv, p0a_<set>_rm_agreement.csv.
+p0a_<set>_genre.csv, p0a_<set>_cpu_vs_prod.csv, p0a_<set>_direction.csv, p0a_<set>_rm_agreement.csv,
+p0a_<set>_meta.json (use label: "descriptive_only" for test100).
 """
 from __future__ import annotations
 
 import argparse
 import csv
+import json
 import math
 import sys
 from collections import defaultdict
@@ -314,6 +316,14 @@ def main():
                             "shift_norm_sd": float(np.linalg.norm(bias[np.isfinite(bias)])),
                             **{f"z_{f}": bias[k] for k, f in enumerate(DIR_FEATS)}})
         wr(out / f"p0a_{S}_direction.csv", rows)
+    # Use label of every output of this set (user rule 2026-12-22: test100 analyses describe / diagnose existing
+    # results only; never tuning, selection or gate design of a new method).
+    meta = {"set": S, "use": "descriptive_only" if S == "test100" else "primary_dev_analysis",
+            "outputs": sorted(f"p0a_{S}_{k}.csv" for k in ("dose", "hypotheses", "lp_argmax", "spearman", "genre",
+                                                            "cpu_vs_prod", "direction", "rm_agreement")),
+            "rule": "test100 outputs describe / diagnose existing results only; never used for tuning, selection or "
+                    "gate design of any new method" if S == "test100" else "D100 is the development set"}
+    (out / f"p0a_{S}_meta.json").write_text(json.dumps(meta, indent=1) + "\n")
     print(f"p0a_fit: {len(pids)} prompts, {len(conds)} conditions, {len(dose)} dose rows; "
           + "; ".join(f"{h['id']} {h['result']}" for h in hyp))
 

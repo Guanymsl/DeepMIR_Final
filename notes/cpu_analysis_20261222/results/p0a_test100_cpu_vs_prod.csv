@@ -1,0 +1,3 @@
+cpu_score,production,n,mean_abs_diff,max_abs_diff,pearson,spearman,note
+m3,ref_m3,100,0.0003870249539613724,0.0016810894012451172,0.999999756976031,0.9999999999999999,same definition
+clap_cos,ref_clap,100,0.04770372480223977,0.24413325688090753,0.9117856390932244,0.892049204920492,different code path and text (gen_prompt vs caption)

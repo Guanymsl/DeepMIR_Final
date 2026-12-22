@@ -201,4 +201,9 @@
 - **D9(事後加入，看過約一半 M3 資料後;標為事後):**
   - 依 §3 的定義,「讓 ΔM3 最大的干預」是 gain −12,主要是電平變化。主結果仍照 §3 報告。
   - 另外加報次要方向：讓 ΔM3 最大的 lp 條件。這是事後加入的描述，不能當作預註冊檢定。
-
+- **D10(協調者 12/22 下午的指令;全部事後、探索性;不用 test100):**
+  - **NFT 多維退化的資料面分析(N0–N5,`expr4/cpu_analysis/nft_mech_fit.py`、`nft_mech_lab.py`):** 在看過 K3 / K10 之後才加入，沒有預註冊的假說或門檻，全部標為探索性。資料只用 D100、VAL20、X06 best-of-N 池(50 個 D100 prompt)與 P0-A D100 干預表;test100 一律不用。
+  - **N3 的選擇偏差修正:** 第一版 N3 只取 r200 CI 不含 0 的 run,低 SNR 特徵(LUFS、fade2、包絡 SD)的 |d200| 會因此被高估、r100 / r200 比例被低估(winner's curse)。看到這點後追加不篩選的版本(recipe 平均的比值 + 與重心的配對 bootstrap),兩版都列出;結論以不篩選版為準。
+  - **N4 VAE 往返:** 只用 12 首 D100 Base(依 prompt_id 排序取前 12 首，不是挑選),CPU 計算;tile 50 / 重疊 16,與 40 / 24 的差 < 1e-6。
+  - **test100 標示:** 依使用者 12/22 的規則，所有由 test100 算出的輸出只作描述 / 診斷既有結果，不得用於新方法的調參、選擇或 gate 設計。`p0a_fit.py` 對 test100 自動寫 `p0a_test100_meta.json`(`"use": "descriptive_only"`),`test100_index.py` 產生 `results/test100_outputs.json`,列出所有 test100 檔案與混合表中的 test100 列。
+  - **資源規則變更(約 15:30Z):** 新的 CPU job 改送 RAM 較大的節點，不再送 ws3 / ws4。guard 改為 RSS 上限 = job 自己申報的 `--mem`(這次 8 GiB),節點 MemAvailable < MemTotal 的 25 % 時停止;RSS 超過申報量直接失敗，不重試。t8 一開始送到 ws3(job 2293),規則到達後由我取消，改送 job 2294。

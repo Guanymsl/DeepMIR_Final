@@ -1,0 +1,15 @@
+{
+ "set": "d100",
+ "use": "primary_dev_analysis",
+ "outputs": [
+  "p0a_d100_cpu_vs_prod.csv",
+  "p0a_d100_direction.csv",
+  "p0a_d100_dose.csv",
+  "p0a_d100_genre.csv",
+  "p0a_d100_hypotheses.csv",
+  "p0a_d100_lp_argmax.csv",
+  "p0a_d100_rm_agreement.csv",
+  "p0a_d100_spearman.csv"
+ ],
+ "rule": "D100 is the development set"
+}

@@ -15,7 +15,8 @@ Questions (labels as in CPU_ANALYSIS_RESULTS.md; nothing here uses test100):
                     same pool and units.  Prompt-cluster bootstrap.
   N3 [measurement]  trajectory on VAL20 validation rounds (r50 / r100 / r150 / r200 vs r0): fraction of the r200
                     displacement reached at r50 / r100 per feature, loudness vs centroid, per class (1.5 NFT, 1.5
-                    DDPO, v1 NFT, v1 DDPO); recipe-level (seeds pooled within a recipe).
+                    DDPO, v1 NFT, v1 DDPO); recipe-level (seeds pooled within a recipe).  Selection-free check:
+                    ratio of recipe means with no r200 significance filter, paired bootstrap against centroid.
   N4 [intervention on the decoder input]  ACE-Step 1.5 VAE round trip (nft_mech_lab.py vae): change of LUFS / crest /
                     fade2 / centroid by the round trip, low-passed vs identity, and the latent x2 extrapolation.
   N5 [measurement]  DDPO and v1 contrast on D100 (moves_elsewhere): sign of d LUFS, d crest, d fade2 per class.
@@ -244,6 +245,42 @@ def n3(c2: Path):
     return t, pd.DataFrame(summ)
 
 
+def n3_ratio(t: pd.DataFrame) -> pd.DataFrame:
+    """Selection-free check of N3.  The summary above keeps only runs whose r200 CI excludes 0, which inflates |d200|
+    more for low-SNR features (winner's curse) and so deflates their r100 / r200 fraction.  Here: no significance
+    filter; per recipe the mean displacement at r50 / r100 / r200 (seeds pooled); fraction = mean_recipes(d_r) /
+    mean_recipes(d200); paired recipe bootstrap of (feature fraction - centroid fraction) at r100."""
+    feats = ["centroid_hz", "hf4k_ratio", "lufs", "crest_db", "fade2_db", "env_std_db"]
+    rng = np.random.default_rng(SEED)
+    rows = []
+    for cls, g in t.groupby("cls"):
+        per = {}
+        for f in feats:
+            x = g[["recipe", f"d200_{f}", f"p50_{f}", f"p100_{f}"]].dropna().copy()
+            x["d50"] = x[f"p50_{f}"] * x[f"d200_{f}"]
+            x["d100"] = x[f"p100_{f}"] * x[f"d200_{f}"]
+            per[f] = x.groupby("recipe")[[f"d200_{f}", "d50", "d100"]].mean().rename(columns={f"d200_{f}": "d200"})
+        rec_c = per["centroid_hz"]
+        for f in feats:
+            r = per[f]
+            if len(r) < 3:
+                continue
+            common = r.index.intersection(rec_c.index)
+            a, c = r.loc[common], rec_c.loc[common]
+            n = len(common)
+            bi = rng.integers(0, n, (NB, n))
+            fr = a["d100"].to_numpy()[bi].mean(1) / a["d200"].to_numpy()[bi].mean(1)
+            fc = c["d100"].to_numpy()[bi].mean(1) / c["d200"].to_numpy()[bi].mean(1)
+            point = a["d100"].mean() / a["d200"].mean()
+            pc = c["d100"].mean() / c["d200"].mean()
+            rows.append({"class": cls, "feature": f, "n_recipes": n, "mean_d200": a["d200"].mean(),
+                         "frac_r50": a["d50"].mean() / a["d200"].mean(), "frac_r100": point,
+                         "frac_r100_lo": np.percentile(fr, 2.5), "frac_r100_hi": np.percentile(fr, 97.5),
+                         "frac_r100_centroid": pc, "diff_vs_centroid_r100": point - pc,
+                         "diff_lo": np.percentile(fr - fc, 2.5), "diff_hi": np.percentile(fr - fc, 97.5)})
+    return pd.DataFrame(rows)
+
+
 # ------------------------------------------------------------------------------------------------------------ N4
 def n4(nftdir: Path):
     p = nftdir / "vae_rt.csv"
@@ -318,6 +355,7 @@ def main():
     t3, s3 = n3(c2)
     t3.to_csv(out / "nft_n3_trajectory_runs.csv", index=False)
     s3.to_csv(out / "nft_n3_trajectory_summary.csv", index=False)
+    n3_ratio(t3).to_csv(out / "nft_n3_trajectory_ratio_of_means.csv", index=False)
     t4, s4 = n4(nftdir)
     if t4 is not None:
         t4.to_csv(out / "nft_n4_vae_roundtrip.csv", index=False)

@@ -1,0 +1,4 @@
+class,n_arms,median_d_centroid_hz,n_ci_pos_centroid_hz,n_ci_neg_centroid_hz,median_d_lufs,n_ci_pos_lufs,n_ci_neg_lufs,median_d_crest_db,n_ci_pos_crest_db,n_ci_neg_crest_db,median_d_fade2_db,n_ci_pos_fade2_db,n_ci_neg_fade2_db,median_d_env_std_db,n_ci_pos_env_std_db,n_ci_neg_env_std_db,median_d_div_ltas,n_ci_pos_div_ltas,n_ci_neg_div_ltas
+1.5 ddpo,27,-2.8957558322036165,9,10,-0.2067225875440587,1,14,0.2158100843104818,14,5,0.9424134006155334,16,2,-0.3962018298954834,1,16,-1.0354963749847244,3,12
+1.5 nft,105,-586.6630429846894,4,96,0.6170579391076956,68,3,-1.429849898903269,2,89,5.668889321486944,63,10,-2.0701881406010427,4,72,-8.00331573320237,0,103
+v1 nft,6,-834.4758272864839,0,6,-1.4625134800306925,0,6,0.4457082038783734,4,0,0.45433629337439324,3,1,-0.014223875472063052,1,1,1.5982533179289113,3,0

@@ -1,0 +1,28 @@
+{
+ "use": "mechanism diagnosis on D100 / VAL20 / X06 (no test100)",
+ "n1": {
+  "k_lufs_per_hz": -1.5917535359661184e-05,
+  "k_crest_per_hz": 0.00010073678920283597,
+  "n_nft_arms": 105,
+  "nft_median_d_centroid_hz": -586.6630429846894,
+  "nft_median_d_lufs": 0.6170579391076956,
+  "nft_median_d_crest_db": -1.429849898903269,
+  "median_share_of_d_lufs_explained": 0.010657189480496479,
+  "median_share_of_d_crest_explained": 0.03030376358942759
+ },
+ "n2_within_prompt_sd_base": {
+  "centroid_hz": 1143.9734082125137,
+  "hf4k_ratio": 0.06984929886004124,
+  "rolloff85_hz": 2468.0861645039668,
+  "lufs": 2.2860895207831153,
+  "rms_dbfs": 2.6901061959307992,
+  "crest_db": 2.690106198385527,
+  "fade2_db": 13.103753876728629,
+  "env_std_db": 3.6163608954039446,
+  "head2_db": 2.41927848970089
+ },
+ "n4": {
+  "n_prompts": 12,
+  "seconds_cpu_median": 20.16
+ }
+}

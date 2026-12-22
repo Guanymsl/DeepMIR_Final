@@ -1,0 +1,15 @@
+{
+ "set": "test100",
+ "use": "descriptive_only",
+ "outputs": [
+  "p0a_test100_cpu_vs_prod.csv",
+  "p0a_test100_direction.csv",
+  "p0a_test100_dose.csv",
+  "p0a_test100_genre.csv",
+  "p0a_test100_hypotheses.csv",
+  "p0a_test100_lp_argmax.csv",
+  "p0a_test100_rm_agreement.csv",
+  "p0a_test100_spearman.csv"
+ ],
+ "rule": "test100 outputs describe / diagnose existing results only; never used for tuning, selection or gate design of any new method"
+}
