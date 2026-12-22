@@ -6,10 +6,11 @@
 #   E4CPU_OUT   output root (<SHARED>/expr4_cpu/out);  EXPR4_ROOT  experiment root (read only)
 #   E4CPU_PY    training venv python (numpy/scipy/soundfile/torch);  E4CPU_M3PY  M3 venv python
 #   E4CPU_NODE  node name for the guard's GPU-job check;  ROBUST_RM_REPO, E4CPU_PATH_PREFIX (git shim dir)
-# Every stage runs under guard.py (tree RSS <= 6 GiB, <= 4 GiB while a GPU job runs on the node -- 5 GiB for the M3
-# stages, measured peak 4.47 GiB; stop if node
-# MemAvailable < 10 GiB), nice 19, ionice idle, 4 threads.  A finished stage writes $E4CPU_OUT/.done/<stage>; a
-# stage stopped for memory (rc 97/98) waits for MemAvailable >= 14 GiB and is retried at most 3 times.
+#   E4CPU_VAE_DIR  ACE-Step 1.5 VAE folder (stage vae_rt only; read only)
+# Every stage runs under guard.py (tree RSS <= the job's --mem request; stop if node MemAvailable < 25 % of MemTotal,
+# at least 10 GiB), nice 19, ionice idle, 4 threads.  A finished stage writes $E4CPU_OUT/.done/<stage>; a stage
+# stopped for MemAvailable (rc 98) waits and is retried at most 3 times; one stopped for RSS (rc 97) fails.
+# (Before 2026-12-22 15:30Z: RSS <= 6 GiB, 4-5 GiB while a GPU job ran on the node, MemAvailable >= 10 GiB.)
 set -u
 CA="$E4CPU_CODE/expr4/cpu_analysis"
 OUT="$E4CPU_OUT"
@@ -17,7 +18,13 @@ mkdir -p "$OUT/.done" "$OUT/logs"
 export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 NUMEXPR_NUM_THREADS=4 TORCH_NUM_THREADS=4
 export CUDA_VISIBLE_DEVICES=""          # CPU only, never touch the GPU
 export PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
-guard() { /usr/bin/python3 "$CA/guard.py" --rss-gib 6 --rss-gib-gpu "${GPU_CAP:-4}" --min-avail-gib 10 \
+# Resource rule of 2026-12-22 15:30Z (host RAM first): the RSS cap is the job's own --mem request (E4CPU_MEM_GB, set by
+# submit_ws3.sh; never above it, also while a GPU job runs on the node), and a stage stops when node MemAvailable falls
+# below 25 % of MemTotal (at least 10 GiB).
+CAP="${E4CPU_MEM_GB:-6}"
+MINAV=$(awk '/MemTotal/ {m = int($2 / 1048576 / 4 + 0.999); if (m < 10) m = 10; print m}' /proc/meminfo)
+gcap() { local g="${GPU_CAP:-$CAP}"; [ "$g" -lt "$CAP" ] && echo "$g" || echo "$CAP"; }
+guard() { /usr/bin/python3 "$CA/guard.py" --rss-gib "$CAP" --rss-gib-gpu "$(gcap)" --min-avail-gib "$MINAV" \
             --node "$E4CPU_NODE" --log "$OUT/logs/guard.jsonl" -- "$@"; }
 gpu_on_node() { squeue -h -w "$E4CPU_NODE" -t R -o %b 2>/dev/null | grep -qi gpu; }
 NICE=(nice -n 19 ionice -c3)
@@ -34,13 +41,12 @@ run() {   # run STAGE VMEM_GIB CMD...
     rc=$?
     if [ $rc -eq 0 ]; then date -u +%FT%TZ > "$OUT/.done/$st"; echo "[driver] $st PASS"; return 0; fi
     if [ $rc -eq 97 ]; then
-      echo "[driver] $st stopped by guard for RSS (rc 97); waiting until no GPU job runs on the node"
-      while gpu_on_node; do sleep 300; done
-      continue
+      echo "[driver] $st stopped by guard: RSS above the job's own request ($CAP GiB, rc 97); not retried"
+      return 97
     fi
     if [ $rc -eq 98 ]; then
-      echo "[driver] $st stopped by guard for MemAvailable (rc 98); waiting for MemAvailable >= 14 GiB"
-      while [ "$(avail_gib)" -lt 14 ]; do sleep 120; done
+      echo "[driver] $st stopped by guard for MemAvailable < $MINAV GiB (rc 98); waiting for MemAvailable >= $((MINAV + 4)) GiB"
+      while [ "$(avail_gib)" -lt $((MINAV + 4)) ]; do sleep 120; done
       continue
     fi
     echo "[driver] $st FAIL rc=$rc (see logs/$st.log)"; return $rc
@@ -97,6 +103,12 @@ for st in "$@"; do
                 --ab-pylib "$(ab_arg EXPR4_AUDIOBOX_PYLIB)" --ab-snapshot "$(ab_arg EXPR4_AUDIOBOX_SNAPSHOT)" ;;
     p0a_feat) run p0a_feat 12 "$E4CPU_PY" "$CA/p0a_features.py" --sources "$OUT/p0a/sources_d100_base.csv" \
                 --out "$OUT/p0a/d100_features.csv" ;;
+    x06_clips) mkdir -p "$OUT/nft"; run x06_clips 4 "$E4CPU_PY" "$CA/nft_mech_lab.py" x06clips --root "$EXPR4_ROOT" \
+                --out "$OUT/nft/x06_clips.csv" ;;
+    x06_feat) run x06_feat 12 env OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 "$E4CPU_PY" "$CA/run_features.py" \
+                --root "$EXPR4_ROOT" --clips "$OUT/nft/x06_clips.csv" --out "$OUT/nft/x06_features.csv" --workers 3 --tier 1 ;;
+    vae_rt)   mkdir -p "$OUT/nft"; run vae_rt 24 "$E4CPU_PY" "$CA/nft_mech_lab.py" vae --sources "$OUT/p0a/sources_d100_base.csv" \
+                --vae "${E4CPU_VAE_DIR:?set E4CPU_VAE_DIR}" --out "$OUT/nft/vae_rt.csv" --n 12 ;;
     p0a_fit)  run p0a_fit 8 "$E4CPU_PY" "$CA/p0a_fit.py" --p0a "$OUT/p0a" --c2 "$OUT/c2" --out "$OUT/p0a" ;;
     *) echo "[driver] unknown stage $st"; exit 2 ;;
   esac
