@@ -635,8 +635,9 @@ def test_v1c_ext_runs_of_every_seed(tree, monkeypatch, seed, method):
 @needs_gcca
 def test_v1c_generator_released_before_the_scorers(tree, monkeypatch):
     """V1C_PREREG rev 4: with a generator built by run_test (the controller path), every record is generated first,
-    the generator is released (no reference left, collected) before the scorers are built, and the clips and scores
-    equal those of a run with a caller's policy (never released)."""
+    the generator is released (no reference left, collected) before the scorers are built, a module of it that
+    something else still references has its storage released, and the clips and scores equal those of a run with a
+    caller's policy (never released)."""
     import gc
     import weakref
     import reward as RW
@@ -658,10 +659,11 @@ def test_v1c_generator_released_before_the_scorers(tree, monkeypatch):
     st = PE.run_test(v1, dict(t, id="V1C_REL_A"), root / "ext" / "V1C_REL_A", policy=VF.make_v1_policy(cfg, n_blocks=2),
                      scorer=_scorer(cfg), evaluator=FakeEval())
     assert _ok(st), (st["failed"], st["notes"])
-    events, refs = [], []
+    events, refs, held = [], [], []
 
     def build(base):
         p = VF.make_v1_policy(cfg, n_blocks=2)
+        held.append(p.dcae)                                # an outside reference (as a cache in upstream code could be)
         real = p.generate
 
         def spy(*a, **k):
@@ -682,6 +684,10 @@ def test_v1c_generator_released_before_the_scorers(tree, monkeypatch):
     n_test = len(C.load_split(v1, "test"))
     assert events.count("generate") == 2 * n_test and events[-1] == ("scorer", True)       # released, then scorers
     assert len(refs) == 1 and refs[0]() is None
+    assert all(x.numel() == 0 for x in list(held[0].parameters()) + list(held[0].buffers()))
+    rel = [x for x in (root / "ext" / "V1C_REL_B" / "p3_test.log").read_text(encoding="utf-8").splitlines()
+           if "generator released before scoring" in x]
+    assert len(rel) == 1 and f"modules still referenced ['{type(held[0]).__name__}'] -> storage released" in rel[0]
     for name in ("V0", "F_s43"):
         a, b = (C.read_json(root / "ext" / i / name / "p3_test_record.json") for i in ("V1C_REL_A", "V1C_REL_B"))
         assert a["means"] == b["means"] and a["meta"]["sha256"] == b["meta"]["sha256"]

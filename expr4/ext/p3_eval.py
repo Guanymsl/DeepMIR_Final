@@ -313,19 +313,39 @@ def test_refs(base: dict, out_dir: Path, rows: list[dict], prompts: dict, log) -
     return PM.load_refs(p)
 
 
-def release_generator(policy, log) -> None:
-    """Drop the last reference to a generator this module built, collect it and return its cached CUDA blocks to the
-    driver (the watchdog reads whole-card memory). Returns None, for `policy = release_generator(policy, log)`."""
+def release_generator(box: list, log) -> None:
+    """Free the GPU memory of a generator this module built, before any scorer is loaded (V1C_PREREG rev 4). `box` =
+    [policy] and the caller holds no other reference (ws3 smoke 5: with the caller's local still bound, 7.6 GiB stayed
+    allocated). The policy is dropped and collected; any of its torch modules that something else still references then
+    has every parameter and buffer storage replaced by an empty CPU tensor, so the memory is freed whoever holds the
+    module. Cached blocks go back to the driver (the watchdog reads whole-card memory). Logs which modules were still
+    referenced and the CUDA sizes. The generator must not be used afterwards."""
     import gc
-    del policy
+    import weakref
+    policy = box.pop()
+    mods = [v for v in vars(policy).values() if isinstance(v, torch.nn.Module)]
+    parts = getattr(policy, "parts", None)
+    if parts is not None and hasattr(parts, "__dict__"):
+        mods += [v for v in vars(parts).values() if isinstance(v, torch.nn.Module)]
+    refs = [weakref.ref(m) for m in mods]
+    del policy, parts, mods
     gc.collect()
-    if torch.cuda.is_available():
+    cuda = torch.cuda.is_available()
+    size = (lambda: f"CUDA allocated {torch.cuda.memory_allocated() / 2**20:.0f} MiB, reserved "
+                    f"{torch.cuda.memory_reserved() / 2**20:.0f} MiB") if cuda else (lambda: "no CUDA")
+    after_del = size()
+    alive = [m for m in (r() for r in refs) if m is not None]
+    with torch.no_grad():
+        for m in alive:
+            for t in list(m.parameters()) + list(m.buffers()):
+                t.data = torch.empty(0, dtype=t.dtype)
+    names = sorted({type(m).__name__ for m in alive})
+    del alive
+    gc.collect()
+    if cuda:
         torch.cuda.empty_cache()
-        log(f"generator released before scoring: CUDA allocated {torch.cuda.memory_allocated() / 2**20:.0f} MiB, "
-            f"reserved {torch.cuda.memory_reserved() / 2**20:.0f} MiB")
-    else:
-        log("generator released before scoring")
-    return None
+    log(f"generator released before scoring: after del + gc {after_del}; modules still referenced "
+        f"{names or 'none'}{' -> storage released' if names else ''}; now {size()}")
 
 
 def run_test(cfg: dict, exp: dict, out, log=None, *, policy=None, scorer=None, evaluator=None) -> dict:
@@ -436,8 +456,9 @@ def run_test(cfg: dict, exp: dict, out, log=None, *, policy=None, scorer=None, e
     gen = [(name, meta, clips if clips is not None else
             _generate(base, policy, test_rows, st, out / name, seed_fn, log, name)) for name, st, meta, clips in todo]
     todo = st = ref = None                             # (LoRA tensors only; the generator is `policy`)
-    if own_policy:
-        policy = release_generator(policy, log)
+    if own_policy:                                     # the box holds the only reference left
+        box, policy = [policy], None
+        release_generator(box, log)
     own = scorer is None
     if own:
         scorer = PR.build_scorer(base, cal, mock=flags["mock_rm"])
