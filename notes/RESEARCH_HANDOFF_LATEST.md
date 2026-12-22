@@ -418,3 +418,20 @@ Phase 2 已完成 item 實耗(STATUS started→updated 加總，12/20 18:40):35.
   - Build: branch `codex/w27-ws3`, tools in `tmp/expr4_phase3_wave27a/`.
   - If this section is not followed by a deploy record, the wave was not deployed. In that case ws3 stays idle and lanes 0/1 are unaffected.
 - **Lanes 0/1** (08:31 Taiwan snapshot): P3E test results all in by 12/23 00:41 (range 12/22 21:27 – 12/23 09:24). Lane 0 ends 12/23 15:10, lane 1 ends 12/23 02:56.
+
+## 25. 2026-12-22 12:30Z (20:30 Taiwan): waves 27a/27b/28 deployed; V1C test100; math, CPU and paper tracks
+
+- **Deployed and running unattended on the lab controller** (survives laptop shutdown):
+  - 27a 05:36:49Z, 27b 07:04:09Z (`expr4/phase3/reviews/wave27/`);
+  - **28 11:57:51Z**, plan `02d82489…`: ACE-Step 1.5 SFT (original NFT, R0, R1, DDPO, R2 × s42–44), F1 Base MEANO, F2 SFT MEANO, F3/F4 v1 R0/R1 with the P3E recipe, same-card checks, MATRIX reports, listening audio. Record: `expr4/phase3/reviews/wave28/DEPLOY_RECORD_P28.md`. Review rev 1 REJECT (R0 would have been tested at u50), rev 2 ADOPT.
+  - **ETA (TW):** main lane-0 work ends 12/23 08:44; SFT core 12/24 04:52; F1/F2 12/24 07:13/09:50; F3/F4 12/25 02:39; SFT R2 12/25 09:19; end of wave 28 12/25 09:57 (03:46–19:18). XM/REG/RUB fillers (900+) run after the wave-28 trainings.
+  - **Operator watch items:** a barrier item ending REVIEW stalls all wave-28 trainings; a partner FAIL after u100 means R0/R1 tested at different updates (not flagged by the stats); V1_SMK_p3 and BASE_SMK_mo are first real runs of their paths.
+- **V1C formal test100 (result in `notes/v1c_result_20261222/`):** the v1 dev-set A (3/3) is **not confirmed** on test100: 0/6 GQ PASS, CLAP lower bound below −0.01 in 6/6, KL upper bound above +0.05 in 5/6. M3/CE/PQ rise (reward layer only). v1 also darkens: centroid −823 to −1041 Hz (original NFT), −488 to −709 Hz (c=1). c=1 improves FAD on s42/s43.
+- **Math track (`notes/math_analysis_20261222/`, two independent review rounds per phase):**
+  - Phase 1 overclaims withdrawn: P0-B KL is a hypothesis; the s42 dose ray is descriptive; the M4 γ≳100 claim is gone.
+  - Phase 2: the measured DDPO/NFT drift gap is 6.9× [2.5, 19.1] (log-Welch, 3 seeds; R04 sensitivity only). The Phase 1 M1-D mechanism (isotropic KL pull k = 26.9) is refuted by checkpoint data. Real AdamW state shows 40–43 % of 1.5 DDPO coordinates eps-limited (v1 DDPO 50–58 %, NFT ≤ 4.3 %); the no-fit L3b model matches DDPO d²/d_n² to a few percent. This eps account is post hoc.
+  - **XM preregistration pushed before any XM result** (`XM_EPS_PREREG.md`, commit 2fab3da, on GitHub 11:41Z; XM dirs checked absent 11:31Z). Score XM against it when XM finishes; do not edit it.
+  - V1D predictions are labelled 非乾淨預註冊.
+- **CPU track (`notes/cpu_analysis_20261222/`):** P0-A on D100 done (M3 inverted-U in low-pass cutoff, lp6000 argmax; Audiobox penalizes the same filter; M3 also prefers quieter, darker, less compressed audio). NFT arms move in 14/14 displacement features (darker, louder, compressed, fade gone, lower diversity); ΔFAD tracks loudness/crest/HF, not ΔM3. test100 P0-A replication (CPU job t6) and a t7 refresh are still running on ws3 via a login-node watcher; outputs in `<SHARED>/expr4_cpu/out/`.
+- **Paper:** `notes/paper_20261222/PAPER_CORE_CONTRIBUTIONS.md` v3 (two review rounds).
+- **Not yet done:** wave 29 method pilots (Lagrangian spectral constraint etc.; budget 3.6 GPU-h certain + 8.4 conditional, placed after deployed work; prereg endpoints in MATH_RESULTS Q3). Local listening audio for new arms when it exists. The old commit f6170e0 still contains a local path (scrubbing needs a force push; not done).
