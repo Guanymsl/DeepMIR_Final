@@ -24,6 +24,9 @@ FORBIDDEN = ("bach" + "elor1", "icc" + "id", "/shared/", "/home/", "c:" + "/user
 HEADER = "# wave 29 (phase3/docs/W29_PILOT_PREREG.md)"
 NEW = sorted(p.stem for p in EXP.glob("*.yaml") if p.read_text(encoding="utf-8").startswith(HEADER))
 ARMS = ("CTL", "FOA", "LAG")
+# rev 1b: the chain root waits for these existing core items (built from the 12:22Z live snapshot by the wave-29 build
+# tool: every core item the replay showed delayed, or its surely-ending ancestors, reduced to the maximal elements)
+BARRIER = ["CARD_STATS", "FIGS_P3E", "P3E_MATCHED", "W28B_STATS_ALG"]
 needs_tree = pytest.mark.skipif(not H.READY, reason="GCCA project (gcca_experiment) not found; set GCCA_ROOT")
 
 
@@ -37,20 +40,17 @@ def test_wave29_yamls_well_formed():
     stems = {p.stem for p in EXP.glob("*.yaml")}
     order = json.loads((EXP / "ORDER.json").read_text(encoding="utf-8"))
     old = (stems - set(NEW)) | {x["exp_prefix"] for x in order["items"]}
-    bounds = {1: (50, 16, 1200), 2: (16, 8, 600)}
     for i in NEW:
         e = load(i)
         assert e["id"] == i and i.startswith("W29_") and re.fullmatch(r"[A-Za-z0-9_]+", i) and len(i) <= 48
         assert not [o for o in old | (set(NEW) - {i}) if o.startswith(i) or i.startswith(o)], i
-        c = e["controller"]
-        mem, cpus, mins = bounds[c["lane"]]
-        assert c["mem_gb"] <= mem and c["cpus"] <= cpus and 10 <= c["minutes"] <= mins, i
+        c = e["controller"]                                 # rev 1b: everything on lane 1 (ws2), after every
+        assert c["lane"] == 1 and 997 <= c["priority"] <= 999, i                # existing lane-1 item (live max 996)
+        assert c["mem_gb"] <= 50 and c["cpus"] <= 16 and 10 <= c["minutes"] <= 1200, i
         assert all(isinstance(c[k], int) and not isinstance(c[k], bool) for k in ("lane", "priority", "minutes",
                                                                                    "mem_gb", "cpus"))
-        if e["type"] == "train_variant":                    # after every existing lane-1 item (live max 996)
-            assert c["lane"] == 1 and 997 <= c["priority"] <= 999 and c.get("ws2_shared_clap") is True, i
-        else:                                               # ws3: after every wave-28 lane-2 item (30-49)
-            assert c["lane"] == 2 and 50 <= c["priority"] <= 99, i
+        if e["type"] in ("train_variant", "gen_eval"):
+            assert c.get("ws2_shared_clap") is True, i
         assert c["minutes"] >= 2 * e.get("minutes_estimate", 0) or c["minutes"] >= e.get("minutes_estimate", 0) + 20, i
         R.handler(e["type"])
         txt = (EXP / f"{i}.yaml").read_text(encoding="utf-8").lower()
@@ -58,15 +58,42 @@ def test_wave29_yamls_well_formed():
     assert {load(i)["type"] for i in NEW} == {"train_variant", "w29_base_features", "gen_eval", "w29_gate", "w29_probe"}
 
 
+def _chain():
+    pos = {}
+    for i in NEW:
+        m = re.search(r"chain position (\d+) of (\d+)", (EXP / f"{i}.yaml").read_text(encoding="utf-8").splitlines()[0])
+        assert m and int(m.group(2)) == len(NEW), i
+        pos[int(m.group(1))] = i
+    assert sorted(pos) == list(range(1, len(NEW) + 1))
+    return [pos[k] for k in sorted(pos)]
+
+
+def test_wave29_is_one_chain_behind_the_core_barrier():
+    """Rev 1b: one strict chain (item n waits for item n - 1 and only for earlier wave-29 items), so at most one wave-29
+    job is attempted at any time; the root waits for the existing core items of BARRIER only (no filler, no wave 29)."""
+    chain = _chain()
+    root = load(chain[0])
+    assert chain[0] == "W29_CTL_s42" and root["controller"]["after_ended"] == BARRIER
+    for b in BARRIER:
+        x = yaml.safe_load((EXP / f"{b}.yaml").read_text(encoding="utf-8"))
+        assert x["controller"]["priority"] < 900 and not b.startswith("W29_"), b       # core, existing
+    for n, i in enumerate(chain[1:], start=1):
+        ae = load(i)["controller"]["after_ended"]
+        assert ae[0] == chain[n - 1] and set(ae) <= set(chain[:n]), i
+    assert chain.index("W29_PROBE") == chain.index("W29_GATE_ANY_s42") + 1           # probe after the s42 gates
+    assert max(chain.index(f"W29_{a}_s42") for a in ARMS) < min(chain.index(x) for x in chain if x.endswith(("_s43",
+                                                                                                            "_s44")))
+
+
 def test_wave29_dependencies_and_requires_pass():
-    """No fallible `after`; after_ended only on wave-29 items; every requires_pass item is waited for (after_ended);
-    no existing item depends on wave 29; the replication items require the s42 gates."""
+    """No fallible `after`; after_ended only on wave-29 items (the root also on BARRIER); every requires_pass item is
+    waited for (after_ended); no existing item depends on wave 29; the replication items require the s42 gates."""
     new = set(NEW)
     for i in NEW:
         e = load(i)
         c = e["controller"]
         assert set(c["after"]) <= {"XS_smoke_train", "X00_devset"}, i
-        assert set(c.get("after_ended", [])) <= new, i
+        assert set(c.get("after_ended", [])) <= new | (set(BARRIER) if i == "W29_CTL_s42" else set()), i
         assert set(e.get("requires_pass", [])) <= set(c.get("after_ended", [])), i
     for p in EXP.glob("*.yaml"):
         if p.stem in new:
@@ -101,7 +128,7 @@ def test_gate_yaml_criteria_are_the_preregistered_ones():
             assert e["control"]["train"] == f"W29_CTL_s{s}" and e["base"] == {"eval": "W29_EV_BASE", "spec": "base"}
             ae = set(e["controller"]["after_ended"])
             assert {e["method"]["train"], e["method"]["eval"], e["control"]["train"], e["control"]["eval"],
-                    "W29_EV_BASE"} == ae
+                    "W29_EV_BASE"} <= ae
 
 
 def _strip_arm(e):

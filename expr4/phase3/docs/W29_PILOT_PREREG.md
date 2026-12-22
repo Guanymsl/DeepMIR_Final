@@ -64,8 +64,8 @@ Base: same train prompt, same rollout seed, initial adapter.
 
 - **Anchor table.** Item `W29_BASEF_s<seed>` generates the anchor table through the trainer's own rollout call
   `policy.sample(prompt, [seed], old=True)`, for every round r and slot k. It runs with the reference adapter (LoRA B =
-  0) and the trainer's prompt / seed schedule (`C.seed_for("expr4_train", …)`). It writes `base_features.csv` and
-  `BASEF.json` with a sha256 pin.
+  0) and the trainer's prompt / seed schedule (`C.seed_for("expr4_train", …)`), on ws2, the card of the trainings. It
+  writes `base_features.csv` and `BASEF.json` with a sha256 pin.
 - **Pairing checks.**
   - The trainer refuses an anchor whose STATUS is not a real PASS, whose sha differs, or whose seed / group size /
     sample ids / per-row seeds differ from its own.
@@ -141,8 +141,8 @@ unchanged (§9).
   - `W29_EV_<ARM>_s<seed>`: r200, k = 0 / 1.
   - The s42 control item also scores r050 / r100 / r150 at k = 0, for the matched-M3 interpolation of the Pilot A
     design criterion.
-- **How they run.** All on lane 2 (ws3, RTX 5070 Ti). Paired with Base on the same card: the P3EL `sha_vs` check showed
-  bit-identical Base clips on ws2 and ws3. `dev_n: 100`, cfg 1, 50 steps.
+- **How they run.** All on lane 1 (ws2, RTX 5070 Ti), the card of the trainings and of the anchor table, with the Base
+  evaluation on the same card. `dev_n: 100`, cfg 1, 50 steps.
 - **Metrics in the evaluation items.** M3, CLAP (report only), KL-PaSST, FAD (VGGish, D100 references), spectral
   metrics, and the VGGish embeddings that FAD needs.
 - **Added by the gate item (`w29_gate`).**
@@ -259,7 +259,7 @@ FAD reference. That check has not been done. The D100 references are MusicCaps c
 training audio risks contaminating FAD directly. Pilot C is therefore left out of wave 29. If A and B both fail, C
 needs its own pre-registration after the overlap check. Its 1.2 GPU-h stays unspent.
 
-## 7. Random-direction probe (`W29_PROBE`, lane 2, forward only)
+## 7. Random-direction probe (`W29_PROBE`, lane 1, forward only)
 
 - **Spec (Q3 / M8).**
   - Base θ_0 plus Δ, with Δ_k ∝ √φ ⊙ z per LoRA tensor. φ_i = (√v̂_i / (√v̂_i + eps))² is averaged over the DDPO s42
@@ -282,37 +282,50 @@ needs its own pre-registration after the overlap check. Its 1.2 GPU-h stays unsp
 ## 8. Placement, schedule and ETA
 
 - **The rule.** The user's rule is that new GPU experiments go after waves 27 / 28 and after already-deployed work. No
-  existing item's priority, hold or plan value changes.
-- **Training: lane 1 (ws2), priorities 997 (CTL), 998 (FOA), 999 (LAG).** These are above every existing lane-1 item
-  (live max 996).
+  existing item's priority, hold or plan value changes. Core statistics of tasks 1 and 2 are not delayed by the pilots.
+- **Every wave-29 item runs on lane 1 (ws2).** Priorities are 997 (s42), 998 (probe) and 999 (s43 / s44), above every
+  existing lane-1 item (live max 996).
   - The recipe fits ws2: the 1.5 original-NFT 200-update run plus EVD on ws2 measured 39–40 min with 10.9 GB peak of
     16 GB (`P2_WS2_strong`, 2382 s).
-  - Controller limits: 120 min, 40 GB, 6 CPUs.
-- **Probe, anchors, evaluations and gates: lane 2 (ws3), priorities 50–53 (s42), 60 (probe) and 70–72 (s43 / s44).**
-  These are above every wave-28 lane-2 item (30–49).
-- **Soft ordering, not hard dependencies.** A strict `after_ended` on wave-28 lane-2 items would wait for lane-0
-  trainings for days. The controller is non-preemptive, so a wave-29 job that is already running or queued (QUEUE_DEPTH
-  2) can delay an existing item that becomes ready later. The replay below quantifies this.
-- **Replay** (`sim29.py`: snapshot 12:22Z, deploy 14:00Z, measured durations, every job PASS, so the replication runs.
-  Times UTC, TW = +8):
+  - Controller limits: trainings 120 min / 40 GB / 6 CPUs; anchors, evaluations and probe 90 min / 16 GB / 8 CPUs;
+    gates 60 min.
+- **One strict chain.** Item n waits (`after_ended`) for item n − 1 and for its own inputs, which come earlier in the
+  chain. The order:
+  1. s42: CTL, FOA, BASEF, LAG, EV_BASE, EV_CTL, EV_FOA, EV_LAG, GATE_FOA, GATE_LAG, GATE_ANY;
+  2. then PROBE;
+  3. then, per replication seed: BASEF, CTL, FOA, LAG, EV ×3, GATE_FOA, GATE_LAG.
 
-| | trainings on lane 1 (chosen) | trainings on lane 0 (964-966) |
-|---|---|---|
-| first wave-29 training starts | 12/22 18:10Z | 12/25 18:53Z |
-| s42 trainings done | 12/22 20:42Z | 12/25 20:53Z |
-| s42 gates done (ANY) | 12/22 21:18Z | 12/25 21:28Z |
-| probe done | 12/22 14:56Z | 12/22 14:56Z |
-| all wave-29 items done (with replication) | 12/23 01:19Z (low 00:07Z, high 03:50Z) | 12/26 01:19Z |
+  Because of this, at most one wave-29 job is attempted at any time. Lanes 0 and 2 have at most 2 each (QUEUE_DEPTH)
+  and no other lane-1 item is replayed inside the window, so the total stays within max_active = 5 and wave 29 does
+  not block a submission on another lane.
+- **Core barrier.** The chain root `W29_CTL_s42` also waits (`after_ended`) for `CARD_STATS`, `FIGS_P3E`,
+  `P3E_MATCHED` and `W28B_STATS_ALG`. The build tool derived this list from the 12:22Z live snapshot, not by hand,
+  through a fixpoint:
+  - replay with and without wave 29;
+  - every existing core item (priority < 900; the 900+ items are fillers) whose end moves later joins the barrier;
+  - so does every lane-1 core item whose start falls inside the wave-29 window;
+  - an item that does not surely end is replaced by its surely-ending ancestors, so the barrier cannot wait forever;
+  - the list is then reduced to its maximal elements.
 
-- **Choice: lane 1.** It finishes about 3 days earlier and respects the priority rule.
-- **Cost to existing items** (replay with vs without wave 29). 19 of 155 replayed items end later.
-  - The largest moves are P3E post-processing items on lane 1: P3E_MATCHED +72 min, P3E_CK_R3_s42_S5 +63,
-    P3E_TEST_STATS_s42 +50, P3E_CK_R3_s44_S5 +35.
-  - FIGS_P3E and CARD_STATS move +20 min.
-  - Phase-2 RSL items move ≤ 9 min.
-  - No wave-28 lane-2 item moves: wave-29 lane-2 work ends before they become ready.
-  - The last existing item (lane 0, 12/25 18:53Z) does not move.
-  - A deploy at 18:00Z gives the same training and gate ETAs.
+  The P3E checkpoint evaluations and P3E_TEST_STATS are ancestors of these four, so they are covered. The next lane-1
+  core item after the window is SFT_STATS_CORE (replayed start 12/23 20:47Z).
+- **Replay** (`sim29.py`: snapshot 12:22Z, measured durations, every job PASS, so the replication runs; times UTC,
+  TW = +8). A deploy at any time up to ≈ 02:30Z on 12/23 gives the same ETA.
+
+| milestone | point | low (×0.9) | high (×1.15) |
+|---|---|---|---|
+| first wave-29 job (CTL_s42) starts | 12/23 02:37Z | 12/23 01:07Z | 12/23 04:47Z |
+| s42 trainings done | 12/23 05:07Z | 03:33Z | 07:43Z |
+| s42 gates done (ANY) | 12/23 06:38Z | 05:07Z | 09:58Z |
+| probe done | 12/23 07:02Z | 05:30Z | 10:24Z |
+| all wave-29 items done (with replication) | 12/23 14:19Z | 12:47Z | 19:40Z |
+
+- **Cost to existing items** (replay with vs without wave 29, in all three cases): 0 of 155 replayed existing items
+  end later, fillers included. The last existing item (lane 0, 12/25 18:53Z) does not move.
+- **Earlier placements, for the record.**
+  - Trainings on lane 1 with lane-2 evaluations and soft priority ordering finished at 12/23 01:19Z, but delayed P3E
+    core statistics by up to 72 min.
+  - Trainings on lane 0 (priorities 964–966) finished at 12/26 01:19Z.
 
 ## 9. Budget (measured basis) and cut order
 
@@ -346,17 +359,13 @@ needs its own pre-registration after the overlap check. Its 1.2 GPU-h stays unsp
   Any cut is recorded as an amendment *before* the affected items run.
 - **No sweeps and no arms beyond these.** The only values are ε = 0.05, η = 0.5, λ_0 = 0, λ_max = 100 and c = 0.3.
 
-## 10. Items (30; generated YAMLs `ext/experiments/W29_*.yaml`, header `# wave 29`)
+## 10. Items (30; generated YAMLs `ext/experiments/W29_*.yaml`, header `# wave 29`, all lane 1, one chain)
 
-| lane / priority | items |
+| chain positions / priority | items |
 |---|---|
-| 1 / 997, 998, 999 | `W29_CTL_s42`, `W29_FOA_s42`, `W29_LAG_s42` (LAG requires BASEF_s42) |
-| 2 / 50 | `W29_BASEF_s42`, `W29_EV_BASE` |
-| 2 / 51 | `W29_EV_CTL_s42`, `W29_EV_FOA_s42`, `W29_EV_LAG_s42` |
-| 2 / 52, 53 | `W29_GATE_FOA_s42`, `W29_GATE_LAG_s42`; `W29_GATE_ANY_s42` |
-| 2 / 60 | `W29_PROBE` |
-| 1 / 997-999 (conditional) | `W29_{CTL,FOA,LAG}_s{43,44}` |
-| 2 / 70-72 (conditional) | `W29_BASEF_s{43,44}`, `W29_EV_{CTL,FOA,LAG}_s{43,44}`, `W29_GATE_{FOA,LAG}_s{43,44}` |
+| 1-11 / 997 | `W29_CTL_s42` (root, core barrier), `W29_FOA_s42`, `W29_BASEF_s42`, `W29_LAG_s42` (requires BASEF_s42), `W29_EV_BASE`, `W29_EV_{CTL,FOA,LAG}_s42`, `W29_GATE_FOA_s42`, `W29_GATE_LAG_s42`, `W29_GATE_ANY_s42` |
+| 12 / 998 | `W29_PROBE` |
+| 13-30 / 999 (conditional) | per seed 43, 44: `W29_BASEF_s<s>`, `W29_{CTL,FOA,LAG}_s<s>`, `W29_EV_{CTL,FOA,LAG}_s<s>`, `W29_GATE_FOA_s<s>`, `W29_GATE_LAG_s<s>` |
 
 ## 11. What is not changed
 
