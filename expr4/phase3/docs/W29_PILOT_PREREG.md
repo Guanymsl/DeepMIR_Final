@@ -365,9 +365,11 @@ needs its own pre-registration after the overlap check. Its 1.2 GPU-h stays unsp
   `spectral_constraint` override.
 - No existing train_variant resolution gains the override.
 - Tests: `test_existing_items_unchanged` and the digest tests of `test_reg_match` / `test_p3_evd`.
-- `ext/train_variant.py` changes, so its file hash in the code record of *every* train_variant run changes (as in waves
-  27b / 28). A train_variant item that was started under the wave-28 bundle and is retried under the wave-29 bundle
-  cannot resume its partial run; the code record refuses. It restarts from round 0 only by an explicit decision.
+- `ext/train_variant.py` changes, so its file hash differs between the wave-28 and wave-29 bundles (as in waves 27b /
+  28). Every deployed item runs from the bundle named in its own per-item review, so existing items keep their code
+  records and resume as before. Only a *later* same-target retry built into the wave-29 (or a newer) bundle would see
+  the new hash, and its trainer would refuse to resume a partial run started under an older bundle. Wave 29 creates
+  no retries (`same_target_retries: []`).
 
 ## 12. Reporting
 
