@@ -1,0 +1,28 @@
+# V1C (phase3/docs/V1C_PREREG.md, wave 27a): the two finished v1 NFT checkpoints of training seed 44 at round 200 (the only
+# formal v1 checkpoint, the one evaluated on D100): F = original recipe c_ref 1e-4, S = c_ref 1. No retraining; loaded by
+# p3_eval.ext_state (item STATUS PASS, complete checkpoint, trained from the same v1 LoRA init). Same protocol and card as
+# V1C_TEST_BASE (lane 2, ws3). Runs after the previous lane-2 item ENDED (one GPU job at a time on ws3).
+id: V1C_TEST_s44
+type: p3_test
+backend: acestep_v1
+question: 'V1C TEST: v1 NFT formal (c_ref 1e-4) and c_ref 1, seed 44, r200, on the 100 TEST
+  prompts (V1C_PREREG §2)'
+baselines:
+  F_s44: ext:P2_V1_nft_formal_s44:r200
+  S_s44: ext:P2_V1_nft_strong_s44:r200
+calibration: ext/P3_CAL/calibration.json
+calibration_sha256: null
+test_refs_dir: ext/P3_TEST_shared
+seed_rule: formal_test
+reuse_formal: false
+minutes_estimate: 60
+controller:
+  lane: 2
+  priority: 14
+  minutes: 180
+  mem_gb: 16
+  cpus: 8
+  ws2_shared_clap: true
+  after: []
+  after_ended:
+  - V1C_TEST_s43

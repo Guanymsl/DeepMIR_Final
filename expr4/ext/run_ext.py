@@ -23,6 +23,10 @@ reg_ckpt_diag (PHASE2X_REG_PREREG.md): ext/reg_ckpt_diag.py. A train_variant exp
 (also inside `variants`) adds ext/reg_match.py to its code_sha256 (optional_code), a gen_eval experiment with
 p3:<ID>:<pick> models adds P3_GEN_CODE (the Phase 3 checkpoint loader); every other experiment keeps the file list
 CODE_FILES + TRAINER_CODE[type].
+Wave 27a: a p3_test YAML may also set `backend: acestep_v1` (V1C, phase3/docs/V1C_PREREG.md); a gen_eval experiment with
+p3e:<ID>:<pick> models (the P3E u100 / u200 EMA / raw LoRA, ext/gen.resolve_p3e) adds P3E_GEN_CODE; a gen_eval check
+`sha_vs` {item, model, prompts} records (informational) whether this run's clips of those prompts have the same wav
+sha256 as the clips of another item.
 """
 from __future__ import annotations
 
@@ -118,7 +122,10 @@ TRAINER_CODE.update({"p3e_train": _P3E + ["algorithms/diffusion_nft.py"], "p3e_f
 # gen_eval with a Phase 3 model spec p3:<ID>:<pick> (ext/gen.resolve_p3, P3D_EVD_*): the Phase 3 loader code it runs,
 # the same file list as the p3_test items (optional_code; every other gen_eval item keeps CODE_FILES alone)
 P3_GEN_CODE = ["ext/p3_eval.py", "ext/p3_train.py"] + _P3_COMMON
-BACKEND_TYPES = ("gen_eval",)          # types that accept a top-level `backend:` (train_variant: overrides.backend)
+# wave 27a: gen_eval with a P3E model spec p3e:<ID>:<pick> (ext/gen.resolve_p3e, P3EL_*): the P3E loader code it runs
+P3E_GEN_CODE = ["ext/p3e.py"] + P3_GEN_CODE
+BACKEND_TYPES = ("gen_eval", "p3_test")  # types that accept a top-level `backend:` (train_variant: overrides.backend);
+#                                          p3_test since wave 27a (V1C)
 
 
 def handler(kind: str):
@@ -148,10 +155,19 @@ def p3_gen_models(exp: dict | None) -> list[str]:
     return [m for g in exp.get("grid") or [] for m in g.get("models") or [] if str(m).startswith("p3:")]
 
 
+def p3e_gen_models(exp: dict | None) -> list[str]:
+    """The p3e:<ID>:<pick> model specs of a gen_eval experiment's grid (wave 27a; [] for every other experiment)."""
+    if not exp or exp.get("type") != "gen_eval":
+        return []
+    return [m for g in exp.get("grid") or [] for m in g.get("models") or [] if str(m).startswith("p3e:")]
+
+
 def optional_code(exp: dict | None) -> list[str]:
     """Extra code files of a train_variant experiment whose overrides (or any variant's) use an opt-in module
-    (OPTIONAL_TRAINER_CODE) or of a gen_eval experiment with p3:<ID>:<pick> models (P3_GEN_CODE); [] for every
-    other experiment."""
+    (OPTIONAL_TRAINER_CODE), of a gen_eval experiment with p3:<ID>:<pick> models (P3_GEN_CODE) or with
+    p3e:<ID>:<pick> models (P3E_GEN_CODE, wave 27a); [] for every other experiment."""
+    if p3e_gen_models(exp):
+        return list(P3E_GEN_CODE)
     if p3_gen_models(exp):
         return list(P3_GEN_CODE)
     if not exp or exp.get("type") != "train_variant":
@@ -513,6 +529,9 @@ def gen_eval(cfg: dict, exp: dict, out: Path, log, policy=None) -> dict:
         else:
             info["note"] = f"{xg} clips not available; informational check skipped"
         checks["cross_gpu"] = info                     # informational, never a gate
+    sv = ck.get("sha_vs")
+    if sv:                                             # wave 27a: same wav bytes as another item's clips? (informational)
+        checks["sha_vs"] = sha_vs(cfg, rows, sv)
     C.write_json(out / "checks.json", checks)
     sc = exp.get("score") or {}
     group_by = tuple(sc.get("group_by", ("block", "model", "cfg_scale", "steps")))
@@ -537,7 +556,37 @@ def gen_eval(cfg: dict, exp: dict, out: Path, log, policy=None) -> dict:
     if sc.get("embeddings"):
         outputs.append(out / "embeddings.npz")
     return result(counts, expected, failed, notes, outputs, checks={k: v for k, v in checks.items()
-                                                                     if k in ("gpu", "cross_gpu")}, design_clips=design)
+                                                                     if k in ("gpu", "cross_gpu", "sha_vs")},
+                  design_clips=design)
+
+
+def sha_vs(cfg: dict, rows: list[dict], spec: dict) -> dict:
+    """Wave 27a (informational, never a gate): for spec["prompts"], whether this run's CFG-1 50-step k0 clip of model
+    spec["model"] has the same wav sha256 (recorded and on disk) as the clip of the same model / prompt / k / CFG / steps
+    in ext/<spec["item"]>/manifest.csv."""
+    from ext import gen as G
+    other = C.path(cfg, "ext", spec["item"], "manifest.csv")
+    info = {"against": spec["item"], "model": spec["model"], "prompts": {}, "compared": 0, "equal": 0}
+    if not other.is_file():
+        info["note"] = f"{spec['item']} manifest not available; nothing compared"
+        return info
+    key = lambda r: (r["model"], r["prompt_id"], str(r["k"]), G.fmt_cfg(r["cfg_scale"]), str(r["steps"]))  # noqa: E731
+    orows = {key(r): r for r in C.read_csv(other)}
+    mine = {key(r): r for r in rows}
+    for pid in spec["prompts"]:
+        k = (spec["model"], pid, "0", "1", "50")
+        a, b = mine.get(k), orows.get(k)
+        ent = {"this": (a or {}).get("sha256"), "other": (b or {}).get("sha256"), "other_gpu": (b or {}).get("gpu")}
+        if a and b:
+            pa, pb = C.root(cfg) / a["path"], C.root(cfg) / b["path"]
+            on_disk = pa.is_file() and pb.is_file() and C.sha256_file(pa) == a["sha256"] and C.sha256_file(pb) == b["sha256"]
+            ent.update(equal=bool(on_disk and a["sha256"] == b["sha256"]), verified_on_disk=bool(on_disk))
+            info["compared"] += 1
+            info["equal"] += int(ent["equal"])
+        else:
+            ent["note"] = "clip missing in this run" if not a else "clip missing in the other item"
+        info["prompts"][pid] = ent
+    return info
 
 
 # ---------------------------------------------------------------------------------------------------- smoke

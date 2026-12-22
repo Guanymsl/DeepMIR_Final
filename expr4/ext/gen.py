@@ -37,6 +37,9 @@ REP_SPEC = re.compile(r"^rep:(R0[1-4]_(?:nft|ddpo)_rep50[79]0):(ddpo|nft)_u(\d{3
 # Phase 3 EVD: the u50 EMA / raw LoRA of a Phase 3 arm, named by its stage-S3 training item (P3_R0_S3, P3X_R1_s43_S3)
 P3_SPEC = re.compile(r"^p3:([A-Za-z0-9_\-]+):(ema_u50|raw_u50)$")
 P3_PICKS = {"ema_u50": "ema", "raw_u50": "raw"}
+# wave 27a (V1C_PREREG.md §8): the EMA / raw LoRA at the final update of a P3E extension stage item (S4 -> u100,
+# S5 -> u200), e.g. p3e:P3E_R1_s42_S5:ema_u200 -> $EXPR4_ROOT/ext/P3E_R1_run/run/checkpoints/round_200
+P3E_SPEC = re.compile(r"^p3e:([A-Za-z0-9_\-]+):(ema|raw)_u(\d{3})$")
 METHOD_OF = {"ddpo": "ddpo", "nft": "diffusion_nft"}
 
 
@@ -64,12 +67,17 @@ def resolve_model(cfg: dict, spec: str, policy=None) -> dict:
                        checked like a formal checkpoint (fingerprint, method, LoRA init)
     p3:<ID>:ema_u50 | p3:<ID>:raw_u50   the u50 EMA / raw LoRA of the Phase 3 arm trained by stage-S3 item <ID>
                        (P3_R0_S3 -> $EXPR4_ROOT/ext/P3_R0_run/run), see resolve_p3
+    p3e:<ID>:ema_u200 | p3e:<ID>:raw_u200   (wave 27a) the EMA / raw LoRA at the final update of P3E stage item <ID>
+                       (S4 -> u100, S5 -> u200; P3E_R1_s42_S5 -> $EXPR4_ROOT/ext/P3E_R1_run/run), see resolve_p3e
     A checkpoint is accepted only when META.json, sha256(state.pt) and the run's STATUS.json record agree; formal
     checkpoints must also carry the formal train fingerprint, the policy's LoRA layout and LoRA init."""
     import train as T
     p3 = P3_SPEC.match(spec)
     if p3:
         return resolve_p3(cfg, spec, p3.group(1), p3.group(2), policy)
+    p3e = P3E_SPEC.match(spec)
+    if p3e:
+        return resolve_p3e(cfg, spec, p3e.group(1), p3e.group(2), int(p3e.group(3)), policy)
     if spec == "base":
         out = {"spec": spec, "kind": "base", "method": None, "round": None, "dir": None}
         if policy is not None:
@@ -96,7 +104,7 @@ def resolve_model(cfg: dict, spec: str, policy=None) -> dict:
         kind = "ext"
     else:
         raise ValueError(f"unknown model spec {spec!r} (base | ddpo_u200 | nft_r050 | ext:<ID>:rXXX | rep:<ID>:nft_u200 | "
-                         "p3:<ID>:ema_u50 | p3:<ID>:raw_u50)")
+                         "p3:<ID>:ema_u50 | p3:<ID>:raw_u50 | p3e:<ID>:ema_u200 | p3e:<ID>:raw_u200)")
     d = run / "checkpoints" / T.ckpt_name(r)
     st = C.read_json(run / "STATUS.json", {})
     problems = []
@@ -193,6 +201,95 @@ def resolve_p3(cfg: dict, spec: str, item: str, pick: str, policy=None) -> dict:
     out = {"spec": spec, "kind": "p3", "method": "diffusion_nft", "round": r, "dir": C.rel(cfg, d),
            "state_sha256": wmeta["sha256"], "label": f"{C.rel(cfg, d)}/lora_{tag}.pt", "item": item, "arm": arm,
            "pick": pick, "lora_r": ck_r, "lora_alpha": ck_alpha}
+    if policy is not None:
+        mine = policy.capture()
+        if set(state) != set(mine) or any(tuple(state[k].shape) != tuple(mine[k].shape) for k in mine):
+            raise RuntimeError(f"model {spec}: checkpoint LoRA layout differs from the policy")
+        plc = getattr(policy, "lora_cfg", None)
+        if not isinstance(plc, dict) or "r" not in plc or "alpha" not in plc:
+            raise RuntimeError(f"model {spec}: the policy does not expose its LoRA r / alpha (scaling not checkable)")
+        gl = cfg["train"]["lora"]
+        for who, rr, aa in (("policy", plc["r"], plc["alpha"]), ("gen_eval config", gl["r"], gl["alpha"])):
+            if (int(rr), int(aa)) != (ck_r, ck_alpha):
+                raise RuntimeError(f"model {spec}: {who} LoRA r / alpha {rr} / {aa} != trained {ck_r} / {ck_alpha} "
+                                   "(the LoRA scaling would differ)")
+        live = policy.lora_live_summary() if hasattr(policy, "lora_live_summary") else {}
+        for ad, rr, aa, sc in (live or {}).get("adapters") or []:
+            if int(rr) != ck_r or float(aa) != float(ck_alpha) or abs(float(sc) - ck_alpha / ck_r) > 1e-12:
+                raise RuntimeError(f"model {spec}: live adapter {ad} r / alpha / scaling {rr} / {aa} / {sc} != trained "
+                                   f"{ck_r} / {ck_alpha} / {ck_alpha / ck_r}")
+        bad = TV.policy_config_problems(policy, tcfg)
+        if bad:
+            raise RuntimeError(f"model {spec}: the policy does not match the arm's training config: {bad}")
+        rec = w.get(f"lora_{tag}_state_sha256")
+        if rec and policy.lora_sha256(state) != rec:
+            raise RuntimeError(f"model {spec}: lora_{tag}.pt tensors differ from the WEIGHTS.json state record")
+        out["state"] = state
+    return out
+
+
+def resolve_p3e(cfg: dict, spec: str, item: str, tag: str, r: int, policy=None) -> dict:
+    """Wave 27a: p3e:<ID>:<ema|raw>_u<R> -> the EMA / raw LoRA of the P3E extension run at the final update of stage item
+    <ID> (P3E_PREREG §7: S4 ends at u100, S5 at u200; R must be that update).
+
+    The P3E test loader (ext/p3e: run folder and resolved extended training fingerprint from the item's arm / seed /
+    calibration via _patched_arm_setup("ext"); p3_eval.checkpoint_weights -> complete checkpoint, META fingerprint,
+    lora_<tag>.pt sha256 == WEIGHTS.json), plus: the item's STATUS.json is PASS and not skipped by a gate, no P3_STOP.json,
+    the run STATUS (when PASS) records this checkpoint, the LoRA rank / alpha (tensor shapes, WEIGHTS.json lora_scale)
+    equal the resolved training config, and with a policy: LoRA keys / shapes, r / alpha (lora_cfg, live adapters,
+    policy_config_problems) equal the policy's and the tensors hash to the WEIGHTS.json state record. Read-only."""
+    import train as T
+    from ext import p3_eval as PE
+    from ext import p3_reward as PR
+    from ext import p3e as P3E
+    from ext import run_ext as R
+    from ext import train_variant as TV
+    exp = R.load_experiment(item)
+    stage = exp.get("stage")
+    if exp["type"] != "p3e_train" or stage not in P3E.EXT_STAGES:
+        raise ValueError(f"model spec {spec!r}: {item} is not a P3E extension stage item (S4 / S5)")
+    if int(r) != int(P3E.STAGES_E[stage]):
+        raise ValueError(f"model spec {spec!r}: {item} ({stage}) ends at u{P3E.STAGES_E[stage]}, not u{r}")
+    base = TV.formal_base(cfg)
+    root = C.root(base)
+    cal = PR.load_calibration(root / exp["calibration"], exp.get("calibration_sha256"))
+    with P3E._patched_arm_setup("ext"):
+        arm, arm_run, fp = PE._arm_setup(base, exp, cal)
+    d = arm_run / "checkpoints" / T.ckpt_name(r)
+    problems = []
+    ist = C.read_json(root / "ext" / item / "STATUS.json", {}) or {}
+    if ist.get("state") != "PASS":
+        problems.append(f"ext/{item}/STATUS.json is {ist.get('state')!r}, not PASS")
+    if (ist.get("result") or {}).get("skipped_by_gate") or (root / "ext" / item / "p3e_skipped.json").is_file():
+        problems.append(f"ext/{item} was skipped by its gate (no extension checkpoint)")
+    if (arm_run / "P3_STOP.json").is_file():
+        problems.append(f"arm {arm} stopped (P3_STOP.json)")
+    meta = T.complete_checkpoint(d)
+    if not meta:
+        problems.append(f"{C.rel(cfg, d)} is incomplete (META.json / state.pt sha256)")
+    st = C.read_json(arm_run / "STATUS.json", {}) or {}
+    if meta and st.get("state") == "PASS" and (st.get("checkpoints") or {}).get(T.ckpt_name(r)) not in (None, meta["state_sha256"]):
+        problems.append(f"run STATUS.json records another state.pt for {T.ckpt_name(r)}")
+    if problems:
+        raise RuntimeError(f"model {spec}: " + "; ".join(problems))
+    state, wmeta = PE.checkpoint_weights(arm_run, r, tag, fp)              # the P3E / Phase 3 test loader (sha256 checks)
+    tcfg = P3E.resolve_ext(base, arm, cal, n_train=len(C.load_split(base, "train")), seed=int(exp.get("seed", 42)))
+    if C.train_fingerprint(tcfg) != fp:
+        raise RuntimeError(f"model {spec}: resolved extended training config differs from the loader's")
+    lc = tcfg["train"]["lora"]
+    ck_r, ck_alpha = int(lc["r"]), int(lc["alpha"])
+    ranks = {int(v.shape[0]) for k, v in state.items() if "lora_A" in k} | \
+            {int(v.shape[-1]) for k, v in state.items() if "lora_B" in k}
+    w = C.read_json(d / "WEIGHTS.json") or {}
+    if ranks != {ck_r}:
+        problems.append(f"LoRA rank of the tensors {sorted(ranks)} != trained r {ck_r}")
+    if w.get("lora_scale") is None or abs(float(w["lora_scale"]) - ck_alpha / ck_r) > 1e-12:
+        problems.append(f"WEIGHTS.json lora_scale {w.get('lora_scale')!r} != trained alpha / r = {ck_alpha}/{ck_r}")
+    if problems:
+        raise RuntimeError(f"model {spec}: " + "; ".join(problems))
+    out = {"spec": spec, "kind": "p3e", "method": "diffusion_nft", "round": r, "dir": C.rel(cfg, d),
+           "state_sha256": wmeta["sha256"], "label": f"{C.rel(cfg, d)}/lora_{tag}.pt", "item": item, "arm": arm,
+           "pick": f"{tag}_u{r}", "lora_r": ck_r, "lora_alpha": ck_alpha}
     if policy is not None:
         mine = policy.capture()
         if set(state) != set(mine) or any(tuple(state[k].shape) != tuple(mine[k].shape) for k in mine):
