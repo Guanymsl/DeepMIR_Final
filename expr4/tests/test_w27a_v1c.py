@@ -117,9 +117,9 @@ def test_code_lists():
     assert R.code_sha256("gen_eval", R.optional_code(e)) != R.code_sha256("gen_eval")
     assert R.optional_code(R.load_experiment("P3D_EVD_s42")) == R.P3_GEN_CODE           # the existing p3: item unchanged
     for p in sorted(EXP.glob("*.yaml")):
-        if p.stem != P3EL:
+        if p.stem not in (P3EL, "P3EL_R0_s42_u200", "P3EL_R2_s42_u200"):     # + the wave-27b mirrors (test_w27b_v1e)
             assert R.p3e_gen_models(yaml.safe_load(p.read_text(encoding="utf-8")) or {}) == [], p.stem
-    assert R.BACKEND_TYPES == ("gen_eval", "p3_test")
+    assert R.BACKEND_TYPES[:2] == ("gen_eval", "p3_test")       # wave 27b appends v1e_calibration (test_w27b_v1e)
 
 
 def test_resolve_applies_the_v1_section_only_where_asked(tmp_path, monkeypatch):

@@ -1,0 +1,80 @@
+# P3EL (phase3/docs/V1C_PREREG.md §8 protocol, added by wave 27b, V1E_PREREG.md §7 rev 3): listening audio only, the
+# exact mirror of P3EL_R1_s42_u200 for arm R2. P3E R2 seed 42 at its final update u200: EMA (primary, P3E_PREREG §7)
+# and raw (secondary), plus ACE-Step 1.5 Base as the same-card control, on the public D100 dev set (the TEST set is not
+# touched), CFG 1, 50 steps, k0 = 300 clips on ws3 (RTX 5070 Ti). Seeds seed_for("expr4x_gen", prompt_id, k) as in
+# X01 / P3D_EVD_s42 / P3EL_R1 (the 12 public listening prompts are among the 100). For local listening by the user; no
+# website request. Selects nothing; no effect on any P3E / Phase 3 / V1C / V1E decision.
+# Models p3e:<S5 item>:<pick> (ext/gen.resolve_p3e, unchanged): item STATUS PASS and not skipped by its gate, complete
+# round_200, META fingerprint == the resolved extended training config, lora_<tag>.pt sha256 == WEIGHTS.json, LoRA rank /
+# alpha equal. sha_vs (informational): ws3 Base clip sha256 vs the ws2 Base clip of X01b_ctrl_5070 on the 12 prompts.
+# Estimate as P3EL_R1: 15, controller.minutes = 3 x estimate. Lane 2, priority 25 (after the V1E tests when both are
+# ready); one GPU job at a time on ws3 by Slurm gres. after_ended (not after) on S5 so this item always ends: the resolver
+# refuses unless S5 is STATUS PASS, not gate-skipped, round_200 complete.
+id: P3EL_R2_s42_u200
+type: gen_eval
+gpu_contains: '5070'
+dev_n: 100
+grid:
+- block: p3el
+  models:
+  - p3e:P3E_R2_s42_S5:ema_u200
+  - p3e:P3E_R2_s42_S5:raw_u200
+  - base
+  cfg_scale:
+  - 1
+  steps:
+  - 50
+  k:
+  - 0
+checks:
+  dit_calls: true
+  sha_vs:
+    item: X01b_ctrl_5070
+    model: base
+    prompts:
+    - x_dev_001
+    - x_dev_004
+    - x_dev_008
+    - x_dev_010
+    - x_dev_026
+    - x_dev_030
+    - x_dev_048
+    - x_dev_061
+    - x_dev_066
+    - x_dev_074
+    - x_dev_077
+    - x_dev_079
+score:
+  metrics:
+  - m3
+  - clap
+  - kl
+  - fad
+  - spectral
+  embeddings: true
+  group_by:
+  - block
+  - model
+  - cfg_scale
+  - steps
+compare:
+- - p3el|p3e:P3E_R2_s42_S5:ema_u200|cfg1|s50
+  - p3el|base|cfg1|s50
+- - p3el|p3e:P3E_R2_s42_S5:raw_u200|cfg1|s50
+  - p3el|base|cfg1|s50
+- - p3el|p3e:P3E_R2_s42_S5:raw_u200|cfg1|s50
+  - p3el|p3e:P3E_R2_s42_S5:ema_u200|cfg1|s50
+expected:
+  clips: 300
+minutes_estimate: 15
+controller:
+  lane: 2
+  priority: 25
+  minutes: 45
+  mem_gb: 16
+  cpus: 8
+  ws2_shared_clap: true
+  after:
+  - X00_devset
+  after_ended:
+  - P3E_R2_s42_S5

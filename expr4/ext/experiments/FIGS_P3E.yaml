@@ -1,0 +1,24 @@
+# Wave 27b (phase3/docs/V1E_PREREG.md §7): analysis-only figures of finished TEST statistics, ACE-Step 1.5 R0 / R1 / R2 (/ R3) at u200, raw and EMA, seeds 42-44 (P3E test statistics).
+# ext/figs27b.py: forest plots (mean paired delta and 95 % CI per record, per reference and metric) + comparisons.csv +
+# FIGURES.md. Reads the listed statistics files only, writes only ext/FIGS_P3E/; selects nothing, no decision. CPU only.
+# Lane 1 (ws2), priority 84, after the statistics item(s) ENDED; a missing source is listed and ends this item FAIL.
+# Estimate 5 (matplotlib, a few dozen PNGs); controller.minutes 15.
+id: FIGS_P3E
+type: figs_report
+question: 'Figures (analysis only): ACE-Step 1.5 R0 / R1 / R2 (/ R3) at u200, raw and EMA, seeds 42-44 (P3E test statistics)'
+sources:
+- ext/P3E_TEST_STATS_s42/p3e_test_stats.json
+- ext/P3E_TEST_STATS_s43/p3e_test_stats.json
+- ext/P3E_TEST_STATS_s44/p3e_test_stats.json
+minutes_estimate: 5
+controller:
+  lane: 1
+  priority: 84
+  minutes: 15
+  mem_gb: 8
+  cpus: 2
+  after: []
+  after_ended:
+  - P3E_TEST_STATS_s42
+  - P3E_TEST_STATS_s43
+  - P3E_TEST_STATS_s44

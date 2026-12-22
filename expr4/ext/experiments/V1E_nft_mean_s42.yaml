@@ -1,0 +1,45 @@
+# V1E (phase3/docs/V1E_PREREG.md, wave 27b): v1 NFT formal (P2_V1_nft_formal_s42) with ONLY the reward changed: R1 =
+# (z_M3 + z_AB) / 2 with the V1E_CAL statistics (train prompts, v1 Base) instead of M3. Everything else is the resolved v1
+# NFT formal config: LR 1e-4, c_ref 1e-4, beta 1, old_decay 1, LoRA r 8 / alpha 8 / v1 targets, 200 rounds x 1 prompt x
+# G 4, 4 timesteps per clip, group-std advantages, no EMA, the formal (unsalted) seed 42, validation (M3) and D100 EVD r200 on the 5090
+# (the 12 public prompts for local listening are D100 clips). Needs V1E_CAL and V1E_smoke PASS. Priority 115 (order only): after v1 DDPO
+# (110-113), before the remaining P3E S5 items (120). Estimate: v1 NFT formal 42-43.5 min + Audiobox, about 47;
+# controller.minutes 105 as v1 NFT formal.
+id: V1E_nft_mean_s42
+type: v1e_train
+method: diffusion_nft
+question: 'V1E: ACE-Step v1 NFT formal (c_ref 1e-4) with the Mean Ensemble reward R1 instead of M3, seed 42
+  (V1E_PREREG.md)'
+reward:
+  calibration: ext/V1E_CAL/calibration.json
+overrides:
+  backend: acestep_v1
+expected:
+  rounds: 200
+  optimizer_steps: 200
+  training_log_rows: 200
+  backward_calls: 3200
+  generated_samples: 800
+  checkpoints:
+  - 0
+  - 50
+  - 100
+  - 150
+  - 200
+  val_rounds:
+  - 0
+  - 50
+  - 100
+  - 150
+  - 200
+  evd: true
+minutes_estimate: 47
+controller:
+  lane: 0
+  priority: 115
+  minutes: 105
+  mem_gb: 40
+  cpus: 6
+  after:
+  - V1E_CAL
+  - V1E_smoke

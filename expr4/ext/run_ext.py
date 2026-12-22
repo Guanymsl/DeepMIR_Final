@@ -27,6 +27,8 @@ Wave 27a: a p3_test YAML may also set `backend: acestep_v1` (V1C, phase3/docs/V1
 p3e:<ID>:<pick> models (the P3E u100 / u200 EMA / raw LoRA, ext/gen.resolve_p3e) adds P3E_GEN_CODE; a gen_eval check
 `sha_vs` {item, model, prompts} records (informational) whether this run's clips of those prompts have the same wav
 sha256 as the clips of another item.
+Wave 27b (phase3/docs/V1E_PREREG.md): v1e_calibration (V1E_CAL; top-level `backend: acestep_v1`) and v1e_train
+(V1E_smoke, V1E_nft_mean_*): ext/v1e.py; figs_report (FIGS_*: read-only figures of finished statistics): ext/figs27b.py.
 """
 from __future__ import annotations
 
@@ -82,6 +84,9 @@ HANDLERS = {
     "p3e_test": "ext.p3e:run_test",
     "p3e_test_stats": "ext.p3e:run_test_stats",
     "p3e_matched": "ext.p3e_matched:run",
+    "v1e_calibration": "ext.v1e:run_calibration",                # wave 27b V1E (phase3/docs/V1E_PREREG.md)
+    "v1e_train": "ext.v1e:run_train",
+    "figs_report": "ext.figs27b:run",                            # wave 27b: read-only figures of finished statistics
 }
 CODE_FILES = ["ext/__init__.py", "ext/run_ext.py", "ext/gen.py", "ext/score.py", "ext/devset.py", "ext/probe.py",
               "ext/bon.py", "ext/uncert.py", "common.py", "eval.py", "eval_common.py", "inference.py", "reward.py",
@@ -124,8 +129,12 @@ TRAINER_CODE.update({"p3e_train": _P3E + ["algorithms/diffusion_nft.py"], "p3e_f
 P3_GEN_CODE = ["ext/p3_eval.py", "ext/p3_train.py"] + _P3_COMMON
 # wave 27a: gen_eval with a P3E model spec p3e:<ID>:<pick> (ext/gen.resolve_p3e, P3EL_*): the P3E loader code it runs
 P3E_GEN_CODE = ["ext/p3e.py"] + P3_GEN_CODE
-BACKEND_TYPES = ("gen_eval", "p3_test")  # types that accept a top-level `backend:` (train_variant: overrides.backend);
-#                                          p3_test since wave 27a (V1C)
+# wave 27b: V1E (ext/v1e.py; the calibration runs the p3_calib / p3_eval code, training the train_variant code + reward)
+TRAINER_CODE.update({"v1e_calibration": ["ext/v1e.py", "ext/p3_calib.py", "ext/p3_eval.py", "ext/p3_train.py"] + _P3_COMMON,
+                     "v1e_train": ["ext/v1e.py", "algorithms/diffusion_nft.py"] + _P3_COMMON,
+                     "figs_report": ["ext/figs27b.py"]})
+BACKEND_TYPES = ("gen_eval", "p3_test", "v1e_calibration")  # types that accept a top-level `backend:` (train_variant:
+#                                          overrides.backend); p3_test since wave 27a (V1C), v1e_calibration since 27b
 
 
 def handler(kind: str):

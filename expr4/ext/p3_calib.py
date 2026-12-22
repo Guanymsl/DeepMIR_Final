@@ -39,7 +39,10 @@ def _base_cfg(cfg: dict) -> dict:
 
 
 # ---------------------------------------------------------------------------------------------------- calibration
-def run_calibration(cfg: dict, exp: dict, out, log=None, *, policy=None, scorer=None) -> dict:
+def run_calibration(cfg: dict, exp: dict, out, log=None, *, policy=None, scorer=None, base=None,
+                    record_extra=None) -> dict:
+    """`base` (wave 27b, ext/v1e.py): the config to generate with (default: the formal base of `cfg`); a v1 base marks
+    train.ext.backend = acestep_v1 for TV.reset_policy. `record_extra`: keys added to calibration.json."""
     import train as T
     from ext import p3_reward as PR
     from ext import train_variant as TV
@@ -49,7 +52,7 @@ def run_calibration(cfg: dict, exp: dict, out, log=None, *, policy=None, scorer=
     out = Path(out)
     log = log or C.Log(out / "p3_calibration.log")
     flags = TV.run_flags(cfg, exp)
-    base = _base_cfg(cfg)
+    base = _base_cfg(cfg) if base is None else base
     rows = C.train_sequence(C.load_split(base, "train"))
     n = int(exp.get("n_prompts", 200))
     if flags["limit_prompts"] is not None:
@@ -127,6 +130,7 @@ def run_calibration(cfg: dict, exp: dict, out, log=None, *, policy=None, scorer=
            "manifest_sha256": C.sha256_file(cdir / "scores.csv"),
            "scorer": info, "gpu": gpu or (C.read_json(out / "calibration.json") or {}).get("gpu"),
            "mock_rm": flags["mock_rm"], "limited": flags["limit_prompts"] is not None}
+    rec.update(record_extra or {})
     C.write_json(out / "calibration.json", rec)
     failed = ["calibration_abort"] if cal["problems"] else []
     counts = {"clips": len(sc), "scored": sum(1 for x in sc if x.get("m3") not in (None, "")),

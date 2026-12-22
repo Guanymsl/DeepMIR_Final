@@ -1,0 +1,52 @@
+# V1E statistics (phase3/docs/V1E_PREREG.md §5-6, wave 27b): every record vs the v1 Base record V0 and, per training seed,
+# V1E vs v1 NFT formal (named pairs E_s4X vs F_s4X, F the comparator): prompt-paired bootstrap 4,000 (numpy
+# default_rng(42)), FAD difference with 1,000 prompt resamples, GQ label and success layer; replication per group (three
+# seeds of one strict sign and the s42 CI excluding 0). CPU only; refuses records from several cards / seed rules /
+# backends. Lane 2, after V1E_TEST_s44 ENDED (the last item of the strict chain; the V1C records ended before it).
+id: V1E_TEST_STATS
+type: p3_test_stats
+question: 'V1E TEST statistics: v1 NFT + Mean Ensemble (s42-s44) vs v1 Base and vs v1 NFT formal
+  (V1E_PREREG §5)'
+items:
+- V1C_TEST_BASE
+- V1C_TEST_s42
+- V1C_TEST_s43
+- V1C_TEST_s44
+- V1E_TEST_s42
+- V1E_TEST_s43
+- V1E_TEST_s44
+comparator: V0
+pairs:
+- [E_s42, F_s42]
+- [E_s43, F_s43]
+- [E_s44, F_s44]
+groups:
+  v1e_mean:
+  - E_s42
+  - E_s43
+  - E_s44
+  v1e_vs_nft_formal:
+  - [E_s42, F_s42]
+  - [E_s43, F_s43]
+  - [E_s44, F_s44]
+  nft_formal_c1e-4:
+  - F_s42
+  - F_s43
+  - F_s44
+test_refs_dir: ext/P3_TEST_shared
+minutes_estimate: 10
+controller:
+  lane: 2
+  priority: 24
+  minutes: 30
+  mem_gb: 16
+  cpus: 4
+  after: []
+  after_ended:
+  - V1C_TEST_BASE
+  - V1C_TEST_s42
+  - V1C_TEST_s43
+  - V1C_TEST_s44
+  - V1E_TEST_s42
+  - V1E_TEST_s43
+  - V1E_TEST_s44

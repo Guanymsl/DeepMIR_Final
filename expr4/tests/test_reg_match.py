@@ -460,6 +460,9 @@ def test_reg_match_not_in_any_existing_trainer_digest():
         if R.p3_gen_models(e):                                      # P3D_EVD_*: gen_eval with p3:<ID>:<pick> models
             assert e["type"] == "gen_eval" and extra == R.P3_GEN_CODE and "ext/reg_match.py" not in extra, p.stem
             continue
+        if R.p3e_gen_models(e):                                     # wave 27a P3EL_*: gen_eval with p3e:<ID>:<pick>
+            assert e["type"] == "gen_eval" and extra == R.P3E_GEN_CODE and "ext/reg_match.py" not in extra, p.stem
+            continue
         assert extra == [], p.stem
         assert R.code_sha256(e.get("type"), extra) == old_formula(e.get("type")), p.stem
 

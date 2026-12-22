@@ -74,6 +74,13 @@ Overrides (YAML `overrides:`; values equal to the formal ones are no-ops, so `se
                                flow_sde, noise 0.7, clip, beta, parity rules); only V1_DDPO_OVERRIDES may accompany it;
                                the run builds policy_v1_ddpo.ExprV1DDPOPolicy (Flow-SDE trajectories on the v1 grid) and
                                also adds policy_v1_ddpo.code_record() to its checkpoint code record.
+  reward: {kind: p3_mean_ensemble_R1, calibration, calibration_sha256, split, n, ids_sha256, stats}
+                               wave 27b V1E (phase3/docs/V1E_PREREG.md, ext/v1e.py): diffusion_nft + backend acestep_v1
+                               only, beside seed / rounds only; the fully resolved calibration (ext.v1e.reward_settings;
+                               the v1e_train handler resolves it from ext/V1E_CAL). The single-prompt round takes its
+                               training rewards from reward.train_scores (R1 = (z_M3 + z_AB) / 2 per clip; the reward
+                               columns hold R1, the v1e_* columns the raw components); validation and EVD keep M3
+                               (reward.score). Adds ext/v1e.py, p3_math.py, p3_reward.py to the checkpoint code record.
   --- ported from the teammate branch 9954a3b (review RUBRIC_BRANCH_REVIEW_9954a3b.md, fixes F2-F4; Phase 3) ---
   prompts_per_round P          train.prompts_per_round (P > 1: diffusion_nft only, not with adaptive_g / prompt_sampling /
                                reward_correction). One update = P prompts x G clips (prompts (r-1)P .. rP-1 of the train
@@ -410,7 +417,7 @@ def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int
     known = {"seed", "learning_rate", "kl_beta", "nft.reference_coefficient", "nft.old_decay",
              "train_timesteps_per_sample", "group_size", "rounds", "prompt_order", "advantage", "advantage_kappa",
              "adaptive_reference", "adaptive_g", "prompt_sampling", "timestep_sampling", "reward_correction",
-             "backend", "reference_term"} | set(PORTED_KEYS)     # F3: union of this branch (backend) and the port
+             "backend", "reference_term", "reward"} | set(PORTED_KEYS)     # F3: union of this branch and the port
     if "uncertainty" in ov or "reward_lcb" in ov:
         raise NotImplementedError("uncertainty-aware reward (T31/T32) is pending on X07; no trainer support yet")
     bad = sorted(set(ov) - known)
@@ -440,6 +447,15 @@ def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int
         out["train"] = tc = V1.v1_train_section(tc)
         x["backend"] = name
         changed.append("backend")
+    if "reward" in ov:                                  # wave 27b V1E (ext/v1e.py): the Mean Ensemble training reward
+        from ext import v1e as V1E
+        if method != "diffusion_nft" or ov.get("backend") != "acestep_v1":
+            raise ValueError("override reward applies to diffusion_nft with backend acestep_v1 only (V1E_PREREG.md)")
+        extra = sorted(set(ov) - set(V1E.WITH_REWARD))
+        if extra:
+            raise ValueError(f"override reward cannot be combined with {extra} (allowed {list(V1E.WITH_REWARD)})")
+        x["reward"] = V1E.reward_settings(ov["reward"])
+        changed.append("reward")
     if "seed" in ov and int(ov["seed"]) != int(cfg["seed"]):
         s = int(ov["seed"])
         x["seed"] = s
@@ -689,6 +705,7 @@ class ExtTrainer(T.Trainer):
         self.rc = self.x.get("reward_correction")
         self.P = int(cfg["train"]["prompts_per_round"])
         self.ema_cfg = self.x.get("ema")
+        self.rw = self.x.get("reward")                              # wave 27b V1E (None: the formal M3 reward)
         self.use_batch_path = self.P > 1 or (self.x.get("advantage") or {}).get("name") == "batch_std"
         if self.rc is not None:
             self.LOG_FIELDS = type(self).LOG_FIELDS + RC_FIELDS     # RC columns only in RC runs
@@ -702,6 +719,14 @@ class ExtTrainer(T.Trainer):
             self.LOG_FIELDS = self.LOG_FIELDS + BATCH_FIELDS        # only in multi-prompt / batch_std runs
         if self.ema_cfg is not None:
             self.LOG_FIELDS = self.LOG_FIELDS + EMA_FIELDS          # only in EMA runs
+        if self.rw is not None:
+            from ext import v1e as V1E
+            if self.use_batch_path or self.rc is not None or self.x.get("adaptive_g") or self.ema_cfg is not None:
+                raise ValueError("the V1E reward takes the formal single-prompt path only")
+            if not callable(getattr(reward, "train_scores", None)):
+                raise TypeError("a run with train.ext.reward needs a reward with train_scores (ext.v1e.MeanEnsembleReward)")
+            V1E.check_reward_object(reward, self.rw)
+            self.LOG_FIELDS = self.LOG_FIELDS + V1E.LOG_FIELDS        # only in V1E runs
         self.dual_ctl = {"prev_error": None, "updates": 0, "last_update_round": None} if self.ar_ext else None
         if self.ar_ext and ar["controller"] in AR_V2_CONTROLLERS:   # V2 keeps its EMA state beside the legacy fields
             self.dual_ctl["ema_D"] = None
@@ -766,6 +791,10 @@ class ExtTrainer(T.Trainer):
         if ar and ar.get("controller") in AR_V2_CONTROLLERS:        # V2 controllers: record the module (only then)
             f = HERE / "adaptive_ref_v2.py"
             rec[C._code_name(f)] = hashlib.sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+        if self.x.get("reward") is not None:                        # V1E runs: the reward modules (only then)
+            for name in ("v1e.py", "p3_math.py", "p3_reward.py"):
+                f = HERE / name
+                rec[C._code_name(f)] = hashlib.sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
         if self.rc is not None:                                     # RC training reads eval.spectral_metrics
             for name in RC_SPECTRAL_CODE:
                 f = C.HERE / name
@@ -988,7 +1017,10 @@ class ExtTrainer(T.Trainer):
             seeds = self.round_seeds(r)
             ro = self.rollout(r, prompt, seeds)
             t1 = time.time()
-            rewards = self.reward.score(torch.stack(ro["waves"]), ro["sr"], [text] * len(seeds))
+            if self.rw is None:
+                rewards = self.reward.score(torch.stack(ro["waves"]), ro["sr"], [text] * len(seeds))
+            else:                                                   # V1E: R1 per clip + the raw components
+                rewards, rwlog = self.reward.train_scores(torch.stack(ro["waves"]), ro["sr"], [text] * len(seeds))
             if self.rc is not None:                                 # RC (in seconds_reward): R' for the advantages
                 rc = spectral_band_correction(rewards, log2_rolloff85(ro["waves"], ro["sr"], self.cfg), self.rc)
             t2 = time.time()
@@ -1053,6 +1085,8 @@ class ExtTrainer(T.Trainer):
         if self.reg is not None:                            # reference_term runs only (ext/reg_match.py)
             from ext import reg_match as RM
             ext.update(RM.log_row(self.method, self.reg, m, self.reg_w))
+        if self.rw is not None:                             # V1E runs only (ext/v1e.py)
+            ext.update(rwlog)
         out.update(ext)
         return out
 
