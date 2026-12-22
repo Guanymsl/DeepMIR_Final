@@ -60,7 +60,13 @@ def rd(p):
 
 
 def wr(p, rows, cols=None):
-    cols = cols or (list(rows[0].keys()) if rows else ["empty"])
+    if cols is None:                                # union of keys in first-seen order (rows may differ)
+        cols = []
+        for r in rows:
+            for k in r:
+                if k not in cols:
+                    cols.append(k)
+    cols = cols or ["empty"]
     with open(p, "w", newline="") as f:
         w = csv.DictWriter(f, cols, extrasaction="ignore")
         w.writeheader()
