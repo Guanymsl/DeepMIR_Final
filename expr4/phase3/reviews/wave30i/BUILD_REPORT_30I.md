@@ -232,3 +232,24 @@ The procedure is the same as for wave 29.
 4. **After deploy.** The next tick should submit `e4x_W30I_WS4_EVAL` to the fourth node, and the qualification takes about 30 min.
    - Check its `checks.json` sha_vs (100/100 equal) and the launcher peaks.
    - Then check that the smoke's `*_le_12.8gb` / `*_le_13.6gb` checks pass.
+
+## Wave 30i-Bp rev 2 (review P30IBP B1, fix (b)): third-GPU training qualification
+
+- New item W30I_WS3_SMOKE: the exact W30I_WS4_SMOKE recipe on lane 2 (third GPU).
+  - Real G4 DDPO + NFT, 3 rounds each, resume, EVD, `*_le_12.8gb` / `*_le_13.6gb` checks.
+  - 12 GB / 8 CPUs, wave-27a watchdog launcher, priority 899, after [X00_devset].
+- XM DDPO s42-s44 wait for its PASS (lane_set after_add).
+- **Note (coordinator decision): the lane-2 inference-only rule is lifted for the three XM DDPO items only.**
+  - It applies only after W30I_WS3_SMOKE PASSes.
+  - ws3 has the same hardware as ws4 (RTX 5070 Ti 16 GB, about 27 GB node RAM), and ws4 has trained since W30I_WS4_SMOKE
+    PASSed.
+  - A smoke FAIL is not retried; XM DDPO then stays blocked until a reviewed change.
+- p24 lane-2 analogue of the P30I M1 rule: a lane_set move to lane 2, or a new lane-2 training-type item, needs
+  W30I_WS3_SMOKE in its after. Negative tests are included.
+- Build: manifest ec288706…, spec cbe0a543…, plan 1542ffa9…; source bcbb77f, re-pinned to the 18:07:25Z snapshot (same plan
+  ca2226e1 / SHA256SUMS 64341c4e).
+- Results:
+  - dry run PASS (193 identical decisions plus 6 moved items checked; fake deploy / duplicate / rollback PASS);
+  - negative tests 11/11;
+  - replay: 0 pre-existing items later in 12 cases, lane-2 slack 1.7-6.9 h, deploy by 21:30Z.
+- Details: `wave30ibp/ETA_30IBP_REV2.md`.

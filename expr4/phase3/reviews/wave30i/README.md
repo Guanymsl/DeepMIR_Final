@@ -13,3 +13,7 @@
   trainings: DDPO arm to lane 2 (third GPU; same-node Base = the Base clips of P3EL_R1_s42_u200), NFT arm to lane 3 after
   both W30I items and the new P2_WS4_base_evd. Each moved item gets a new review on this bundle; the superseded review is
   backed up and restored by the rollback. Replay: `wave30ibp/ETA_30IBP.md` (0 delay to existing items).
+- Wave 30i-Bp rev 2 (commit bcbb77f, manifest ec288706…, new plan 1542ffa9…; review P30IBP B1 fix (b)): the new
+  W30I_WS3_SMOKE (the W30I_WS4_SMOKE recipe on lane 2) gates XM DDPO s42-s44. The lane-2 inference-only rule is lifted
+  for those three items only, conditional on its PASS. p24 refuses a lane-2 training item without it. Replay:
+  `wave30ibp/ETA_30IBP_REV2.md` (0 delay; deploy by 21:30Z). Rev 1 (4e2bb1fb) is superseded.

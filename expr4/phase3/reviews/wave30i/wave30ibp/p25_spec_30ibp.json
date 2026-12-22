@@ -1,5 +1,5 @@
 {
- "note": "Wave 30i-Bp (XM_EPS_PREREG_AMENDMENT_1 98a3d10 and _1B 318d268, both pushed before any XM record; on top of the live wave-30i rev 2, no controller code change): lane_set moves the six not-yet-started XM trainings off the RTX 5090: XM DDPO s42-s44 -> lane 2 (third GPU, qualified in wave 27a), after += P3EL_R1_s42_u200 (PASS; its Base clips are the arm's same-node D100 Base, X01b protocol, reused, no new GPU run); XM NFT s42-s44 -> lane 3 (fourth GPU), after += W30I_WS4_EVAL, W30I_WS4_SMOKE, P2_WS4_base_evd (all must PASS). Each moved item: Slurm 40 GB / 6 CPUs -> 12 GB / 6 CPUs (same trainer types: card 10.87-10.93 GB, tree 6.0-6.8 GB on a 5070 Ti with EVD), the isolated shared CLAP env, a new review on this bundle (wave-27a watchdog launcher); the superseded review is backed up and restored by the rollback. The YAMLs change only controller.lane, the card words of question and one comment (pinned by test_w26j_seed_reps). New item P2_WS4_base_evd (lane 3, priority 12): 1.5 Base D100 k0 CFG 1 50 steps, embeddings on; sha / max diff vs the second GPU's Base for information. max_active 6 -> 8. Replay (sim30b, 17:33:59Z): 0 non-filler and 0 filler items start or end later in the 0.9 / 1.0 / 1.15 cases; first lane-2 non-filler start 6.4-8.4 h after the last XM DDPO. SFT trainings and option B are not included.",
+ "note": "Wave 30i-Bp (XM_EPS_PREREG_AMENDMENT_1 98a3d10 and _1B 318d268, both pushed before any XM record; on top of the live wave-30i rev 2, no controller code change): lane_set moves the six not-yet-started XM trainings off the RTX 5090: XM DDPO s42-s44 -> lane 2 (third GPU), after += P3EL_R1_s42_u200 (PASS; its Base clips are the arm's same-node D100 Base, X01b protocol, reused, no new GPU run) and W30I_WS3_SMOKE (new, review P30IBP B1 fix (b): the W30I_WS4_SMOKE recipe on lane 2, priority 899, 12 GB / 8 CPUs, after X00_devset; the lane-2 inference-only rule is lifted for the XM DDPO arm only, conditional on its PASS); XM NFT s42-s44 -> lane 3 (fourth GPU), after += W30I_WS4_EVAL, W30I_WS4_SMOKE, P2_WS4_base_evd (all must PASS). Each moved item: Slurm 40 GB / 6 CPUs -> 12 GB / 6 CPUs (same trainer types: card 10.87-10.93 GB, tree 6.0-6.8 GB on a 5070 Ti with EVD), the isolated shared CLAP env, a new review on this bundle (wave-27a watchdog launcher); the superseded review is backed up and restored by the rollback. The YAMLs change only controller.lane, the card words of question and one comment (pinned by test_w26j_seed_reps). New item P2_WS4_base_evd (lane 3, priority 12): 1.5 Base D100 k0 CFG 1 50 steps, embeddings on; sha / max diff vs the second GPU's Base for information. p24: a new lane-2 training item or a lane_set move to lane 2 must have W30I_WS3_SMOKE in after. max_active 6 -> 8. Replay (sim30b): 0 existing items start or end later in the 0.9 / 1.0 / 1.15 cases (deploy by 21:30Z, review P30IBP M1). SFT trainings and option B are not included.",
  "phase": "24",
  "wave": "30ibp",
  "order_wave": "24a",
@@ -2642,6 +2642,11 @@
    "exp_prefix": "P2_WS4_base_evd",
    "lane": 3,
    "priority": 12
+  },
+  {
+   "exp_prefix": "W30I_WS3_SMOKE",
+   "lane": 2,
+   "priority": 899
   }
  ],
  "lane_set": {
@@ -2661,7 +2666,8 @@
     }
    ],
    "after_add": [
-    "e4x_P3EL_R1_s42_u200"
+    "e4x_P3EL_R1_s42_u200",
+    "e4x_W30I_WS3_SMOKE"
    ],
    "shared_clap": true
   },
@@ -2681,7 +2687,8 @@
     }
    ],
    "after_add": [
-    "e4x_P3EL_R1_s42_u200"
+    "e4x_P3EL_R1_s42_u200",
+    "e4x_W30I_WS3_SMOKE"
    ],
    "shared_clap": true
   },
@@ -2701,7 +2708,8 @@
     }
    ],
    "after_add": [
-    "e4x_P3EL_R1_s42_u200"
+    "e4x_P3EL_R1_s42_u200",
+    "e4x_W30I_WS3_SMOKE"
    ],
    "shared_clap": true
   },
