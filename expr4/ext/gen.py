@@ -72,12 +72,19 @@ def resolve_model(cfg: dict, spec: str, policy=None) -> dict:
     A checkpoint is accepted only when META.json, sha256(state.pt) and the run's STATUS.json record agree; formal
     checkpoints must also carry the formal train fingerprint, the policy's LoRA layout and LoRA init."""
     import train as T
-    p3 = P3_SPEC.match(spec)
+    from ext import sft as SFT                       # wave 28 (SFT_PREREG): sftp3:<ID>:<pick>, generator consistency
+    want_w = ((cfg.get("train") or {}).get("acestep") or {}).get("weights_sha256")
+    if policy is not None and want_w is not None and getattr(policy, "checkpoint_sha256", want_w) != want_w:
+        raise RuntimeError(f"model spec {spec!r}: the policy's DiT weights are not the pinned {want_w[:12]}")
+    p3, p3e = P3_SPEC.match(spec), P3E_SPEC.match(spec)
+    if (p3 or p3e) and SFT.is_sft(cfg):
+        raise ValueError(f"model spec {spec!r}: Phase 3 / P3E runs are ACE-Step 1.5 Base, not the SFT generator")
     if p3:
         return resolve_p3(cfg, spec, p3.group(1), p3.group(2), policy)
-    p3e = P3E_SPEC.match(spec)
     if p3e:
         return resolve_p3e(cfg, spec, p3e.group(1), p3e.group(2), int(p3e.group(3)), policy)
+    if spec.startswith("sftp3:"):
+        return SFT.resolve_sftp3(cfg, spec, policy)
     if spec == "base":
         out = {"spec": spec, "kind": "base", "method": None, "round": None, "dir": None}
         if policy is not None:
@@ -104,7 +111,11 @@ def resolve_model(cfg: dict, spec: str, policy=None) -> dict:
         kind = "ext"
     else:
         raise ValueError(f"unknown model spec {spec!r} (base | ddpo_u200 | nft_r050 | ext:<ID>:rXXX | rep:<ID>:nft_u200 | "
-                         "p3:<ID>:ema_u50 | p3:<ID>:raw_u50 | p3e:<ID>:ema_u200 | p3e:<ID>:raw_u200)")
+                         "p3:<ID>:ema_u50 | p3:<ID>:raw_u50 | p3e:<ID>:ema_u200 | p3e:<ID>:raw_u200 | sftp3:<ID>:<pick>)")
+    if SFT.is_sft(cfg) and kind != "ext":
+        raise ValueError(f"model spec {spec!r}: the formal / replicate runs are ACE-Step 1.5 Base, not the SFT generator")
+    if kind == "ext":
+        SFT.check_same_generator(SFT.model_config(cfg), SFT.run_model_config(run), f"model {spec}")
     d = run / "checkpoints" / T.ckpt_name(r)
     st = C.read_json(run / "STATUS.json", {})
     problems = []

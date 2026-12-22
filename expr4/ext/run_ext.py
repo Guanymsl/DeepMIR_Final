@@ -29,6 +29,16 @@ p3e:<ID>:<pick> models (the P3E u100 / u200 EMA / raw LoRA, ext/gen.resolve_p3e)
 sha256 as the clips of another item.
 Wave 27b (phase3/docs/V1E_PREREG.md): v1e_calibration (V1E_CAL; top-level `backend: acestep_v1`) and v1e_train
 (V1E_smoke, V1E_nft_mean_*): ext/v1e.py; figs_report (FIGS_*: read-only figures of finished statistics): ext/figs27b.py.
+Wave 28 (phase3/docs/SFT_PREREG.md): a top-level `generator: acestep_v15_sft` (types sft.GENERATOR_TYPES) swaps the DiT
+folder + pinned weights sha256 into cfg.train.acestep before anything else (ext/sft.apply_generator; train fingerprint);
+sft_calibration (SFT_CAL) / sft_p3_train (SFT_R0/R1/R2_*, SFT_SMK_p3): ext/sft.py; p3_test / gen_eval accept
+sftp3:<ID>:<pick> (and p3_test p3e:<ID>:<pick>) specs; xgen_report (XGEN_*: cross-generator statistics, figures and
+local blind packs): ext/xgen.py. An experiment with `generator` adds ext/sft.py to its code_sha256. v1p3_train (V1_R0/R1_*,
+V1_SMK_p3; top-level `backend: acestep_v1`): the same single-job P3E recipe on ACE-Step v1 (ext/sft.py profiles).
+v1e_train also trains the 1.5 Base / SFT DiT with the MEANO reward (ext/v1e.py, SFT_PREREG F1 / F2).
+`requires_pass: [<ID>, ...]` (any type): the job refuses to start (NonRetryableError, nothing computed) unless every
+listed item's STATUS.json is a real PASS (not --mock-rm / --limit-*); used with controller after_ended chains so a
+failed prerequisite ends its dependants quickly instead of stopping the chain.
 """
 from __future__ import annotations
 
@@ -87,6 +97,10 @@ HANDLERS = {
     "v1e_calibration": "ext.v1e:run_calibration",                # wave 27b V1E (phase3/docs/V1E_PREREG.md)
     "v1e_train": "ext.v1e:run_train",
     "figs_report": "ext.figs27b:run",                            # wave 27b: read-only figures of finished statistics
+    "sft_calibration": "ext.sft:run_calibration",                # wave 28 SFT (phase3/docs/SFT_PREREG.md)
+    "sft_p3_train": "ext.sft:run_train",
+    "v1p3_train": "ext.sft:run_train",                           # wave 28 F3 / F4: the same recipe on ACE-Step v1
+    "xgen_report": "ext.xgen:run",                               # wave 28: cross-generator statistics / figures
 }
 CODE_FILES = ["ext/__init__.py", "ext/run_ext.py", "ext/gen.py", "ext/score.py", "ext/devset.py", "ext/probe.py",
               "ext/bon.py", "ext/uncert.py", "common.py", "eval.py", "eval_common.py", "inference.py", "reward.py",
@@ -133,8 +147,17 @@ P3E_GEN_CODE = ["ext/p3e.py"] + P3_GEN_CODE
 TRAINER_CODE.update({"v1e_calibration": ["ext/v1e.py", "ext/p3_calib.py", "ext/p3_eval.py", "ext/p3_train.py"] + _P3_COMMON,
                      "v1e_train": ["ext/v1e.py", "algorithms/diffusion_nft.py"] + _P3_COMMON,
                      "figs_report": ["ext/figs27b.py"]})
-BACKEND_TYPES = ("gen_eval", "p3_test", "v1e_calibration")  # types that accept a top-level `backend:` (train_variant:
-#                                          overrides.backend); p3_test since wave 27a (V1C), v1e_calibration since 27b
+# wave 28: SFT (the P3E recipe code + ext/sft.py; xgen reads finished records only)
+TRAINER_CODE.update({"sft_calibration": ["ext/sft.py", "ext/v1e.py", "ext/p3_calib.py", "ext/p3_eval.py",
+                                         "ext/p3_train.py"] + _P3_COMMON,
+                     "sft_p3_train": ["ext/sft.py"] + _P3E + ["ext/v1e.py", "algorithms/diffusion_nft.py"],
+                     "v1p3_train": ["ext/sft.py"] + _P3E + ["ext/v1e.py", "algorithms/diffusion_nft.py"],
+                     "xgen_report": ["ext/xgen.py", "ext/figs27b.py", "ext/p3_eval.py", "ext/p3_metrics.py",
+                                     "ext/p3_math.py"]})
+SFT_CODE = ["ext/sft.py"] + P3E_GEN_CODE + ["ext/v1e.py"]          # generator override / sftp3 / p3e loaders
+BACKEND_TYPES = ("gen_eval", "p3_test", "v1e_calibration", "v1p3_train")  # types that accept a top-level `backend:`
+#    (train_variant: overrides.backend); p3_test since wave 27a (V1C), v1e_calibration since 27b, v1p3_train since 28
+REQUIRES_KEY = "requires_pass"                     # wave 28: see the module docstring (run_experiment, check_requires)
 
 
 def handler(kind: str):
@@ -174,7 +197,12 @@ def p3e_gen_models(exp: dict | None) -> list[str]:
 def optional_code(exp: dict | None) -> list[str]:
     """Extra code files of a train_variant experiment whose overrides (or any variant's) use an opt-in module
     (OPTIONAL_TRAINER_CODE), of a gen_eval experiment with p3:<ID>:<pick> models (P3_GEN_CODE) or with
-    p3e:<ID>:<pick> models (P3E_GEN_CODE, wave 27a); [] for every other experiment."""
+    p3e:<ID>:<pick> models (P3E_GEN_CODE, wave 27a); wave 28: any experiment with a top-level `generator` or a
+    p3e: / sftp3: spec among its p3_test baselines / gen_eval models (SFT_CODE); [] for every other experiment."""
+    if exp and (exp.get("generator") or any(str(v).startswith(("sftp3:", "p3e:")) for v in
+                                            (exp.get("baselines") or {}).values() if exp.get("type") == "p3_test")):
+        base = optional_code({k: v for k, v in exp.items() if k != "generator"}) if exp.get("type") == "gen_eval" else []
+        return base + [f for f in SFT_CODE if f not in base]
     if p3e_gen_models(exp):
         return list(P3E_GEN_CODE)
     if p3_gen_models(exp):
@@ -202,6 +230,14 @@ def resolve(exp_id: str, root=None, mock_rm=False, limit_prompts=None, limit_rou
     cfg = C.load_config(root=root)
     if not cfg.get("root"):
         raise RuntimeError("data root unknown: pass --root or set $EXPR4_ROOT")
+    if "generator" in exp:                     # wave 28: ACE-Step 1.5 SFT (ext/sft.py, SFT_PREREG.md)
+        from ext import sft as SFT
+        if exp["type"] not in SFT.GENERATOR_TYPES or "backend" in exp:
+            raise ValueError(f"{exp_id}: top-level generator is accepted for {SFT.GENERATOR_TYPES} (not with backend)")
+        if exp["type"] in ("train_variant", "v1e_train") and any("backend" in (v.get("overrides") or {}) for v in
+                                                                [exp] + list(exp.get("variants") or [])):
+            raise ValueError(f"{exp_id}: generator and overrides.backend exclude each other")
+        SFT.apply_generator(cfg, exp["generator"])
     if "backend" in exp:                       # ACE-Step v1 generation / evaluation (PHASE2_V1_IMPL.md)
         if exp["type"] not in BACKEND_TYPES or exp["backend"] != "acestep_v1":
             raise ValueError(f"{exp_id}: top-level backend {exp['backend']!r} is only accepted as acestep_v1 for "
@@ -272,6 +308,24 @@ def verify_outputs(cfg: dict, prev: dict) -> tuple[bool, list[str], int]:
 
 
 # ---------------------------------------------------------------------------------------------------- main
+def check_requires(root, exp: dict) -> None:
+    """requires_pass: every listed item has a real PASS STATUS.json (else NonRetryableError before any work)."""
+    from algorithms import NonRetryableError
+    req = exp.get(REQUIRES_KEY)
+    if req is None:
+        return
+    if not isinstance(req, list) or not req or not all(isinstance(x, str) and x and "/" not in x for x in req):
+        raise ValueError(f"{exp.get('id')}: {REQUIRES_KEY} must be a non-empty list of experiment ids")
+    bad = []
+    for x in req:
+        st = C.read_json(Path(root) / "ext" / x / "STATUS.json", {}) or {}
+        if st.get("state") != "PASS" or st.get("mock_rm") or st.get("limited"):
+            bad.append(f"{x}: {st.get('state')!r}" + (" (plumbing run)" if st.get("mock_rm") or st.get("limited") else ""))
+    if bad:
+        raise NonRetryableError(f"{exp.get('id')}: prerequisite(s) not a real PASS: {'; '.join(bad)} "
+                                f"({REQUIRES_KEY}; nothing was computed)")
+
+
 def _peaks(mon) -> dict:
     tp = C.torch_peaks(reset=False)
     pk = mon.stop() if mon else {}
@@ -327,11 +381,12 @@ def run_experiment(exp_id: str, root=None, mock_rm=False, limit_prompts=None, li
             base["notes"].append(f"previous PASS did not verify ({len(problems)} problems); rerun")
         C.archive_status(out)
         C.write_status(out, "RUNNING", stage, **base)
+        check_requires(root, exp)                      # wave 28: before any GPU / scorer work
         mon = C.ResourceMonitor(every=2.0, gpu_every=15.0).start()
         C.torch_peaks(reset=True)
         fn = handler(exp["type"])
         log(f"{exp_id}: {exp['type']} (mock_rm={mock_rm}, limited={limited})")
-        res = fn(cfg, exp, out, log) or {}
+        res = fn(cfg, {k: v for k, v in exp.items() if k != REQUIRES_KEY}, out, log) or {}
         counts, expected = dict(res.get("counts") or {}), dict(res.get("expected") or {})
         failed = list(res.get("failed") or [])
         if counts != expected:

@@ -448,9 +448,10 @@ def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int
         x["backend"] = name
         changed.append("backend")
     if "reward" in ov:                                  # wave 27b V1E (ext/v1e.py): the Mean Ensemble training reward
-        from ext import v1e as V1E
-        if method != "diffusion_nft" or ov.get("backend") != "acestep_v1":
-            raise ValueError("override reward applies to diffusion_nft with backend acestep_v1 only (V1E_PREREG.md)")
+        from ext import v1e as V1E                      # wave 28 (SFT_PREREG F1 / F2): also the 1.5 Base / SFT DiT
+        if method != "diffusion_nft" or ov.get("backend") not in (None, "acestep_v1"):
+            raise ValueError("override reward applies to diffusion_nft (backend acestep_v1 or the 1.5 train section) "
+                             "only (V1E_PREREG.md, SFT_PREREG.md)")
         extra = sorted(set(ov) - set(V1E.WITH_REWARD))
         if extra:
             raise ValueError(f"override reward cannot be combined with {extra} (allowed {list(V1E.WITH_REWARD)})")
@@ -790,6 +791,9 @@ class ExtTrainer(T.Trainer):
         ar = self.x.get("adaptive_reference")
         if ar and ar.get("controller") in AR_V2_CONTROLLERS:        # V2 controllers: record the module (only then)
             f = HERE / "adaptive_ref_v2.py"
+            rec[C._code_name(f)] = hashlib.sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+        if self.cfg["train"]["acestep"].get("weights_sha256") is not None:   # wave 28: the generator override module
+            f = HERE / "sft.py"
             rec[C._code_name(f)] = hashlib.sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
         if self.x.get("reward") is not None:                        # V1E runs: the reward modules (only then)
             for name in ("v1e.py", "p3_math.py", "p3_reward.py"):
@@ -1170,9 +1174,10 @@ class ExtTrainer(T.Trainer):
     def shared_round0(self) -> None:
         """Round 0 is the Base model (B = 0) on the formal validation seeds, identical for every variant: the formal
         runs/_shared_round0 clips are copied (sha256-checked) instead of regenerated; nothing is written there.
-        backend acestep_v1: the formal round 0 is another model, so the run generates its own (_own_round0)."""
+        backend acestep_v1: the formal round 0 is another model, so the run generates its own (_own_round0); wave 28:
+        so does a run on another 1.5 DiT (generator override: train.acestep.weights_sha256 set, ext/sft.py)."""
         from algorithms import NonRetryableError
-        if self.x.get("backend") == "acestep_v1":
+        if self.x.get("backend") == "acestep_v1" or self.cfg["train"]["acestep"].get("weights_sha256") is not None:
             return self._own_round0()
         p = self.policy
         shared = Path(self.rt.get("round0_dir") or C.path(self.cfg, "runs", "_shared_round0", "val", "round_000"))
@@ -1195,7 +1200,7 @@ class ExtTrainer(T.Trainer):
                           extension_lora_init_sha256=p.lora_sha256(ref))
 
     def _own_round0(self) -> None:
-        """v1 backend: zero-effect check of the initial LoRA (as Trainer.shared_round0), then the Base clips (B = 0,
+        """v1 backend (wave 28: or the SFT DiT): zero-effect check of the initial LoRA (as Trainer.shared_round0), then the Base clips (B = 0,
         formal validation seeds) generated into this run's val/round_000."""
         from algorithms import NonRetryableError
         p = self.policy
@@ -1208,7 +1213,8 @@ class ExtTrainer(T.Trainer):
         rows = self._val_generate(out, 0, p.reference_state)
         C.write_csv(out / "val_m3.csv", rows, T.VAL_FIELDS)
         C.write_json(out / "COMPLETE.json", {
-            "round": 0, "n": len(rows), "backend": "acestep_v1", "lora_init_sha256": p.lora_sha256(p.reference_state),
+            "round": 0, "n": len(rows), "backend": self.x.get("backend") or self.cfg["train"]["acestep"]["model_config"],
+            "lora_init_sha256": p.lora_sha256(p.reference_state),
             "lora_sha256": p.lora_sha256(p.reference_state), "fingerprint": self.fp, "zero_effect": ze,
             "ids": [v["sample_id"] for v in self.val_rows], "prompts_sha256": self._val_prompts_sha(),
             "data_lock_sha256": self.lock_sha, "gpu": p.gpu_name(), "generated_by": self.method,
@@ -1460,6 +1466,14 @@ def policy_config_problems(policy, cfg: dict) -> list[str]:
             out.append(f"policy LoRA targets {plc['target_modules']} != config {lc['target_modules']}")
     if any(p.dtype != torch.float32 for p in getattr(policy, "lora_params", [])):
         out.append("LoRA master weights are not fp32")
+    if (tc.get("ext") or {}).get("backend") != "acestep_v1":    # wave 28 (SFT_PREREG): the DiT checkpoint of the config
+        pm = getattr(policy, "acestep_model_config", None)
+        if pm is not None and pm != a["model_config"]:
+            out.append(f"policy DiT {pm} != config {a['model_config']}")
+        want = a.get("weights_sha256")                        # set by a generator override (ext/sft.py) only;
+        if want is not None and getattr(policy, "checkpoint_sha256", None) != want:   # a policy without the record fails
+            out.append(f"policy DiT weights sha256 {str(getattr(policy, 'checkpoint_sha256', ''))[:12]} != pinned "
+                       f"{str(want)[:12]}")
     return out
 
 
