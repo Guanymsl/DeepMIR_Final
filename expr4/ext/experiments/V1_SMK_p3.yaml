@@ -15,11 +15,10 @@ requires_pass:
 - V1E_CAL
 controller:
   lane: 0
-  priority: 305
+  priority: 304
   minutes: 60
   mem_gb: 48
   cpus: 8
   after: []
   after_ended:
-  - SFT_SMK_p3
   - V1E_CAL

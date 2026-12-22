@@ -28,13 +28,34 @@ expected:
   evd: true
 minutes_estimate: 41
 requires_pass:
-- SFT_SMK_mo
+- BASE_SMK_mo
 controller:
   lane: 0
-  priority: 318
+  priority: 319
   minutes: 100
   mem_gb: 40
   cpus: 6
   after: []
   after_ended:
-  - SFT_DDPO_s44
+  - BASE_SMK_mo
+  - P3E_R1_s44_S5
+  - P3E_R2_s42_S5
+  - P3E_R2_s43_S5
+  - P3E_R2_s44_S5
+  - P3E_R3_s42_S5
+  - P3E_R3_s43_S5
+  - P3E_R3_s44_S5
+  - P3E_TEST_R0_s42
+  - P3E_TEST_R0_s43
+  - P3E_TEST_R0_s44
+  - P3E_TEST_R1_s42
+  - P3E_TEST_R1_s43
+  - P3E_TEST_R1_s44
+  - P3E_TEST_R2_s42
+  - P3E_TEST_R2_s43
+  - P3E_TEST_R2_s44
+  - P3E_TEST_R3_s42
+  - P3E_TEST_R3_s43
+  - P3E_TEST_R3_s44
+  - V1E_nft_mean_s43
+  - V1E_nft_mean_s44

@@ -13,10 +13,32 @@ requires_pass:
 - V1_SMK_p3
 controller:
   lane: 0
-  priority: 331
+  priority: 332
   minutes: 420
   mem_gb: 48
   cpus: 8
   after: []
   after_ended:
-  - V1_R1_s43
+  - V1E_CAL
+  - V1_SMK_p3
+  - P3E_R1_s44_S5
+  - P3E_R2_s42_S5
+  - P3E_R2_s43_S5
+  - P3E_R2_s44_S5
+  - P3E_R3_s42_S5
+  - P3E_R3_s43_S5
+  - P3E_R3_s44_S5
+  - P3E_TEST_R0_s42
+  - P3E_TEST_R0_s43
+  - P3E_TEST_R0_s44
+  - P3E_TEST_R1_s42
+  - P3E_TEST_R1_s43
+  - P3E_TEST_R1_s44
+  - P3E_TEST_R2_s42
+  - P3E_TEST_R2_s43
+  - P3E_TEST_R2_s44
+  - P3E_TEST_R3_s42
+  - P3E_TEST_R3_s43
+  - P3E_TEST_R3_s44
+  - V1E_nft_mean_s43
+  - V1E_nft_mean_s44

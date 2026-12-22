@@ -23,4 +23,7 @@ controller:
   after_ended:
   - SFT_TEST_R0_s44
   - SFT_R1_s44
+  - SFT_R0_s44
+  - SFT_R0_s42
+  - SFT_R1_s42
   ws2_shared_clap: true

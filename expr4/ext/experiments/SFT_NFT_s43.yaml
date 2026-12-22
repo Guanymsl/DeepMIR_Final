@@ -31,10 +31,31 @@ requires_pass:
 - SFT_SMK_tv
 controller:
   lane: 0
-  priority: 309
+  priority: 310
   minutes: 90
   mem_gb: 40
   cpus: 6
   after: []
   after_ended:
-  - SFT_R1_s42
+  - SFT_SMK_tv
+  - P3E_R1_s44_S5
+  - P3E_R2_s42_S5
+  - P3E_R2_s43_S5
+  - P3E_R2_s44_S5
+  - P3E_R3_s42_S5
+  - P3E_R3_s43_S5
+  - P3E_R3_s44_S5
+  - P3E_TEST_R0_s42
+  - P3E_TEST_R0_s43
+  - P3E_TEST_R0_s44
+  - P3E_TEST_R1_s42
+  - P3E_TEST_R1_s43
+  - P3E_TEST_R1_s44
+  - P3E_TEST_R2_s42
+  - P3E_TEST_R2_s43
+  - P3E_TEST_R2_s44
+  - P3E_TEST_R3_s42
+  - P3E_TEST_R3_s43
+  - P3E_TEST_R3_s44
+  - V1E_nft_mean_s43
+  - V1E_nft_mean_s44

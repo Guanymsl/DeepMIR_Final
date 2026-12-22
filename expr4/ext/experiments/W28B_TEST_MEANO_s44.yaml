@@ -12,10 +12,10 @@ reuse_formal: false
 minutes_estimate: 10
 controller:
   lane: 0
-  priority: 323
+  priority: 324
   minutes: 45
   mem_gb: 40
   cpus: 6
   after: []
   after_ended:
-  - W28B_TEST_MEANO_s43
+  - BASE_MEANO_s44

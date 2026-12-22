@@ -24,10 +24,8 @@ expected: {}
 minutes_estimate: 14
 controller:
   lane: 0
-  priority: 302
+  priority: 300
   minutes: 45
   mem_gb: 48
   cpus: 8
   after: []
-  after_ended:
-  - W28B_TEST_DDPO

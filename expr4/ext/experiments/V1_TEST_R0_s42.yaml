@@ -23,4 +23,5 @@ controller:
   after_ended:
   - SFT_TEST_MEANO_s44
   - V1_R0_s42
+  - V1_R1_s42
   ws2_shared_clap: true

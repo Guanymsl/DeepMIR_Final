@@ -14,7 +14,7 @@ reuse_formal: false
 minutes_estimate: 19
 controller:
   lane: 0
-  priority: 300
+  priority: 305
   minutes: 75
   mem_gb: 40
   cpus: 6

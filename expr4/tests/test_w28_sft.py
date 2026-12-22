@@ -27,11 +27,17 @@ SEEDS = (42, 43, 44)
 FORBIDDEN = ("bach" + "elor1", "icc" + "id", "/shared/", "/home/", "c:" + "/users", "app" + "data")   # split on purpose
 HEADER = "# wave 28 (phase3/docs/SFT_PREREG.md)"
 NEW = sorted(p.stem for p in EXP.glob("*.yaml") if p.read_text(encoding="utf-8").startswith(HEADER))
-# lane-0 main items that surely end (every `after` dep recorded PASS in the 09:19Z ledger): the heavy-chain barrier
-BARRIER = ({f"P3E_TEST_R{a}_s{s}" for a in range(4) for s in SEEDS} | {"P2_V1D_ddpo_formal_s43", "P2_V1D_ddpo_formal_s44"}
-           | {f"V1E_nft_mean_s{s}" for s in SEEDS})
-# other existing items wave 28 may wait for (recorded PASS at 09:19Z, or surely ending)
-ENDED_OK = BARRIER | {"X00_devset", "P3E_R0_s42_S5", "P3E_R1_s42_S5", "V1E_CAL"}
+# lane-0 main items not recorded at the 11:20Z snapshot that surely end (every `after` dep recorded PASS): the barrier
+# every wave-28 lane-0 training waits for (rev 2)
+BARRIER = ({"P3E_R1_s44_S5"} | {f"P3E_R{a}_s{s}_S5" for a in (2, 3) for s in SEEDS}
+           | {f"P3E_TEST_R{a}_s{s}" for a in range(4) for s in SEEDS} | {"V1E_nft_mean_s43", "V1E_nft_mean_s44"})
+# other existing items wave 28 may wait for (recorded PASS at 11:20Z, or surely ending)
+ENDED_OK = BARRIER | {"X00_devset", "P3E_R0_s42_S5", "P3E_R1_s42_S5", "V1E_CAL"} | {f"P3E_TEST_STATS_s{s}" for s in SEEDS}
+PRE = ["SFT_SMK_tv", "SFT_SMK_p3", "BASE_SMK_mo", "SFT_SMK_mo", "V1_SMK_p3", "W28B_TEST_NFT", "W28B_TEST_DDPO"]
+L0_ORDER = (PRE + [f"SFT_{a}_s{s}" for s in SEEDS for a in ("NFT", "R0", "R1")] + [f"SFT_DDPO_s{s}" for s in SEEDS]
+            + [f"BASE_MEANO_s{s}" for s in SEEDS] + [f"W28B_TEST_MEANO_s{s}" for s in SEEDS]
+            + [f"SFT_MEANO_s{s}" for s in SEEDS] + [f"V1_{a}_s{s}" for s in SEEDS for a in ("R0", "R1")]
+            + [f"SFT_R2_s{s}" for s in SEEDS])
 NOT_SURE = ("V1C_TEST_DDPO_", "V1C_STATS_DDPO", "V1E_TEST_")                 # need a V1D / V1E PASS: may never end
 CAL = {"stats": {"m3": {"mean": -0.8, "std": 0.7}, "ce": {"mean": 6.0, "std": 1.2}, "pq": {"mean": 7.4, "std": 0.7},
                  "ab_raw": {"mean": 0.0, "std": 0.9}}, "n": 200, "_sha256": "c" * 64}
@@ -66,7 +72,7 @@ def chain(lane):
 
 # ---------------------------------------------------------------------------------------------------- YAMLs
 def test_wave28_yamls_well_formed():
-    assert len(NEW) == 81
+    assert len(NEW) == 82
     stems = {p.stem for p in EXP.glob("*.yaml")}
     order = json.loads((EXP / "ORDER.json").read_text(encoding="utf-8"))
     old = (stems - set(NEW)) | {x["exp_prefix"] for x in order["items"]}
@@ -89,23 +95,41 @@ def test_wave28_yamls_well_formed():
         assert not any(w in txt for w in FORBIDDEN), i
 
 
+def _deps(i):
+    c = load(i)["controller"]
+    return set(c["after"]) | set(c.get("after_ended", []))
+
+
+def _upstream(i):
+    out, todo = set(), [i]
+    while todo:
+        for d in _deps(todo.pop()):
+            if d in set(NEW) and d not in out:
+                out.add(d)
+                todo.append(d)
+    return out
+
+
 def test_wave28_dependencies_cannot_deadlock_or_block_main():
     """No fallible `after` (only X00_devset, PASS); after_ended only on wave-28 items or existing items that surely end;
     nothing waits for the v1 DDPO / V1E chains (whose items can be stopped forever); no existing item depends on wave 28;
-    lane 0 and lane 2 are strict chains (one wave-28 job per lane at a time)."""
+    every requires_pass item is also waited for; lane 2 is a strict chain; lane 0 has no chain (rev 2, review P28 M3):
+    short items wait only for their own prerequisites, every training only for the barrier + its requires_pass items."""
     new = set(NEW)
     for i in NEW:
-        c = load(i)["controller"]
+        e = load(i)
+        c = e["controller"]
         assert set(c["after"]) <= {"X00_devset"}, i
         for d in c.get("after_ended", []):
             assert d in new or d in ENDED_OK, (i, d)
             assert not d.startswith(NOT_SURE), (i, d)
+        assert set(e.get("requires_pass", [])) <= set(c.get("after_ended", [])), i
     for p in EXP.glob("*.yaml"):
         if p.stem in new:
             continue
         c = (yaml.safe_load(p.read_text(encoding="utf-8")) or {}).get("controller") or {}
         assert not (set(c.get("after") or []) | set(c.get("after_ended") or [])) & new, p.stem
-    for lane in (0, 2):
+    for lane in (2,):
         items = chain(lane)
         for k, e in enumerate(items):
             ae = e["controller"].get("after_ended", [])
@@ -115,14 +139,46 @@ def test_wave28_dependencies_cannot_deadlock_or_block_main():
                 assert ae[0] == items[k - 1]["id"], e["id"]
             assert [d for d in ae if d in new and load(d)["controller"]["lane"] == lane] == ([items[k - 1]["id"]]
                                                                                             if k else []), e["id"]
-    l0 = [e["id"] for e in chain(0)]
-    assert l0[:6] == ["W28B_TEST_NFT", "W28B_TEST_DDPO", "SFT_SMK_tv", "SFT_SMK_mo", "SFT_SMK_p3", "V1_SMK_p3"]
-    first_heavy = load("SFT_NFT_s42")["controller"]["after_ended"]
-    assert BARRIER <= set(first_heavy)
-    assert l0[6:15] == [f"SFT_{a}_s{s}" for s in SEEDS for a in ("NFT", "R0", "R1")]       # interleaved by seed
-    assert l0[-3:] == ["SFT_R2_s42", "SFT_R2_s43", "SFT_R2_s44"]                           # R2 last (first cut)
-    assert l0.index("V1_R0_s42") > l0.index("SFT_MEANO_s44")                               # F3/F4 after F1/F2
+    l0 = sorted((load(i) for i in NEW if load(i)["controller"]["lane"] == 0), key=lambda e: e["controller"]["priority"])
+    assert [e["id"] for e in l0] == L0_ORDER                                    # importance order (SFT_PREREG section 8)
+    assert [e["controller"]["priority"] for e in l0] == list(range(300, 300 + len(L0_ORDER)))
+    lane0 = set(L0_ORDER)
+    for e in l0:
+        i, ae = e["id"], e["controller"].get("after_ended", [])
+        if i in PRE:                                                            # short: own prerequisites only
+            assert set(ae) <= {"SFT_CAL", "V1E_CAL"} and not set(ae) & lane0, i
+        elif i.startswith("W28B_TEST_MEANO_s"):
+            assert ae == [f"BASE_MEANO_s{i[-2:]}"], i
+        else:                                                                   # trainings: barrier + own prerequisites
+            assert set(ae) == set(e["requires_pass"]) | BARRIER and len(ae) == len(set(ae)), i
+            assert set(ae) & lane0 <= set(PRE), i                                # never another training / test
+    for s in SEEDS:                                                             # M2: F1 never depends on SFT_CAL
+        assert load(f"BASE_MEANO_s{s}")["requires_pass"] == ["BASE_SMK_mo"]
+        assert not {"SFT_CAL", "SFT_SMK_mo"} & _upstream(f"BASE_MEANO_s{s}")
+        assert not {"SFT_CAL", "SFT_SMK_mo"} & _upstream(f"W28B_TEST_MEANO_s{s}")
     assert chain(2)[0]["id"] == "SFT_CAL"
+
+
+def test_post_hoc_gate_readers_wait_for_every_run_they_read():
+    """Review P28 B1: an item resolving sftp3:<P>_<arm>_s<s> lists the item, its seed's R0 / R1 and (s != 42) the
+    seed-42 R0 / R1 in controller.after_ended (the post-hoc gate reads all of them; ext/sft.require_ended refuses
+    otherwise)."""
+    n = 0
+    for i in NEW:
+        e = load(i)
+        specs = [v for v in (e.get("baselines") or {}).values()] + \
+            [m for g in e.get("grid") or [] for m in g.get("models") or []]
+        ae = set(e["controller"].get("after_ended", []))
+        for sp in specs:
+            m = re.match(r"sftp3:([A-Z0-9]+)_(R[0-2])_s(\d+):", str(sp))
+            if not m:
+                continue
+            pre, arm, s = m.group(1), m.group(2), int(m.group(3))
+            need = {f"{pre}_{arm}_s{s}", f"{pre}_R0_s{s}", f"{pre}_R1_s{s}"} | \
+                ({f"{pre}_R0_s42", f"{pre}_R1_s42"} if s != 42 else set())
+            assert need <= ae, (i, sorted(need - ae))
+            n += 1
+    assert n == 3 * (9 + 6) + 2 * 5          # 3 specs x (SFT R0/R1/R2, V1 R0/R1 tests x 3 seeds) + 2 x 5 listening items
 
 
 def test_cut_sets_do_not_block_kept_items():
@@ -139,17 +195,22 @@ def test_cut_sets_do_not_block_kept_items():
                     out.add(i)
                     todo.append(i)
         return out
-    r2 = closure([f"SFT_R2_s{s}" for s in SEEDS])
-    assert r2 == {f"SFT_R2_s{s}" for s in SEEDS} | {f"SFT_TEST_R2_s{s}" for s in SEEDS} | \
-        {"LST_SFT_R2_s42", "SFT_STATS_R2", "MATRIX_full"}
-    v1 = closure([f"V1_{a}_s{s}" for a in ("R0", "R1") for s in SEEDS])     # V1_SMK_p3 (pre-barrier) is kept
-    assert "MATRIX_v1p3" in v1 and "MATRIX_core" not in v1 and r2 <= v1          # cut 2 includes cut 1 (R2 is last)
-    assert v1 - r2 == {f"V1_{a}_s{s}" for a in ("R0", "R1") for s in SEEDS} | \
-        {f"V1_TEST_{a}_s{s}" for a in ("R0", "R1") for s in SEEDS} | {"LST_V1_R0_s42", "LST_V1_R1_s42", "V1_STATS_P3",
-                                                                       "MATRIX_v1p3"}
-    assert not [i for i in v1 - r2 if i.startswith(("SFT_NFT", "SFT_R0", "SFT_R1", "SFT_DDPO", "SFT_MEANO", "BASE_"))]
+    r2_train = [f"SFT_R2_s{s}" for s in SEEDS]
+    r2 = closure(r2_train)
+    assert r2 == set(r2_train) | {f"SFT_TEST_R2_s{s}" for s in SEEDS} | {"LST_SFT_R2_s42", "SFT_STATS_R2", "MATRIX_full"}
+    v1_train = [f"V1_{a}_s{s}" for a in ("R0", "R1") for s in SEEDS]           # V1_SMK_p3 (a smoke) is kept
+    v1 = closure(v1_train)
+    assert "MATRIX_v1p3" in v1 and "MATRIX_core" not in v1
+    # lane 2 tests R2 after v1, so holding F3 / F4 alone would strand the R2 tests: cut 2 holds F3 / F4 AND SFT R2
+    assert not set(r2_train) & v1 and {f"SFT_TEST_R2_s{s}" for s in SEEDS} <= v1
+    cut2 = closure(v1_train + r2_train)
+    assert cut2 - r2 == set(v1_train) | {f"V1_TEST_{a}_s{s}" for a in ("R0", "R1") for s in SEEDS} | \
+        {"LST_V1_R0_s42", "LST_V1_R1_s42", "V1_STATS_P3", "MATRIX_v1p3"}
+    assert not [i for i in cut2 if i.startswith(("SFT_NFT", "SFT_R0", "SFT_R1", "SFT_DDPO", "SFT_MEANO", "BASE_",
+                                                 "SFT_TEST_NFT", "SFT_TEST_R0", "SFT_TEST_R1", "W28B", "CARD", "LST_SFT_R0",
+                                                 "LST_SFT_R1", "SFT_STATS_CORE", "SFT_STATS_MEANO", "MATRIX_core"))]
     core = closure(["SFT_CAL"])
-    assert "MATRIX_core" in core
+    assert "MATRIX_core" in core and not {f"BASE_MEANO_s{s}" for s in SEEDS} & core
 
 
 def test_counterparts_differ_only_in_the_changed_column():
@@ -374,10 +435,18 @@ def _patch(monkeypatch, ev, ckpts, stop=None):
     monkeypatch.setattr(SFT, "_stop_round", lambda run: (stop or {}).get(key(run)))
 
 
+def _ended(root, prefix="SFT", state="PASS", arms=("R0", "R1", "R2"), seeds=SEEDS):
+    for a in arms:
+        for s in seeds:
+            C.write_json(Path(root) / "ext" / SFT.item_name(a, s, prefix) / "STATUS.json", {"state": state})
+
+
 def test_post_hoc_gates_and_final_update(tmp_path, monkeypatch):
     allk = {50, 100, 200}
     ev = {(a, s): _ev() for a in ("R0", "R1", "R2") for s in SEEDS}
     ck = {(a, s): set(allk) for a in ("R0", "R1", "R2") for s in SEEDS}
+    _ended(tmp_path)
+    _ended(tmp_path, "V1", arms=("R0", "R1"))
     _patch(monkeypatch, ev, ck)
     assert SFT.final_info(tmp_path, 42, "R0")["final"] == 200
     assert SFT.final_info(tmp_path, 43, "R2")["final"] == 200                    # R2 follows the R0 / R1 gates
@@ -387,6 +456,9 @@ def test_post_hoc_gates_and_final_update(tmp_path, monkeypatch):
     assert SFT.final_info(tmp_path, 44, "R0")["final"] == 100                     # seeds 43 / 44 need seed-42 S5 open
     ev[("R0", 42)] = _ev(diag=False)                                              # entry closed -> u50
     assert SFT.final_info(tmp_path, 42, "R0")["final"] == 50
+    ev[("R1", 42)] = _ev()                                                        # review P28 M1: a closed entry(42)
+    assert not SFT.gates(tmp_path, 43)["entry"]["open"]                           # closes entry(43 / 44) as staged P3E
+    assert SFT.final_info(tmp_path, 43, "R0")["final"] == SFT.final_info(tmp_path, 44, "R1")["final"] == 50
     ev[("R0", 42)] = _ev()
     ev[("R1", 42)] = _ev()
     _patch(monkeypatch, ev, ck, stop={("R0", 43): 120})                           # stopped at 120 <= final 200:
@@ -395,6 +467,55 @@ def test_post_hoc_gates_and_final_update(tmp_path, monkeypatch):
     _patch(monkeypatch, ev, ck)
     assert SFT.final_info(tmp_path, 44, "R1")["final"] == 100                     # highest complete candidate
     assert SFT.item_name("R0", 43, "V1") == "V1_R0_s43" and SFT.gates(tmp_path, 42, "V1")["prefix"] == "V1"
+
+
+def test_post_hoc_gates_refuse_runs_that_have_not_ended(tmp_path, monkeypatch):
+    """Review P28 B1: the gates read both voting runs (and for seeds 43 / 44 the seed-42 pair); a run still training
+    or without STATUS refuses (non-retryable) instead of closing a gate; once it ended, R0 and R1 get the same F."""
+    from algorithms import NonRetryableError
+    ev = {(a, s): _ev() for a in ("R0", "R1", "R2") for s in SEEDS}
+    ck = {(a, s): {50, 100, 200} for a in ("R0", "R1", "R2") for s in SEEDS}
+    _patch(monkeypatch, ev, ck)
+    _ended(tmp_path, arms=("R0",), seeds=(42,))
+    with pytest.raises(NonRetryableError, match=r"SFT_R1_s42 \(status None\)"):          # partner: no STATUS yet
+        SFT.final_info(tmp_path, 42, "R0")
+    _ended(tmp_path, state="RUNNING", arms=("R1",), seeds=(42,))
+    with pytest.raises(NonRetryableError, match=r"SFT_R1_s42 \(status 'RUNNING'\)"):      # partner still training
+        SFT.final_info(tmp_path, 42, "R0")
+    _ended(tmp_path, state="FAIL", arms=("R1",), seeds=(42,))                              # ended (FAIL counts)
+    assert SFT.final_info(tmp_path, 42, "R0")["final"] == SFT.final_info(tmp_path, 42, "R1")["final"] == 200
+    _ended(tmp_path, arms=("R0", "R1"), seeds=(43,))
+    _ended(tmp_path, state="RUNNING", arms=("R0",), seeds=(42,))
+    with pytest.raises(NonRetryableError, match="SFT_R0_s42"):                              # seed 43 reads seed 42
+        SFT.final_info(tmp_path, 43, "R1")
+    _ended(tmp_path, arms=("R0",), seeds=(42,))
+    assert SFT.final_info(tmp_path, 43, "R1")["final"] == 200
+    _ended(tmp_path, state="RUNNING", arms=("R2",), seeds=(43,))
+    with pytest.raises(NonRetryableError, match="SFT_R2_s43"):                              # R2: its own run too
+        SFT.final_info(tmp_path, 43, "R2")
+    _ended(tmp_path, arms=("R2",), seeds=(43,))
+    assert SFT.final_info(tmp_path, 43, "R2")["final"] == 200
+
+
+def test_full_weights_sha256_helper(tmp_path):
+    import hashlib
+    f = tmp_path / "w.bin"
+    f.write_bytes(b"x" * 100003)
+    assert SFT.file_sha256(f, chunk=4096) == hashlib.sha256(b"x" * 100003).hexdigest()
+    assert SFT.file_sha256(tmp_path / "missing") is None
+    assert SFT.weights_file().parts[-2:] == (SFT.MODEL_CONFIG, "model.safetensors")
+
+
+def test_base_meano_smoke_mirrors_base_meano(tmp_path):
+    """Review P28 M2: BASE_SMK_mo is the 1.5 Base MEANO run (no generator, P3_CAL) cut to 3 rounds with a restore."""
+    smk, run = load("BASE_SMK_mo"), load("BASE_MEANO_s42")
+    assert smk["type"] == run["type"] == "v1e_train" and "generator" not in smk and "generator" not in run
+    assert smk["reward"] == run["reward"] == {"calibration": V1E.P3_CAL_PATH} and "requires_pass" not in smk
+    assert [(v["method"], v["overrides"], v["resume_test"]) for v in smk["variants"]] == \
+        [(run["method"], {"rounds": 3}, True)]
+    sft = load("SFT_SMK_mo")
+    assert {k for k in smk if k not in ("id", "question", "reward", "variants", "controller")} == \
+        {k for k in sft if k not in ("id", "question", "reward", "variants", "controller", "generator", "requires_pass")}
 
 
 def test_profile_checks():
@@ -450,6 +571,17 @@ def test_xgen_cells_and_by_rule_absence(tmp_path):
 # ---------------------------------------------------------------------------------------------------- plan / train (CPU)
 # the Phase 3 test tree (24 train prompts, stages scaled: S5 = 12 rounds; tests/test_phase3_ext.py)
 from test_phase3_ext import p3etree  # noqa: E402,F401
+
+
+@pytest.fixture
+def p3etree_cpu(request):
+    """p3etree, skipped (not an error) where the environment exposes no usable torch device (review P28 L6)."""
+    try:
+        return request.getfixturevalue("p3etree")
+    except Exception as exc:                                       # noqa: BLE001
+        if "device" in str(exc).lower():
+            pytest.skip(f"no usable torch device in this environment: {str(exc)[:120]}")
+        raise
 from test_phase3_trainer import FakeEval, p3tree  # noqa: E402,F401
 
 
@@ -470,12 +602,12 @@ def _strip(item):
 
 
 @pytest.mark.skipif(not READY, reason="GCCA code (gcca_experiment) not found")
-def test_plan_single_job_p3e_recipe_on_sft_and_v1(p3etree):
+def test_plan_single_job_p3e_recipe_on_sft_and_v1(p3etree_cpu):
     from algorithms import NonRetryableError
     from algorithms import v1_config as V1
     from ext import p3e as X
     from ext import train_variant as TV
-    cfg, _ = p3etree
+    cfg, _ = p3etree_cpu
     root = C.root(cfg)
     n = len(C.load_split(cfg, "train"))
     for item, v1, sft, smoke in (("SFT_R1_s43", False, True, "SFT_SMK_p3"), ("V1_R0_s44", True, False, "V1_SMK_p3")):
@@ -510,14 +642,14 @@ def test_plan_single_job_p3e_recipe_on_sft_and_v1(p3etree):
 @pytest.mark.skipif(sys.platform == "win32" and not os.environ.get("W28_RUN_TRAINER_TESTS"),
                     reason="torch CPU training dies with an access violation on the Windows build laptop (as "
                            "test_phase3_trainer); run on the lab host (Linux CPU)")
-def test_sft_smoke_and_single_job_run_train_on_cpu(p3etree, monkeypatch):
+def test_sft_smoke_and_single_job_run_train_on_cpu(p3etree_cpu, monkeypatch):
     """SFT_SMK_p3 (2 rounds, resumed after 1) and one full single-job SFT arm (scaled S5) through ext/sft.run_train on
     the fake 1.5 policy presented as the SFT DiT; own round 0; ext/sft.py in the code record. SYNTHETIC rewards."""
     import test_ext_train_helpers as H
     from ext import p3_reward as PR
     from ext import p3e as X
     import reward as RW
-    cfg, pol = p3etree
+    cfg, pol = p3etree_cpu
     root = C.root(cfg)
     cls = SFT._trainer_cls()
 

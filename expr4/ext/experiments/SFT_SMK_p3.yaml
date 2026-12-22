@@ -15,11 +15,10 @@ requires_pass:
 - SFT_CAL
 controller:
   lane: 0
-  priority: 304
+  priority: 301
   minutes: 45
   mem_gb: 48
   cpus: 8
   after: []
   after_ended:
-  - SFT_SMK_mo
   - SFT_CAL

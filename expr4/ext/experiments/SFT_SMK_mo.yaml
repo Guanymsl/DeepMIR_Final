@@ -28,5 +28,4 @@ controller:
   cpus: 8
   after: []
   after_ended:
-  - SFT_SMK_tv
   - SFT_CAL

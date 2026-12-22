@@ -14,10 +14,8 @@ reuse_formal: false
 minutes_estimate: 19
 controller:
   lane: 0
-  priority: 301
+  priority: 306
   minutes: 75
   mem_gb: 40
   cpus: 6
   after: []
-  after_ended:
-  - W28B_TEST_NFT

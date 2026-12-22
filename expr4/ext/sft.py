@@ -190,10 +190,19 @@ def run_calibration(cfg: dict, exp: dict, out, log=None, *, policy=None, scorer=
         return res
     cal_file = out / "calibration.json"
     cal = json.loads(cal_file.read_text(encoding="utf-8"))
+    full = None
+    if not cal.get("mock_rm"):                               # review P28 L7: the policy's pin check uses GCCA's cached
+        full = file_sha256(weights_file())                    # sha (size / mtime sidecar); one full read here
+        res["extra"]["weights_sha256_full"] = full
+        if full != WEIGHTS_SHA256:
+            res["failed"] = list(res.get("failed") or []) + ["weights_sha256_full"]
+            log(f"SFT calibration: full sha256 of the DiT weights {str(full)[:12]} != pinned {WEIGHTS_SHA256[:12]}; "
+                "FROZEN.json not written")
+            return res
     frozen = {"version": 1, "item": str(exp.get("id")), "calibration": CAL_PATH,
               "calibration_sha256": C.sha256_file(cal_file), "n": int(cal["n"]), "split": "train",
               "ids_sha256": V1E.ids_sha256(cal["ids"]), "stats": _stats(cal), "generator": GENERATOR,
-              "model_config": MODEL_CONFIG, "weights_sha256": WEIGHTS_SHA256,
+              "model_config": MODEL_CONFIG, "weights_sha256": WEIGHTS_SHA256, "weights_sha256_full": full,
               "effective_weights_R1": V1E.effective_weights(_stats(cal)),
               "mock_rm": bool(cal.get("mock_rm")), "limited": bool(cal.get("limited")),
               "rule": "frozen before any SFT training: every SFT R0 / R1 / R2 run resolves exactly this file and this "
@@ -203,6 +212,28 @@ def run_calibration(cfg: dict, exp: dict, out, log=None, *, policy=None, scorer=
     res["extra"]["frozen"] = {"calibration_sha256": frozen["calibration_sha256"], "stats": frozen["stats"]}
     res["extra"]["effective_weights"] = frozen["effective_weights_R1"]
     return res
+
+
+def weights_file() -> Path:
+    """<ACESTEP_CHECKPOINTS_DIR>/acestep-v15-sft/model.safetensors, resolved as algorithms.policy.Expr4Policy does."""
+    import os
+    ck = os.environ.get("ACESTEP_CHECKPOINTS_DIR")
+    if not ck:
+        from algorithms.policy import GCCA
+        ck = GCCA / "checkpoints"
+    return Path(ck) / MODEL_CONFIG / "model.safetensors"
+
+
+def file_sha256(path: Path, chunk: int = 1 << 23) -> str | None:
+    """Full streaming sha256 of a file (no cache); None when the file is missing."""
+    path = Path(path)
+    if not path.is_file():
+        return None
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for b in iter(lambda: f.read(chunk), b""):
+            h.update(b)
+    return h.hexdigest()
 
 
 def frozen_calibration(base: dict, mock: bool = False) -> dict:
@@ -480,18 +511,41 @@ def s5_evidence(run: Path) -> dict:
             "m3_raw50": X._raw_m3(run, 50), "m3_raw100": X._raw_m3(run, 100)}
 
 
+ENDED = ("PASS", "FAIL")
+
+
+def require_ended(root: Path, items) -> None:
+    """Post-hoc gates read complete run folders only: every listed training item must have ENDED (STATUS.json state
+    PASS or FAIL, the file run_ext.check_requires reads). A run still training (RUNNING / no STATUS yet) would look like
+    a run without u50 / u100 evidence and close a gate that the finished run opens (review P28 B1)."""
+    from algorithms import NonRetryableError
+    bad = []
+    for x in items:
+        st = (C.read_json(Path(root) / "ext" / x / "STATUS.json", {}) or {}).get("state")
+        if st not in ENDED:
+            bad.append(f"{x} (status {st!r})")
+    if bad:
+        raise NonRetryableError(f"post-hoc gate needs {', '.join(bad)} ended (PASS or FAIL); the evaluating item must "
+                                "list it in controller.after_ended (SFT_PREREG section 5)")
+
+
 def gates(root: Path, seed: int, prefix: str = "SFT") -> dict:
-    """The P3E entry and S5 gates of one seed, recomputed from the single-job run folders of the voting arms."""
+    """The P3E entry and S5 gates of one seed, recomputed from the single-job run folders of the voting arms (both
+    must have ended: require_ended; for seeds 43 / 44 the seed-42 call checks the seed-42 arms)."""
     from ext import p3e as X
     root = Path(root)
     seed = int(seed)
+    require_ended(root, [item_name(a, seed, prefix) for a in VOTING])
     runs = {a: run_dir(root, item_name(a, seed, prefix)) for a in VOTING}
     seed_ok = None
     g42 = None
     if seed != 42:
         g42 = gates(root, 42, prefix)
-        seed_ok = all(X._has_ckpt(run_dir(root, item_name(a, 42, prefix)), 100) and
-                      not _stopped_by(run_dir(root, item_name(a, 42, prefix)), 100) for a in VOTING)
+        # staged P3E: a seed-43 / 44 entry needs S4(42) completed, and S4(42) ran only behind an open entry(42) gate;
+        # the single job always trains to u200, so the closed entry(42) decision is carried explicitly (review P28 M1)
+        seed_ok = g42["entry"]["open"] and all(X._has_ckpt(run_dir(root, item_name(a, 42, prefix)), 100) and
+                                               not _stopped_by(run_dir(root, item_name(a, 42, prefix)), 100)
+                                               for a in VOTING)
     ent = X.entry_gate({a: entry_evidence(r) for a, r in runs.items()}, None, None, False, seed_ok)
     s5 = X.s5_gate({a: s5_evidence(r) for a, r in runs.items()})
     if seed != 42 and not (g42["entry"]["open"] and g42["s5"]["open"]):
@@ -508,6 +562,8 @@ def final_info(root: Path, seed: int, arm: str, prefix: str = "SFT") -> dict:
     that update (a stop after it could not have happened in the staged protocol) or no candidate exists."""
     from ext import p3e as X
     g = gates(root, seed, prefix)
+    if arm not in VOTING:                                     # R2: its own run must have ended too
+        require_ended(root, [item_name(arm, seed, prefix)])
     run = run_dir(root, item_name(arm, seed, prefix))
     F = g["final_gate"]
     cands = (50,) if F == 50 else tuple(c for c in (100, 200) if c <= F)

@@ -97,11 +97,19 @@ P3E ran in stages (u0-50, gate, u50-100, S5 gate, u100-200). For SFT and v1 each
 - **Test picks:** `ema_final` (EMA at F, primary), `raw_final` (raw at F, secondary), `valsel` (the EMA checkpoint the
   validation selected up to F; skipped when NA or equal to F, as P3E run_test). A pick skipped by rule is reported as
   "by rule", not as missing.
-- **Deviation from P3E, stated:** training continues past a closed gate (one job), but nothing past F enters any test or
-  statistic. EMA is the pre-registered primary; raw never replaces it.
+- **Deviations from P3E, stated:** (i) training continues past a closed gate (one job), but nothing past F enters any
+  test or statistic; (ii) the staged P3E gates were voted by the triplet R0 / R1 / R2 (R3 followed); here R0 / R1 vote
+  and R2 follows, because R2 is the first arm to be cut (§8) and a voting R2 would make every R0 / R1 test wait for it
+  (rev 2, review P28 L1). EMA is the pre-registered primary; raw never replaces it.
+- **Ended runs only (rev 2, review P28 B1 / M1):** a test or listening item that resolves `sftp3:` specs waits
+  (`after_ended`) for every run the gates read: the arm itself, its seed's R0 and R1 and, for seeds 43 / 44, the seed-42
+  R0 and R1; `ext/sft.require_ended` refuses (non-retryable) if any of them has not ended (PASS or FAIL). A closed
+  seed-42 entry gate closes the seed-43 / 44 entry gates (staged P3E: their S4 needed S4(42), which ran only behind an
+  open entry(42)).
 - **Smoke gates:** `SFT_SMK_p3` / `V1_SMK_p3` (2 real rounds, resumed after 1) must PASS before any real arm of that
-  generator starts; `SFT_SMK_tv` gates SFT_NFT / SFT_DDPO and `SFT_SMK_mo` gates SFT_MEANO / BASE_MEANO
-  (`requires_pass`: a missing or failed prerequisite gives a fast non-retryable FAIL with nothing computed).
+  generator starts; `SFT_SMK_tv` (3 rounds each of original NFT and DDPO) gates SFT_NFT / SFT_DDPO, `SFT_SMK_mo` gates
+  SFT_MEANO and `BASE_SMK_mo` (1.5 Base, P3_CAL; no SFT_CAL dependency, rev 2) gates BASE_MEANO (`requires_pass`: a
+  missing or failed prerequisite gives a fast non-retryable FAIL with nothing computed).
 
 ## 6. Evaluation
 
@@ -110,7 +118,8 @@ P3E ran in stages (u0-50, gate, u50-100, S5 gate, u100-200). For SFT and v1 each
 - **Cards:** 1.5 Base records on the RTX 5090 (the card of B0 / B1 / B2): W28B_TEST_NFT / DDPO / MEANO. SFT and v1
   records on ws3 (RTX 5070 Ti, as V1C / V1E). Same-card check on ws3: CARD_TEST_B0 / B12 / P3E. Note: the formal runs
   (`runs/ddpo`, `runs/diffusion_nft`) were trained on an RTX 5070 Ti, their s43 / s44 counterparts and all wave-28
-  trainings on the 5090.
+  trainings on the 5090. CARD_STATS (and MATRIX_*) start only after the P3E test statistics ended
+  (P3E_TEST_STATS_s42-44), so the same-card P3E numbers are not reported before the P3E results (rev 2, review P28 L3).
 - **Listening (local only):** D100 clips (k = 0, the 12 public prompts inside) for SFT Base, the s42 SFT / v1 P3E-recipe
   arms (EMA and raw at F) through gen_eval on ws3, and the EVD clips of the s42 train_variant arms. Blind packs are built
   by the MATRIX_* items with the key outside git. Nothing goes to the listening website or HUMAN_EVAL without the user's decision.
@@ -130,16 +139,21 @@ P3E ran in stages (u0-50, gate, u50-100, S5 gate, u100-200). For SFT and v1 each
 
 ## 8. Placement, order, cut rules
 
-- **Lane 0 (RTX 5090): all training** (v1 P3E peak ≈ 15–17 GB < 27 GB), priorities 300–335 (below every main item,
-  above the 900+ fillers), one strict chain: W28B tests, smokes, then (after every surely-ending main lane-0 item:
-  P3E_TEST_R0–R3 x 3 seeds, V1D s43 / s44, V1E runs) SFT_NFT / R0 / R1 by seed, SFT_DDPO, BASE_MEANO (+ its tests),
-  SFT_MEANO, V1_R0 / R1, SFT_R2.
+- **Lane 0 (RTX 5090): all training** (v1 P3E peak ≈ 15–17 GB < 27 GB), priorities 300–336 (below every main item,
+  above the 900+ fillers). Rev 2 (review P28 M3): no chain. The smokes and the two Base eval-only tests wait only for
+  their own prerequisites (SFT_CAL / V1E_CAL). Every training waits only for the barrier (every surely-ending main
+  lane-0 item: the remaining P3E S5 stages, P3E_TEST_R0–R3 x 3 seeds, V1E s43 / s44) and its own `requires_pass`
+  items, so after the barrier all wave-28 trainings are READY together and the queue (depth 2, filled by priority)
+  runs them in priority order ahead of the 900+ fillers. Priority = importance: smokes, Base eval tests, SFT core
+  (NFT, R0, R1 per seed; then DDPO), F1 BASE_MEANO (+ its 5090 tests), F2 SFT_MEANO, F3 / F4 V1_R0 / R1, SFT_R2 last.
 - **Lane 2 (ws3): SFT_CAL, every SFT / v1 test, the same-card items and listening**, priorities 30–49, one strict chain
   that follows the lane-0 order (each test after its training).
 - **Lane 1 (ws2): statistics and the MATRIX_* report only** (CPU-light).
-- No main item depends on wave 28; a main item can be delayed by at most one wave-28 job of its lane.
-- **Cut order:** first SFT_R2 (+ its tests, listening, statistics, MATRIX_full), then F3 / F4 as whole arms (+ MATRIX_v1p3).
-  Never a core seed, never a formal test. A cut is a documented `hold_set` in the deployed spec.
+- No main item depends on wave 28. Before the barrier only the short items (≤ 19 min each) can hold a lane-0 slot,
+  like the fillers they rank above; a main item can wait at most for the jobs already queued on its lane.
+- **Cut order:** first SFT_R2 (+ its tests, listening, statistics, MATRIX_full), then F3 / F4 as whole arms
+  (+ MATRIX_v1p3); cut 2 always includes cut 1 (lane 2 tests R2 after v1). Never a core seed, never a formal test. A cut
+  is a documented `hold_set` in a later spec.
 
 ## 9. Limitations
 

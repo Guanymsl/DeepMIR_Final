@@ -23,4 +23,7 @@ controller:
   after_ended:
   - V1_TEST_R1_s43
   - V1_R0_s44
+  - V1_R1_s44
+  - V1_R0_s42
+  - V1_R1_s42
   ws2_shared_clap: true

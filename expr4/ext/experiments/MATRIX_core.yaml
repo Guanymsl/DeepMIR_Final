@@ -697,3 +697,6 @@ controller:
   - P3E_TEST_R3_s42
   - P3E_TEST_R3_s43
   - P3E_TEST_R3_s44
+  - P3E_TEST_STATS_s42
+  - P3E_TEST_STATS_s43
+  - P3E_TEST_STATS_s44
