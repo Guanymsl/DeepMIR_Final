@@ -633,6 +633,63 @@ def test_v1c_ext_runs_of_every_seed(tree, monkeypatch, seed, method):
 
 
 @needs_gcca
+def test_v1c_generator_released_before_the_scorers(tree, monkeypatch):
+    """V1C_PREREG rev 4: with a generator built by run_test (the controller path), every record is generated first,
+    the generator is released (no reference left, collected) before the scorers are built, and the clips and scores
+    equal those of a run with a caller's policy (never released)."""
+    import gc
+    import weakref
+    import reward as RW
+    import test_ext_train_helpers as H
+    import v1_fakes as VF
+    from algorithms import v1_config as V1
+    from ext import p3_eval as PE
+    from ext import p3_reward as PR
+    from ext import train_variant as TV
+    cfg, _ = tree
+    root = C.root(cfg)
+    st = TV.run(cfg, H.exp("V1R_s43", "diffusion_nft", {"backend": "acestep_v1", "rounds": 2, "seed": 43}),
+                root / "ext" / "V1R_s43", policy=VF.make_v1_policy(cfg, n_blocks=2), reward=RW.MockReward(),
+                evd_fn=H.EvdStub())
+    assert st["state"] == "PASS", st["failed"]
+    C.write_json(root / "ext" / "V1R_s43" / "STATUS.json", {"state": "PASS"})
+    v1 = dict(cfg, train=V1.v1_train_section(cfg["train"]))
+    t = _texp("V1C_REL", {"V0": "init", "F_s43": "ext:V1R_s43:r002"}, backend="acestep_v1")
+    st = PE.run_test(v1, dict(t, id="V1C_REL_A"), root / "ext" / "V1C_REL_A", policy=VF.make_v1_policy(cfg, n_blocks=2),
+                     scorer=_scorer(cfg), evaluator=FakeEval())
+    assert _ok(st), (st["failed"], st["notes"])
+    events, refs = [], []
+
+    def build(base):
+        p = VF.make_v1_policy(cfg, n_blocks=2)
+        real = p.generate
+
+        def spy(*a, **k):
+            events.append("generate")
+            return real(*a, **k)
+        p.generate = spy                                   # a reference cycle: only gc.collect frees it
+        refs.append(weakref.ref(p))
+        return p
+
+    def scorer(base, cal, mock=False, device=None):
+        gc.collect()
+        events.append(("scorer", refs[0]() is None))
+        return _scorer(cfg)
+    monkeypatch.setattr(PE, "_build_test_policy", build)
+    monkeypatch.setattr(PR, "build_scorer", scorer)
+    st = PE.run_test(v1, dict(t, id="V1C_REL_B"), root / "ext" / "V1C_REL_B", evaluator=FakeEval())
+    assert _ok(st), (st["failed"], st["notes"])
+    n_test = len(C.load_split(v1, "test"))
+    assert events.count("generate") == 2 * n_test and events[-1] == ("scorer", True)       # released, then scorers
+    assert len(refs) == 1 and refs[0]() is None
+    for name in ("V0", "F_s43"):
+        a, b = (C.read_json(root / "ext" / i / name / "p3_test_record.json") for i in ("V1C_REL_A", "V1C_REL_B"))
+        assert a["means"] == b["means"] and a["meta"]["sha256"] == b["meta"]["sha256"]
+        ca, cb = (C.read_csv(root / "ext" / i / name / "clips.csv") for i in ("V1C_REL_A", "V1C_REL_B"))
+        assert [(x["prompt_id"], x["seed"], x["sha256"]) for x in ca] == [(x["prompt_id"], x["seed"], x["sha256"]) for x in cb]
+
+
+@needs_gcca
 def test_init_on_the_15_policy_equals_formal_b0_and_default_stats_unchanged(tree):
     """`init` on ACE-Step 1.5 = the formal baseline model: same LoRA, same seeds -> byte-identical clips. Without a
     comparator the statistics keep the B0 + R0 EMA u50 loop and write no comparator / replication / layer keys."""

@@ -313,6 +313,21 @@ def test_refs(base: dict, out_dir: Path, rows: list[dict], prompts: dict, log) -
     return PM.load_refs(p)
 
 
+def release_generator(policy, log) -> None:
+    """Drop the last reference to a generator this module built, collect it and return its cached CUDA blocks to the
+    driver (the watchdog reads whole-card memory). Returns None, for `policy = release_generator(policy, log)`."""
+    import gc
+    del policy
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+        log(f"generator released before scoring: CUDA allocated {torch.cuda.memory_allocated() / 2**20:.0f} MiB, "
+            f"reserved {torch.cuda.memory_reserved() / 2**20:.0f} MiB")
+    else:
+        log("generator released before scoring")
+    return None
+
+
 def run_test(cfg: dict, exp: dict, out, log=None, *, policy=None, scorer=None, evaluator=None) -> dict:
     import inference as I
     from ext import p3_metrics as PM
@@ -349,6 +364,7 @@ def run_test(cfg: dict, exp: dict, out, log=None, *, policy=None, scorer=None, e
     tf = base["train"]["reward"]["text_field"]
     prompts = {r["sample_id"]: {"caption": r["caption"], "gen_prompt": r["gen_prompt"], tf: r[tf]} for r in rows}
     notes, todo = [], []
+    own_policy = policy is None                        # built here -> released before scoring (rev 4, see below)
     if policy is None:
         policy = _build_test_policy(base)
     TV.reset_policy(policy, _reset_cfg(base), int(base["train"]["lora"]["init_seed"]))
@@ -408,17 +424,26 @@ def run_test(cfg: dict, exp: dict, out, log=None, *, policy=None, scorer=None, e
     if evaluator is None:
         refs = test_refs(base, root / exp["test_refs_dir"] if exp.get("test_refs_dir") else out, rows, prompts, log)
         evaluator = PM.FormalEvaluator(base, refs, log)
-    own = scorer is None
-    if own:
-        scorer = PR.build_scorer(base, cal, mock=flags["mock_rm"])
     test_rows = [{"sample_id": r["sample_id"], "gen_prompt": r["gen_prompt"]} for r in rows]
     index = {"gpu": gpu, "seed_rule": rule, "protocol": f"100 TEST prompts, CFG 1, 50 steps, 10 s, seed rule {rule}",
              "notes": notes, "records": {}}
     if v1:
         index["backend"] = "acestep_v1"                # 1.5 indexes keep their original keys
+    # V1C_PREREG rev 4: every record's clips are generated first (same clips: per-clip seeds, RNG restored, verified
+    # clips reused on a rerun); a generator built here is then released, and only after that are the scorers loaded,
+    # so the generator and the M3 / Audiobox / CLAP-PaSST scorers are never on the GPU together (ws3: 84.6 % of the
+    # card with both). The scores are the same functions of the same waves.
+    gen = [(name, meta, clips if clips is not None else
+            _generate(base, policy, test_rows, st, out / name, seed_fn, log, name)) for name, st, meta, clips in todo]
+    todo = st = ref = None                             # (LoRA tensors only; the generator is `policy`)
+    if own_policy:
+        policy = release_generator(policy, log)
+    own = scorer is None
+    if own:
+        scorer = PR.build_scorer(base, cal, mock=flags["mock_rm"])
     try:
-        for name, st, meta, clips in todo:                 # in pick order: one record per checkpoint
-            res = _score_set(base, policy, scorer, evaluator, test_rows, prompts, tf, st, out / name, name, seed_fn,
+        for name, meta, clips in gen:                      # in pick order: one record per checkpoint
+            res = _score_set(base, None, scorer, evaluator, test_rows, prompts, tf, None, out / name, name, seed_fn,
                              log, clips=clips)
             rec = {k: v for k, v in res.items() if k != "per_clip"}
             rec["meta"] = meta
@@ -430,7 +455,7 @@ def run_test(cfg: dict, exp: dict, out, log=None, *, policy=None, scorer=None, e
         if own:
             scorer.close()
     C.write_json(out / "p3_test_index.json", index)
-    n = len(todo)
+    n = len(gen)
     return result({"records": n, "clips": n * len(rows)}, {"records": n, "clips": n * len(rows)}, [],
                   notes + ["test numbers stay closed until every Phase 3 test item has ended (prereg §7)"],
                   [out / "p3_test_index.json"], gpu=gpu, records=list(index["records"]))
