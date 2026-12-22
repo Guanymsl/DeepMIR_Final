@@ -1,0 +1,415 @@
+diff --git a/expr4/ext/experiments/FIGS_V1C.yaml b/expr4/ext/experiments/FIGS_V1C.yaml
+index a125fbf..2ba4acd 100644
+--- a/expr4/ext/experiments/FIGS_V1C.yaml
++++ b/expr4/ext/experiments/FIGS_V1C.yaml
+@@ -1,14 +1,14 @@
+-# Wave 27b (phase3/docs/V1E_PREREG.md §7): analysis-only figures of finished TEST statistics, ACE-Step v1 Base vs NFT formal / c_ref 1 vs DDPO formal (V1C test statistics).
++# Wave 27b (phase3/docs/V1E_PREREG.md §7, rev 3): analysis-only figures of finished TEST statistics, ACE-Step v1 Base vs
++# NFT formal / c_ref 1 (V1C_TEST_STATS only; the DDPO statistics are FIGS_V1D, so a V1D failure cannot block this item).
+ # ext/figs27b.py: forest plots (mean paired delta and 95 % CI per record, per reference and metric) + comparisons.csv +
+ # FIGURES.md. Reads the listed statistics files only, writes only ext/FIGS_V1C/; selects nothing, no decision. CPU only.
+ # Lane 1 (ws2), priority 84, after the statistics item(s) ENDED; a missing source is listed and ends this item FAIL.
+ # Estimate 5 (matplotlib, a few dozen PNGs); controller.minutes 15.
+ id: FIGS_V1C
+ type: figs_report
+-question: 'Figures (analysis only): ACE-Step v1 Base vs NFT formal / c_ref 1 vs DDPO formal (V1C test statistics)'
++question: 'Figures (analysis only): ACE-Step v1 Base vs NFT formal / c_ref 1 (V1C test statistics)'
+ sources:
+ - ext/V1C_TEST_STATS/p3_test_stats.json
+-- ext/V1C_STATS_DDPO/p3_test_stats.json
+ minutes_estimate: 5
+ controller:
+   lane: 1
+@@ -19,4 +19,3 @@ controller:
+   after: []
+   after_ended:
+   - V1C_TEST_STATS
+-  - V1C_STATS_DDPO
+diff --git a/expr4/ext/experiments/FIGS_V1D.yaml b/expr4/ext/experiments/FIGS_V1D.yaml
+new file mode 100644
+index 0000000..d762ff4
+--- /dev/null
++++ b/expr4/ext/experiments/FIGS_V1D.yaml
+@@ -0,0 +1,22 @@
++# Wave 27b (phase3/docs/V1E_PREREG.md §7, rev 3): analysis-only figures of finished TEST statistics, ACE-Step v1 Base vs
++# DDPO formal (V1C_STATS_DDPO). Own item (named FIGS_V1D, not a prefix-extension of FIGS_V1C, so ORDER matching stays
++# unambiguous); it waits for the DDPO statistics only, so FIGS_V1C does not wait for v1 DDPO.
++# ext/figs27b.py: forest plots (mean paired delta and 95 % CI per record, per reference and metric) + comparisons.csv +
++# FIGURES.md. Reads the listed statistics files only, writes only ext/FIGS_V1D/; selects nothing, no decision. CPU only.
++# Lane 1 (ws2), priority 84, after the statistics item(s) ENDED; a missing source is listed and ends this item FAIL.
++# Estimate 5 (matplotlib, a few dozen PNGs); controller.minutes 15.
++id: FIGS_V1D
++type: figs_report
++question: 'Figures (analysis only): ACE-Step v1 Base vs DDPO formal (V1C DDPO test statistics)'
++sources:
++- ext/V1C_STATS_DDPO/p3_test_stats.json
++minutes_estimate: 5
++controller:
++  lane: 1
++  priority: 84
++  minutes: 15
++  mem_gb: 8
++  cpus: 2
++  after: []
++  after_ended:
++  - V1C_STATS_DDPO
+diff --git a/expr4/ext/experiments/P3EL_R0_s42_u200.yaml b/expr4/ext/experiments/P3EL_R0_s42_u200.yaml
+new file mode 100644
+index 0000000..79bc80f
+--- /dev/null
++++ b/expr4/ext/experiments/P3EL_R0_s42_u200.yaml
+@@ -0,0 +1,80 @@
++# P3EL (phase3/docs/V1C_PREREG.md §8 protocol, added by wave 27b, V1E_PREREG.md §7 rev 3): listening audio only, the
++# exact mirror of P3EL_R1_s42_u200 for arm R0. P3E R0 seed 42 at its final update u200: EMA (primary, P3E_PREREG §7)
++# and raw (secondary), plus ACE-Step 1.5 Base as the same-card control, on the public D100 dev set (the TEST set is not
++# touched), CFG 1, 50 steps, k0 = 300 clips on ws3 (RTX 5070 Ti). Seeds seed_for("expr4x_gen", prompt_id, k) as in
++# X01 / P3D_EVD_s42 / P3EL_R1 (the 12 public listening prompts are among the 100). For local listening by the user; no
++# website request. Selects nothing; no effect on any P3E / Phase 3 / V1C / V1E decision.
++# Models p3e:<S5 item>:<pick> (ext/gen.resolve_p3e, unchanged): item STATUS PASS and not skipped by its gate, complete
++# round_200, META fingerprint == the resolved extended training config, lora_<tag>.pt sha256 == WEIGHTS.json, LoRA rank /
++# alpha equal. sha_vs (informational): ws3 Base clip sha256 vs the ws2 Base clip of X01b_ctrl_5070 on the 12 prompts.
++# Estimate as P3EL_R1: 15, controller.minutes = 3 x estimate. Lane 2, priority 25 (after the V1E tests when both are
++# ready); one GPU job at a time on ws3 by Slurm gres. after_ended (not after) on S5 so this item always ends: the resolver
++# refuses unless S5 is STATUS PASS, not gate-skipped, round_200 complete.
++id: P3EL_R0_s42_u200
++type: gen_eval
++gpu_contains: '5070'
++dev_n: 100
++grid:
++- block: p3el
++  models:
++  - p3e:P3E_R0_s42_S5:ema_u200
++  - p3e:P3E_R0_s42_S5:raw_u200
++  - base
++  cfg_scale:
++  - 1
++  steps:
++  - 50
++  k:
++  - 0
++checks:
++  dit_calls: true
++  sha_vs:
++    item: X01b_ctrl_5070
++    model: base
++    prompts:
++    - x_dev_001
++    - x_dev_004
++    - x_dev_008
++    - x_dev_010
++    - x_dev_026
++    - x_dev_030
++    - x_dev_048
++    - x_dev_061
++    - x_dev_066
++    - x_dev_074
++    - x_dev_077
++    - x_dev_079
++score:
++  metrics:
++  - m3
++  - clap
++  - kl
++  - fad
++  - spectral
++  embeddings: true
++  group_by:
++  - block
++  - model
++  - cfg_scale
++  - steps
++compare:
++- - p3el|p3e:P3E_R0_s42_S5:ema_u200|cfg1|s50
++  - p3el|base|cfg1|s50
++- - p3el|p3e:P3E_R0_s42_S5:raw_u200|cfg1|s50
++  - p3el|base|cfg1|s50
++- - p3el|p3e:P3E_R0_s42_S5:raw_u200|cfg1|s50
++  - p3el|p3e:P3E_R0_s42_S5:ema_u200|cfg1|s50
++expected:
++  clips: 300
++minutes_estimate: 15
++controller:
++  lane: 2
++  priority: 25
++  minutes: 45
++  mem_gb: 16
++  cpus: 8
++  ws2_shared_clap: true
++  after:
++  - X00_devset
++  after_ended:
++  - P3E_R0_s42_S5
+diff --git a/expr4/ext/experiments/P3EL_R2_s42_u200.yaml b/expr4/ext/experiments/P3EL_R2_s42_u200.yaml
+new file mode 100644
+index 0000000..5776325
+--- /dev/null
++++ b/expr4/ext/experiments/P3EL_R2_s42_u200.yaml
+@@ -0,0 +1,80 @@
++# P3EL (phase3/docs/V1C_PREREG.md §8 protocol, added by wave 27b, V1E_PREREG.md §7 rev 3): listening audio only, the
++# exact mirror of P3EL_R1_s42_u200 for arm R2. P3E R2 seed 42 at its final update u200: EMA (primary, P3E_PREREG §7)
++# and raw (secondary), plus ACE-Step 1.5 Base as the same-card control, on the public D100 dev set (the TEST set is not
++# touched), CFG 1, 50 steps, k0 = 300 clips on ws3 (RTX 5070 Ti). Seeds seed_for("expr4x_gen", prompt_id, k) as in
++# X01 / P3D_EVD_s42 / P3EL_R1 (the 12 public listening prompts are among the 100). For local listening by the user; no
++# website request. Selects nothing; no effect on any P3E / Phase 3 / V1C / V1E decision.
++# Models p3e:<S5 item>:<pick> (ext/gen.resolve_p3e, unchanged): item STATUS PASS and not skipped by its gate, complete
++# round_200, META fingerprint == the resolved extended training config, lora_<tag>.pt sha256 == WEIGHTS.json, LoRA rank /
++# alpha equal. sha_vs (informational): ws3 Base clip sha256 vs the ws2 Base clip of X01b_ctrl_5070 on the 12 prompts.
++# Estimate as P3EL_R1: 15, controller.minutes = 3 x estimate. Lane 2, priority 25 (after the V1E tests when both are
++# ready); one GPU job at a time on ws3 by Slurm gres. after_ended (not after) on S5 so this item always ends: the resolver
++# refuses unless S5 is STATUS PASS, not gate-skipped, round_200 complete.
++id: P3EL_R2_s42_u200
++type: gen_eval
++gpu_contains: '5070'
++dev_n: 100
++grid:
++- block: p3el
++  models:
++  - p3e:P3E_R2_s42_S5:ema_u200
++  - p3e:P3E_R2_s42_S5:raw_u200
++  - base
++  cfg_scale:
++  - 1
++  steps:
++  - 50
++  k:
++  - 0
++checks:
++  dit_calls: true
++  sha_vs:
++    item: X01b_ctrl_5070
++    model: base
++    prompts:
++    - x_dev_001
++    - x_dev_004
++    - x_dev_008
++    - x_dev_010
++    - x_dev_026
++    - x_dev_030
++    - x_dev_048
++    - x_dev_061
++    - x_dev_066
++    - x_dev_074
++    - x_dev_077
++    - x_dev_079
++score:
++  metrics:
++  - m3
++  - clap
++  - kl
++  - fad
++  - spectral
++  embeddings: true
++  group_by:
++  - block
++  - model
++  - cfg_scale
++  - steps
++compare:
++- - p3el|p3e:P3E_R2_s42_S5:ema_u200|cfg1|s50
++  - p3el|base|cfg1|s50
++- - p3el|p3e:P3E_R2_s42_S5:raw_u200|cfg1|s50
++  - p3el|base|cfg1|s50
++- - p3el|p3e:P3E_R2_s42_S5:raw_u200|cfg1|s50
++  - p3el|p3e:P3E_R2_s42_S5:ema_u200|cfg1|s50
++expected:
++  clips: 300
++minutes_estimate: 15
++controller:
++  lane: 2
++  priority: 25
++  minutes: 45
++  mem_gb: 16
++  cpus: 8
++  ws2_shared_clap: true
++  after:
++  - X00_devset
++  after_ended:
++  - P3E_R2_s42_S5
+diff --git a/expr4/ext/experiments/V1E_TEST_s42.yaml b/expr4/ext/experiments/V1E_TEST_s42.yaml
+index 7420dd2..4f81998 100644
+--- a/expr4/ext/experiments/V1E_TEST_s42.yaml
++++ b/expr4/ext/experiments/V1E_TEST_s42.yaml
+@@ -1,10 +1,13 @@
+ # V1E (phase3/docs/V1E_PREREG.md §5, wave 27b): the V1E checkpoint of training seed 42 at round 200 (the only formal V1E
+ # checkpoint; trained `lora`, no EMA) on the 100 TEST prompts with the V1C protocol unchanged (backend acestep_v1, CFG 1,
+ # 50 steps, 10 s, seed rule formal_test, Phase 3 test evaluator, test refs and calibration of V1C for the descriptive
+-# z / R columns), on ws3 (lane 2), the card of the comparators V0 (V1C_TEST_BASE) and F_s42 (V1C_TEST_s42). Strict lane-2
+-# chain (one GPU job at a time on ws3): after V1C_STATS_DDPO ENDED; after_ended (not after) on the training item, so this
+-# item always ends: p3_eval.ext_state refuses unless the training item is STATUS PASS with a complete round_200 checkpoint
+-# trained from its own LoRA init (run_init_seed). Estimate as V1C_TEST_DDPO_s4X: 10, controller.minutes = 3 x estimate.
++# z / R columns), on ws3 (lane 2), the card of the comparators V0 (V1C_TEST_BASE) and F_s42 (V1C_TEST_s42). Lane 2 (prereg
++# rev 3, §7): after V1C_TEST_STATS ENDED (the last lane-2 item that does not depend on v1 DDPO, so a V1D failure cannot
++# block V1E) and after its own training ENDED; one GPU job at a time on ws3 is kept by Slurm (every controller job asks
++# --gres=gpu:1, the node has Gres=gpu:1); priorities 17-20 < 21 put the V1C DDPO tests first when both are ready.
++# after_ended (not after) on the training item, so this item always ends: p3_eval.ext_state refuses unless the training
++# item is STATUS PASS with a complete round_200 checkpoint trained from its own LoRA init (run_init_seed). Estimate as
++# V1C_TEST_DDPO_s4X: 10, controller.minutes = 3 x estimate.
+ id: V1E_TEST_s42
+ type: p3_test
+ backend: acestep_v1
+@@ -27,5 +30,5 @@ controller:
+   ws2_shared_clap: true
+   after: []
+   after_ended:
+-  - V1C_STATS_DDPO
++  - V1C_TEST_STATS
+   - V1E_nft_mean_s42
+diff --git a/expr4/phase3/docs/V1E_PREREG.md b/expr4/phase3/docs/V1E_PREREG.md
+index 428300e..1a1117d 100644
+--- a/expr4/phase3/docs/V1E_PREREG.md
++++ b/expr4/phase3/docs/V1E_PREREG.md
+@@ -12,6 +12,13 @@ Revision 2 (2026-12-22, before any V1E record): the listening audio is for local
+ goes onto the listening website is the user's decision (§5); §3 states exactly how the lane-0 order after V1D works
+ (priority, not a dependency). No design value changed.
+ 
++Revision 3 (2026-12-22, before any V1E record; independent review of wave 27b, blocker B1): no V1E item may depend on a
++v1 DDPO item, directly or through another item. A V1D failure leaves `V1C_STATS_DDPO` without a record, so the earlier
++lane-2 order (`V1E_TEST_s42` after `V1C_STATS_DDPO`) could have stalled the V1E evaluation forever. `V1E_TEST_s42` now
++waits for `V1C_TEST_STATS` and its own training (§7), and the figures of the V1C DDPO statistics are their own item
++(`FIGS_V1D`), so `FIGS_V1C` waits for the NFT statistics only. §7 also lists the two listening-audio items of the same
++wave (1.5 R0 / R2, not V1E) and corrects the EVD-phase memory estimate. No design value changed.
++
+ ## 1. Question
+ 
+ Take the v1 NFT formal recipe (ACE-Step v1 3.5B, DiffusionNFT arm A3, c_ref 1e-4). Replace its single reward M3 with the
+@@ -69,7 +76,8 @@ it.
+   the trained model's own Base, and v1 Base scores come from a different distribution.
+ - **Card and time.** The 5090 (lane 0, the V1E training card), at priority 114: ordered after the v1 DDPO items
+   (110–113) by priority and before `V1E_smoke` (which needs `V1E_CAL` PASS). The order after V1D is a priority, not a
+-  dependency, so that a V1D failure cannot block V1E. The controller keeps up to two jobs per lane in Slurm, so
++  dependency, so that a V1D failure cannot block V1E (rev 3: the same holds for every V1E item, evaluation included,
++  §7). The controller keeps up to two jobs per lane in Slurm, so
+   `V1E_CAL` / `V1E_smoke` can take the second slot while a V1D item still waits for its own predecessor (V1D smoke or
+   s42); they may therefore run between V1D items, delaying V1D by about their 20–30 min. V1D reads nothing V1E writes,
+   so this changes no result. All parameters are fixed here, before any V1E result. The item writes a manifest of its
+@@ -181,18 +189,33 @@ therefore uses the same prompt, the same initial weights and the same noise, and
+ | `V1E_CAL` | 0 / 5090 | 114 | (priority only: after v1 DDPO 110–113, §3) | 10 / 30 | 40 GB / 6 |
+ | `V1E_smoke` (3 rounds, resume test, no EVD; not a result) | 0 / 5090 | 114 | `V1E_CAL` PASS | 10 / 30 | 48 GB / 8 |
+ | `V1E_nft_mean_s42`, `_s43`, `_s44` | 0 / 5090 | 115 / 116 / 117 | `V1E_CAL` and `V1E_smoke` PASS | 47 / 105 | 40 GB / 6 |
+-| `V1E_TEST_s42` → `_s43` → `_s44` | 2 / ws3 | 21 / 22 / 23 | previous lane-2 item ENDED and own training ENDED | 10 / 30 | 16 GB / 8 |
+-| `V1E_TEST_STATS` (CPU) | 2 / ws3 | 24 | `V1E_TEST_s44` ENDED | 10 / 30 | 16 GB / 4 |
+-
+-- **Lane 2.** One GPU job at a time on ws3, kept by the strict ENDED chain. `V1E_TEST_s42` waits for the last wave-27a
+-  lane-2 item (`V1C_STATS_DDPO`).
++| `V1E_TEST_s42` | 2 / ws3 | 21 | `V1C_TEST_STATS` ENDED and own training ENDED | 10 / 30 | 16 GB / 8 |
++| `V1E_TEST_s43` → `_s44` | 2 / ws3 | 22 / 23 | previous V1E test ENDED and own training ENDED | 10 / 30 | 16 GB / 8 |
++| `V1E_TEST_STATS` (CPU) | 2 / ws3 | 24 | `V1C_TEST_BASE`, `V1C_TEST_s42`–`s44` and `V1E_TEST_s42`–`s44` ENDED | 10 / 30 | 16 GB / 4 |
++
++- **Lane 2 (rev 3).** `V1E_TEST_s42` waits for `V1C_TEST_STATS`, the last lane-2 item that does not depend on v1 DDPO, and
++  for its own training. The V1E chain itself stays strict (s43 after s42, s44 after s43, STATS after all seven tests). One
++  GPU job at a time on ws3 is kept by Slurm: every controller job asks `--gres=gpu:1` and the node has `Gres=gpu:1`.
++  Priorities 17–20 < 21 put the V1C DDPO tests first whenever both are ready; with two jobs per lane in Slurm, a ready
++  V1E test can also take the free slot between two DDPO tests. No V1E item depends on `P2_V1D_*`, `V1C_TEST_DDPO_*` or
++  `V1C_STATS_DDPO`, directly or transitively.
+ - **Estimates.**
+   - v1 NFT formal measured 42.0–43.5 min on the 5090 (peak RSS 7.2 GB, card 13.1 GB). V1E adds Audiobox scoring of 4 clips
+-    per round and one model load. Expected peaks: RSS 8.5–9.5 GB, card 14.5–15.5 GB of 32 GB (the 85 % stop is 27.2 GB).
++    per round and one model load. Expected peaks: training phase RSS 8.5–9.5 GB, card 14.5–15.5 GB of 32 GB (the 85 %
++    stop is 27.2 GB). The training reward stays loaded during the D100 EVD, so the EVD phase is the highest: card up to
++    about 15.8 GB, RSS up to about 11 GiB (rev 3; `V1E_smoke` has no EVD, so this phase is first measured by s42).
+   - The calibration is 200 v1 clips plus scoring; v1 Base EVD (100 clips) took 3.5 min on the 5090.
+   - Test items: one model × 100 clips, as `V1C_TEST_DDPO_s4X`.
+-- **Analysis-only items (no decision).** `FIGS_P3E`, `FIGS_V1C` and `FIGS_V1E` (lane 1, CPU, priority 84) draw PNG + CSV +
+-  md summaries from the existing statistics files. They read results only and write only their own folders.
++- **Analysis-only items (no decision).** `FIGS_P3E`, `FIGS_V1C`, `FIGS_V1D` and `FIGS_V1E` (lane 1, CPU, priority 84) draw
++  PNG + CSV + md summaries from the existing statistics files. They read results only and write only their own folders.
++  Each waits only for the statistics it draws: `FIGS_P3E` for `P3E_TEST_STATS_s42`–`s44`, `FIGS_V1C` for
++  `V1C_TEST_STATS`, `FIGS_V1D` for `V1C_STATS_DDPO`, `FIGS_V1E` for `V1E_TEST_STATS` (rev 3: the DDPO figures were split
++  out of `FIGS_V1C`).
++- **Listening audio of the same wave, not V1E (rev 3).** `P3EL_R0_s42_u200` and `P3EL_R2_s42_u200` (lane 2, ws3, priority
++  25, 15 / 45 min, 16 GB / 8) are exact mirrors of `P3EL_R1_s42_u200` (V1C_PREREG §8): ACE-Step 1.5 R0 / R2 seed 42 at
++  u200, EMA (primary) and raw, plus the same-card 1.5 Base, on D100 (which contains the 12 public prompts), CFG 1, 50
++  steps, seed `seed_for("expr4x_gen", pid, k)`. Each waits for `X00_devset` PASS and its own `P3E_*_s42_S5` ENDED. For
++  local listening by the user (no website request); they select nothing and feed no decision.
+ 
+ ## 8. Failure handling
+ 
+diff --git a/expr4/tests/test_w27a_v1c.py b/expr4/tests/test_w27a_v1c.py
+index effe8b3..0b43af5 100644
+--- a/expr4/tests/test_w27a_v1c.py
++++ b/expr4/tests/test_w27a_v1c.py
+@@ -117,7 +117,7 @@ def test_code_lists():
+     assert R.code_sha256("gen_eval", R.optional_code(e)) != R.code_sha256("gen_eval")
+     assert R.optional_code(R.load_experiment("P3D_EVD_s42")) == R.P3_GEN_CODE           # the existing p3: item unchanged
+     for p in sorted(EXP.glob("*.yaml")):
+-        if p.stem != P3EL:
++        if p.stem not in (P3EL, "P3EL_R0_s42_u200", "P3EL_R2_s42_u200"):     # + the wave-27b mirrors (test_w27b_v1e)
+             assert R.p3e_gen_models(yaml.safe_load(p.read_text(encoding="utf-8")) or {}) == [], p.stem
+     assert R.BACKEND_TYPES[:2] == ("gen_eval", "p3_test")       # wave 27b appends v1e_calibration (test_w27b_v1e)
+ 
+diff --git a/expr4/tests/test_w27b_v1e.py b/expr4/tests/test_w27b_v1e.py
+index dd21b24..b208553 100644
+--- a/expr4/tests/test_w27b_v1e.py
++++ b/expr4/tests/test_w27b_v1e.py
+@@ -27,9 +27,11 @@ HERE = Path(__file__).resolve().parent
+ EXP = HERE.parent / "ext" / "experiments"
+ TRAIN = ["V1E_nft_mean_s42", "V1E_nft_mean_s43", "V1E_nft_mean_s44"]
+ TESTS = ["V1E_TEST_s42", "V1E_TEST_s43", "V1E_TEST_s44"]
+-FIGS = ["FIGS_P3E", "FIGS_V1C", "FIGS_V1E"]
+-NEW = ["V1E_CAL", "V1E_smoke"] + TRAIN + TESTS + ["V1E_TEST_STATS"] + FIGS
+-CHAIN = ["V1C_STATS_DDPO"] + TESTS + ["V1E_TEST_STATS"]           # lane 2: after the last wave-27a item
++FIGS = ["FIGS_P3E", "FIGS_V1C", "FIGS_V1D", "FIGS_V1E"]
++P3EL = ["P3EL_R0_s42_u200", "P3EL_R2_s42_u200"]                   # 1.5 R0 / R2 listening audio (mirrors of P3EL_R1)
++NEW = ["V1E_CAL", "V1E_smoke"] + TRAIN + TESTS + ["V1E_TEST_STATS"] + FIGS + P3EL
++CHAIN = ["V1C_TEST_STATS"] + TESTS + ["V1E_TEST_STATS"]           # lane 2 (rev 3): after the last 27a item without V1D
++V1D = ("P2_V1D_", "V1C_TEST_DDPO_", "V1C_STATS_DDPO")              # the v1 DDPO chain (may end with no record)
+ FORBIDDEN = ("bach" + "elor1", "icc" + "id")                       # cluster account / host names (split on purpose)
+ CAL15 = {"stats": {"m3": {"mean": 0.0, "std": 1.0}, "ce": {"mean": 5.0, "std": 0.5}, "pq": {"mean": 6.0, "std": 0.5},
+                    "ab_raw": {"mean": 0.0, "std": 1.0}}, "n": 200, "problems": []}
+@@ -74,8 +76,9 @@ def test_v1e_yamls():
+     cal = items["V1E_CAL"]
+     assert cal["type"] == "v1e_calibration" and cal["backend"] == "acestep_v1" and cal["split"] == "train"
+     assert cal["n_prompts"] == V1E.CAL_N and set(cal) <= V1E.CAL_KEYS
+-    # lane 2 (ws3): one strict ENDED chain after the last wave-27a lane-2 item, priorities above 27a's (11-20)
+-    c27a = R.load_experiment("V1C_STATS_DDPO")["controller"]["priority"]
++    # lane 2 (ws3): the V1E chain after V1C_TEST_STATS (rev 3, not after the V1D chain), priorities above 27a's (11-20)
++    assert max(R.load_experiment(i)["controller"]["priority"] for i in ("V1C_TEST_DDPO_s44", "V1C_STATS_DDPO")) < pr[TESTS[0]]
++    c27a = R.load_experiment("V1C_TEST_STATS")["controller"]["priority"]
+     chain_pr = [c27a] + [pr[i] for i in CHAIN[1:]]
+     assert chain_pr == sorted(chain_pr) and len(set(chain_pr)) == len(chain_pr)
+     for prev, cur in zip(CHAIN, CHAIN[1:]):
+@@ -97,6 +100,44 @@ def test_v1e_yamls():
+         e = items[f]
+         assert e["type"] == "figs_report" and e["controller"]["lane"] == 1 and e["controller"]["priority"] == 84
+         assert {s.split("/")[1] for s in e["sources"]} == set(e["controller"]["after_ended"])
++    assert items["FIGS_V1C"]["controller"]["after_ended"] == ["V1C_TEST_STATS"]       # rev 3: DDPO figures split out
++    assert items["FIGS_V1D"]["controller"]["after_ended"] == ["V1C_STATS_DDPO"]
++
++
++def _closure(i, seen=None):
++    """Every experiment id an item waits for (after + after_ended), transitively, over the YAML controller blocks."""
++    seen = set() if seen is None else seen
++    c = (R.load_experiment(i).get("controller") or {}) if (EXP / f"{i}.yaml").is_file() else {}
++    for d in list(c.get("after", [])) + list(c.get("after_ended", [])):
++        if d not in seen:
++            seen.add(d)
++            _closure(d, seen)
++    return seen
++
++
++def test_no_v1e_item_waits_for_v1_ddpo():
++    """Review B1 (rev 3): a v1 DDPO failure leaves V1C_STATS_DDPO without a record (pending forever), so no 27b item but
++    the DDPO figures may depend on that chain, directly or transitively."""
++    for i in NEW:
++        hit = sorted(d for d in _closure(i) if d.startswith(V1D))
++        if i == "FIGS_V1D":
++            assert "V1C_STATS_DDPO" in hit
++        else:
++            assert hit == [], (i, hit)
++    assert "V1C_TEST_STATS" in _closure("V1E_TEST_s42") and "V1E_nft_mean_s42" in _closure("V1E_TEST_s42")
++
++
++def test_p3el_r0_r2_mirror_p3el_r1():
++    """The two 27b listening items are P3EL_R1_s42_u200 (wave 27a) with only the arm, the id and the priority changed."""
++    r1 = R.load_experiment("P3EL_R1_s42_u200")
++    for arm, i in zip(("R0", "R2"), P3EL):
++        want = json.loads(json.dumps(r1).replace("P3E_R1_s42_S5", f"P3E_{arm}_s42_S5"))
++        want["id"], want["controller"]["priority"] = i, 25
++        e = R.load_experiment(i)
++        assert e == want, i
++        assert R.p3e_gen_models(e) == [f"p3e:P3E_{arm}_s42_S5:ema_u200", f"p3e:P3E_{arm}_s42_S5:raw_u200"]
++        assert R.optional_code(e) == R.P3E_GEN_CODE and R.load_experiment(f"P3E_{arm}_s42_S5")["stage"] == "S5"
++        assert e["controller"]["after"] == ["X00_devset"] and e["controller"]["after_ended"] == [f"P3E_{arm}_s42_S5"]
+ 
+ 
+ def test_v1e_train_yaml_is_v1_nft_formal_plus_reward():
