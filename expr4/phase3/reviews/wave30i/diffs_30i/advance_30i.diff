@@ -1,0 +1,23 @@
+--- live/advance.py
++++ new/advance.py
+@@ -24,7 +24,7 @@
+ PREVIOUS = STAGE/"remote-controller-v1"
+ ROOT = Path("<SHARED>/temporal_diffusion_nft")
+ GCCA = ROOT.parent/"gcca"
+-NODES = ("<ws-node>","<ws2-node>","<ws3-node>")
++NODES = ("<ws-node>","<ws2-node>","<ws3-node>","<ws4-node>")   # wave 30i: lane 3 = the fourth GPU
+ OVERHEAD_MINUTES = 1     # phase 17b: run.slurm checks + interpreter start before run_job's own clock starts
+ # Phase 24 (2026-12-17, user 48-h autonomous research directive): an expr4_stage item whose spec has "queue": true is queued in Slurm
+ # at normal priority (FIFO / fair share with every other user) instead of waiting for an idle GPU and an empty foreign queue.
+@@ -297,7 +297,10 @@
+     if not free:
+         return why
+     try:
+-        boundary = safe_boundary(lane)
++        # Wave 30i: lane 3 (the fourth GPU) never ran the Phase-B weekend schedule, so it has no lane3_monday.json.  The
++        # boundary only fills the ticket field formal_boundary_seed, which no Phase-23 (expr4_stage) item reads; an
++        # expr4_stage item on lane 3 records None.  Every other item on lane 3 still needs the boundary (and so never runs).
++        boundary = None if lane == 3 and e4 else safe_boundary(lane)
+     except (IndexError, KeyError,OSError,TypeError,ValueError) as exc:
+         return f"Phase B boundary still lacks complete evidence ({exc})"
+     name = item["id"]

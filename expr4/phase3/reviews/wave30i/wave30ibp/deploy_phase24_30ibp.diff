@@ -1,0 +1,61 @@
+--- wave30i_rev2/deploy_phase24.sh
++++ wave30ibp/deploy_phase24.sh
+@@ -32,6 +32,7 @@
+ stamp=$(date -u +%Y%m%dT%H%M%SZ)
+ wave=$(P get spec.wave); bb=$(P get spec.bundle); report=$(P get spec.report)
+ mb=$(P get expected.bundle_manifest_sha256); ids=$(P get ids); code=$(P get changed-code)
++moved=$(P get moved)                         # wave 30i-B: lane_set items (their review is superseded, the old one backed up)
+ codedir="$cand/$(P get spec.code_dir)"
+ nitems=$(wc -w <<<"$ids")
+ bundle_ok() {   # $1 = bundle folder, $2 = manifest: exactly the listed files + SHA256SUMS, all hashes, no bytecode / cache
+@@ -48,9 +49,9 @@
+   P pending "$home" "$1" <<<"$rows"
+ }
+ bundles_digest() { (cd "$home/reviewed" && for b in */; do b=${b%/}; [ "$b" = "$bb" ] || echo "$b $(sha256sum "$b/SHA256SUMS" | cut -c1-64)"; done) | sha256sum | cut -c1-64; }
+-reviews_digest() {   # every review file except this wave's (new item JSONs + the report)
++reviews_digest() {   # every review file except this wave's (new item JSONs + the report + the superseded lane_set reviews)
+   (cd "$home/reviews" && find . -type f | sed 's#^\./##' | LC_ALL=C sort | while read -r f; do
+-     case " $ids $report " in *" ${f%.json} "*|*" $f "*) continue;; esac; sha256sum "$f"; done) | sha256sum | cut -c1-64
++     case " $ids $moved $report " in *" ${f%.json} "*|*" $f "*) continue;; esac; sha256sum "$f"; done) | sha256sum | cut -c1-64
+ }
+ tickets_digest() { (cd "$home/tickets" && find . -type f | LC_ALL=C sort | xargs -r sha256sum) | sha256sum | cut -c1-64; }
+ other_rows() { grep -vE "  (plan\.json$(for f in $code; do printf '|%s' "${f//./\\.}"; done))\$" "$1"; }
+@@ -128,10 +129,17 @@
+   done; } > "$backup/INSTALLED"
+ echo "$e4root" > "$backup/E4ROOT"
+ cp -p -- "$cand/rollback_phase24.sh" "$cand/p24.py" "$specf" "$cand/$(P get spec.expected)" "$backup/"
++mkdir -p "$backup/superseded"                      # wave 30i-B: the reviews the lane_set items' new reviews replace
++for i in $moved; do
++  cp -p -- "$home/reviews/$i.json" "$backup/superseded/$i.json"
++  test "$(sha256sum "$backup/superseded/$i.json" | cut -c1-64)" = \
++       "$("$py" -c 'import json,sys; print(json.load(open(sys.argv[1]))["supersedes"]["review_sha256"])' "$scratch/reviews/$i.json")"
++done
+ cat > "$home/rollback-phase24-$wave-$stamp.sh" <<EOF2
+ #!/usr/bin/env bash
+ # Roll back phase-24 wave $wave ($stamp): restores plan.json, SHA256SUMS and the replaced code files from $backup, moves bundle
+-# $bb, the $nitems new review JSONs and the report into $backup/removed; leaves HOLD set.
++# $bb, the $nitems new review JSONs and the report into $backup/removed, restores the superseded reviews of the lane_set
++# items [$moved] from $backup/superseded (their wave reviews go to $backup/removed); leaves HOLD set.
+ exec bash "$backup/rollback_phase24.sh" "$home" "$backup" "$backup/$(basename "$specf")"
+ EOF2
+ chmod +x "$home/rollback-phase24-$wave-$stamp.sh"
+@@ -146,6 +154,10 @@
+   test ! -e "$home/reviews/$f"
+   cp -- "$scratch/reviews/$f" "$home/reviews/.$f.next"; mv -T -- "$home/reviews/.$f.next" "$home/reviews/$f"
+ done
++for i in $moved; do                                # wave 30i-B: replace (rename over) the superseded review
++  cmp -s "$home/reviews/$i.json" "$backup/superseded/$i.json"
++  cp -- "$scratch/reviews/$i.json" "$home/reviews/.$i.json.next"; mv -T -- "$home/reviews/.$i.json.next" "$home/reviews/$i.json"
++done
+ P activate "$home" "$scratch/plan.json"           # code files, plan.json, then SHA256SUMS: staged, renamed back to back
+ (cd "$home" && sha256sum --check --status SHA256SUMS)
+ test "$(P state "$home")" = after
+@@ -155,7 +167,7 @@
+ test "$(bundles_digest)" = "$bdig"                                                 # every other bundle unchanged
+ test "$(reviews_digest)" = "$rdig"                                                 # every other review unchanged
+ test "$(tickets_digest)" = "$tdig"                                                 # tickets (queued jobs too) unchanged
+-for f in "$report" $(for i in $ids; do echo "$i.json"; done); do cmp -s "$home/reviews/$f" "$scratch/reviews/$f"; done
++for f in "$report" $(for i in $ids $moved; do echo "$i.json"; done); do cmp -s "$home/reviews/$f" "$scratch/reviews/$f"; done
+ P live-check "$home" | tee "$backup/status_after.txt"
+ safter=$(jobrows | awk -F'|' '$1 ~ /^tnft-post10-/ {print $1"|"$2}' | LC_ALL=C sort) || safter="(squeue failed)"
+ flock -u 9; flock -u 7

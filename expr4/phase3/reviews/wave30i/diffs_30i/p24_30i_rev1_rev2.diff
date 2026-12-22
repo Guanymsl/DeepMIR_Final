@@ -1,0 +1,17 @@
+--- wave30i_rev1/p24.py
++++ wave30i_rev2/p24.py
+@@ -294,8 +294,14 @@
+     return got, None
+ 
+ 
++LANE3_QUAL = ("W30I_WS4_EVAL", "W30I_WS4_SMOKE")      # wave 30i (review P30I M1): the fourth GPU's qualification items
++
++
+ def make_item(xid, entry, c, python, env, slurm):
+     root, iid, pre = S["expr4_root"], S["item_prefix"] + xid, S["item_prefix"]
++    if entry["lane"] == 3 and xid not in LANE3_QUAL and not set(LANE3_QUAL) <= set(c["after"]):
++        die(f"{xid}: a lane-3 item must wait for the fourth GPU's qualification PASS: both {list(LANE3_QUAL)} in its "
++            f"`after` (review P30I M1); it has {c['after']}")
+     e4 = {"after": [pre + d for d in c["after"]]}
+     if "after_ended" in c:                        # only when the YAML has it: gates waits until each chain ENDED (PASS / FAIL)
+         e4["after_ended"] = [pre + d for d in c["after_ended"]]

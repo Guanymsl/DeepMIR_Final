@@ -1,0 +1,39 @@
+--- live/gates.py
++++ new/gates.py
+@@ -662,8 +662,9 @@
+ # manifest and the sha256 of that item spec, and the data LOCK.json file sha256.  Acceptance (run_job.e4_run) = a STATUS.json
+ # written by this job whose fields equal the item's "accept" values; anything else is FAIL with the log kept.  A recorded item
+ # is never relaunched (advance skips every id with a record); a reviewed retry is a new plan item with its own review.
+-# Lanes 0 (<ws-node>, RTX 5090), 1 (<ws2-node>, RTX 5070 Ti) and, since wave 27a, 2 (<ws3-node>, RTX 5070 Ti,
+-# node RAM 27000 MB): lane-2 items run one GPU job at a time (a strict after_ended chain) under a launcher watchdog.
++# Lanes 0 (<ws-node>, RTX 5090), 1 (<ws2-node>, RTX 5070 Ti), since wave 27a 2 (<ws3-node>, RTX 5070 Ti,
++# node RAM 27000 MB) and, since wave 30i, 3 (<ws4-node>, RTX 5070 Ti, node RAM 27000 MB): lane-2 and lane-3 items run
++# one GPU job at a time per lane (a strict after_ended chain each) under a launcher watchdog.
+ # Phase 23b (2026-12-17): optional spec keys for the Expr4 chain (smoke -> train -> inference -> eval):
+ #   after_ended  dependencies that only have to have ended PASS or FAIL (the latest attempt of the chain): DiffusionNFT
+ #                runs after DDPO even if DDPO failed; another end (REVIEW / MISSING) stops it with the reason recorded
+@@ -679,11 +680,11 @@
+ EXPR4_ROOT = Path("<SHARED>/expr4")
+ # data/LOCK.json of the locked Expr4 data (coordinator 2026-12-16: 200/20/100/20 rows, 100 references, independently verified)
+ EXPR4_LOCK_SHA256 = "9564152b83dfb65945306c0ad29ffec4e86d155ec319ca40b2a9616cc2a601e8"
+-EXPR4_LANES = (0, 1, 2)
+-# Slurm bounds per lane: node RAM 110000 / 55000 / 27000 MB, 20 CPUs.  Slurm here does not enforce --mem, so the launcher
+-# stops a job whose process tree grows past its request (lane 2: at most 16 GiB, leaving >= 10 GiB to the node).
++EXPR4_LANES = (0, 1, 2, 3)
++# Slurm bounds per lane: node RAM 110000 / 55000 / 27000 / 27000 MB, 20 CPUs.  Slurm here does not enforce --mem, so the
++# launcher stops a job whose process tree grows past its request (lanes 2 and 3: at most 16 GiB, leaving >= 10 GiB to the node).
+ EXPR4_BOUNDS = {0: {"mem_gb": 100, "cpus": 16, "minutes": 600}, 1: {"mem_gb": 50, "cpus": 16, "minutes": 1200},
+-                2: {"mem_gb": 16, "cpus": 8, "minutes": 600}}
++                2: {"mem_gb": 16, "cpus": 8, "minutes": 600}, 3: {"mem_gb": 16, "cpus": 8, "minutes": 600}}
+ EXPR4_SPEC_KEYS = {"after", "python", "cwd", "argv", "env", "status", "accept", "slurm"}
+ EXPR4_SPEC_OPTIONAL = {"after_ended", "requires", "mem_gate", "accept_from", "queue"}      # phase 23b; "queue" phase 24
+ EXPR4_ITEM_KEYS = ("id", "lane", "seed", "minutes", "kind", "gate", "expr4")     # pinned by the review (not priority / hold)
+@@ -700,7 +701,7 @@
+     spec, lane = item.get("expr4"), item.get("lane")
+     if not isinstance(spec, dict) or not EXPR4_SPEC_KEYS <= set(spec) <= EXPR4_SPEC_KEYS | EXPR4_SPEC_OPTIONAL or \
+             type(lane) is not int or lane not in EXPR4_LANES or item.get("seed") != 42:
+-        return "Phase-23 item needs lane 0, 1 or 2, seed 42 and an expr4 spec with " + ", ".join(sorted(EXPR4_SPEC_KEYS)) + \
++        return "Phase-23 item needs lane 0, 1, 2 or 3, seed 42 and an expr4 spec with " + ", ".join(sorted(EXPR4_SPEC_KEYS)) + \
+             " (optional: " + ", ".join(sorted(EXPR4_SPEC_OPTIONAL)) + ")"
+     s, b, rel = spec["slurm"], EXPR4_BOUNDS[lane], lambda p: isinstance(p, str) and p and not p.startswith("/") and \
+         ".." not in Path(p).parts

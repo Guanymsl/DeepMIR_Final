@@ -1,0 +1,25 @@
+--- wave30i_rev2/rollback_phase24.sh
++++ wave30ibp/rollback_phase24.sh
+@@ -21,14 +21,20 @@
+ exec 9>"$stage/submit.lock"; flock -w 60 9
+ P rollback-check "$home" "$backup"                   # again with ticks and submissions locked out
+ slurm_ok
+-bb=$(P get spec.bundle); report=$(P get spec.report); ids=$(P get ids)
++bb=$(P get spec.bundle); report=$(P get spec.report); ids=$(P get ids); moved=$(P get moved)
++for i in $moved; do test -f "$backup/superseded/$i.json"; done   # wave 30i-B: the reviews to restore are there
+ mkdir -p "$backup/removed"
+ P restore "$home" "$backup"
+ [ -e "$home/reviewed/$bb" ] && mv -T -- "$home/reviewed/$bb" "$backup/removed/$bb"
+ for f in "$report" $(for i in $ids; do echo "$i.json"; done); do
+   [ -e "$home/reviews/$f" ] && mv -T -- "$home/reviews/$f" "$backup/removed/$f"
+ done
++for i in $moved; do                                  # wave 30i-B: the superseded review back, the wave's review removed
++  [ -e "$home/reviews/$i.json" ] && cp -p -- "$home/reviews/$i.json" "$backup/removed/$i.json"
++  cp -p -- "$backup/superseded/$i.json" "$home/reviews/.$i.json.rb"; mv -T -- "$home/reviews/.$i.json.rb" "$home/reviews/$i.json"
++done
+ (cd "$home" && sha256sum --check --status SHA256SUMS)
+ test "$(P state "$home")" = before
+ echo "phase 24 wave $(P get spec.wave) rolled back: plan / SHA256SUMS / code [$(P get changed-code)] restored from $backup;" \
+-     "bundle $bb, $(wc -w <<<"$ids") reviews and the report moved to $backup/removed; HOLD left at $home/HOLD (rm it to resume ticks)"
++     "bundle $bb, $(wc -w <<<"$ids") reviews and the report moved to $backup/removed; superseded reviews of [$moved] restored;" \
++     "HOLD left at $home/HOLD (rm it to resume ticks)"

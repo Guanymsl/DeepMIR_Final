@@ -1,0 +1,11 @@
+--- live/run.slurm
++++ new/run.slurm
+@@ -10,7 +10,7 @@
+ (cd "$stage" && sha256sum --check --status CODE_SHA256SUMS)
+ (cd "$stage/parallel_phase2_v2" && sha256sum --check --status SHA256SUMS)
+ read -r lane minutes queued < <(/usr/bin/python3 -c 'import json,sys; j=json.load(open(sys.argv[1])); e=j.get("expr4"); print(j["lane"],j["minutes"],1 if isinstance(e,dict) and e.get("queue") is True else 0)' "$ticket")
+-nodes=(<ws-node> <ws2-node> <ws3-node>)
++nodes=(<ws-node> <ws2-node> <ws3-node> <ws4-node>)
+ [[ "$(hostname -s)" == "${nodes[$lane]}" ]]
+ guard=0
+ if [[ $queued == 1 ]]; then

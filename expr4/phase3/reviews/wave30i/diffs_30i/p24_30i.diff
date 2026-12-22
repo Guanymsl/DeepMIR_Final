@@ -1,0 +1,99 @@
+--- wave29/p24.py
++++ wave30i/p24.py
+@@ -41,7 +41,12 @@
+     allows the same queued e4x_* jobs as a wave without a code change, provided that for every one of them the live
+     (pre-wave) gates.py and the post-wave gates.py give identical e4_spec_problem, e4_item_digest, review,
+     e4_review_problem and e4_payload results (gates_neutral), so a job starting on either side of the rename reads the
+-    same decisions;
++    same decisions.  Wave 30i widens the exception to waves whose changed files are all in NEUTRAL_CODE (gates.py,
++    advance.py, run.slurm), with the same gates_neutral condition when gates.py changes: a starting job imports only
++    gates.py and handoff.py (run_job.py; checked: neither imports advance), it runs the batch script Slurm stored at
++    submission (never the run.slurm file on disk), and advance.py is read only by the cron tick, which the deploy locks
++    out (advance.lock + submit.lock).  The one extra effect is the existing rename race: a job whose start-time
++    sha256sum --check falls inside the back-to-back renames (code files, plan.json, SHA256SUMS last) ends REVIEW;
+   * a wave WITHOUT a code change: additionally allowed are queued e4x_* jobs (PENDING / CONFIGURING / RUNNING / COMPLETING,
+     any age) whose item is in the live plan, is not one of this wave's items, has an ATTEMPT record and a ticket with
+     expr4.queue = true.  Such a wave only appends items, adds files with new names and rewrites the plan.json row of
+@@ -289,8 +294,14 @@
+     return got, None
+ 
+ 
++LANE3_QUAL = ("W30I_WS4_EVAL", "W30I_WS4_SMOKE")      # wave 30i (review P30I M1): the fourth GPU's qualification items
++
++
+ def make_item(xid, entry, c, python, env, slurm):
+     root, iid, pre = S["expr4_root"], S["item_prefix"] + xid, S["item_prefix"]
++    if entry["lane"] == 3 and xid not in LANE3_QUAL and not set(LANE3_QUAL) <= set(c["after"]):
++        die(f"{xid}: a lane-3 item must wait for the fourth GPU's qualification PASS: both {list(LANE3_QUAL)} in its "
++            f"`after` (review P30I M1); it has {c['after']}")
+     e4 = {"after": [pre + d for d in c["after"]]}
+     if "after_ended" in c:                        # only when the YAML has it: gates waits until each chain ENDED (PASS / FAIL)
+         e4["after_ended"] = [pre + d for d in c["after_ended"]]
+@@ -299,9 +310,9 @@
+                "status": f"ext/{xid}/STATUS.json",
+                "accept": {"state": "PASS", "stage": f"ext:{xid}", "failed": [], "mock_rm": False},
+                "slurm": {"mem_gb": slurm["mem_gb"], "cpus": slurm["cpus"]}, "queue": True})
+-    if c.get("ws2_shared_clap") is True:            # wave 27a: also lane 2 (ws3 has no node-local CLAP cache either)
+-        if entry["lane"] not in (1, 2):
+-            die("the isolated shared CLAP environment is only permitted on lanes 1 and 2")
++    if c.get("ws2_shared_clap") is True:            # wave 27a: also lane 2; wave 30i: lane 3 (no node-local CLAP cache)
++        if entry["lane"] not in (1, 2, 3):
++            die("the isolated shared CLAP environment is only permitted on lanes 1, 2 and 3")
+         cache = f"{root}/ext/cache/clap_music_w25g"
+         e4["env"].update(EXPR4_CLAP_CKPT=f"{cache}/music_audioset_epoch_15_esc_90.14.pt",
+                          EXPR4_CLAP_HF_CACHE=f"{cache}/hub")
+@@ -678,9 +689,25 @@
+     return [k for k in items if k not in plan or verdicts(old, plan[k]) != verdicts(new, plan[k])]
+ 
+ 
++NEUTRAL_CODE = ("gates.py", "advance.py", "run.slurm")     # wave 30i: see the pending-job policy in the module docstring
++
++
++def neutral_code_wave(home):
++    """Wave 27a / 30i: True if this wave changes controller code and every changed file is in NEUTRAL_CODE, and no file a
++    starting job runs (run_job.py, handoff.py; both pinned unchanged by such a wave) imports advance."""
++    ch = changed_code()
++    if not (S["controller_code_change"] and ch and set(ch) <= set(NEUTRAL_CODE)):
++        return False
++    imp = re.compile(r"^\s*(?:import|from)\s+advance\b", re.M)
++    if any(imp.search((home/f).read_text(encoding="utf-8")) for f in ("run_job.py", "handoff.py")):
++        die("run_job.py / handoff.py imports advance; the neutral-code pending exception does not apply; refusing")
++    return True
++
++
+ def pending(home, rows, out=None):
+     jobs = read(home/"state.json").get("jobs", {})
+-    gates_only = S["controller_code_change"] and changed_code() == ["gates.py"]
++    neutral_wave = neutral_code_wave(home)            # wave 30i: gates.py / advance.py / run.slurm (27a: gates.py only)
++    check_gates = neutral_wave and "gates.py" in changed_code()
+     plan_ids = {i["id"] for i in read(home/"plan.json")["items"]}
+     ours, e4x = set(new_ids()) | set(S["priority_set"]) | set(S["hold_set"]), SLURM_PREFIX + S["item_prefix"]
+     bad, allowed = [], []
+@@ -698,7 +725,7 @@
+         young = bool(re.fullmatch(r"(0|1):\d\d", elapsed))
+         if st == "RUNNING" and not young:
+             continue                                    # past run.slurm's start checks and run_job's plan read (23c rule)
+-        if S["controller_code_change"] and not gates_only:
++        if S["controller_code_change"] and not neutral_wave:
+             bad.append(f"{name} {st} {elapsed} (this wave changes controller code)")
+             continue
+         tk = home/"tickets"/f"{item}.json"
+@@ -709,7 +736,7 @@
+             continue
+         bad.append(f"{name} {st} {elapsed} (only queued e4x_* jobs with an unchanged plan item, ATTEMPT record and queue "
+                    "ticket may be pending or starting during a deploy)")
+-    if gates_only and allowed:
++    if check_gates and allowed:
+         differ = gates_neutral(home, [a.split(":", 1)[0] for a in allowed])
+         if differ:
+             bad.append(f"the gates.py change is not neutral for queued items {differ}")
+@@ -717,7 +744,8 @@
+         die(f"controller Slurm job(s) not allowed during this deploy: {bad}; refusing")
+     if out:
+         Path(out).write_text("".join(f"{a}\n" for a in allowed))
+-    neutral = " (gates.py change verified neutral for them)" if gates_only and allowed else ""
++    neutral = f" (code change {'/'.join(changed_code())}; gates.py verified neutral for them)" if check_gates and allowed \
++        else (f" (code change {'/'.join(changed_code())}; gates.py unchanged)" if neutral_wave and allowed else "")
+     print(f"pending PASS: {'queued e4x jobs allowed (items unchanged): ' + ' '.join(allowed) + neutral if allowed else 'no controller job pending or starting'}")
+ 
+ 

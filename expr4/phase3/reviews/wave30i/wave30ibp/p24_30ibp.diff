@@ -1,0 +1,262 @@
+--- wave30i_rev2/p24.py
++++ wave30ibp/p24.py
+@@ -14,7 +14,15 @@
+   - one NEW reviewed bundle reviewed/<bundle> = the launcher files of spec launcher_bundle (launch.py, temporal_nft/tnft,
+     research/study10s/...) + the current expr4/ tree (code, configs, docs, ext/; never results, caches, audio, images, pdf);
+   - one plan item e4x_<ID> per ext/experiments/<ID>.yaml listed in the bundle's ORDER file (spec order), with its review.
+-Existing plan items (apart from a priority_set priority / hold_set hold), reviews, bundles, tickets and results are never edited.
++  - optionally (wave 30i-B, pre-registration amendment) the LANE of existing expr4 items that have no trace yet (spec
++    lane_set {item_id: {"lane": [old, new], "slurm": [old, new], "after_add": [ids], "shared_clap": bool}}): the item
++    moves to the new lane with the new Slurm request (inside the new lane's bounds), waits in addition for after_add
++    (each must PASS: e.g. the new lane's qualification items) and, with shared_clap, gets the isolated shared CLAP env.
++    Lane and the expr4 spec are pinned by the item's review digest (gates.EXPR4_ITEM_KEYS), so the item gets a NEW review
++    JSON on this wave's bundle (the old review file is kept in the deploy backup and restored by the rollback; the new
++    review records the superseded file's sha256 and bundle).  Refused once the item has any trace or Slurm job;
++Existing plan items (apart from a priority_set priority / hold_set hold / lane_set move), reviews (apart from the
++superseded reviews of lane_set items), bundles, tickets and results are never edited.
+ Every command takes the spec first:
+ 
+   p24.py SPEC build SRC                bundle + items from SRC (repo root holding expr4/); writes EXPECTED (spec expected),
+@@ -32,7 +40,7 @@
+   p24.py SPEC live-check HOME          the same new-item check on the live controller after activation
+   p24.py SPEC rollback-check HOME BACKUP   refuse once plan / code changed after the wave or a new item has a record
+   p24.py SPEC repin SNAP               adopt the live pins + plan of a post-deploy snapshot (then rebuild + new review)
+-  p24.py SPEC get KEY                  spec.<k> | expected.<k> | ids | changed-code | ready  (for the shell scripts)
++  p24.py SPEC get KEY                  spec.<k> | expected.<k> | ids | moved | changed-code | ready  (for the shell scripts)
+ 
+ Pending-job policy (`pending`).  run.slurm verifies after10/SHA256SUMS when a job starts and run_job.e4_run re-reads the
+ job's plan item and recomputes its payload, so a deploy must not change anything a starting job reads.
+@@ -113,7 +121,7 @@
+     if p.parent != CAND:
+         die(f"the spec must be a file in {CAND} (got {p})")
+     s = read(p)
+-    if set(s) - {"note", "previous", "order_add", "retry_after_ended", "priority_set", "hold_set"} != SPEC_KEYS:
++    if set(s) - {"note", "previous", "order_add", "retry_after_ended", "priority_set", "hold_set", "lane_set"} != SPEC_KEYS:
+         die(f"spec keys differ from {sorted(SPEC_KEYS)} (+ optional note / previous / order_add / retry_after_ended / "
+             "priority_set / hold_set)")
+     ps = s.setdefault("priority_set", {})
+@@ -128,6 +136,20 @@
+             and all(hold_ok(x) for x in v) and v[0] != v[1] for k, v in hs.items()):
+         die("spec hold_set must be {e4x item id: [old, new]} with old / new = null (no hold) or a non-empty reason "
+             "string (<= 300 chars, no surrounding blanks) and old != new")
++    ls = s.setdefault("lane_set", {})
++    slurm_ok = lambda d: isinstance(d, dict) and set(d) == {"mem_gb", "cpus"} and all(type(x) is int and x > 0 for x in d.values())
++    if not isinstance(ls, dict) or not all(
++            isinstance(k, str) and k.startswith(s["item_prefix"]) and ID_RE.fullmatch(k) and isinstance(v, dict)
++            and set(v) == {"lane", "slurm", "after_add", "shared_clap"}
++            and isinstance(v["lane"], list) and len(v["lane"]) == 2 and all(type(x) is int for x in v["lane"])
++            and v["lane"][0] != v["lane"][1]
++            and isinstance(v["slurm"], list) and len(v["slurm"]) == 2 and all(slurm_ok(x) for x in v["slurm"])
++            and isinstance(v["after_add"], list) and all(isinstance(x, str) and x.startswith(s["item_prefix"])
++                                                        and ID_RE.fullmatch(x) for x in v["after_add"])
++            and len(set(v["after_add"])) == len(v["after_add"]) and type(v["shared_clap"]) is bool
++            for k, v in ls.items()) or set(ls) & set(s["hold_set"]):
++        die("spec lane_set must be {e4x item id: {lane: [old, new], slurm: [old, new] ({mem_gb, cpus} ints), after_add: "
++            "[e4x ids], shared_clap: bool}} (wave 30i-B); a lane_set item may also be in priority_set, never in hold_set")
+     if not all(isinstance(e, dict) and set(e) == {"exp_prefix", "lane", "priority"} for e in s.get("order_add", [])):
+         die("spec order_add must be a list of {exp_prefix, lane, priority}")
+     if not re.fullmatch(r"[0-9a-z]+", s["wave"]) or not re.fullmatch(r"[A-Za-z0-9_]+", s["bundle"]) or \
+@@ -226,11 +248,22 @@
+             del hit[0]["hold"]
+         else:
+             hit[0]["hold"] = val
++    for k, ch in S["lane_set"].items():             # wave 30i-B
++        hit = [i for i in kept if i.get("id") == k]
++        if len(hit) != 1 or hit[0].get("gate") != "expr4" or hit[0].get("lane") != ch["lane"][0] or \
++                hit[0]["expr4"].get("slurm") != ch["slurm"][0]:
++            die(f"lane_set {k}: the base plan has {len(hit)} such item(s), not one expr4 item on lane {ch['lane'][0]} "
++                f"with slurm {ch['slurm'][0]}")
++        move_item(hit[0], ch)
+     new["items"] = kept + items
+     data = serialize(new, fmt)
+     back = json.loads(data)
++    moved_ok = all(i == move_item(json.loads(json.dumps(dict(j, priority=i["priority"]))), S["lane_set"][i["id"]])
++                   for i, j in zip(back["items"], base["items"]) if i["id"] in S["lane_set"])
++    assert moved_ok and [i["id"] for i in back["items"][:len(base["items"])]] == [i["id"] for i in base["items"]]
+     strip = lambda its: [{a: b for a, b in i.items() if not (a == "priority" and i.get("id") in S["priority_set"])
+-                          and not (a == "hold" and i.get("id") in S["hold_set"])} for i in its]
++                          and not (a == "hold" and i.get("id") in S["hold_set"])} if i.get("id") not in S["lane_set"]
++                         else {"id": i["id"]} for i in its]
+     assert strip(back["items"][:len(base["items"])]) == strip(base["items"]) and \
+         all(i.get("hold") == S["hold_set"][i["id"]][1] for i in back["items"] if i["id"] in S["hold_set"]) and \
+         all(i["priority"] == S["priority_set"].get(i["id"], [None, j["priority"]])[1]
+@@ -238,6 +271,29 @@
+         {k: v for k, v in back.items() if k not in S["plan_set"]} \
+         == dict({k: v for k, v in base.items() if k not in S["plan_set"]}, items=back["items"])
+     return data
++
++
++def move_item(it, ch):
++    """Wave 30i-B: the lane_set change of one plan item, in place (lane, Slurm request, + after_add, + shared CLAP env)."""
++    e4 = it["expr4"]
++    if set(ch["after_add"]) & (set(e4["after"]) | set(e4.get("after_ended", []))):
++        die(f"lane_set {it['id']}: after_add {ch['after_add']} repeats an existing dependency")
++    it["lane"] = ch["lane"][1]
++    e4["slurm"] = dict(ch["slurm"][1])
++    e4["after"] = list(e4["after"]) + list(ch["after_add"])
++    qual = [S["item_prefix"] + q for q in LANE3_QUAL]
++    if it["lane"] == 3 and not set(qual) <= set(e4["after"]):       # review P30I M1, also for moved items
++        die(f"lane_set {it['id']}: a lane-3 item must wait for the fourth GPU's qualification PASS: {qual} in its after")
++    if ch["shared_clap"]:
++        if ch["lane"][1] not in (1, 2, 3) or "EXPR4_CLAP_CKPT" in e4["env"] or "EXPR4_CLAP_HF_CACHE" in e4["env"]:
++            die(f"lane_set {it['id']}: shared CLAP only on lanes 1-3 and only for an item without a CLAP env")
++        cache = f"{S['expr4_root']}/ext/cache/clap_music_w25g"           # the same strings as make_item
++        e4["env"].update(EXPR4_CLAP_CKPT=f"{cache}/music_audioset_epoch_15_esc_90.14.pt", EXPR4_CLAP_HF_CACHE=f"{cache}/hub")
++    return it
++
++
++def moved_ids():
++    return sorted(S["lane_set"])
+ 
+ 
+ # ------------------------------------------------------------------------------------------------------------ the items
+@@ -532,6 +588,14 @@
+         die(f"{len(items)} items run ext/run_ext.py, which is not in the bundle (not written yet?); nothing deployable")
+     new_plan = make_plan(base_bytes, items)
+     g = gates_after()
++    moved = {i["id"]: i for i in json.loads(new_plan)["items"] if i["id"] in S["lane_set"]}
++    for k, it in moved.items():                     # wave 30i-B: inside the new lane's bounds; the dependencies exist
++        bad = g.e4_spec_problem(it)
++        if bad:
++            die(f"lane_set {k}: {bad}")
++        known = {i["id"] for i in json.loads(new_plan)["items"]}
++        if not set(S["lane_set"][k]["after_add"]) <= known:
++            die(f"lane_set {k}: after_add names unknown items")
+     old_e4 = {n[len("expr4/"):]: h for n, h in lrows.items() if n.startswith("expr4/")}
+     new_e4 = {n[len("expr4/"):]: h for n, h in rows.items() if n.startswith("expr4/")}
+     cmp = {"added": sorted(set(new_e4) - set(old_e4)), "removed": sorted(set(old_e4) - set(new_e4)),
+@@ -564,6 +628,7 @@
+            "ready_at_deploy_if_lock_pinned": [i["id"] for i in items if not deps(i)],
+            "skipped": skipped, "already_deployed": deployed, "lock_sha256": g.EXPR4_LOCK_SHA256,
+            "plan_set": S["plan_set"], "priority_set": S["priority_set"], "hold_set": S["hold_set"], "base_plan_sha256": S["live_sha256"]["plan.json"],
++           "lane_set": S["lane_set"], "moved": moved, "moved_sha256": {k: g.e4_item_digest(i) for k, i in moved.items()},
+            "new_plan_sha256": hashlib.sha256(new_plan).hexdigest(),
+            "code_after": {f: after_sha(f) for f in CODE}, "changed_code": changed_code(),
+            "built_from": str(src), "build_started_utc": started, "built_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+@@ -613,7 +678,14 @@
+         die("EXPECTED priority_set differs from the spec; rebuild + new review")
+     if exp.get("hold_set", {}) != S["hold_set"]:
+         die("EXPECTED hold_set differs from the spec; rebuild + new review")
+-    started = [k for k in sorted(set(S["priority_set"]) | set(S["hold_set"])) if has_trace(home, k)]
++    if exp.get("lane_set", {}) != S["lane_set"]:
++        die("EXPECTED lane_set differs from the spec; rebuild + new review")
++    plan_now = {i["id"]: i for i in read(home/"plan.json")["items"]}
++    for k in moved_ids():                           # wave 30i-B: the superseded review exists and is the item's ADOPT review
++        old = home/"reviews"/f"{k}.json"
++        if k not in plan_now or not old.is_file() or read(old).get("item") != k or read(old).get("disposition") != "ADOPT":
++            die(f"lane_set {k}: no adopted review of the live item to supersede; nothing changed")
++    started = [k for k in sorted(set(S["priority_set"]) | set(S["hold_set"]) | set(S["lane_set"])) if has_trace(home, k)]
+     if started:
+         die(f"priority_set / hold_set items already have a record / ticket / result / artifact: {started}; nothing changed")
+     bad = [f for f in PINNED if sha(home/f) != S["live_sha256"][f]]
+@@ -629,7 +701,7 @@
+     if early or there:
+         die(f"wave {S['wave']} traces already exist: {early} {[str(p) for p in there]}; nothing changed")
+     pre = S["item_prefix"]
+-    outs = [p for i in ids for p in (Path(root)/"ext"/i[len(pre):], Path(root)/"controller"/i) if os.path.lexists(p)]
++    outs = [p for i in ids + moved_ids() for p in (Path(root)/"ext"/i[len(pre):], Path(root)/"controller"/i) if os.path.lexists(p)]
+     if outs:
+         die(f"output folders of new items already exist (stale runs would be judged as this job's): {[str(p) for p in outs]}")
+     g = gates_after()
+@@ -637,12 +709,13 @@
+     if not lock.is_file() or sha(lock) != g.EXPR4_LOCK_SHA256:
+         die("Expr4 data/LOCK.json is missing or not the pinned file; nothing changed")
+     end = datetime.fromisoformat(read(home/"plan.json")["end"])
+-    need = max([i["minutes"] for i in exp["items"]] or [0])
++    need = max([i["minutes"] for i in exp["items"] + list(exp.get("moved", {}).values())] or [0])
+     if need and datetime.now(timezone.utc) + timedelta(minutes=need + 30) > end:
+         die("not enough plan time left for the longest new item")
+     print(f"precheck PASS: wave {S['wave']} live pins, no traces of {len(ids)} new items, bundle {S['bundle']} / report / "
+           f"reviews absent, output folders free, LOCK pinned, code change {changed_code() or 'none'}, priority_set "
+-          f"{S['priority_set'] or 'none'}, hold_set {S['hold_set'] or 'none'} (no traces), plan end {end.isoformat()}")
++          f"{S['priority_set'] or 'none'}, hold_set {S['hold_set'] or 'none'}, lane_set {moved_ids() or 'none'} (no traces, "
++          f"reviews to supersede present), plan end {end.isoformat()}")
+ 
+ 
+ def _dry_root(m):
+@@ -709,7 +782,7 @@
+     neutral_wave = neutral_code_wave(home)            # wave 30i: gates.py / advance.py / run.slurm (27a: gates.py only)
+     check_gates = neutral_wave and "gates.py" in changed_code()
+     plan_ids = {i["id"] for i in read(home/"plan.json")["items"]}
+-    ours, e4x = set(new_ids()) | set(S["priority_set"]) | set(S["hold_set"]), SLURM_PREFIX + S["item_prefix"]
++    ours, e4x = set(new_ids()) | set(S["priority_set"]) | set(S["hold_set"]) | set(S["lane_set"]), SLURM_PREFIX + S["item_prefix"]
+     bad, allowed = [], []
+     for r in rows:
+         if not r.strip():
+@@ -851,11 +924,13 @@
+     plan = {i["id"]: i for i in read(home/"plan.json")["items"]}
+     jobs = read(home/"state.json").get("jobs", {})
+     bad = []
+-    for k in new_ids():
++    digests = dict(exp["item_sha256"], **exp.get("moved_sha256", {}))
++    for k in new_ids() + moved_ids():               # wave 30i-B: the moved items too
+         it = plan.get(k)
+         vetted = g.review(home, it, jobs) if it else None
+         if not vetted or vetted.get("bundle") != S["bundle"] or vetted.get("manifest_sha256") != exp["bundle_manifest_sha256"] or \
+-                vetted.get("item_sha256") != exp["item_sha256"][k] or g.e4_review_problem(it, vetted):
++                vetted.get("item_sha256") != digests[k] or g.e4_review_problem(it, vetted) or \
++                (k in S["lane_set"] and (it["lane"] != S["lane_set"][k]["lane"][1] or vetted.get("lane") != it["lane"])):
+             bad.append(f"{k}: no adopted review on {S['bundle']} pinning this item")
+             continue
+         ready = all(g.e4_passed(home, d, jobs)[0] for d in it["expr4"]["after"]) and all(     # after_ended: chain ended
+@@ -891,10 +966,10 @@
+     _, _, old = decisions(Path(old_home))
+     _, g, new = decisions(Path(new_home))
+     ids = new_ids()
+-    diff = {k: (old[k], new.get(k)) for k in old if old[k] != new.get(k)}
++    diff = {k: (old[k], new.get(k)) for k in old if old[k] != new.get(k) and k not in S["lane_set"]}
+     extra = sorted(set(new) - set(old))
+-    print(f"simulate: {len(old)} pre-existing items without a record: {len(old) - len(diff)} identical decisions, "
+-          f"{len(diff)} different {sorted(diff)}")
++    print(f"simulate: {len(old)} pre-existing items without a record ({len(S['lane_set'])} of them moved by lane_set, "
++          f"checked below): {len(old) - len(S['lane_set']) - len(diff)} identical decisions, {len(diff)} different {sorted(diff)}")
+     bad = check_new(new_home, g, new, "simulate:") + check_holds(new_home, "simulate:")
+     if diff or extra != sorted(ids) or bad:
+         die(f"simulation refused: decisions differ {diff} / new items {extra} vs {sorted(ids)} / {bad}")
+@@ -912,7 +987,7 @@
+     now = {n: sha(home/n) for n in inst}
+     if now != inst:
+         die(f"{sorted(n for n in inst if now[n] != inst[n])} changed after wave {S['wave']}; roll that back first")
+-    recs = [k for k in list(new_ids()) + list(S["priority_set"]) + list(S["hold_set"]) if has_trace(home, k)]
++    recs = [k for k in list(new_ids()) + list(S["priority_set"]) + list(S["hold_set"]) + moved_ids() if has_trace(home, k)]
+     if recs:
+         die(f"a wave-{S['wave']} item already has a record ({recs}); a rollback would orphan it - review by hand")
+     print("rollback-check PASS")
+@@ -944,6 +1019,8 @@
+ def get(key):
+     if key == "ids":
+         return " ".join(new_ids())
++    if key == "moved":
++        return " ".join(moved_ids())
+     if key == "changed-code":
+         return " ".join(changed_code())
+     if key == "ready":
+@@ -1016,8 +1093,9 @@
+         g = gates_after()
+         outdir.mkdir(parents=True, exist_ok=True)
+         shutil.copyfile(rep, outdir/S["report"])
+-        for it in exp["items"]:
+-            if g.e4_item_digest(it) != exp["item_sha256"][it["id"]]:
++        digests = dict(exp["item_sha256"], **exp.get("moved_sha256", {}))
++        for it in exp["items"] + [exp["moved"][k] for k in moved_ids()]:          # wave 30i-B: + the moved items
++            if g.e4_item_digest(it) != digests[it["id"]]:
+                 die(f"{it['id']}: digest differs from EXPECTED")
+             route = ({"reviewer": "Claude-independent", "author": "Claude", "user_authorization": g.USER_AUTHORIZATION,
+                       "phase2_authorization": entitlement} if claude_route else
+@@ -1030,8 +1108,15 @@
+                  "cohort": "already_approved_development_only",
+                  "legacy_fields_note": "reference_guard / cohort are literals the unchanged gates.review() requires of every "
+                                        "non-diagnostic item; for Expr4 the data are pinned by lock_sha256 instead"}
++            if it["id"] in S["lane_set"]:          # wave 30i-B: record the review this one supersedes
++                old = home/"reviews"/f"{it['id']}.json"
++                if not old.is_file():
++                    die(f"lane_set {it['id']}: no review to supersede")
++                v["supersedes"] = {"review_sha256": sha(old), "bundle": read(old).get("bundle"),
++                                   "lane": S["lane_set"][it["id"]]["lane"][0], "lane_set": S["lane_set"][it["id"]]}
+             write_json(outdir/f"{it['id']}.json", v)
+-        print(f"review JSONs written: {len(exp['items'])} items on {S['bundle']} (report {want[:12]})")
++        print(f"review JSONs written: {len(exp['items'])} items + {len(S['lane_set'])} moved items on {S['bundle']} "
++              f"(report {want[:12]})")
+     elif cmd == "precheck":
+         precheck(Path(a[0]), Path(a[1]))
+     elif cmd == "pending":
