@@ -125,6 +125,8 @@ def main():
                     score[(r["prompt_id"], r["condition"])][k] = v
     feats = {(r["prompt_id"], r["condition"]): r for r in rd(P / f"{S}_features.csv")}
     pids = sorted({p for p, _ in score})
+    if not pids:
+        raise SystemExit(f"p0a_fit: no scores for set {S}")
     conds = [c for c in I.CONDITIONS if any((p, c) in score for p in pids)]
 
     # --- dose-response: delta = condition - identity, per prompt, bootstrap over prompts

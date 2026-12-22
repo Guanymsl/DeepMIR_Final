@@ -52,6 +52,11 @@ def test100_base(root):
     if not files:
         raise SystemExit("P3_TEST_B0/B0/per_clip_p3.csv not found")
     caps = {}
+    tcsv = os.path.join(root, "data", "test.csv")            # dataset.prepare: sample_id e4_test_NNN, gen_prompt
+    if os.path.isfile(tcsv):
+        for r in rd(tcsv):
+            if r.get("sample_id") and r.get("gen_prompt"):
+                caps[r["sample_id"]] = r["gen_prompt"]
     for f in glob.glob(os.path.join(root, "ext", "P3_TEST_B0", "**", "*.csv"), recursive=True):
         try:
             rows = rd(f)
@@ -59,7 +64,7 @@ def test100_base(root):
             continue
         if rows and "gen_prompt" in rows[0] and "prompt_id" in rows[0]:
             for r in rows:
-                caps[r["prompt_id"]] = r["gen_prompt"]
+                caps.setdefault(r["prompt_id"], r["gen_prompt"])
     out = []
     for r in rd(files[0]):
         p = resolve(root, r["path"], os.path.dirname(files[0]))
@@ -77,6 +82,8 @@ def main():
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     rows = d100_base(a.root) if a.set == "d100_base" else test100_base(a.root)
+    if not rows:
+        raise SystemExit(f"{a.set}: 0 sources (captions or clips not found)")
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     with open(a.out, "w", newline="") as f:
         w = csv.DictWriter(f, ["prompt_id", "path", "caption", "ref_m3", "ref_clap", "sha256"])
