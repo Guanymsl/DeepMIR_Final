@@ -1,8 +1,11 @@
 # V1C: independent confirmation test of the finished ACE-Step v1 NFT checkpoints (pre-registration)
 
 Written 2026-12-22, before any V1C generation or score exists. Wave 27a (third GPU, lane 2 = ws3, RTX 5070 Ti 16 GB).
-No model is retrained. Nothing in this document may be changed after the first V1C record is written, except by a dated
-amendment appended at the end that states it was written after results (and is then descriptive only).
+No model is retrained. Revision 2 (same day, still before any V1C result; the ws3 smoke used `--limit-prompts` runs in a
+scratch folder, which are never results) adds the decision layers, the A(CLAP) label, the advance fallback, the watchdog
+statement and the P3EL order from the independent review. Nothing in this document may be changed after the first V1C
+record is written, except by a dated amendment appended at the end that states it was written after results (and is then
+descriptive only).
 
 ## 1. Question
 
@@ -32,36 +35,46 @@ reporting). Does the same pattern hold on prompts that took no part in any v1 de
 
 ## 3. Protocol
 
-- CFG 1, 50 steps, 10 s, one clip per prompt, seed rule `formal_test` = `seed_for("expr4_test", prompt_id)` (the Phase 3
-  test rule). The v1 sampler is the pinned v1 one (shift 3, 108 latent frames cut to 10 s; `ext/docs/PHASE2_V1_IMPL.md`).
-- All records are generated and scored on ONE card (ws3). The statistics item refuses records from several cards, several
-  seed rules or several backends.
+- **Seed rule.** CFG 1, 50 steps, 10 s, one clip per prompt, seed rule `formal_test` = `seed_for("expr4_test", prompt_id)`
+  (the Phase 3 test rule; the seed depends on the prompt only, never on the model). The v1 sampler is the pinned v1 one
+  (shift 3, 108 latent frames cut to 10 s; `ext/docs/PHASE2_V1_IMPL.md`).
+- **Card.** All seven records are generated and scored on ONE card, ws3 (RTX 5070 Ti). The statistics item refuses records
+  from several cards, several seed rules or several backends.
+- **Comparator.** Every v1 NFT record is compared with `V0`, the v1 Base generated on the same card (ws3) with the same
+  seeds; never with a record from another card or with an ACE-Step 1.5 record.
 - Metrics, per clip, by the Phase 3 test evaluator: M3, CE, PQ (with the descriptive z / R composites), CLAP, KL-PaSST,
-  spectral centroid and roll-off; FAD per set.
+  spectral centroid and roll-off; FAD per set. The CLAP extractor reads the shared, parity-checked CLAP cache (the same
+  weights as the other cards; ws3 has no node-local copy).
 - Paired statistics, each record vs `V0`: prompt-paired bootstrap of the mean delta, 4,000 draws, numpy
   `default_rng(42)`; FAD difference with 1,000 prompt resamples (seed 42); GQ label (`ext/p3_math.gq_gate`).
 - **GQ** (unchanged): non-inferior = CLAP CI lower ≥ −0.01, FAD-difference CI upper ≤ +0.50, KL-PaSST CI upper ≤ +0.05;
   improvement = CLAP lower > 0, or FAD upper < 0, or KL upper < 0. PASS = non-inferior and improved; NONINF = non-inferior
   without an improvement; FAIL otherwise.
-- **Metric-level replication rule** (descriptive support, per metric, per arm): the three seeds' mean deltas have the same
-  sign, and the s42 CI excludes 0. Computed mechanically by the statistics item (`groups`).
-- Items (lane 2, one GPU job at a time, chained): `V1C_TEST_BASE` → `V1C_TEST_s42` → `V1C_TEST_s43` → `V1C_TEST_s44` →
-  `V1C_TEST_STATS` (CPU). Each later item waits until the earlier one ENDED (PASS or FAIL); STATS reports any missing
-  record as missing.
+- **Replication (metric level, per arm).** A metric replicates when the three seeds' mean deltas vs `V0` all have the same
+  strict sign AND the s42 CI excludes 0. Computed mechanically by the statistics item (`groups`); a missing seed means
+  "not replicated".
+- **Items and order** (lane 2, one GPU job at a time, each waits until the previous one ENDED, PASS or FAIL):
+  `V1C_TEST_BASE` → `P3EL_R1_s42_u200` (listening audio, §8; on the critical path of the human listening test, so it runs
+  right after the Base record) → `V1C_TEST_s42` → `V1C_TEST_s43` → `V1C_TEST_s44` → `V1C_TEST_STATS` (CPU). STATS reports
+  any missing record as missing.
 
 ## 4. Decision rules
 
 - H1 confirmed: 3 of 3 formal seeds GQ PASS. Partly confirmed: 2 of 3. Not confirmed: 0 or 1 of 3.
 - H2: report the count; "consistent with D100" if at least 2 of 3 PASS.
+- Each PASS is also labelled with its layer (§5): A or A(CLAP). A confirmation reached only through A(CLAP) is reported as
+  such and is not called an independent-metric improvement.
 - A failed or missing item is reported as such. There is no retry with other settings, no other checkpoint and no new
   seed because of a TEST result.
 
-## 5. What counts as success (three layers, never merged)
+## 5. What counts as success (layers, never merged)
 
-1. **Objective improvement.** Only a GQ PASS, i.e. at least one independent quality metric (CLAP, FAD, KL-PaSST)
-   significantly better with none worse beyond the margins. M3, CE, PQ and the R / z composites are the optimised rewards
-   or built from them: a higher reward is not evidence of better audio.
-2. **Quality non-inferiority.** NONINF means "not worse beyond the margins". It is not an improvement and is never
+0. **Reward.** M3, CE, PQ and the R / z composites are the optimised rewards or built from them. A higher reward is not
+   evidence of better audio and never counts as success by itself.
+1. **Layer A: objective-metric improvement.** Only a GQ PASS. FAD and KL-PaSST are the independent quality metrics: a PASS
+   with FAD or KL-PaSST significantly better is labelled **A**. CLAP shares the LAION-CLAP audio encoder with the M3 reward,
+   so a PASS reached only through CLAP is labelled **A(CLAP)** (`ext/p3_eval.success_layer`).
+2. **Layer B: quality non-inferiority.** NONINF means "not worse beyond the margins". NONINF ≠ improvement, and it is never
    reported as one.
 3. **Human preference.** Not measured in this wave. No V1C result says anything about listener preference.
 
@@ -72,22 +85,33 @@ reporting). Does the same pattern hold on prompts that took no part in any v1 de
 - TEST results never select a checkpoint, never add a seed and never change this design.
 - Three training seeds; the CIs are prompt uncertainty, not training-seed variability.
 
-## 7. Resources and safety (third GPU)
+## 7. Resources, watchdog and the advance fallback
 
-- Each item: Slurm `--mem 16G`, 8 CPUs, one GPU. Slurm on this cluster does not enforce `--mem`, so the wave's launcher
-  (bundle `launch.py`) enforces it: process-tree RSS > 16 GiB, whole-card GPU memory > 85 % of the card, or node
-  MemAvailable < 6 GiB stops the job (SIGTERM, then SIGKILL of the process group), writes the reason and peaks, and exits
-  non-zero, so the item ends FAIL. The controller never relaunches a recorded item; a retry is a new reviewed item. The
-  batch size and every experimental setting stay as registered: an out-of-memory stop is reported, not worked around.
-- Thread caps: `OMP_NUM_THREADS` from the controller (4) and the same value for MKL / OpenBLAS / NumExpr.
+- Each item: Slurm `--mem 16G`, 8 CPUs, one GPU (one GPU job at a time on ws3). Thread caps: `OMP_NUM_THREADS` from the
+  controller (4) and the same value for MKL / OpenBLAS / NumExpr.
+- **The watchdog is software protection, not a cgroup hard limit.** Slurm on this cluster does not enforce `--mem` (no
+  cgroup memory limit). The wave's launcher polls every 0.5 s (GPU memory every 1 s) and stops ITS OWN process group:
+  warning at process-tree RSS ≥ 14 GiB; stop at tree RSS ≥ 16 GiB, at whole-card GPU memory ≥ 85 %, or at node
+  `MemAvailable` (never `MemFree`) < 6 GiB. Stop = SIGTERM, 30 s, SIGKILL; the reason and the peaks are written; the job
+  exits non-zero, so the item ends FAIL. Other users' processes are never signalled. Polling can miss an allocation that
+  rises and falls between two samples, and the kernel OOM killer could act first on an extremely fast spike.
+- **Fallback decided in advance.** A V1C item that hits a guard (or fails otherwise) ends FAIL and is never retried
+  automatically (the controller never relaunches a recorded item). The only allowed remedy is ONE reviewed `_r2` set that
+  re-runs the whole V1C set (`V0` plus all six models) either on the same card (ws3) or on the 5090 after the P3E queue,
+  with every setting and the batch unchanged. Records are never mixed across cards: a partial result of the first attempt
+  is not combined with records of the `_r2` set, and the statistics item refuses mixed cards in any case.
 
 ## 8. Second-priority item: P3E R1 u200 listening audio (`P3EL_R1_s42_u200`)
 
-Purpose: audio for the human evaluation only. It generates the D100 dev set (100 prompts, seed
-`seed_for("expr4x_gen", prompt_id, "0")`, the P3D_EVD_s42 / X01 rule) with three models on ws3: P3E R1 seed 42 **EMA u200**
-(primary), **raw u200** (secondary) and **ACE-Step 1.5 Base** as the same-card control (cross-card generation is not
-bit-identical, so ws3 cannot borrow the 5090 or ws2 Base clips). The checkpoint is fixed by P3E_PREREG §7 (EMA at the final
-update is primary); this item never selects anything, never reads the TEST set and has no effect on any P3E, Phase 3 or V1C
-decision. It runs only after `P3E_R1_s42_S5` PASSed and after `V1C_TEST_STATS` ended, with the same resources. After
-generation it records, for the 12 listening prompts (x_dev_001 004 008 010 026 030 048 061 066 074 077 079), whether each
-ws3 Base clip has the same sha256 as the ws2 Base clip in `ext/X01b_ctrl_5070` (informational, never a gate).
+- **Purpose: human-evaluation audio only.** It generates the D100 dev set (100 prompts, seed
+  `seed_for("expr4x_gen", prompt_id, "0")`, the P3D_EVD_s42 / X01 rule) with three models on ws3: P3E R1 seed 42 **EMA
+  u200** (primary), **raw u200** (secondary) and **ACE-Step 1.5 Base** as the same-card control (cross-card generation is
+  not bit-identical, so ws3 cannot borrow the 5090 or ws2 Base clips).
+- **The checkpoint is fixed by P3E_PREREG §7** (EMA at the final update u200 primary, raw u200 secondary). This item never
+  selects anything, never reads the TEST set and has no effect on any P3E, Phase 3 or V1C decision.
+- It starts after `V1C_TEST_BASE` and `P3E_R1_s42_S5` have ENDED and before the V1C seed items. Its model resolver refuses
+  unless `P3E_R1_s42_S5` is STATUS PASS (not gate-skipped) with a complete round_200 checkpoint whose hashes and training
+  fingerprint match; if it refuses, the item ends FAIL and the chain continues. Same resources and watchdog as V1C.
+- After generation it records, for the 12 listening prompts (x_dev_001 004 008 010 026 030 048 061 066 074 077 079),
+  whether each ws3 Base clip has the same sha256 as the ws2 Base clip in `ext/X01b_ctrl_5070` (informational, never a
+  gate).
