@@ -37,15 +37,17 @@ def test_w30i_yamls_lane3_chain_and_hygiene():
         assert txt.startswith("# wave 30i") and e["id"] == i and re.fullmatch(r"[A-Za-z0-9_]{1,48}", i)
         assert not [o for o in old | (set(NEW) - {i}) if o.startswith(i) or i.startswith(o)], i      # prefix-unambiguous
         c = e["controller"]
-        assert c["lane"] == 3 and c["mem_gb"] == 16 and c["cpus"] == 8 and c["ws2_shared_clap"] is True
+        assert c["lane"] == 3 and c["mem_gb"] == 12 and c["cpus"] == 8 and c["ws2_shared_clap"] is True   # review P30I m3
         assert c["minutes"] == 3 * e["minutes_estimate"] and 10 <= c["minutes"] <= 600
-        assert c["after"] == ["X00_devset"] and all(d in stems for d in c["after"] + c.get("after_ended", []))
+        assert c["after"] == ["X00_devset"] + (["W30I_WS4_EVAL"] if i == "W30I_WS4_SMOKE" else []) and \
+            "after_ended" not in c and all(d in stems or d in NEW for d in c["after"])
         assert "requires_pass" not in e                                    # the first lane-3 items need nothing else
         R.handler(e["type"])
         assert not any(w in txt.lower() for w in FORBIDDEN) and "/shared/" not in txt and "/home/" not in txt
         assert not re.search(r"/scratch/|/mnt/|[A-Za-z]:\\\\|final_eval|test100", txt, re.I)
     ev, sm = load("W30I_WS4_EVAL"), load("W30I_WS4_SMOKE")
-    assert "after_ended" not in ev["controller"] and sm["controller"]["after_ended"] == ["W30I_WS4_EVAL"]   # strict chain
+    assert "after_ended" not in ev["controller"] and "after_ended" not in sm["controller"] and \
+        "W30I_WS4_EVAL" in sm["controller"]["after"]           # review P30I B1: SMOKE needs EVAL PASS, not just EVAL ended
     assert ev["controller"]["priority"] < sm["controller"]["priority"]
 
 

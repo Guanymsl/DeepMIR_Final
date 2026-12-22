@@ -5,11 +5,12 @@
 # scored), so rollout, backward, checkpoint save / load and the in-process evaluation all run on the fourth GPU.
 # Nothing is changed to fit 16 GB (batch, precision, group size, LoRA rank, rollouts as formal).  The memory limits are
 # the user's 16 GB budget (decimal GB, run_smoke checks): trainer reserved <= 12.8, whole card (nvidia-smi) <= 13.6
-# (= 12970 MiB, 79.6 % of the card; the launcher watchdog also stops the job at 85 % of the card or 16 GiB tree RSS).
+# (= 12970 MiB, 79.6 % of the card; the launcher watchdog also stops the job at 85 % of the card or 12 GiB tree RSS).
 # Reference peaks on the second GPU (same card type): P2_WS2_resume_smoke whole card 10.87 GB, trainer 7.14 GB, tree RSS
 # 5.8 GB, 176 s; original-recipe 200-update trainings with EVD 10.87-10.93 GB.  Estimate 12 min (176 s + one EVD);
-# controller.minutes = 3 x estimate.  Lane 3, strict after_ended chain after W30I_WS4_EVAL (it runs whether or not the
-# parity gate passed: a memory record is useful either way; a FAIL here is not retried and blocks lane 3).
+# controller.minutes = 3 x estimate.  Lane 3, after W30I_WS4_EVAL PASS (review P30I B1: an EVAL out-of-memory, watchdog
+# stop or parity FAIL never releases this heavier job; lane 3 then stays unqualified).  A FAIL here is not retried and
+# blocks lane 3.  mem_gb 12 (review P30I m3): >= 1.8 x the measured tree peaks (EVAL-type 6.5 GB, this recipe 5.8 GB).
 id: W30I_WS4_SMOKE
 type: train_variant
 question: Actual G4 DDPO and NFT training, checkpoint restore and EVD on the fourth GPU within the 16 GB budget; no mock scores.
@@ -36,10 +37,9 @@ controller:
   lane: 3
   priority: 11
   minutes: 36
-  mem_gb: 16
+  mem_gb: 12
   cpus: 8
   ws2_shared_clap: true
   after:
   - X00_devset
-  after_ended:
   - W30I_WS4_EVAL

@@ -6,11 +6,13 @@
 # Gates: gpu_type (an RTX 5070 Ti), dit_calls, design (100 clips), and (wave 30i, checks.sha_vs.gate) every one of the
 # 100 Base clips byte-identical (wav sha256, verified on disk) to the Base clip of the same prompt / k / CFG / steps that
 # the third GPU wrote in P3EL_R1_s42_u200 (which itself matched the second GPU's X01b_ctrl_5070 on 12 / 12 prompts).
-# A FAIL is not retried and blocks lane 3: any later lane-3 item carries requires_pass [W30I_WS4_EVAL, W30I_WS4_SMOKE].
+# A FAIL is not retried and blocks lane 3: any later lane-3 item must wait for W30I_WS4_EVAL and W30I_WS4_SMOKE PASS
+# (both in its `after`; the phase-24 build tool refuses a lane-3 item without them, review P30I M1).
 # cross_gpu (informational): max |diff| vs the second GPU's X01b_ctrl_5070 Base clips.
 # Memory: same handler / model / card type as P3EL (300 clips: whole card 10.39 GB decimal, tree RSS 6.5 GB, 621 s); this
-# grid is 100 clips of one model.  Estimate 8 min, controller.minutes = 3 x estimate.  Lane 3, strict after_ended chain
-# (one GPU job at a time on the fourth GPU), first lane-3 item; watchdog launcher of wave 27a (expr4_w27a_launch_v1).
+# grid is 100 clips of one model.  Estimate 8 min, controller.minutes = 3 x estimate.  mem_gb 12 (review P30I m3: >= 1.8 x
+# the 6.5 GB tree peak).  Lane 3, first lane-3 item; W30I_WS4_SMOKE waits for this item's PASS (review P30I B1; one GPU
+# job at a time on the fourth GPU); watchdog launcher of wave 27a (expr4_w27a_launch_v1).
 id: W30I_WS4_EVAL
 type: gen_eval
 gpu_contains: '5070'
@@ -153,7 +155,7 @@ controller:
   lane: 3
   priority: 10
   minutes: 24
-  mem_gb: 16
+  mem_gb: 12
   cpus: 8
   ws2_shared_clap: true
   after:
