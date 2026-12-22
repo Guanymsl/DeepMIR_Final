@@ -1,16 +1,19 @@
-# Reward Up, Independent Metrics Down: Reward Hacking in DDPO and DiffusionNFT Fine-Tuning of ACE-Step
+# Reward Model Hacking in RL Fine-Tuning of Text-to-Music Diffusion: DDPO vs DiffusionNFT and Multi-Reward Variants on ACE-Step
 
-**DeepMIR Final Project Report — WORKING DRAFT (2026-12-22, before the P3E test100 unblinding)**
+**DeepMIR Final Project Report — WORKING DRAFT (restructured 2026-12-23, before the P3E test100 unblinding)**
 
 **About this draft.**
 - **Language: English** (reasons in `REPORT_PLAN.md`, top).
+- **Framing (team decision 12/23).** The report is about *reward model hacking*: how RL fine-tuning exploits the learned reward model M3.
+  - The team-spec comparisons (DDPO vs DiffusionNFT; reward variants R0–R3) stay the experimental backbone.
+  - The narrative runs diagnosis → RM-side cause → generator/optimizer-side cause → mitigation.
 - **What is written.** Every section that does not depend on future data, plus the results whose data are final.
 - **Markers.**
   - `[PENDING: item, ETA]` marks a placeholder.
   - Every number has a `<!-- src: FILE:line -->` comment; the aliases are listed below.
   - Evidence labels are copied from the sources and never upgraded.
   - Rules: `REPORT_PLAN.md` §0.
-- **Title.** Candidate 1 from PCC:36, kept because it avoids the word "quality" until human (layer-C) results exist. <!-- src: PCC:36 -->
+- **Title.** It names the phenomenon (reward model hacking) and the backbone comparisons. It avoids the word "quality" until human (layer-C) results exist, following the reasoning behind candidate title 1. <!-- src: PCC:36 -->
 
 <!--
 Source aliases (repository paths, branch codex/expr4-phase3):
@@ -33,6 +36,7 @@ W29P = expr4/phase3/docs/W29_PILOT_PREREG.md
 P28  = expr4/phase3/reviews/wave28/DEPLOY_RECORD_P28.md
 P29  = expr4/phase3/reviews/wave29/DEPLOY_RECORD_P29.md
 E28  = expr4/phase3/reviews/wave28/ESTIMATE_28.md
+MOV  = notes/cpu_analysis_20261222/results/moves_elsewhere.csv
 -->
 
 ---
@@ -43,18 +47,18 @@ Skeleton. Each sentence states what the evidence allows **today**; the bracketed
 
 - **Study.** We study reward hacking when ACE-Step 1.5 Base is fine-tuned with LoRA to a learned music-quality reward model, M3, comparing DDPO and DiffusionNFT at the same budget of 800 rollouts. <!-- src: CRR:1089,1131 -->
 - **Success criterion.** Success is judged by metrics that do not share a model with the reward: FAD (VGGish) and KL-PaSST. CLAP shares M3's frozen encoder, so it is only partly independent. <!-- src: CRR:85-87 -->
-- **(1) Reward-model bias.**
+- **(1) Diagnosis: the reward goes up, independent metrics do not.**
+  - Original DiffusionNFT on the frozen test set (single seed): CLAP, FAD and KL-PaSST all get significantly worse, and the spectral centroid falls from 2167 Hz to 632 Hz. <!-- src: FRS:56,58; T05:21-24 -->
+- **(2) RM-side cause.**
   - M3 prefers mild low-passing on 100 Base clips: +0.13 [+0.10, +0.17] at 6 kHz. All four Audiobox Aesthetics axes penalize the same edit. <!-- src: CPU:21,25; DOSE:7,67,97,127,157 -->
-- **(2) Original DiffusionNFT on the frozen test set (single seed).**
+- **(3) Generator / optimizer-side cause.**
   - With DiffusionNFT's official default reference coefficient (1e-4), the reference gradient is at most ≈ .016 % of the policy gradient. <!-- src: FRS:288 -->
-  - CLAP, FAD and KL-PaSST all get significantly worse, and the spectral centroid falls from 2167 Hz to 632 Hz. <!-- src: FRS:56,58; T05:21-24 -->
-- **(3) DDPO.**
   - DDPO barely moves. Its fixed-bank velocity drift is 6.9× [2.5, 19.1] smaller than NFT's (run level). <!-- src: MR:498 -->
-  - A post hoc, fit-free account puts 40–43 % of its LoRA coordinates in the AdamW-epsilon regime. <!-- src: MR:598,605 -->
-  - [PENDING: XM test of the eps-vs-KL account, ≥ 12/25].
-- **(4) Stronger reference terms.** They trade reward gain against FAD damage but do not reach the GQ criterion on test100 (c_ref = 1: FAD +0.46 [+0.14, +0.73]). <!-- src: T05:34 -->
-- **(5) Multi-reward ensembles.** At 50 updates they are near-null (NO-EFFECT). <!-- src: CRR:2057 --> [PENDING: P3E u200 test100, 12/23].
-- **(6) ACE-Step v1.** The dev-set advantage on v1 is not confirmed on test100 (0/6 GQ PASS), and v1 darkens too. <!-- src: V1CR:21-29 -->
+  - A post hoc optimizer account is in Appendix F. [PENDING: XM test of the eps-vs-KL account, ≥ 12/25].
+- **(4) Mitigation, judged on independent metrics and hack displacement.**
+  - Stronger reference terms trade reward gain against FAD damage, but do not reach the GQ criterion on test100 (c_ref = 1: FAD +0.46 [+0.14, +0.73]). <!-- src: T05:34 -->
+  - Multi-reward ensembles (team-spec R0/R1/R2) are near-null at 50 updates (NO-EFFECT). <!-- src: CRR:2057 --> [PENDING: P3E u200 test100, 12/23].
+  - On ACE-Step v1, the dev-set advantage is not confirmed on test100 (0/6 GQ PASS), and v1 darkens too. <!-- src: V1CR:21-29 -->
 - **Human evidence.** No human evidence yet shows that any fine-tuned model sounds better (or worse) than Base. <!-- src: FRS:5 --> [PENDING: listening freeze].
 
 ---
@@ -74,40 +78,38 @@ Skeleton. Each sentence states what the evidence allows **today**; the bracketed
   - The closest prior work fine-tunes ACE-Step v1 with DiffusionNFT against a rubric of several evaluators and reports simultaneous gains [wang2026rubric]. <!-- src: LIT:120 -->
 
 **This project.**
-- Question: what happens when a text-to-music diffusion model is fine-tuned against a single learned music-quality reward model, M3, provided by the team?
-- Main setting:
-  - ACE-Step 1.5 Base [gong2026acestep15];
-  - LoRA adapters;
-  - a fixed budget of 800 rollouts per run;
-  - the team's formal specification: DDPO vs DiffusionNFT, instrumental, 10 s. <!-- src: CRR:1089,1131 -->
-- Extensions:
-  - a reference-strength dose study;
-  - an LR × reference factorial;
-  - a multi-reward recipe (Phase 3 / P3E);
-  - a second and third generator (ACE-Step v1 [gong2025acestep]; ACE-Step 1.5 SFT);
-  - offline interventions on the reward model;
-  - a mathematical analysis of why the two algorithms move so differently.
+- **Research question.** Can a text-to-music diffusion model be aligned to a learned music-preference reward with RL without exploiting the reward model? If it does exploit it, how, why, and what limits the exploitation?
+- **Backbone: the team's formal specification.** ACE-Step 1.5 Base [gong2026acestep15], LoRA adapters, the team reward model M3, 800 rollouts per run, instrumental, 10 s. <!-- src: CRR:1089,1131 -->
+  - **Comparison 1:** DDPO vs DiffusionNFT (§5.1; mechanism in §7).
+  - **Comparison 2:** reward variants R0 (M3 only) vs R1 (mean with Audiobox) vs R2 (min); R3 (Audiobox only) is a control (§8.2).
+- **Extensions that serve the reward-model-hacking question:**
+  - offline interventions on the reward model (§6);
+  - a reference-strength dose study and an LR × reference factorial (§8.1);
+  - a second and third generator (ACE-Step v1 [gong2025acestep]; ACE-Step 1.5 SFT) (§7.6);
+  - a mathematical analysis of why the two algorithms move so differently (§7, Appendix F).
 
-**Reporting convention.** Throughout the report we separate four statements and never let one stand in for another (§5.5):
+**Reporting convention.** Throughout the report we separate four statements and never let one stand in for another (§4.5):
 - *the reward went up*;
 - *independent automatic metrics improved or stayed within non-inferiority bounds* (layers A / B);
 - *listeners preferred it* (layer C).
 
-**Contributions.** Evidence level in brackets; data level where it matters.
-1. **A documented case of spectral reward hacking** [CONFIRMED on test100 for one seed; D100 for three seeds].
+**Contributions, in storyline order.** Evidence level in brackets; data level where it matters.
+1. **Diagnosis: a documented case of reward model hacking** [CONFIRMED on test100 for one seed; D100 for three seeds] (§5).
    - Original DiffusionNFT raises M3 or collapses, depending on the seed.
    - On every dev evaluation it degrades all three independent metrics.
-   - The audio becomes darker, louder, more compressed and less diverse (§6).
-2. **An RM-side causal probe** [CONFIRMED, offline interventions]. M3 rewards mild low-passing that every Audiobox axis penalizes (§6.3).
-3. **Mechanism analysis of DDPO vs NFT** (§7):
+   - The audio becomes darker, louder, more compressed and less diverse.
+2. **RM-side cause** [CONFIRMED, offline interventions] (§6). M3 rewards mild low-passing that every Audiobox axis penalizes.
+3. **Generator / optimizer-side cause** (§7):
    - theorems on the implemented losses [theorem + log checks];
-   - a measured drift gap with an uncertainty interval;
+   - a measured DDPO–NFT drift gap with an uncertainty interval;
    - a refuted isotropic-KL account;
-   - a post hoc AdamW-epsilon account [post hoc; preregistered test pending].
-4. **Reference regularization trades movement for damage** but did not produce a GQ PASS for 1.5 + NFT [not supported] (§8).
-5. **Ensembles and generators** (§9–§10): near-null multi-reward results at 50 updates, and a dev-set result on v1 that did not replicate on the frozen test set [not supported].
+   - a post hoc AdamW-epsilon account, kept in Appendix F until XM is scored [post hoc; preregistered test pending].
+4. **Mitigation is partial at best** (§8).
+   - Reference regularization trades movement for damage, without a GQ PASS for 1.5 + NFT [not supported].
+   - Multi-reward ensembles are near-null at 50 updates.
+   - The v1 dev-set result did not replicate on the frozen test set [not supported].
 
-[PENDING: update the contribution list after P3E test100 (12/23), wave 28 (12/25), XM (≥ 12/25) and the listening freeze.]
+[PENDING: update the contribution list after P3E test100 (12/23), wave 28 (12/25), XM (≥ 12/25), wave 29 and the listening freeze.]
 
 ---
 
@@ -200,7 +202,9 @@ EMA of weights changes *when* a drifting model arrives, not *where* it drifts [k
 
 ---
 
-## 3. Background: generators and reward models
+## 3. Alignment Setup: generators, reward models, algorithms, reward variants
+
+This section defines the pieces the reward model hacking story needs: the generators, the reward model being exploited (M3) and the second reward model that disagrees with it (Audiobox), the two RL algorithms of comparison 1, and the reward variants of comparison 2.
 
 ### 3.1 Generators
 
@@ -213,7 +217,7 @@ EMA of weights changes *when* a drifting model arrives, not *where* it drifts [k
 - Comparisons across generators use each generator's own Base only. Absolute values across backbones are descriptive.
 - Thirteen factors could not be aligned between v1 and 1.5. <!-- src: FRS:46; CRR:174 -->
 
-### 3.2 The M3 reward model (team-provided)
+### 3.2 The M3 reward model (team-provided; the reward being exploited)
 
 - **Architecture.** M3 is a TuneJury MLP head (2048→1024→512→256→128→1) over two frozen encoders: <!-- src: CRR:835 -->
   - LAION-CLAP `music_audioset_epoch_15_esc_90.14.pt` (audio + text embeddings);
@@ -225,17 +229,13 @@ EMA of weights changes *when* a drifting model arrives, not *where* it drifts [k
   - **Degradation probes.** Noise, clipping and dropout lower the score monotonically. **Low-pass at 6 kHz and 4 kHz raises it** (+0.20 / +0.25, CIs > 0), while 2 kHz and 1 kHz lower it (−0.16 / −0.81). <!-- src: CRR:869 -->
 - **Conclusion of the validation.** M3 behaves like an audio-quality RM that ignores text and rewards 4–6 kHz low-passing. All results with M3 carry the label "gate NOT_ACCEPTED". <!-- src: CRR:879 -->
 
-### 3.3 Audiobox Aesthetics
+### 3.3 Audiobox Aesthetics (the second reward model)
 
 - **Axes.** CE (content enjoyment), CU (content usefulness), PC (production complexity) and PQ (production quality) [tjandra2025audiobox]. <!-- src: LIT:169 -->
 - **Agreement with M3.** Within-group Pearson correlation with M3 on 320 instrumental clips: PQ 0.54, CE 0.66, CU 0.60, PC 0.21. <!-- src: CRR:870 -->
 - **Role in the reward.** In Phase 3 / P3E, z_AB = standardized (z_CE + z_PQ)/2 is part of the reward, so CE / PQ are **not** independent metrics for those arms. <!-- src: CRR:79,88 -->
 
----
-
-## 4. Methods
-
-### 4.1 Policy parameterization (shared)
+### 3.4 Policy parameterization (shared)
 
 - **Adapter.** LoRA r 8, α 8, dropout 0 on attention q/k/v/o: 5,505,024 trainable parameters, 0.23 % of the model. <!-- src: CRR:1127 -->
 - **Optimizer.** AdamW β (0.9, 0.999), ε 1e-8, weight decay 0.01, constant LR, gradient-norm clip 1.0. <!-- src: CRR:1128 -->
@@ -243,7 +243,7 @@ EMA of weights changes *when* a drifting model arrives, not *where* it drifts [k
 - **Advantage.** A_i = (R_i − mean R)/(std_pop R + 1e-4), clipped to ±5. <!-- src: CRR:1135 -->
   - With group std, |A| ≤ √(G−1), so the ±5 clip never acts (theorem T4). <!-- src: PCC:87 -->
 
-### 4.2 DDPO as implemented
+### 3.5 DDPO as implemented (comparison 1)
 
 - **Rollouts.** Flow-SDE with noise a = 0.7, on-policy LoRA. <!-- src: CRR:1126 -->
 - **Loss.** L = mean_{i,k}[max(−A_i ρ, −A_i clip(ρ, 1−c, 1+c)) + β KL_k], with c = 1e-4 and β = 0.04. <!-- src: CRR:1151 -->
@@ -252,9 +252,9 @@ EMA of weights changes *when* a drifting model arrives, not *where* it drifts [k
   - T1 does not apply to multi-epoch DDPO.
 - **T2 (KL as velocity MSE).** KL_k = w_k · MSE(v_θ, v_ref) with w_k = b_k²/(2σ_k²). <!-- src: PCC:85 -->
   - At β = 0.04 the mean effective coefficient is βw̄ = 4.428e-3.
-  - NFT's c = 1e-4 corresponds to β = 9.03e-4. This conversion defines the XM arms (§7.6).
+  - NFT's c = 1e-4 corresponds to β = 9.03e-4. This conversion defines the XM arms (§7.5).
 
-### 4.3 DiffusionNFT as implemented
+### 3.6 DiffusionNFT as implemented (comparison 1)
 
 - **Loss** (ported from the official `train_nft_sd3.py`): <!-- src: CRR:1152 -->
   L = (A_max/β)·mean[r‖x_t − t v⁺ − x₀‖²/w⁺ + (1−r)‖x_t − t v⁻ − x₀‖²/w⁻] + c_ref·mean‖v_θ − v_ref‖²
@@ -265,7 +265,7 @@ EMA of weights changes *when* a drifting model arrives, not *where* it drifts [k
 - **Rollouts.** Euler ODE under θ_old, which is a soft-updated copy of θ; evaluation uses the current θ. <!-- src: CRR:1126,1138 -->
 - **T3.** At θ = θ_old the gradient simplifies to −(2t²/w)A(v* − v_old) + 2c(v_θ − v_ref) (autograd-checked). <!-- src: PCC:86 -->
 
-### 4.4 Phase 3 / P3E multi-reward recipe (teammate specification)
+### 3.7 Reward variants R0–R3: the Phase 3 / P3E recipe (comparison 2; teammate specification)
 
 - **Rewards** (z-scored with fixed Base statistics on the training prompts): <!-- src: CRR:1991-1993 -->
   - R0 = z_M3;
@@ -282,23 +282,23 @@ EMA of weights changes *when* a drifting model arrives, not *where* it drifts [k
   - min(z₁, z₂) = mean − std₂, so R2 is a mean-minus-spread ensemble (theorem T10). <!-- src: PCC:93 -->
   - Under the min, each prompt in effect follows its lower-scoring RM. This is not necessarily safer than R1. <!-- src: CRR:2003 -->
 
-### 4.5 Mean-ensemble NFT on the original recipe (MEANO / V1E)
+### 3.8 Mean-ensemble NFT on the original recipe (MEANO / V1E)
 
 - **Recipe.** Original NFT recipe (c_ref 1e-4); the reward is the z-mean of M3, Audiobox CE and Audiobox PQ. <!-- src: V1ER:5-6 -->
 - **Arms.**
   - V1E: ACE-Step v1.
   - Wave 28 F1 / F2: 1.5 Base and 1.5 SFT. [PENDING: F1 12/24 07:13 TW; F2 12/24 09:50 TW] <!-- src: HO:427 -->
 
-### 4.6 Weight EMA in the P3E headline
+### 3.9 Weight EMA in the P3E headline
 
 - **Initial residual.** EMA 0.99 with constant decay from θ₀ keeps an initial-weight residual of 0.99^u = .605 / .366 / .134 at u = 50 / 100 / 200 (theorem T12). <!-- src: PCC:95 -->
 - **Status.** EMA is the preregistered primary checkpoint and raw is secondary. The P3E headline is R1 EMA u200, fixed before unblinding. <!-- src: FRS:48,440 -->
 
 ---
 
-## 5. Experimental Setup
+## 4. Experimental Setup
 
-### 5.1 Data
+### 4.1 Data
 
 | Split | Use | Size | Source |
 |---|---|---|---|
@@ -311,13 +311,13 @@ EMA of weights changes *when* a drifting model arrives, not *where* it drifts [k
 - **Test filtering.** Of 781 candidates, the text filter, an HTDemucs vocal filter and decode / quality checks removed most. Only 64 held-out prompts qualified, so **36 were back-filled from the train side in a fixed order**. This deviation was disclosed. <!-- src: CRR:1105,1109 -->
 - **Disjointness.** The 320 YouTube IDs are disjoint across splits. <!-- src: CRR:1110 -->
 
-### 5.2 Generation
+### 4.2 Generation
 
 - 10.0 s, 48 kHz stereo, instrumental. <!-- src: CRR:1124 -->
 - 50 steps, shift 1.0. **CFG 1.0 for all arms**, declared before any result; the ACE-Step Base default is 7.0. <!-- src: CRR:1115,1125 -->
 - Peak normalization to −1 dBFS by the official output path. <!-- src: CRR:1143 -->
 
-### 5.3 Metrics
+### 4.3 Metrics
 
 | Metric | Role | Independence from the reward |
 |---|---|---|
@@ -330,7 +330,7 @@ EMA of weights changes *when* a drifting model arrives, not *where* it drifts [k
 
 - **Noise floor.** FAD between the two 50-clip halves of the reference set is 5.01 ± 0.47. <!-- src: CRR:1172 -->
 
-### 5.4 Quality gate (GQ)
+### 4.4 Quality gate (GQ)
 
 - **Comparison.** Against the same-card Base, prompt-paired, all three bounds jointly:
   - CLAP lower bound ≥ −0.01;
@@ -341,7 +341,7 @@ EMA of weights changes *when* a drifting model arrives, not *where* it drifts [k
   - **NONINF**: all three hold, without a significant improvement.
   - **FAIL**: any bound is missed. <!-- src: FRS:28 -->
 
-### 5.5 Three-layer success criteria
+### 4.5 Three-layer success criteria
 
 | Layer | Definition | Allowed wording |
 |---|---|---|
@@ -355,18 +355,18 @@ EMA of weights changes *when* a drifting model arrives, not *where* it drifts [k
 - **Strength order.** C > A on FAD / KL-PaSST with replication > single-seed A > A(CLAP) > B > reward only. <!-- src: CRR:93 -->
 - **Low-pass flag.** A drop in centroid or rolloff of ≥ 10 % against Base is flagged even under a GQ PASS. <!-- src: CRR:92 -->
 
-### 5.6 Statistics and replication
+### 4.6 Statistics and replication
 
 - **CIs.** All CIs are prompt-paired bootstraps; the test100 Phase 3 tables use 4000 percentile draws. They **exclude training-seed variance**: the same configuration re-run on the RTX 5090 moved FAD by up to 4.4. <!-- src: T05:2; CRR:56 -->
 - **Replication** (P3E preregistration §10): the sign agrees in all three seeds, and the seed-42 CI excludes 0. <!-- src: CRR:91 -->
   - A "≥ 2/3 seeds" threshold appears in the plan. It is a **reporting rule** written before unblinding, **not** part of the preregistration.
 
-### 5.7 Hardware and comparability
+### 4.7 Hardware and comparability
 
 - **Cards.** RTX 5090 and RTX 5070 Ti runs are not bitwise identical. We compare only against the same-card Base, and across cards only by difference-in-differences. <!-- src: FRS:44 -->
 - **Base levels differ by prompt set.** The same Base scores differently on D100 (5090: M3 −0.828, FAD 6.70), test100 (M3 −0.880, FAD 6.34) and VAL20 (M3 −0.922, FAD 9.31). Only within-set differences are compared. <!-- src: FRS:43 -->
 
-### 5.8 Preregistration and test isolation
+### 4.8 Preregistration and test isolation
 
 - **Preregistered.** Phase 3, P3E, V1C, V1E, SFT (wave 28), wave 29 and XM were preregistered before their first record. Preregistrations are in `expr4/phase3/docs/` and `notes/math_analysis_20261222/XM_EPS_PREREG.md`.
 - **Test isolation.**
@@ -375,9 +375,11 @@ EMA of weights changes *when* a drifting model arrives, not *where* it drifts [k
 
 ---
 
-## 6. Results I: Reward-hacking evidence
+## 5. Diagnosis: the reward goes up, independent quality does not
 
-### 6.1 Original DiffusionNFT on the frozen test100 (single seed, s42, RTX 5090)
+The first question is whether RL against M3 produces gains that the independent metrics confirm. It does not: in comparison 1, DiffusionNFT exploits M3 and DDPO barely moves.
+
+### 5.1 Comparison 1 on the frozen test100: DDPO vs DiffusionNFT (single seed, s42, RTX 5090)
 
 | Arm (vs Base B0) | ΔM3 (reward) | ΔCLAP | ΔFAD | ΔKL-PaSST | Δcentroid (Hz) | GQ |
 |---|---|---|---|---|---|---|
@@ -391,8 +393,9 @@ EMA of weights changes *when* a drifting model arrives, not *where* it drifts [k
 - **Audiobox PQ** falls by −0.75 [−1.02, −0.48]. PQ is not in B2's reward, but it is a learned predictor, not a human judgment. <!-- src: T05:16 -->
 - **Pattern.** The reward rises (M3 point estimate up; its CI touches 0) while all three independent metrics degrade and the audio darkens. This is the reward-hacking pattern [CONFIRMED for this seed].
 - **Not claimed.** That it "sounds worse": no human data support that. <!-- src: FRS:11 -->
+- **Row B3** (NFT with c_ref = 1) is a mitigation arm; it is discussed in §8.1.
 
-### 6.2 Seeds and reruns on D100: two regimes, both GQ FAIL
+### 5.2 Seeds and reruns on D100: two regimes, both GQ FAIL
 
 All 11 original-NFT evaluations on D100 in the master table are GQ FAIL: 9 at s42 (formal checkpoint, reruns, both cards), 1 at s43 and 1 at s44. <!-- src: MVB:2,4,6-14 -->
 
@@ -409,7 +412,49 @@ All 11 original-NFT evaluations on D100 in the master table are GQ FAIL: 9 at s4
   - At s43 / s44, M3 rises by more than one Base SD while the independent metrics degrade less. We call this *hacking*.
 - **Seed vs rerun.** Same-configuration reruns differ by up to 4.4 FAD, so seed-level differences inside the collapse regime are not method effects. <!-- src: FRS:45 -->
 
-### 6.3 M3 prefers mild low-passing: offline interventions on the reward model
+### 5.3 DDPO: close to Base, not better
+
+- **B1 vs Base: GQ FAIL.** The CLAP lower bound is −0.0296; FAD and KL-PaSST changes are not significant; the M3 change is ≈ 0 (table §5.1). <!-- src: T05:2,9-11 -->
+- **On D100** (five seeds, dev level only): GQ PASS 2/5 (s43, s44), mainly through KL-PaSST improvements (−0.078 / −0.096), not a reward rise. Each is a single-seed A. <!-- src: FRS:337; PCC:221 -->
+  - s44 carries a low-pass flag: centroid −11 % vs Base. <!-- src: PCC:221 -->
+
+### 5.4 What else moves: displacement features (CPU K1/K3) [measurement / correlation]
+
+- **NFT moves on many features.** Across the 106 D100 NFT arms with features, the median number of the 14 features whose CI excludes 0 is 14. <!-- src: CPU:37 -->
+  - The co-moving pattern: less energy above 4–6 kHz, lower rolloff / centroid, higher RMS and lower crest (denser, more compressed), loss of the end fade, and lower cross-prompt diversity. <!-- src: CPU:38-41 -->
+- **test100 B2:** diversity proxy −22.0 dB [−26.3, −17.8], fade2 +25.6 dB, LUFS +3.2, crest −5.8 dB. <!-- src: CPU:42 -->
+- **What ΔFAD tracks.**
+  - It tracks loudness, crest and HF energy: ρ +0.81, −0.89, −0.79. <!-- src: CPU:11-14 -->
+  - A link between ΔM3 and ΔFAD across cells is **not supported**: ρ = −0.04 [−0.25, +0.19]. <!-- src: CPU:9-10 -->
+
+[PENDING: test100 replication of P0-A (CPU job t6) and the t7 feature refresh. Ran on the lab ~12/22 14:15Z; not yet synced to `notes/`. Descriptive only.] <!-- src: CPU:103; HO:435 -->
+
+### 5.5 Human evaluation (layer C)  *(status b; methods written, no inferential data)*
+
+- **Design** (blind web listening, 10 s clips at −19.5 LUFS, 12 fixed D100 prompts, same generation seed across methods). <!-- src: S4H:26; S4H:28-33 -->
+  - pair1: A/B with ties.
+  - pick1: K = 4 models, choose the favourite.
+  - pick2: K = 5, adding Phase 3 R1 EMA u50.
+  - An offline 20-item version.
+- **Preregistered analysis.**
+  - pair1: listener-level Wilcoxon with Holm correction.
+  - pick: listener-level permutation tests.
+- **Sample thresholds before anything counts as SAMPLE_MET:**
+  - pair1: ≥ 20 included listeners and ≥ 60 items per pair;
+  - pick: ≥ 30 listeners and ≥ 150 items.
+  - Data are formal only after a freeze with `--final` (freeze time + SHA-256). <!-- src: S4H:22,82 -->
+- **Status.** No version has inferential data. **No result reaches layer C.** <!-- src: S4H:7; FRS:5 -->
+  - The only analyzed numbers come from one listener and are PRELIMINARY.
+  - Per-model numbers are deliberately not reported here before the freeze.
+- **[PENDING: listening freeze (pick1 / pick2 / pair1) by the platform owner.]** No ETA; it depends on recruiting listeners. If nothing is frozen by 12/27 23:59 TW, this section reports the design and "no inferential human data".
+
+**Transition.** The hacking pattern raises two questions. What in M3 is being exploited (§6)? And why does DiffusionNFT exploit it while DDPO does not (§7)?
+
+---
+
+## 6. Cause I — the reward model side: what M3 rewards
+
+### 6.1 M3 prefers mild low-passing; Audiobox disagrees (offline interventions on the reward model)
 
 - **P0-A dose-response** (D100 Base, 100 clips × 30 conditions, prompt-paired; preregistered hypotheses H-A1 to H-A4) [CONFIRMED as RM-side causal; offline]. <!-- src: CPU:18-34 -->
   - **M3 is inverted-U in the low-pass cutoff.** <!-- src: DOSE:4-8 -->
@@ -428,42 +473,30 @@ All 11 original-NFT evaluations on D100 in the master table are GQ FAIL: 9 at s4
 - **Scope.** M3's preference is *local*: mild low-passing. It is not "darker is always better", since 2 kHz and 1 kHz are penalized. <!-- src: PCC:40 -->
   - Across natural clips, M3 is not lower for brighter audio: at prompt level ρ = +0.31 [−0.21, +0.72]. <!-- src: CPU:47 -->
 
-### 6.4 Selection vs training (X06) [DESCRIPTIVE]
+### 6.2 Selection vs training (X06) [DESCRIPTIVE]
 
 - **Best-of-32 selection by M3 on Base audio:** M3 −0.824 → 0.238 while CLAP stays at 0.237 → 0.235. <!-- src: CRR:1420 -->
 - **NFT at matched M3:** within the common M3 range, NFT's CLAP is .103–.109 lower. <!-- src: CRR:1419 -->
 - **Reading.** Raising M3 does not by itself require losing alignment. NFT training moves in a direction that selection does not take.
 
-### 6.5 What else moves: displacement features (CPU K1/K3) [measurement / correlation]
+### 6.3 Does training follow the RM bias? Direction analysis (K10)
 
-- **NFT moves on many features.** Across the 106 D100 NFT arms with features, the median number of the 14 features whose CI excludes 0 is 14. <!-- src: CPU:37 -->
-  - The co-moving pattern: less energy above 4–6 kHz, lower rolloff / centroid, higher RMS and lower crest (denser, more compressed), loss of the end fade, and lower cross-prompt diversity. <!-- src: CPU:38-41 -->
-- **test100 B2:** diversity proxy −22.0 dB [−26.3, −17.8], fade2 +25.6 dB, LUFS +3.2, crest −5.8 dB. <!-- src: CPU:42 -->
-- **What ΔFAD tracks.**
-  - It tracks loudness, crest and HF energy: ρ +0.81, −0.89, −0.79. <!-- src: CPU:11-14 -->
-  - A link between ΔM3 and ΔFAD across cells is **not supported**: ρ = −0.04 [−0.25, +0.19]. <!-- src: CPU:9-10 -->
 - **Direction analysis (K10)** [correlation]: <!-- src: CPU:87-93 -->
   - NFT displacement is *opposite* to M3's level preference (preregistered direction; median cosine −0.17).
   - It is *aligned* with the low-pass direction (post hoc; median cosine +0.54).
   - Hypothesis: loudness and compression are generator-side side effects, a hack displaced onto other features.
 
-[PENDING: test100 replication of P0-A (CPU job t6) and the t7 feature refresh. Ran on the lab ~12/22 14:15Z; not yet synced to `notes/`. Descriptive only.] <!-- src: CPU:103; HO:435 -->
-
-### 6.6 DDPO on test100 (single seed)
-
-- **B1 vs Base: GQ FAIL.** The CLAP lower bound is −0.0296; FAD and KL-PaSST changes are not significant; the M3 change is ≈ 0 (table §6.1). <!-- src: T05:2,9-11 -->
-- **On D100** (five seeds, dev level only): GQ PASS 2/5 (s43, s44), mainly through KL-PaSST improvements (−0.078 / −0.096), not a reward rise. Each is a single-seed A. <!-- src: FRS:337; PCC:221 -->
-  - s44 carries a low-pass flag: centroid −11 % vs Base. <!-- src: PCC:221 -->
-
 ---
 
-## 7. Results II: Why DDPO and NFT move so differently
+## 7. Cause II — the generator / optimizer side: why DiffusionNFT exploits M3 and DDPO does not
 
 *Math Phase 1–2, as reviewed (`MATH_RESULTS.md`). Tags: [theorem], [measurement], [post hoc], [refuted].*
 
+*The AdamW-epsilon account is post hoc and sits in Appendix F. It moves into this section only if XM confirms it under the frozen preregistration (§7.5).*
+
 ### 7.1 Exact statements about the implemented losses [theorem]
 
-- **T1.** The clip cannot bind with one inner epoch (§4.2). <!-- src: PCC:84 -->
+- **T1.** The clip cannot bind with one inner epoch (§3.5). <!-- src: PCC:84 -->
 - **T2.** DDPO's KL equals a weighted velocity MSE (βw̄ = 4.428e-3). <!-- src: PCC:85 -->
 - **T6.** Adam updates are invariant to a global gradient rescaling when ε is negligible. So the ≈ 10× gradient-norm gap between DDPO and NFT does not by itself shrink DDPO's step. <!-- src: PCC:89 -->
 - **Reference gradient in original NFT.** It is at most ≈ .016 % of the policy gradient (median ≈ 1.55e-4; B3 diagnostic, three seeds). In effect there is no constraint. <!-- src: FRS:288 -->
@@ -482,18 +515,7 @@ All 11 original-NFT evaluations on D100 in the master table are GQ FAIL: 9 at s4
 - **Prediction vs measurement.** Phase 1's isotropic-pull model (k = 26.9) predicts that DDPO's random walk shrinks to .149 of a free walk. Checkpoints show .743–.762. <!-- src: MR:630 -->
 - **Scope.** A weaker isotropic pull is not excluded.
 
-### 7.4 AdamW-epsilon-limited coordinates [measurement + post hoc account]
-
-- **Coordinates with √v̂ < 10ε at r200:** <!-- src: MR:598-600 -->
-  - 1.5 DDPO 40–43 % (5 seeds + 1 replicate);
-  - v1 DDPO (V1D) 50–58 %;
-  - NFT c 1e-4 0.1–4.3 %.
-- **Where.** Inactive coordinates concentrate in cross-attention v / k LoRA-A matrices (95–96 %). <!-- src: MR:603 -->
-- **Fit-free check (L3b).** It predicts 1.5 DDPO's d²/d_n² at .766–.777 against a measured .743–.762, so all six runs are over-predicted by 0.6–3.9 %. That leaves ≤ ≈ 4 % for KL or other extra shrinkage. <!-- src: MR:605 -->
-  - **This account was proposed after review, not preregistered.**
-  - It under-predicts V1D. <!-- src: MR:606; MR:631 -->
-
-### 7.5 Timestep dependence [measurement]
+### 7.4 Timestep dependence [measurement]
 
 - **The ratio is not one number.** The NFT/DDPO ratio changes with timestep: at s42 it is 92.3 / 4.9 / 1.38 / 0.47 for t = .92 / .66 / .38 / .14. <!-- src: MR:617 -->
 - **Where each method drifts.** <!-- src: MR:621-622 -->
@@ -501,7 +523,7 @@ All 11 original-NFT evaluations on D100 in the master table are GQ FAIL: 9 at s4
   - DDPO: 35–58 % at t = .14.
 - **Hypothesis.** A coarse spectral tilt is set mainly by high-noise steps. This is a candidate mechanism, not causal evidence. <!-- src: MR:624 -->
 
-### 7.6 Pending decisive tests
+### 7.5 Pending decisive tests
 
 - **XM** [PENDING].
   - Arms: DDPO β 9.03e-4 (NFT strength) and NFT c 4.428e-3 (DDPO strength), s42–s44.
@@ -518,85 +540,7 @@ All 11 original-NFT evaluations on D100 in the master table are GQ FAIL: 9 at s4
   - NFT multi-dimensional degradation.
 - **Until XM is scored.** Write "a post hoc AdamW-noise-floor account consistent with 1.5 DDPO to a few percent". Do **not** write "DDPO does not move because of epsilon".
 
----
-
-## 8. Results III: Reference regularization
-
-### 8.1 Dose (D100, s42, LR 1e-4, RTX 5090) [DESCRIPTIVE; single seed except c = 1]
-
-| c_ref | 1e-4 | .3 | .6 | 1 | 3 |
-|---|---|---|---|---|---|
-| ΔM3 | −0.55 | +0.53 | +0.31 | +0.20 | +0.05 |
-| ΔFAD | +11.3 | +1.44 | +0.76 | +0.46 | +0.28 |
-
-<!-- src: CRR:156-159 -->
-
-- **Instability at the weak end.** The M3 direction is unstable: same-config s42 reruns give −0.548 / +0.249 / +0.056, while s43 / s44 give +1.170 / +1.094. <!-- src: FRS:302 -->
-- **Centroid.** It falls at every c, including c = 3 (−45 [−55, −35] Hz). <!-- src: MVB:42 -->
-- **No PASS.** No D100 arm in the dose series is a GQ PASS. c = 3 is NONINF with ΔM3 +0.051. <!-- src: MVB:40-42 -->
-
-### 8.2 LR × reference factorial (Q4; D100, RTX 5090, three seeds)
-
-- **FAD interaction** ("low − high LR" × "strong − weak reference"), positive with the CI excluding 0 in all three seeds:
-  - s42 +10.8 [+8.2, +13.0];
-  - s43 +4.4 [+3.1, +5.5];
-  - s44 +2.9 [+1.8, +4.0]. <!-- src: Q4F:4,7,10; CRR:1637-1639 -->
-- **Reading.** LR and c_ref act as substitutable brakes: the weak reference collapses only at the high LR. <!-- src: CRR:1661 -->
-- **Labels.** CONFIRMED for FAD only. The preregistered replicate gate returned NOT_QUALIFIED, so no "best cell" is claimed. <!-- src: CRR:1672,1674 -->
-- **No M3 main effect.** The M3 LR main effect flips sign between s42 (collapse) and s43 / s44 (hacking), so no M3 main effect is reported. <!-- src: CRR:1662 -->
-
-### 8.3 c_ref = 1 on test100 (B3, single seed)
-
-- **Result: GQ FAIL.** FAD +0.46 [+0.14, +0.73] and the KL-PaSST upper bound +0.073 both exceed their bounds (table §6.1). <!-- src: T05:34,35 -->
-- **Reward and Audiobox.** The reward rises (ΔM3 +0.207 [+0.165, +0.250]). CE and PQ also rise (+0.28 / +0.13); they are not in B3's reward but are learned predictors. <!-- src: T05:26-28 -->
-- **On D100,** c = 1 is NONINF only at s44 on both cards. <!-- src: MVB:15-20 -->
-- **Claim.** "Raising the reference coefficient alone gives 1.5 + NFT a GQ PASS" is **not supported**. <!-- src: PCC:347 -->
-
-### 8.4 Adaptive reference (appendix D)
-
-- **Result.** Adaptive reference controllers (PI / dual / proportional) did not beat fixed c = 1. **Not supported** (FAILED decision rule). <!-- src: PCC:343 -->
-- **Details.**
-  - The AR − c1 M3 difference flips across seeds.
-  - The controller target is only ≈ 4× the noise floor.
-
----
-
-## 9. Results IV: Multi-reward ensembles
-
-### 9.1 Offline (Stage 0) [DESCRIPTIVE]
-
-- **Plain low-pass.** M3 rewards a 6 kHz low-pass of Base audio: +0.131 [0.094, 0.169]. Audiobox z penalizes it (−0.517 at 6 kHz, −0.698 at 4 kHz), so R1 / R2 turn the M3 bonus into a penalty. <!-- src: CRR:2011-2012 -->
-- **The M3-hacked checkpoints.** For B2 s43 / s44, Audiobox also *rewards* them (z_AB +0.254 / +0.618). <!-- src: CRR:2014 -->
-- **Reading.** Ensembling can block B2-type collapse but not B2 s43 / s44-type hacking. <!-- src: CRR:2019 -->
-- **Link to theory.** This matches the shared-error limit of ensembles [eisenstein2024herding; coste2024ensembles].
-
-### 9.2 Phase 3 at 50 updates on test100 (three seeds) [NO-EFFECT]
-
-- **Seed 42, EMA u50:** R0 is a GQ PASS through KL-PaSST −0.0076 [−0.0146, −0.0009], with ΔM3 +0.0054. R1 and R2 are NONINF. <!-- src: CRR:2024 -->
-- **Three seeds, EMA u50.** <!-- src: CRR:2026-2027 -->
-  - R0: PASS / NONINF / NONINF; R1 and R2: NONINF × 3.
-  - Pooled ΔM3: R0 +0.0027, R1 +0.0023, R2 +0.0042.
-  - No replicated differences between arms.
-- **Raw u50.** All arms drift slightly in the low-pass direction (centroid −32.0 / −12.3 / −10.6 Hz for R0 / R1 / R2). This is descriptive and not in the preregistered comparison set. <!-- src: CRR:2032-2034 -->
-- **Not informative about quality.** Reaching B with no reward movement carries no information. <!-- src: CRR:93 -->
-
-### 9.3 P3E at 100–200 updates
-
-- **Preliminary** (VAL20, s42, raw u100; B cannot be judged on VAL20):
-  - R1 ΔM3 +0.098 [+0.041, +0.166];
-  - R0 ΔM3 +0.121, with the most low-pass. <!-- src: FRS:8 -->
-- **Descriptive** (VAL20 raw, 2–3 seeds per point): darkening follows the weight of M3 in the reward. At u100, Δcentroid is −142 / −66 / −55 / +3 Hz for R0 / R1 / R2 / R3. <!-- src: CPU:52 -->
-- **[PENDING: P3E test100 — R0–R3 × s42–s44, u200, EMA primary and raw secondary; P3E statistics and FIGS_P3E.]** All test results expected by 12/23 00:41 TW (range 12/22 21:27 – 12/23 09:24). <!-- src: HO:420 -->
-  - Headline: R1 EMA u200, fixed before unblinding. <!-- src: FRS:440 -->
-  - Score PR1 (EMA/raw ratio band), PR2 (centroid slope) and PR8 against the frozen text. <!-- src: PCC:138,139,145 -->
-  - Pre-written upgrade rule: B only if 3/3 seeds are PASS or NONINF and ΔM3 replicates; A only if FAD or KL-PaSST replicates in 3/3 seeds. <!-- src: PCC:400 -->
-- **[PENDING: wave 28 F1 (1.5 Base MEANO) and F2 (SFT MEANO), 12/24 07:13 / 09:50 TW.]** <!-- src: HO:427 -->
-
----
-
-## 10. Results V: Cross-generator
-
-### 10.1 ACE-Step v1 with original NFT and with c_ref = 1 (V1C, frozen test100, same card) [preregistered H1 not confirmed]
+### 7.6 The generator side: the same recipe on ACE-Step v1 (V1C, frozen test100, same card) [preregistered H1 not confirmed]
 
 | v1, vs v1 Base | ΔM3 (reward) | ΔCLAP | ΔKL upper | ΔFAD | Δcentroid (Hz) | GQ |
 |---|---|---|---|---|---|---|
@@ -617,18 +561,7 @@ All 11 original-NFT evaluations on D100 in the master table are GQ FAIL: 9 at s4
   - So "v1 tolerates NFT better" narrows to "v1's independent-metric point estimates did not clearly worsen".
 - **Absolute level.** Even the best fine-tuned v1 on D100 has worse absolute FAD / CLAP than untuned 1.5 Base. <!-- src: CRR:172-173 -->
 
-### 10.2 v1 Mean-ensemble NFT (V1E, frozen test100)
-
-- **E vs v1 Base: 1/3 GQ PASS** (s42: FAD −0.72 [−1.38, −0.30], KL upper bound +0.027). <!-- src: V1ER:12-14,20-24 -->
-  - Not replicated: s43 and s44 FAIL.
-  - All three seeds are darker than Base (−492 to −847 Hz).
-- **E vs single-reward F, same seed.** <!-- src: V1ER:15-17,25-31 -->
-  - FAD better in 3/3 (−0.41 to −0.59, CIs exclude 0).
-  - Centroid brighter in 3/3 (+168 to +361 Hz). Both meet the replication rule.
-  - GQ against F still fails, because the KL-PaSST upper bound exceeds +0.05 in 2/3 seeds.
-- **Allowed claim.** "Less darkening and better FAD than single-reward NFT". Not "non-inferior to F".
-
-### 10.3 Pending
+**Pending generator-side results.**
 
 - **[PENDING: V1C DDPO test100 (`V1C_TEST_DDPO_s42–s44`, `V1C_STATS_DDPO`).]** The test audio exists, since CPU features were computed for it. The GQ statistics are not synced to `notes/`; check the lab record. <!-- src: CPU:102 -->
 - **[PENDING: wave 28.]** <!-- src: P28:38-46; HO:427 -->
@@ -641,7 +574,101 @@ All 11 original-NFT evaluations on D100 in the master table are GQ FAIL: 9 at s4
 
 ---
 
-## 11. Results VI: Wave-29 method pilots  *(status b)*
+## 8. Mitigation, judged on independent quality and checked for hack displacement
+
+Every mitigation is judged by the GQ rule on independent metrics (§4.4), not by the reward. It is also checked for *hack displacement*: whether the exploitation simply moves from the spectrum to loudness, compression, the end fade or diversity (the features of §5.4). A partial success is reported as partial.
+
+### 8.1 Reference regularization
+
+#### 8.1.1 Dose (D100, s42, LR 1e-4, RTX 5090) [DESCRIPTIVE; single seed except c = 1]
+
+| c_ref | 1e-4 | .3 | .6 | 1 | 3 |
+|---|---|---|---|---|---|
+| ΔM3 | −0.55 | +0.53 | +0.31 | +0.20 | +0.05 |
+| ΔFAD | +11.3 | +1.44 | +0.76 | +0.46 | +0.28 |
+
+<!-- src: CRR:156-159 -->
+
+- **Instability at the weak end.** The M3 direction is unstable: same-config s42 reruns give −0.548 / +0.249 / +0.056, while s43 / s44 give +1.170 / +1.094. <!-- src: FRS:302 -->
+- **Centroid.** It falls at every c, including c = 3 (−45 [−55, −35] Hz). <!-- src: MVB:42 -->
+- **No PASS.** No D100 arm in the dose series is a GQ PASS. c = 3 is NONINF with ΔM3 +0.051. <!-- src: MVB:40-42 -->
+
+#### 8.1.2 LR × reference factorial (Q4; D100, RTX 5090, three seeds)
+
+- **FAD interaction** ("low − high LR" × "strong − weak reference"), positive with the CI excluding 0 in all three seeds:
+  - s42 +10.8 [+8.2, +13.0];
+  - s43 +4.4 [+3.1, +5.5];
+  - s44 +2.9 [+1.8, +4.0]. <!-- src: Q4F:4,7,10; CRR:1637-1639 -->
+- **Reading.** LR and c_ref act as substitutable brakes: the weak reference collapses only at the high LR. <!-- src: CRR:1661 -->
+- **Labels.** CONFIRMED for FAD only. The preregistered replicate gate returned NOT_QUALIFIED, so no "best cell" is claimed. <!-- src: CRR:1672,1674 -->
+- **No M3 main effect.** The M3 LR main effect flips sign between s42 (collapse) and s43 / s44 (hacking), so no M3 main effect is reported. <!-- src: CRR:1662 -->
+
+#### 8.1.3 c_ref = 1 on test100 (B3, single seed)
+
+- **Result: GQ FAIL.** FAD +0.46 [+0.14, +0.73] and the KL-PaSST upper bound +0.073 both exceed their bounds (table §5.1). <!-- src: T05:34,35 -->
+- **Reward and Audiobox.** The reward rises (ΔM3 +0.207 [+0.165, +0.250]). CE and PQ also rise (+0.28 / +0.13); they are not in B3's reward but are learned predictors. <!-- src: T05:26-28 -->
+- **On D100,** c = 1 is NONINF only at s44 on both cards. <!-- src: MVB:15-20 -->
+- **Claim.** "Raising the reference coefficient alone gives 1.5 + NFT a GQ PASS" is **not supported**. <!-- src: PCC:347 -->
+- **Displacement check** (test100, B3 vs B2, prompt-paired features vs Base) [measurement]:
+  - B3 still moves 13 of the 14 features, but by much less than B2: <!-- src: MOV:171,172 -->
+    - LUFS +0.25 [+0.10, +0.41] (B2 +3.24);
+    - crest −0.42 [−0.57, −0.28] dB (B2 −5.81);
+    - fade2 −0.63 [−0.86, −0.40] dB (B2 +25.63);
+    - diversity proxy −2.48 [−3.44, −1.60] dB (B2 −22.05).
+  - On D100, the 1.5 c = 1 recipe moves much less than formal NFT (centroid −85 to −270 Hz; ΔFAD −0.22 to +0.46). <!-- src: CPU:83 -->
+  - Reading: the brake makes every displacement much smaller (fade2 even changes sign), but the darkening remains (centroid row of §5.1). Partial mitigation.
+
+#### 8.1.4 Adaptive reference (appendix D)
+
+- **Result.** Adaptive reference controllers (PI / dual / proportional) did not beat fixed c = 1. **Not supported** (FAILED decision rule). <!-- src: PCC:343 -->
+- **Details.**
+  - The AR − c1 M3 difference flips across seeds.
+  - The controller target is only ≈ 4× the noise floor.
+
+### 8.2 Reward ensembles (comparison 2: R0 vs R1 vs R2; plus V1E)
+
+#### 8.2.1 Offline (Stage 0) [DESCRIPTIVE]
+
+- **Plain low-pass.** M3 rewards a 6 kHz low-pass of Base audio: +0.131 [0.094, 0.169]. Audiobox z penalizes it (−0.517 at 6 kHz, −0.698 at 4 kHz), so R1 / R2 turn the M3 bonus into a penalty. <!-- src: CRR:2011-2012 -->
+- **The M3-hacked checkpoints.** For B2 s43 / s44, Audiobox also *rewards* them (z_AB +0.254 / +0.618). <!-- src: CRR:2014 -->
+- **Reading.** Ensembling can block B2-type collapse but not B2 s43 / s44-type hacking. <!-- src: CRR:2019 -->
+- **Link to theory.** This matches the shared-error limit of ensembles [eisenstein2024herding; coste2024ensembles].
+
+#### 8.2.2 Phase 3 at 50 updates on test100 (three seeds) [NO-EFFECT]
+
+- **Seed 42, EMA u50:** R0 is a GQ PASS through KL-PaSST −0.0076 [−0.0146, −0.0009], with ΔM3 +0.0054. R1 and R2 are NONINF. <!-- src: CRR:2024 -->
+- **Three seeds, EMA u50.** <!-- src: CRR:2026-2027 -->
+  - R0: PASS / NONINF / NONINF; R1 and R2: NONINF × 3.
+  - Pooled ΔM3: R0 +0.0027, R1 +0.0023, R2 +0.0042.
+  - No replicated differences between arms.
+- **Raw u50.** All arms drift slightly in the low-pass direction (centroid −32.0 / −12.3 / −10.6 Hz for R0 / R1 / R2). This is descriptive and not in the preregistered comparison set. <!-- src: CRR:2032-2034 -->
+- **Not informative about quality.** Reaching B with no reward movement carries no information. <!-- src: CRR:93 -->
+
+#### 8.2.3 P3E at 100–200 updates
+
+- **Preliminary** (VAL20, s42, raw u100; B cannot be judged on VAL20):
+  - R1 ΔM3 +0.098 [+0.041, +0.166];
+  - R0 ΔM3 +0.121, with the most low-pass. <!-- src: FRS:8 -->
+- **Descriptive** (VAL20 raw, 2–3 seeds per point): darkening follows the weight of M3 in the reward. At u100, Δcentroid is −142 / −66 / −55 / +3 Hz for R0 / R1 / R2 / R3. <!-- src: CPU:52 -->
+- **[PENDING: P3E test100 — R0–R3 × s42–s44, u200, EMA primary and raw secondary; P3E statistics and FIGS_P3E.]** All test results expected by 12/23 00:41 TW (range 12/22 21:27 – 12/23 09:24). <!-- src: HO:420 -->
+  - Headline: R1 EMA u200, fixed before unblinding. <!-- src: FRS:440 -->
+  - Score PR1 (EMA/raw ratio band), PR2 (centroid slope) and PR8 against the frozen text. <!-- src: PCC:138,139,145 -->
+  - Pre-written upgrade rule: B only if 3/3 seeds are PASS or NONINF and ΔM3 replicates; A only if FAD or KL-PaSST replicates in 3/3 seeds. <!-- src: PCC:400 -->
+- **[PENDING: wave 28 F1 (1.5 Base MEANO) and F2 (SFT MEANO), 12/24 07:13 / 09:50 TW.]** <!-- src: HO:427 -->
+
+#### 8.2.4 v1 Mean-ensemble NFT (V1E, frozen test100)
+
+- **E vs v1 Base: 1/3 GQ PASS** (s42: FAD −0.72 [−1.38, −0.30], KL upper bound +0.027). <!-- src: V1ER:12-14,20-24 -->
+  - Not replicated: s43 and s44 FAIL.
+  - All three seeds are darker than Base (−492 to −847 Hz).
+- **E vs single-reward F, same seed.** <!-- src: V1ER:15-17,25-31 -->
+  - FAD better in 3/3 (−0.41 to −0.59, CIs exclude 0).
+  - Centroid brighter in 3/3 (+168 to +361 Hz). Both meet the replication rule.
+  - GQ against F still fails, because the KL-PaSST upper bound exceeds +0.05 in 2/3 seeds.
+- **Allowed claim.** "Less darkening and better FAD than single-reward NFT". Not "non-inferior to F".
+- **Displacement check:** only the centroid is available for V1E. Loudness, crest, fade and diversity were not computed for V1E. [PENDING: CPU features for V1E; no ETA.]
+
+### 8.3 Wave-29 method pilots (direction-changing methods)  *(status b)*
 
 - **Design** (D100 only; preregistered). <!-- src: W29P:15-33 -->
   - Pilot A: a Lagrangian spectral constraint. Pilot B: a feature-orthogonalized advantage (FOA). A random-direction probe is also included.
@@ -649,30 +676,21 @@ All 11 original-NFT evaluations on D100 in the master table are GQ FAIL: 9 at s4
   - H_disp tests whether the hack merely moved to loudness, compression, fade or diversity. A pilot that supports H_disp is a negative result.
 - **[PENDING: s42 gates 12/23 14:38 TW; probe 15:02 TW; everything incl. the s43 / s44 replication 12/23 22:19 TW (×0.9: 20:47; ×1.15: 12/24 03:40).]** <!-- src: P29:28-33 -->
 
----
+### 8.4 Mitigation status at a glance (no new numbers; see the subsections)
 
-## 12. Human Evaluation  *(status b; methods written, no inferential data)*
-
-- **Design** (blind web listening, 10 s clips at −19.5 LUFS, 12 fixed D100 prompts, same generation seed across methods). <!-- src: S4H:26; S4H:28-33 -->
-  - pair1: A/B with ties.
-  - pick1: K = 4 models, choose the favourite.
-  - pick2: K = 5, adding Phase 3 R1 EMA u50.
-  - An offline 20-item version.
-- **Preregistered analysis.**
-  - pair1: listener-level Wilcoxon with Holm correction.
-  - pick: listener-level permutation tests.
-- **Sample thresholds before anything counts as SAMPLE_MET:**
-  - pair1: ≥ 20 included listeners and ≥ 60 items per pair;
-  - pick: ≥ 30 listeners and ≥ 150 items.
-  - Data are formal only after a freeze with `--final` (freeze time + SHA-256). <!-- src: S4H:22,82 -->
-- **Status.** No version has inferential data. **No result reaches layer C.** <!-- src: S4H:7; FRS:5 -->
-  - The only analyzed numbers come from one listener and are PRELIMINARY.
-  - Per-model numbers are deliberately not reported here before the freeze.
-- **[PENDING: listening freeze (pick1 / pick2 / pair1) by the platform owner.]** No ETA; it depends on recruiting listeners. If nothing is frozen by 12/27 23:59 TW, this section reports the design and "no inferential human data".
+| Method | Independent quality (GQ) | Hack displacement | Status |
+|---|---|---|---|
+| c_ref = 1 (B3, test100) | FAIL (FAD, KL) | all axes smaller, darkening remains | partial |
+| LR × reference (Q4, D100) | FAD interaction confirmed; no best cell | not measured per cell | partial (FAD only) |
+| Adaptive reference | not better than fixed c = 1 | — | not supported |
+| R0 / R1 / R2 at 50 updates (test100) | NONINF / one PASS (R0 s42), negligible ΔM3 | raw: slight darkening, all arms | NO-EFFECT |
+| P3E R0–R3 at 200 updates (test100) | [PENDING 12/23] | [PENDING] | pending |
+| V1E vs single-reward NFT (v1, test100) | FAD better 3/3; GQ fails on KL | brighter than F 3/3; other axes not measured | partial |
+| Wave 29 (Lagrangian, FOA) | [PENDING 12/23–12/24] | built-in H_disp test | pending |
 
 ---
 
-## 13. Discussion  *(status d: outline only)*
+## 9. Discussion  *(status d: outline only)*
 
 1. **RM bias × generator start point.** [HYPOTHESIS; the backbone and vocoder confound it] <!-- src: CPU:76-84 -->
    - The same darkening pressure helps a generator that starts brighter than the references (v1 Base centroid +1139 Hz vs 1.5 Base) and hurts one that already matches them (1.5).
@@ -680,7 +698,7 @@ All 11 original-NFT evaluations on D100 in the master table are GQ FAIL: 9 at s4
    - Every magnitude-type knob (c_ref, LR, AR, EMA) traded reward for damage along one ray.
    - Toy theory predicts that only direction-changing methods can leave the ray [simulation]. <!-- src: PCC:112 -->
    - Wave 29 is the real-model test.
-3. **Why ensembles should not be expected to fix a shared bias.** See §9.1 and [eisenstein2024herding].
+3. **Why ensembles should not be expected to fix a shared bias.** See §8.2.1 and [eisenstein2024herding].
 4. **DDPO "safety" is mostly immobility at this budget.** It is not evidence of a better objective (§7).
 5. **Reward ≠ success, even with independent metrics.**
    - FAD and KL-PaSST are themselves weak proxies of perception [huang2025mad; tailleur2024fad].
@@ -688,7 +706,7 @@ All 11 original-NFT evaluations on D100 in the master table are GQ FAIL: 9 at s4
 
 ---
 
-## 14. Limitations and Threats to Validity
+## 10. Limitations, Threats to Validity and Ongoing Work
 
 *From PCC §6. All items are final, and none depends on pending data.*
 
@@ -714,11 +732,19 @@ All 11 original-NFT evaluations on D100 in the master table are GQ FAIL: 9 at s4
 - **ACE-Step 1.5 may already contain DiffusionNFT post-training.** <!-- src: PCC:429; LIT:161 -->
 - **Human data.** Possible unblinding cues exist (end-of-clip sound in some methods; a loudness offset in one group). The prompts are dev-set, not held-out. <!-- src: PCC:431; S4H:85-87 -->
 
+**Ongoing at the time of writing** (reported as ongoing if not frozen by 12/27 23:59 TW):
+- P3E test100 (§8.2.3);
+- wave 28: SFT core, F1–F4, SFT R2 (§7.6, §8.2.3);
+- wave 29 pilots (§8.3);
+- XM and REG (§7.5);
+- the listening freeze (§5.5);
+- the test100 P0-A replication and V1C DDPO statistics (§5.4, §7.6).
+
 ---
 
-## 15. Conclusion and Future Work  *(status d: outline)*
+## 11. Conclusion and Future Work  *(status d: outline)*
 
-- **Conclusion.** Restate contributions 1–5 at their final evidence levels after the freeze.
+- **Conclusion.** Restate contributions 1–4 at their final evidence levels after the freeze.
 - **Future work.**
   - Direction-changing methods (wave 29 results if not frozen in time).
   - An RM-side fix: re-train the M3 head with low-pass negatives.
@@ -739,3 +765,15 @@ alavi2026hackable, asonitis2026limits, bai2025dragon, black2023ddpo, chen2024dlp
 - **C.** Hyperparameters (`expr4/phase3/tables/table01_training_config.csv`; CRR:1119–1147).
 - **D.** Negative and null results table. <!-- src: PCC:341-358 -->
 - **E.** Theorems T1–T13 and the toy models. <!-- src: PCC:80-131 -->
+- **F.** AdamW-epsilon account of DDPO's immobility (post hoc; moves to §7 only if XM confirms it under the frozen preregistration).
+
+### Appendix F. AdamW-epsilon-limited coordinates [measurement + post hoc account]
+
+- **Coordinates with √v̂ < 10ε at r200:** <!-- src: MR:598-600 -->
+  - 1.5 DDPO 40–43 % (5 seeds + 1 replicate);
+  - v1 DDPO (V1D) 50–58 %;
+  - NFT c 1e-4 0.1–4.3 %.
+- **Where.** Inactive coordinates concentrate in cross-attention v / k LoRA-A matrices (95–96 %). <!-- src: MR:603 -->
+- **Fit-free check (L3b).** It predicts 1.5 DDPO's d²/d_n² at .766–.777 against a measured .743–.762, so all six runs are over-predicted by 0.6–3.9 %. That leaves ≤ ≈ 4 % for KL or other extra shrinkage. <!-- src: MR:605 -->
+  - **This account was proposed after review, not preregistered.**
+  - It under-predicts V1D. <!-- src: MR:606; MR:631 -->

@@ -1,9 +1,12 @@
 # Pack 1: Reward models (M3, Audiobox, RM bias) and human evaluation
 
+**Where this fits (report framing since 12/23: reward model hacking).** The report asks how RL fine-tuning exploits the learned reward model M3. Its backbone is the team-spec comparisons: DDPO vs DiffusionNFT, and reward variants R0 / R1 / R2 (R3 control). The storyline is §3 setup → §5 diagnosis (reward up, independent quality not) → §6 cause I, RM side → §7 cause II, generator / optimizer side → §8 mitigation (judged on independent quality plus a hack-displacement check) → §10 limitations and ongoing work. The AdamW-epsilon account is post hoc and sits in Appendix F unless XM confirms it. Section numbers below follow the restructured `report_draft.md`.
+- **Your part in it.** You write about the reward model that is being exploited (M3), the second reward model that disagrees with it (Audiobox), the RM-side cause (§6), and the human layer of the diagnosis (§5.5).
+
 **What you write.**
 - Report §3.2 *The M3 reward model* and §3.3 *Audiobox Aesthetics*.
-- The interpretation paragraph of §6.3 *M3 prefers mild low-passing*.
-- §12 *Human Evaluation*.
+- The interpretation paragraph of §6.1 *M3 prefers mild low-passing; Audiobox disagrees*.
+- §5.5 *Human evaluation (layer C)*.
 
 **Practicalities.**
 - Draft text for these sections already exists in `notes/final_report_20261229/report_draft.md`. Improve it; do not start over.
@@ -96,9 +99,9 @@ kim2026tunejury, wu2023laionclap, li2024mert, tjandra2025audiobox, zhuang2026mus
 - **Format.** A Markdown or LaTeX section. Fig. RM-1 as PNG (300 dpi) and PDF, plus its script.
 - **Length.**
   - §3.2–3.3: about 0.5 page.
-  - §6.3 interpretation: about 0.25 page.
-  - §12: about 0.5 page, plus Tab. H-2 if data are frozen.
-- **Deadline.** Draft 12/26. Tab. H-2 only if the freeze happens by 12/27 23:59 TW; otherwise §12 reports the design and "no inferential human data".
+  - §6.1 interpretation: about 0.25 page.
+  - §5.5: about 0.5 page, plus Tab. H-2 if data are frozen.
+- **Deadline.** Draft 12/26. Tab. H-2 only if the freeze happens by 12/27 23:59 TW; otherwise §5.5 reports the design and "no inferential human data".
 - **Integrator.** The main report owner.
 
 ## 7. Pitfalls (read before writing)

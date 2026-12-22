@@ -1,5 +1,8 @@
 # Pack 2: Introduction and related work
 
+**Where this fits (report framing since 12/23: reward model hacking).** The report asks how RL fine-tuning exploits the learned reward model M3. Its backbone is the team-spec comparisons: DDPO vs DiffusionNFT, and reward variants R0 / R1 / R2 (R3 control). The storyline is §3 setup → §5 diagnosis (reward up, independent quality not) → §6 cause I, RM side → §7 cause II, generator / optimizer side → §8 mitigation (judged on independent quality plus a hack-displacement check) → §10 limitations and ongoing work. The AdamW-epsilon account is post hoc and sits in Appendix F unless XM confirms it. Section numbers below follow the restructured `report_draft.md`.
+- **Your part in it.** The introduction sets up the research question as reward model hacking, names the two backbone comparisons, and previews the storyline. Related work supplies the overoptimization and reward-hacking literature (§2.2) that the diagnosis builds on.
+
 **What you write.**
 - Final text of report §1 *Introduction* (about 0.75 page).
 - Final text of §2 *Related Work* (about 1 page), trimmed to the 30–40 most relevant citations.
@@ -86,5 +89,5 @@
    - Reward up ≠ success; NONINF ≠ improvement.
    - Null results are "not supported", not "refuted".
    - Improvement relative to an arm's own Base is not absolute quality (v1 fine-tuned is still worse in absolute FAD / CLAP than 1.5 Base).
-5. **Do not describe our results** beyond what `report_draft.md` §6–§12 states. Pending items stay pending.
+5. **Do not describe our results** beyond what `report_draft.md` §5–§8 states. Pending items stay pending.
 6. **Hygiene.** No account names, host names, personal paths, emails or personal names.

@@ -1,8 +1,15 @@
 # Final Project Report: plan, section status and freeze rules (DeepMIR Expr4, due 2026-12-29)
 
-**Status (2026-12-22, written before the P3E test100 unblinding, the XM runs, wave 28 and wave 29 results).**
-Sections 1–5, 6, 8 and 14 can be written now; sections 7, 9–12 still wait for data; Abstract, Discussion and Conclusion are final-integration work.
+**Status (restructured 2026-12-23, before the P3E test100 unblinding, the XM runs, wave 28 and wave 29 results).**
+Sections 1–4, 5.1–5.4, 6 and 10 can be written now; 5.5 (human), 7.5–7.6 and 8.2–8.3 still wait for data; Abstract, Discussion and Conclusion are final-integration work.
 The main open dependencies are P3E test100, human evaluation and XM (§4 below).
+
+**Framing (team decision 12/23): reward model hacking.**
+- The report is about how RL fine-tuning exploits the learned reward model M3.
+- The team-spec comparisons stay the experimental backbone: comparison 1 = DDPO vs DiffusionNFT; comparison 2 = reward variants R0 / R1 / R2 (R3 control).
+- Narrative: setup → diagnosis (reward up, independent quality not) → cause I, RM side → cause II, generator / optimizer side → mitigation (judged on independent quality plus a hack-displacement check) → limitations and ongoing work.
+- The AdamW-epsilon account is post hoc and sits in Appendix F. It moves into §7 only if XM confirms it under the frozen preregistration.
+- No number changed in the restructure; every block moved verbatim with its `src` comment. The only new numbers are the B3 displacement check in draft §8.1.3 (`notes/cpu_analysis_20261222/results/moves_elsewhere.csv:171–172`; `CPU_ANALYSIS_RESULTS.md:83`).
 
 - **Language: English.**
   - The brief asks for English unless an earlier team report uses another language.
@@ -57,28 +64,26 @@ Status codes:
 
 Evidence levels follow §0. "Table/figure" lists an existing output path, or **NEW** with the data source, or **SCHED** for an output the lab controller will produce.
 
-| § | Section | Status | Draft | Pack |
-|---|---|---|---|---|
-| 0 | Abstract | (d) | skeleton | — |
-| 1 | Introduction | (a)(c) | written | 2 |
-| 2 | Related work | (a)(c) | written | 2, 5 |
-| 3 | Background: ACE-Step, M3 and Audiobox reward models | (a)(c) | written | 1, 3 |
-| 4 | Methods: DDPO, DiffusionNFT, reference terms, P3 recipe, ensembles | (a)(c) | written | 3 |
-| 5 | Experimental setup: data, metrics, GQ, three-layer criteria | (a)(c) | written | 4 |
-| 6 | Results I: reward-hacking evidence (original NFT, DDPO, M3 bias) | (a); one CPU replication (b) | written | 1, 5 |
-| 7 | Results II: optimizer / math mechanism (DDPO vs NFT, AdamW eps) | (a) Phase 1–2; (b) XM, eps directive | written + pending | 5 |
-| 8 | Results III: reference regularization (dose, Q4, c_ref = 1 on test) | (a) | written | 5 |
-| 9 | Results IV: reward ensembles (Phase 3 u50, P3E) | (b) P3E test100 | partial | 5 |
-| 10 | Results V: cross-generator (v1, 1.5 SFT) | (a) V1C/V1E; (b) V1D test, wave 28 | partial | 5 |
-| 11 | Results VI: wave-29 method pilots | (b) | placeholder | — |
-| 12 | Human evaluation | (b)(c) | methods + status | 1 |
-| 13 | Discussion | (d) | outline | — |
-| 14 | Limitations / threats to validity | (a) | written | 4 |
-| 15 | Conclusion and future work | (d) | outline | — |
-| R | References | (a)(c) | keys used | 2, 5 |
-| App. | A: early research lines; B: full arm tables; C: hyperparameters; D: negative / null results; E: proofs and toy models | (a)(c) | outline | 3, 4, 5 |
+| § | Section (storyline role) | Status | Draft | Pack | Old § (11566f5) |
+|---|---|---|---|---|---|
+| 0 | Abstract (reward model hacking framing) | (d) | skeleton | — | 0 |
+| 1 | Introduction: RQ, backbone comparisons 1–2, storyline | (a)(c) | written | 2 | 1 |
+| 2 | Related work | (a)(c) | written | 2, 5 | 2 |
+| 3 | Alignment setup: generators, M3 (exploited RM), Audiobox (second RM), DDPO / NFT, R0–R3, MEANO, EMA | (a)(c) | written | 1, 3 | 3 + 4 |
+| 4 | Experimental setup: data, metrics, GQ, three layers, statistics, preregistration | (a)(c) | written | 4 | 5 |
+| 5 | Diagnosis: reward up, independent quality not (comparison 1 on test100; D100 seeds; DDPO; displacement features; human evaluation = layer C) | (a); CPU t6/t7 (b); human (b) | written + pending | 1, 5 | 6.1, 6.2, 6.6, 6.5, 12 |
+| 6 | Cause I, RM side: M3 prefers mild low-passing, Audiobox disagrees; X06; K10 | (a) | written | 1, 5 | 6.3, 6.4, 6.5 (K10) |
+| 7 | Cause II, generator / optimizer side: theorems, drift gap, refuted isotropic KL, timestep; XM / REG pending; v1 generator (V1C); wave 28 pending | (a); (b) XM, V1C DDPO, wave 28 | written + pending | 3, 5 | 7.1–7.3, 7.5, 7.6, 10.1, 10.3 |
+| 8 | Mitigation: 8.1 reference regularization (dose, Q4, B3 + displacement, AR); 8.2 reward ensembles (Stage 0, R0/R1/R2 u50, P3E, V1E); 8.3 wave 29; 8.4 status table | (a) 8.1, 8.2.1–8.2.2, 8.2.4; (b) P3E, wave 28 F1/F2, wave 29 | partial | 5 | 8, 9, 10.2, 11 |
+| 9 | Discussion | (d) | outline | — | 13 |
+| 10 | Limitations, threats to validity and ongoing work | (a) | written | 4 | 14 |
+| 11 | Conclusion and future work | (d) | outline | — | 15 |
+| R | References | (a)(c) | keys used | 2, 5 | R |
+| App. | A early lines; B full arm tables; C hyperparameters; D negative / null results; E proofs and toy models; **F AdamW-epsilon account (post hoc)** | (a)(c) | outline; F written | 3, 4, 5 | App. + 7.4 |
 
 ### 1.1 Per-section detail: claims, evidence, figures/tables, dependencies
+
+*The headings below give the new § first and the 11566f5 § in brackets. The claim tables were not changed.*
 
 **§0 Abstract (d).** Write it last, from the frozen results.
 - The skeleton in the draft lists the claims allowed today.
@@ -98,14 +103,14 @@ Evidence levels follow §0. "Table/figure" lists an existing output path, or **N
 - Table: literature comparison (pack 5, NEW, from LIT §2 tables).
 - Claims: only literature claims, at the evidence marks the review gives them (〔摘〕 abstract-level, 〔全〕 full text, 〔碼〕 code).
 
-**§3 Background: ACE-Step and reward models (a)(c, packs 1 and 3).**
+**§3 Alignment setup, part 1: generators and reward models [old §3] (a)(c, packs 1 and 3).**
 - Claims:
   - M3 architecture and training (DESCRIPTIVE);
   - the M3 gate is NOT_ACCEPTED; <!-- src: notes/final_inventory_20261222/COMPLETE_RESEARCH_REPORT.md:868 -->
   - M3 has no measurable text sensitivity. <!-- src: notes/final_inventory_20261222/COMPLETE_RESEARCH_REPORT.md:867 -->
 - Table: generator comparison (1.5 Base / 1.5 SFT / v1). NEW, from LIT:160–161 and `notes/final_inventory_20261222/COMPLETE_RESEARCH_REPORT.md:1121–1127`.
 
-**§4 Methods (a)(c, pack 3).**
+**§3 Alignment setup, part 2: algorithms and reward variants [old §4] (a)(c, pack 3).**
 - Claims:
   - DDPO loss and the KL ↔ velocity-MSE conversion (theorem T2);
   - single-inner-epoch ratio identity (theorem T1);
@@ -114,13 +119,13 @@ Evidence levels follow §0. "Table/figure" lists an existing output path, or **N
   - min = mean − std (T10).
 - Table: hyperparameters. From `notes/final_inventory_20261222/COMPLETE_RESEARCH_REPORT.md:1119–1147` and `expr4/phase3/tables/table01_training_config.csv`.
 
-**§5 Experimental setup (a)(c, pack 4).**
+**§4 Experimental setup [old §5] (a)(c, pack 4).**
 - Tables:
   - data splits: `notes/final_inventory_20261222/FINAL_RESULTS_SUMMARY.md:19–24` and `COMPLETE_RESEARCH_REPORT.md:1101–1111`;
   - GQ and the three layers: `COMPLETE_RESEARCH_REPORT.md:77–93`;
   - metric-independence matrix: NEW, from `COMPLETE_RESEARCH_REPORT.md:85–89`.
 
-**§6 Results I: reward-hacking evidence (a).**
+**§5 Diagnosis and §6 Cause I (RM side) [old §6] (a).** Rows on M3 low-pass, BoN and K10 belong to §6; the rest to §5.
 
 | Claim | Evidence level | Data level | Table / figure |
 |---|---|---|---|
@@ -137,7 +142,7 @@ Evidence levels follow §0. "Table/figure" lists an existing output path, or **N
   - [PENDING: test100 P0-A replication (CPU job t6) and t7 feature refresh; ran on the lab 12/22 ~14:15Z per `notes/cpu_analysis_20261222/CPU_ANALYSIS_RESULTS.md:103`, not yet synced to notes]. <!-- src: notes/RESEARCH_HANDOFF_LATEST.md:435 -->
   - The P3E arms' CPU features follow after P3E test100.
 
-**§7 Results II: optimizer / math mechanism (a for Phase 1–2; b for the rest).**
+**§7 Cause II, generator / optimizer side [old §7] (a for Phase 1–2; b for the rest).** The eps row is Appendix F (post hoc) unless XM confirms it.
 
 | Claim | Evidence level | Table / figure |
 |---|---|---|
@@ -154,7 +159,7 @@ Evidence levels follow §0. "Table/figure" lists an existing output path, or **N
   - [PENDING: REG (matched-shape regularizer), same queue, same risk.]
   - [PENDING: the eps-mechanism directive items 1–6 (offline eps sensitivity, unified model, why cross-attention v/k LoRA-A, JVP / finite-difference drift → output, NFT multi-dimensional degradation). Math track, no ETA. Each needs Claude or a person online.] <!-- src: notes/RESEARCH_HANDOFF_LATEST.md:446-453 -->
 
-**§8 Results III: reference regularization (a).**
+**§8.1 Mitigation: reference regularization [old §8] (a).**
 
 | Claim | Evidence level | Table / figure |
 |---|---|---|
@@ -164,7 +169,7 @@ Evidence levels follow §0. "Table/figure" lists an existing output path, or **N
 | Centroid falls at every c, including c = 3 at 600 rounds | DESCRIPTIVE (the sign only, not the "same direction") | — |
 | Adaptive reference (AR) offers no improvement over fixed c = 1 | not supported (FAILED decision rule) | Appendix D; `notes/expr4_phase2_report/assets/figures/b_ar_controller.png` |
 
-**§9 Results IV: reward ensembles (b).**
+**§8.2 Mitigation: reward ensembles [old §9] (b).**
 - Final now:
   - Phase 3 u50 on test100, 3 seeds: measurable but negligible; ensemble differences NO-EFFECT.
   - Stage-0 offline: Audiobox penalizes plain LPF but rewards the M3 hacking candidates (DESCRIPTIVE).
@@ -180,7 +185,7 @@ Evidence levels follow §0. "Table/figure" lists an existing output path, or **N
   - Pre-written upgrade rule: B only if 3/3 seeds are GQ PASS or NONINF and ΔM3 replicates. A only if FAD or KL-PaSST replicates in 3/3 seeds. <!-- src: notes/paper_20261222/PAPER_CORE_CONTRIBUTIONS.md:400 -->
   - [PENDING: wave 28 F1 (1.5 Base MEANO) and F2 (SFT MEANO), 12/24 07:13 / 09:50 TW.] <!-- src: notes/RESEARCH_HANDOFF_LATEST.md:427 -->
 
-**§10 Results V: cross-generator (a for V1C/V1E; b for the rest).**
+**§7.6 generator side (V1C, wave 28) and §8.2.4 (V1E) [old §10] (a for V1C/V1E; b for the rest).**
 - Final now:
   - V1C test100: the v1 dev A is not confirmed (0/6 GQ PASS), and v1 darkens too.
   - V1E test100: v1 Mean Ensemble 1/3 GQ PASS vs Base. Against single-reward NFT, FAD is better and the darkening smaller in 3/3 seeds, but GQ fails on KL.
@@ -193,28 +198,28 @@ Evidence levels follow §0. "Table/figure" lists an existing output path, or **N
   - Predictions to score: PR4 (V1D) and PR5 / PR7 (SFT / v1 EMA ratio). <!-- src: notes/paper_20261222/PAPER_CORE_CONTRIBUTIONS.md:141-144 -->
   - Operator watch item: R0/R1 tested at different update counts must not be treated as a formal pair. <!-- src: notes/RESEARCH_HANDOFF_LATEST.md:428,454 -->
 
-**§11 Results VI: wave-29 method pilots (b).**
+**§8.3 Mitigation: wave-29 pilots [old §11] (b).**
 - Questions: the Lagrangian spectral constraint (Pilot A), FOA (Pilot B) and a random-direction probe, on D100 only.
 - Primary endpoint: centroid slope ≥ 30 % better than the same-seed λ ≡ 0 control, with ΔM3 ≥ 0.2.
 - The H_disp test checks whether the hack only moved to other axes. <!-- src: expr4/phase3/docs/W29_PILOT_PREREG.md:27-33 -->
 - [PENDING: s42 gates 12/23 14:38 TW; probe 15:02 TW; everything including the s43/s44 replication 12/23 22:19 TW (×0.9 20:47, ×1.15 12/24 03:40).] <!-- src: expr4/phase3/reviews/wave29/DEPLOY_RECORD_P29.md:28-33 -->
 - A pilot that improves the centroid slope but supports H_disp is reported as a negative result.
 
-**§12 Human evaluation (b)(c, pack 1).**
+**§5.5 Human evaluation, layer C [old §12] (b)(c, pack 1).**
 - Claim allowed today: "no human evidence that any fine-tuned model sounds better (or worse) than Base". <!-- src: notes/final_inventory_20261222/FINAL_RESULTS_SUMMARY.md:5 -->
 - Table: preregistered listening analysis (pair1 / pick1 / pick2). Written by the listening-platform owner after the freeze.
 - [PENDING: listening freeze (pick1 / pick2 / pair1). No ETA; it needs listeners, not GPU. Thresholds for SAMPLE_MET: pair1 ≥ 20 included listeners and ≥ 60 items per pair; pick ≥ 30 listeners and ≥ 150 items.] <!-- src: notes/final_inventory_20261222/sections/S4_human_listening.md:82 -->
 
-**§13 Discussion (d).**
+**§9 Discussion [old §13] (d).**
 - Model: the outline in the draft.
 - Possible themes:
   - the RM bias × generator start point (v1 brighter start, a HYPOTHESIS);
   - brake strength vs movement;
   - why ensembles are expected to fail when the bias is shared.
 
-**§14 Limitations (a, pack 4).** From `notes/paper_20261222/PAPER_CORE_CONTRIBUTIONS.md` §6 (threats to validity).
+**§10 Limitations and ongoing work [old §14] (a, pack 4).** From `notes/paper_20261222/PAPER_CORE_CONTRIBUTIONS.md` §6 (threats to validity).
 
-**§15 Conclusion and future work (d).**
+**§11 Conclusion and future work [old §15] (d).**
 - Future work:
   - direction-changing methods (wave 29 if not frozen in time);
   - an RM-side fix (retraining the M3 head with LPF negatives);
@@ -232,21 +237,21 @@ Evidence levels follow §0. "Table/figure" lists an existing output path, or **N
 
 ## 2. Teammate packs
 
-| Pack | Topic | Feeds § | Draft due | Integrator |
-|---|---|---|---|---|
-| `PACK_1_RM_HUMAN_EVAL.md` | Reward models (M3, Audiobox, RM bias) and human evaluation | 3, 6 (RM bias), 12 | 12/26 | main report owner |
-| `PACK_2_INTRO_RELATED.md` | Introduction and related work | 1, 2 | 12/26 | main report owner |
-| `PACK_3_METHODS.md` | ACE-Step / DDPO / DiffusionNFT method write-up | 3, 4, App. C/E | 12/26 | main report owner |
-| `PACK_4_SETUP.md` | Experimental setup (data, metrics, GQ, criteria, limitations) | 5, 14, App. C | 12/26 | main report owner |
-| `PACK_5_FIGURES_LITTABLE.md` | Figures and the literature table | all result sections, 2 | 12/26 (scripts), 12/27 (final renders after freeze) | main report owner |
+| Pack | Topic | Storyline role | Feeds § (new) | Draft due | Integrator |
+|---|---|---|---|---|---|
+| `PACK_1_RM_HUMAN_EVAL.md` | Reward models (M3, Audiobox, RM bias) and human evaluation | the exploited RM; cause I; layer C of the diagnosis | 3.2–3.3, 5.5, 6 | 12/26 | main report owner |
+| `PACK_2_INTRO_RELATED.md` | Introduction and related work | frames the RQ as reward model hacking with the team-spec backbone | 1, 2 | 12/26 | main report owner |
+| `PACK_3_METHODS.md` | ACE-Step / DDPO / DiffusionNFT / R0–R3 method write-up | alignment setup; the loss facts used by cause II | 3, App. C/E/F | 12/26 | main report owner |
+| `PACK_4_SETUP.md` | Experimental setup (data, metrics, GQ, criteria, limitations) | the yardstick that separates "reward up" from independent quality | 4, 10, App. C | 12/26 | main report owner |
+| `PACK_5_FIGURES_LITTABLE.md` | Figures and the literature table | one figure per storyline step (diagnosis, cause I, cause II, mitigation) | 5–8, 2 | 12/26 (scripts), 12/27 (final renders after freeze) | main report owner |
 
 ## 3. Freeze plan
 
 | Date (TW) | Gate | Rule |
 |---|---|---|
-| 12/23 | P3E test100 unblinded; wave 29 s42 gates | Integrate the P3E statistics into §9 and score PR1 / PR2 / PR8 against frozen text. Do not change any threshold. |
-| 12/24 | SFT core done; V1C DDPO synced | Fill §10. Check by hand that R0 and R1 were tested at the same update (DEPLOY_RECORD_P28 operator note). |
-| 12/25 | wave 28 done (MATRIX_full); XM starts | Fill §10. XM goes into §7 only if its statistics PASS before the freeze. |
+| 12/23 | P3E test100 unblinded; wave 29 s42 gates | Integrate the P3E statistics into §8.2.3 and score PR1 / PR2 / PR8 against frozen text. Do not change any threshold. |
+| 12/24 | SFT core done; V1C DDPO synced | Fill §7.6. Check by hand that R0 and R1 were tested at the same update (DEPLOY_RECORD_P28 operator note). |
+| 12/25 | wave 28 done (MATRIX_full); XM starts | Fill §7.6 and §8.2.3. XM moves the eps account from Appendix F into §7 only if its statistics PASS before the freeze. |
 | 12/26 | Teammate drafts due; full draft assembled | Main report owner integrates packs 1–5. |
 | **12/27 23:59** | **Data freeze** | A number enters the report only if its statistics item PASSed, its result was synced into `notes/`, and that was committed before the freeze. Everything else is written as `ongoing` or `future work`, with the item name and the freeze time. The human data enter only if the platform owner froze them with `--final` (freeze time + SHA-256) before this time. Otherwise §12 reports the design plus "no inferential data". <!-- src: notes/final_inventory_20261222/sections/S4_human_listening.md:22 --> |
 | 12/28 | Independent review | Number check (every `src` comment resolves), citation check, label check against §0, hygiene grep, figure check. |
@@ -267,5 +272,5 @@ Evidence levels follow §0. "Table/figure" lists an existing output path, or **N
 3. **XM (and REG).**
    - Decides the KL-vs-eps account of why DDPO barely moves, scored against the frozen `XM_EPS_PREREG.md`.
    - Runs only after wave 28 (≈ 12/25 09:04 TW onward). Medium-high risk.
-   - Fallback: §7 reports the eps account as post hoc and the XM test as ongoing.
+   - Fallback: Appendix F reports the eps account as post hoc, and §7.5 / §10 report the XM test as ongoing.
 - Fourth: wave 28 SFT cross-generator results (12/24–12/25). Medium risk; fallback is v1 vs 1.5 only.

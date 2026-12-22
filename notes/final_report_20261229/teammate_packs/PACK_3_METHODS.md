@@ -1,12 +1,15 @@
 # Pack 3: Method write-up (ACE-Step, DDPO, DiffusionNFT, P3 recipe)
 
+**Where this fits (report framing since 12/23: reward model hacking).** The report asks how RL fine-tuning exploits the learned reward model M3. Its backbone is the team-spec comparisons: DDPO vs DiffusionNFT, and reward variants R0 / R1 / R2 (R3 control). The storyline is §3 setup → §5 diagnosis (reward up, independent quality not) → §6 cause I, RM side → §7 cause II, generator / optimizer side → §8 mitigation (judged on independent quality plus a hack-displacement check) → §10 limitations and ongoing work. The AdamW-epsilon account is post hoc and sits in Appendix F unless XM confirms it. Section numbers below follow the restructured `report_draft.md`.
+- **Your part in it.** You write the alignment setup (§3): the generators, DDPO and DiffusionNFT (comparison 1) and the R0–R3 reward variants (comparison 2). The loss facts T1–T3 are what §7 (cause II) builds on. Appendix F (eps account) is written already; keep it labelled post hoc.
+
 **What you write.**
-- Report §3.1 *Generators* and §4 *Methods*.
+- Report §3.1 *Generators* and §3.4–§3.9 (policy, DDPO, DiffusionNFT, R0–R3 recipe, MEANO, EMA); these were §4 *Methods* before the restructure.
 - Appendix C *Hyperparameters*.
 - Appendix E *Theorems T1–T13* (statements and conditions only; no new proofs).
 
 **Practicalities.**
-- A first draft of §3.1 and §4 is in `notes/final_report_20261229/report_draft.md`. Make it precise and readable, and add a method diagram.
+- A first draft of §3.1 and §3.4–§3.9 is in `notes/final_report_20261229/report_draft.md`. Make it precise and readable, and add a method diagram.
 - Branch: `codex/expr4-phase3`.
 - **Deadline: 12/26 (TW).** The integrator is the main report owner.
 
@@ -84,7 +87,7 @@ black2023ddpo, code_ddpo, zheng2025diffusionnft, code_diffusionnft, liu2025flowg
 ## 6. Delivery
 
 - **Format.** A Markdown or LaTeX section. Fig. M-1 as PDF + PNG, plus its source.
-- **Length.** §3.1 + §4 about 1.25 pages; App. C and E as needed.
+- **Length.** §3.1 + §3.4–§3.9 about 1.25 pages; App. C and E as needed.
 - **Deadline.** 12/26.
 - **Integrator.** The main report owner.
 
@@ -100,5 +103,5 @@ black2023ddpo, code_ddpo, zheng2025diffusionnft, code_diffusionnft, liu2025flowg
    - Phase 3 / P3E: an EMA 0.99 of the weights is *evaluated* (primary), and raw is secondary.
 5. **Base vs SFT.** Expr4 onward uses 1.5 **Base**. Early lines P1–P3 used 1.5 SFT and are not comparable. Wave 28 adds SFT as a third generator.
 6. **v1 differs in more than size:** mel DCAE + vocoder, mT5, shift 3; 13 factors could not be aligned. Only within-generator comparisons are valid.
-7. **Do not state results here.** Methods only; results live in §6–§12 with their labels.
+7. **Do not state results here.** Methods only; results live in §5–§8 with their labels.
 8. **Hygiene.** No account names, host names, personal paths, emails or personal names.

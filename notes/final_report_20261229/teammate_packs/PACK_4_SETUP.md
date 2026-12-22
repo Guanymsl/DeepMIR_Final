@@ -1,7 +1,10 @@
 # Pack 4: Experimental setup, success criteria and limitations
 
+**Where this fits (report framing since 12/23: reward model hacking).** The report asks how RL fine-tuning exploits the learned reward model M3. Its backbone is the team-spec comparisons: DDPO vs DiffusionNFT, and reward variants R0 / R1 / R2 (R3 control). The storyline is §3 setup → §5 diagnosis (reward up, independent quality not) → §6 cause I, RM side → §7 cause II, generator / optimizer side → §8 mitigation (judged on independent quality plus a hack-displacement check) → §10 limitations and ongoing work. The AdamW-epsilon account is post hoc and sits in Appendix F unless XM confirms it. Section numbers below follow the restructured `report_draft.md`.
+- **Your part in it.** Your setup section is the yardstick of the whole report: it is what lets §5 say "the reward went up but independent quality did not", and what every mitigation in §8 is judged by (GQ on independent metrics). Your limitations section also carries the list of ongoing work.
+
 **What you write.**
-- Report §5 *Experimental Setup*:
+- Report §4 *Experimental Setup* (was §5 before the restructure):
   - data;
   - generation;
   - metrics and their independence from the reward;
@@ -10,17 +13,17 @@
   - statistics and replication;
   - hardware / comparability;
   - preregistration and test isolation.
-- §14 *Limitations and Threats to Validity*.
+- §10 *Limitations, Threats to Validity and Ongoing Work* (was §14).
 - The compute part of Appendix C.
 
 **Practicalities.**
-- A first draft is in `notes/final_report_20261229/report_draft.md` §5 and §14. Make it precise, complete and compact.
+- A first draft is in `notes/final_report_20261229/report_draft.md` §4 and §10. Make it precise, complete and compact.
 - Branch: `codex/expr4-phase3`.
 - **Deadline: 12/26 (TW).** The integrator is the main report owner.
 
 ## 1. Goal and research questions
 
-- A reader must be able to answer, from §5 alone:
+- A reader must be able to answer, from §4 alone:
   - which prompts each result is computed on (dev D100 / VAL20 / frozen test100 / human), and why they are not mixed;
   - which metrics are independent of which reward;
   - what PASS / NONINF / FAIL mean;
@@ -28,7 +31,7 @@
   - what the confidence intervals do and do not include;
   - how replication is defined;
   - how test isolation was enforced.
-- §14 must list the threats honestly, with the mitigation used for each.
+- §10 must list the threats honestly, with the mitigation used for each.
 
 ## 2. Sources (exact paths)
 
@@ -97,7 +100,7 @@ kilgour2019fad, gui2024adapting, tailleur2024fad, huang2025mad, chung2025kad, co
 ## 6. Delivery
 
 - **Format.** A Markdown or LaTeX section.
-- **Length.** §5 about 1 page; §14 about 0.5 page; Appendix C as needed.
+- **Length.** §4 about 1 page; §10 about 0.5 page; Appendix C as needed.
 - **Deadline.** 12/26.
 - **Integrator.** The main report owner.
 
