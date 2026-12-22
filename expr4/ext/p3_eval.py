@@ -16,6 +16,13 @@
     a stopped arm is reported as stopped, no substitute. Paired statistics vs B0 and vs R0 EMA u50 (prompt-paired
     bootstrap, 4,000 draws, FAD difference with 1,000 prompt resamples, numpy default_rng(42), GQ label) are computed
     by `p3_test_stats` from the per-checkpoint records once all test items have ended (CPU only).
+Wave 27a (phase3/docs/V1C_PREREG.md): a p3_test YAML may set `backend: acestep_v1` (run_ext puts the v1 train section in
+    cfg["train"]); the item then builds the v1 policy (algorithms/policy_v1) and accepts only the baseline specs `init`
+    (= the initial LoRA, B = 0 = the Base model of that backend) and `ext:<ID>:rXXX` (the formal B0-B2 outputs and the
+    Phase 3 arms are ACE-Step 1.5 and are refused). `init` is accepted for 1.5 too. `--limit-prompts N` cuts the TEST rows
+    (limited runs are never results). `p3_test_stats` may name its comparator record (`comparator`, default B0, which keeps
+    the B0 + R0 EMA u50 comparisons unchanged) and `groups` {name: [records in seed order]} for the metric-level
+    replication summary (all seeds' mean deltas of one sign and the first seed's CI excluding 0).
 """
 from __future__ import annotations
 
@@ -33,19 +40,42 @@ from ext import result
 CK_KEYS = {"id", "type", "question", "arm", "seed", "split", "checkpoints", "weights", "calibration", "calibration_sha256",
            "val_refs", "run_name", "minutes_estimate", "controller", "expected", "notes"}
 TEST_KEYS = {"id", "type", "question", "arm", "seed", "picks", "baselines", "reuse_formal", "calibration", "calibration_sha256", "run_name",
-             "test_refs_dir", "seed_rule", "minutes_estimate", "controller", "expected", "notes"}
+             "test_refs_dir", "seed_rule", "minutes_estimate", "controller", "expected", "notes", "backend"}
 SEED_RULES = {"formal_test": lambda sid: C.seed_for("expr4_test", sid),          # the formal outputs/<model> clips
               "evd_k0": lambda sid: C.seed_for("expr4x_gen", sid, "0")}          # ext gen_set / EVD clip k = 0
 STATS_KEYS = {"id", "type", "question", "items", "test_refs_dir", "minutes_estimate", "controller", "expected",
-              "notes"}
+              "notes", "comparator", "groups", "pairs"}
 PICKS = ("ema_u50", "raw_u50", "valsel")
 FORMAL_BASELINES = {"B0": "baseline", "B1": "ddpo", "B2": "diffusion_nft"}
+INIT_SPEC = "init"                                                  # wave 27a: the initial LoRA (B = 0) of the built policy
 CLIP_MAN = ["prompt_id", "seed", "path", "sha256", "peak", "lora_sha256", "gpu"]
 
 
 def _base_cfg(cfg: dict) -> dict:
     from ext import train_variant as TV
     return TV.formal_base(cfg)
+
+
+def _is_v1(base: dict) -> bool:
+    return (base["train"].get("acestep") or {}).get("backend") == "acestep_v1"
+
+
+def _build_test_policy(base: dict):
+    """The policy of the resolved config: ACE-Step v1 (backend acestep_v1) or the formal ACE-Step 1.5 Base."""
+    if _is_v1(base):
+        from algorithms.policy_v1 import build_policy_v1
+        return build_policy_v1(base)
+    from algorithms.policy import build_policy
+    return build_policy(base)
+
+
+def _reset_cfg(base: dict) -> dict:
+    """Config view for TV.reset_policy: a v1 run marks train.ext.backend (as v1 training runs do) so the 1.5 time-grid
+    check is skipped; the v1 policy checks its own pinned grid (TS50) when it is built. 1.5: the config itself."""
+    if not _is_v1(base):
+        return base
+    tc = dict(base["train"], ext=dict(base["train"].get("ext") or {}, backend="acestep_v1"))
+    return dict(base, train=tc)
 
 
 def _generate(base: dict, policy, rows: list[dict], state: dict, out_dir: Path, seed_fn, log, what: str) -> list[dict]:
@@ -218,8 +248,30 @@ def formal_reusable(base: dict, model: str, rows: list[dict], gpu: str, seed_fn=
     return out, "reused (prompts, seed, settings, card, sha256 match)"
 
 
+def run_init_seed(base: dict, eid: str, sd: dict) -> int:
+    """train.lora.init_seed of the ext run ext/<eid>, read from the run's own run/resolved_config.yaml (an `overrides:
+    seed: s` run is trained from LoRA init seed s). The file must be the config the checkpoint was trained with: its
+    header train fingerprint, the fingerprint recomputed from its body and the checkpoint's `fingerprint` all agree."""
+    import re
+    import yaml
+    p = C.path(base, "ext", eid, "run", "resolved_config.yaml")
+    if not p.is_file():
+        raise RuntimeError(f"ext/{eid}: run/resolved_config.yaml missing (the run's LoRA init seed is unknown)")
+    text = p.read_text(encoding="utf-8")
+    m = re.search(r"train fingerprint = ([0-9a-f]{64})", text.splitlines()[0] if text else "")
+    rc = yaml.safe_load(text) or {}
+    if not m or m.group(1) != sd.get("fingerprint") or C.train_fingerprint(rc) != m.group(1):
+        raise RuntimeError(f"ext/{eid}: run/resolved_config.yaml is not the training config of the checkpoint "
+                           "(train fingerprints differ)")
+    return int(rc["train"]["lora"]["init_seed"])
+
+
 def ext_state(base: dict, spec: str, policy) -> tuple[dict, str]:
-    """ext:<ID>:r<R> -> the LoRA of an accepted ext run checkpoint (STATUS PASS, complete checkpoint, same init)."""
+    """ext:<ID>:r<R> -> the LoRA of an accepted ext run checkpoint (STATUS PASS, complete checkpoint, same init).
+    "Same init" = the checkpoint's reference LoRA is the initial LoRA of the run's own init seed (run_init_seed) on
+    this policy: wave 27a fix for the seed 43 / 44 runs (`overrides: seed` also sets train.lora.init_seed), whose
+    reference A differs from the base config's seed 42. The policy is put back to the base init afterwards."""
+    from ext import train_variant as TV
     _, eid, rr = spec.split(":")
     r = int(rr.lstrip("r"))
     st = C.read_json(C.path(base, "ext", eid, "STATUS.json"), {}) or {}
@@ -230,8 +282,19 @@ def ext_state(base: dict, spec: str, policy) -> tuple[dict, str]:
     if not meta:
         raise RuntimeError(f"{spec}: checkpoint incomplete")
     sd = torch.load(d / "state.pt", map_location="cpu", weights_only=False)
-    if sd["reference_sha256"] != policy.lora_sha256(policy.reference_state):
-        raise RuntimeError(f"{spec}: trained from another LoRA init")
+    seed, built = run_init_seed(base, eid, sd), int(base["train"]["lora"]["init_seed"])
+    if seed == built:
+        ref_sha = policy.lora_sha256(policy.reference_state)
+    else:
+        rcfg = _reset_cfg(base)
+        try:
+            TV.reset_policy(policy, dict(rcfg, train=dict(rcfg["train"], lora=dict(rcfg["train"]["lora"], init_seed=seed))),
+                            built)
+            ref_sha = policy.lora_sha256(policy.reference_state)
+        finally:
+            TV.reset_policy(policy, rcfg, built)
+    if sd["reference_sha256"] != ref_sha:
+        raise RuntimeError(f"{spec}: trained from another LoRA init (not the init of its own seed {seed})")
     return sd["lora"], meta["state_sha256"]
 
 
@@ -248,6 +311,41 @@ def test_refs(base: dict, out_dir: Path, rows: list[dict], prompts: dict, log) -
     refs["meta"] = {"split": "test", "n": len(rows)}
     PM.save_refs(p, refs)
     return PM.load_refs(p)
+
+
+def release_generator(box: list, log) -> None:
+    """Free the GPU memory of a generator this module built, before any scorer is loaded (V1C_PREREG rev 4). `box` =
+    [policy] and the caller holds no other reference (ws3 smoke 5: with the caller's local still bound, 7.6 GiB stayed
+    allocated). The policy is dropped and collected; any of its torch modules that something else still references then
+    has every parameter and buffer storage replaced by an empty CPU tensor, so the memory is freed whoever holds the
+    module. Cached blocks go back to the driver (the watchdog reads whole-card memory). Logs which modules were still
+    referenced and the CUDA sizes. The generator must not be used afterwards."""
+    import gc
+    import weakref
+    policy = box.pop()
+    mods = [v for v in vars(policy).values() if isinstance(v, torch.nn.Module)]
+    parts = getattr(policy, "parts", None)
+    if parts is not None and hasattr(parts, "__dict__"):
+        mods += [v for v in vars(parts).values() if isinstance(v, torch.nn.Module)]
+    refs = [weakref.ref(m) for m in mods]
+    del policy, parts, mods
+    gc.collect()
+    cuda = torch.cuda.is_available()
+    size = (lambda: f"CUDA allocated {torch.cuda.memory_allocated() / 2**20:.0f} MiB, reserved "
+                    f"{torch.cuda.memory_reserved() / 2**20:.0f} MiB") if cuda else (lambda: "no CUDA")
+    after_del = size()
+    alive = [m for m in (r() for r in refs) if m is not None]
+    with torch.no_grad():
+        for m in alive:
+            for t in list(m.parameters()) + list(m.buffers()):
+                t.data = torch.empty(0, dtype=t.dtype)
+    names = sorted({type(m).__name__ for m in alive})
+    del alive
+    gc.collect()
+    if cuda:
+        torch.cuda.empty_cache()
+    log(f"generator released before scoring: after del + gc {after_del}; modules still referenced "
+        f"{names or 'none'}{' -> storage released' if names else ''}; now {size()}")
 
 
 def run_test(cfg: dict, exp: dict, out, log=None, *, policy=None, scorer=None, evaluator=None) -> dict:
@@ -268,16 +366,28 @@ def run_test(cfg: dict, exp: dict, out, log=None, *, policy=None, scorer=None, e
     log = log or C.Log(out / "p3_test.log")
     flags = TV.run_flags(cfg, exp)
     base = _base_cfg(cfg)
+    v1 = _is_v1(base)                                     # wave 27a: checks before any file is read
+    if v1 and exp.get("arm"):
+        raise ValueError(f"{exp.get('id')}: backend acestep_v1 has no Phase 3 arm (the arms are ACE-Step 1.5)")
+    for b, spec in (exp.get("baselines") or {}).items():
+        if b in FORMAL_BASELINES or str(spec).startswith("formal:"):
+            if v1:
+                raise ValueError(f"{exp.get('id')}: backend acestep_v1 cannot use the formal B0-B2 outputs (ACE-Step "
+                                 f"1.5); use `{INIT_SPEC}` or ext:<ID>:rXXX")
+        elif spec != INIT_SPEC and not str(spec).startswith("ext:"):
+            raise ValueError(f"{exp.get('id')}: baseline {b} spec {spec!r} is not formal:*, {INIT_SPEC} or ext:<ID>:rXXX")
     root = C.root(base)
     cal = PR.load_calibration(root / exp["calibration"], exp.get("calibration_sha256"))
     rows = C.load_split(base, "test")
+    if flags.get("limit_prompts") is not None:            # wave 27a: smoke runs only (STATUS marks them limited)
+        rows = rows[: int(flags["limit_prompts"])]
     tf = base["train"]["reward"]["text_field"]
     prompts = {r["sample_id"]: {"caption": r["caption"], "gen_prompt": r["gen_prompt"], tf: r[tf]} for r in rows}
     notes, todo = [], []
+    own_policy = policy is None                        # built here -> released before scoring (rev 4, see below)
     if policy is None:
-        from algorithms.policy import build_policy
-        policy = build_policy(base)
-    TV.reset_policy(policy, base, int(base["train"]["lora"]["init_seed"]))
+        policy = _build_test_policy(base)
+    TV.reset_policy(policy, _reset_cfg(base), int(base["train"]["lora"]["init_seed"]))
     gpu = policy.gpu_name()
     # ---- what to evaluate (all checks before any generation)
     if exp.get("arm"):
@@ -320,22 +430,41 @@ def run_test(cfg: dict, exp: dict, out, log=None, *, policy=None, scorer=None, e
                     st, label, sha = I.model_state(base, FORMAL_BASELINES[b], policy)
                     todo.append((b, st, {"spec": spec, "reused": False, "checkpoint": label, "sha256": sha,
                                          "label": f"regenerated on {gpu}"}, None))
-            else:
+            elif spec == INIT_SPEC:                    # wave 27a: the Base model of this backend (initial LoRA)
+                ref, label, ck_sha = I.model_state(base, "baseline", policy)   # refuses a reference with lora_B != 0
+                st = {k: v.clone() for k, v in ref.items()}
+                todo.append((b, st, {"spec": spec, "reused": False, "checkpoint": label, "sha256": policy.lora_sha256(st),
+                                     "base_checkpoint_sha256": ck_sha,
+                                     "backend": "acestep_v1" if v1 else "acestep_1.5",
+                                     "label": f"Base + initial LoRA (B = 0), regenerated on {gpu}"}, None))
+            else:                                      # ext:<ID>:rXXX (other specs refused above)
                 st, sha = ext_state(base, spec, policy)
                 todo.append((b, st, {"spec": spec, "reused": False, "sha256": sha, "label": f"regenerated on {gpu}"},
                              None))
     if evaluator is None:
         refs = test_refs(base, root / exp["test_refs_dir"] if exp.get("test_refs_dir") else out, rows, prompts, log)
         evaluator = PM.FormalEvaluator(base, refs, log)
-    own = scorer is None
-    if own:
-        scorer = PR.build_scorer(base, cal, mock=flags["mock_rm"])
     test_rows = [{"sample_id": r["sample_id"], "gen_prompt": r["gen_prompt"]} for r in rows]
     index = {"gpu": gpu, "seed_rule": rule, "protocol": f"100 TEST prompts, CFG 1, 50 steps, 10 s, seed rule {rule}",
              "notes": notes, "records": {}}
+    if v1:
+        index["backend"] = "acestep_v1"                # 1.5 indexes keep their original keys
+    # V1C_PREREG rev 4: every record's clips are generated first (same clips: per-clip seeds, RNG restored, verified
+    # clips reused on a rerun); a generator built here is then released, and only after that are the scorers loaded,
+    # so the generator and the M3 / Audiobox / CLAP-PaSST scorers are never on the GPU together (ws3: 84.6 % of the
+    # card with both). The scores are the same functions of the same waves.
+    gen = [(name, meta, clips if clips is not None else
+            _generate(base, policy, test_rows, st, out / name, seed_fn, log, name)) for name, st, meta, clips in todo]
+    todo = st = ref = None                             # (LoRA tensors only; the generator is `policy`)
+    if own_policy:                                     # the box holds the only reference left
+        box, policy = [policy], None
+        release_generator(box, log)
+    own = scorer is None
+    if own:
+        scorer = PR.build_scorer(base, cal, mock=flags["mock_rm"])
     try:
-        for name, st, meta, clips in todo:                 # in pick order: one record per checkpoint
-            res = _score_set(base, policy, scorer, evaluator, test_rows, prompts, tf, st, out / name, name, seed_fn,
+        for name, meta, clips in gen:                      # in pick order: one record per checkpoint
+            res = _score_set(base, None, scorer, evaluator, test_rows, prompts, tf, None, out / name, name, seed_fn,
                              log, clips=clips)
             rec = {k: v for k, v in res.items() if k != "per_clip"}
             rec["meta"] = meta
@@ -347,7 +476,7 @@ def run_test(cfg: dict, exp: dict, out, log=None, *, policy=None, scorer=None, e
         if own:
             scorer.close()
     C.write_json(out / "p3_test_index.json", index)
-    n = len(todo)
+    n = len(gen)
     return result({"records": n, "clips": n * len(rows)}, {"records": n, "clips": n * len(rows)}, [],
                   notes + ["test numbers stay closed until every Phase 3 test item has ended (prereg §7)"],
                   [out / "p3_test_index.json"], gpu=gpu, records=list(index["records"]))
@@ -362,11 +491,15 @@ def run_test_stats(cfg: dict, exp: dict, out, log=None) -> dict:
     bad = sorted(set(exp) - STATS_KEYS)
     if bad:
         raise ValueError(f"{exp.get('id')}: unknown keys {bad}")
+    pairs = exp.get("pairs") or []
+    if not isinstance(pairs, list) or any(not isinstance(q, list) or len(q) != 2 or not all(isinstance(x, str) for x in q)
+                                          or q[0] == q[1] for q in pairs):
+        raise ValueError(f"{exp.get('id')}: pairs must be a list of [record, reference] name pairs")
     out = Path(out)
     log = log or C.Log(out / "p3_test_stats.log")
     base = _base_cfg(cfg)
     root = C.root(base)
-    recs, gpus, rules, notes = {}, set(), set(), []
+    recs, gpus, rules, notes, backends = {}, set(), set(), [], set()
     for item in exp["items"]:
         idx = C.read_json(root / "ext" / item / "p3_test_index.json")
         if not idx:
@@ -377,6 +510,7 @@ def run_test_stats(cfg: dict, exp: dict, out, log=None) -> dict:
             continue
         gpus.add(idx["gpu"])
         rules.add(idx.get("seed_rule"))
+        backends.add(idx.get("backend", "acestep_1.5"))
         for name, rel in idx["records"].items():
             d = (root / rel).parent
             per = C.read_csv(d / "per_clip_p3.csv")
@@ -389,33 +523,97 @@ def run_test_stats(cfg: dict, exp: dict, out, log=None) -> dict:
         raise RuntimeError(f"test records use several seed rules {sorted(map(str, rules))}")
     if len(gpus) > 1:
         raise RuntimeError(f"test records come from several cards {sorted(gpus)} (prereg: one card)")
+    if len(backends) > 1:
+        raise RuntimeError(f"test records come from several backends {sorted(backends)}")
+    primary = str(exp.get("comparator") or "B0")
     rdir = root / (exp.get("test_refs_dir") or f"ext/{exp['items'][0]}")
     refs = PM.load_refs(rdir / "test_refs") if (rdir / "test_refs.json").is_file() else None
     if refs is None:
         notes.append("test reference features not found: FAD differences not computed")
     bs = {"seed": 42, "fad_n": 1000}
     comps = {}
-    for ref_name in ("B0", f"R0_ema_u{int(M.STAGES['S3'])}"):
+
+    def compare(name, ref_name, gate, layer):
+        r = recs[name]
+        d = PM.paired_vs(recs[ref_name], r, n_boot=4000, seed=42)
+        fa, fb = _vggish(r["dir"]), _vggish(recs[ref_name]["dir"])
+        if refs is not None and fa is not None and fb is not None:
+            d["fad_delta"] = S.fad_paired(fa, [x["prompt_id"] for x in r["per_clip"]], fb,
+                                          [x["prompt_id"] for x in recs[ref_name]["per_clip"]], refs, bs)
+        if gate:
+            d["gq"] = M.gq_gate((d.get("clap") or {}).get("ci95"), (d.get("fad_delta") or {}).get("ci95"),
+                                (d.get("kl_passt") or {}).get("ci95"))
+            if layer:                                  # wave 27a (V1C_PREREG §5): the success layer of this comparison
+                d["layer"] = success_layer(d["gq"], (d.get("fad_delta") or {}).get("ci95"),
+                                           (d.get("kl_passt") or {}).get("ci95"))
+        return d
+    for ref_name in (("B0", f"R0_ema_u{int(M.STAGES['S3'])}") if primary == "B0" else (primary,)):
         if ref_name not in recs:
             notes.append(f"reference {ref_name} not available")
             continue
-        for name, r in recs.items():
+        for name in recs:
             if name == ref_name:
                 continue
-            d = PM.paired_vs(recs[ref_name], r, n_boot=4000, seed=42)
-            fa, fb = _vggish(r["dir"]), _vggish(recs[ref_name]["dir"])
-            if refs is not None and fa is not None and fb is not None:
-                d["fad_delta"] = S.fad_paired(fa, [x["prompt_id"] for x in r["per_clip"]], fb,
-                                              [x["prompt_id"] for x in recs[ref_name]["per_clip"]], refs, bs)
-            if ref_name == "B0":
-                d["gq"] = M.gq_gate((d.get("clap") or {}).get("ci95"), (d.get("fad_delta") or {}).get("ci95"),
-                                    (d.get("kl_passt") or {}).get("ci95"))
-            comps[f"{name}__vs__{ref_name}"] = d
+            comps[f"{name}__vs__{ref_name}"] = compare(name, ref_name, ref_name == primary, bool(exp.get("comparator")))
+    for name, ref_name in pairs:                   # wave 27a (V1C_PREREG rev 3 §9): named pairs, the reference as comparator
+        if name not in recs or ref_name not in recs:
+            notes.append(f"pair {name} vs {ref_name}: record not available")
+            continue
+        comps.setdefault(f"{name}__vs__{ref_name}", compare(name, ref_name, True, True))
     rep = {"gpu": sorted(gpus), "records": sorted(recs), "comparisons": comps, "notes": notes,
            "labels": ["single training seed: CIs are prompt uncertainty, not seed variability",
                       "optimised rewards (M3, CE, PQ, AB, R1, R2) are not independent quality evidence"]}
+    if exp.get("comparator"):
+        rep["comparator"] = primary
+    if pairs:
+        rep["pairs"] = [list(q) for q in pairs]
+    if exp.get("groups"):
+        rep["replication"] = replication_summary(comps, exp["groups"], primary)
     C.write_json(out / "p3_test_stats.json", rep)
     return result({"records": len(recs)}, {"records": len(recs)}, [], notes, [out / "p3_test_stats.json"])
+
+
+def success_layer(gq: dict, fad_ci, kl_ci) -> str:
+    """Wave 27a (V1C_PREREG §5): "A" = GQ PASS with an improvement on an independent metric (FAD or KL-PaSST CI upper < 0);
+    "A(CLAP)" = GQ PASS reached only through CLAP (CLAP shares the LAION-CLAP audio encoder with the M3 reward, so it is
+    not independent of the optimised reward); "B" = NONINF (not worse; NOT an improvement); "FAIL"; "NA"."""
+    g = (gq or {}).get("gq")
+    if g == "PASS":
+        indep = bool(fad_ci and fad_ci[1] < 0) or bool(kl_ci and kl_ci[1] < 0)
+        return "A" if indep else "A(CLAP)"
+    return {"NONINF": "B", "FAIL": "FAIL"}.get(g, "NA")
+
+
+REPL_METRICS = ("clap", "kl_passt", "m3", "ce", "pq", "centroid_hz", "rolloff85_hz")
+
+
+def replication_summary(comps: dict, groups: dict, primary: str) -> dict:
+    """Wave 27a (V1C_PREREG §3): per group (records in seed order) and metric, the mean deltas vs `primary`, whether all
+    are present and of one strict sign, whether the first record's CI excludes 0 (replicated = both), and the GQ labels.
+    FAD uses the paired FAD difference (`fad_delta`: diff / ci95). Pure; missing records count as not replicated.
+    A group entry [record, reference] (rev 3 §9) takes the comparison of that pair instead of record vs `primary`."""
+    out = {}
+    for g, names in groups.items():
+        rows = [comps.get(f"{n[0]}__vs__{n[1]}" if isinstance(n, (list, tuple)) else f"{n}__vs__{primary}") for n in names]
+        ent = {"records": [list(n) if isinstance(n, (list, tuple)) else n for n in names],
+               "missing": [n if isinstance(n, str) else list(n) for n, r in zip(names, rows) if r is None],
+               "gq": [((r or {}).get("gq") or {}).get("gq") for r in rows], "metrics": {}}
+        ent["gq_pass"] = sum(1 for x in ent["gq"] if x == "PASS")
+        ent["layer"] = [(r or {}).get("layer") for r in rows]
+        for k in REPL_METRICS + ("fad",):
+            if k == "fad":
+                vals = [((r or {}).get("fad_delta") or {}).get("diff") for r in rows]
+                ci = ((rows[0] or {}).get("fad_delta") or {}).get("ci95") if rows else None
+            else:
+                vals = [((r or {}).get(k) or {}).get("mean") for r in rows]
+                ci = ((rows[0] or {}).get(k) or {}).get("ci95") if rows else None
+            signs = [None if v is None else (1 if v > 0 else -1 if v < 0 else 0) for v in vals]
+            same = bool(signs) and None not in signs and 0 not in signs and len(set(signs)) == 1
+            excl = bool(ci) and (ci[0] > 0 or ci[1] < 0)
+            ent["metrics"][k] = {"means": vals, "same_sign": same, "first_ci95": ci, "first_ci_excludes_0": excl,
+                                 "replicated": bool(same and excl)}
+        out[g] = ent
+    return out
 
 
 def _vggish(model_dir: Path):
