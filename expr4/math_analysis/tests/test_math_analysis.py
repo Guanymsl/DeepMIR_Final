@@ -75,3 +75,55 @@ def test_ema_closed_forms():
 
 def test_dose_stationary():
     assert M3.part_a()["max_residual"] < 1e-12
+
+
+# ---------------------------------------------------------------- Phase 2
+def test_adam_noise_floor_mc():
+    """AdamW on zero-mean noise: E||dtheta||^2 = c_n lr^2 T N with c_n(200) ~ 1, consistency ~ .18, step rms ~ .23."""
+    from math_analysis import q1_ladder as Q
+    r = Q.adam_noise_mc(n=5000, seeds=1)
+    assert 0.95 < r["c_n"][200] < 1.12
+    assert 0.17 < r["consistency"] < 0.195
+    assert 0.21 < r["step_rms"] < 0.245
+
+
+def test_advantage_bound():
+    """Population-std group normalisation: |A_i| <= sqrt(G - 1), attained by a single outlier."""
+    rng = np.random.default_rng(0)
+    G = 4
+    worst = 0.0
+    for _ in range(20000):
+        R = rng.standard_cauchy(G)
+        A = (R - R.mean()) / (R.std() + 1e-12)
+        worst = max(worst, np.abs(A).max())
+    assert worst <= math.sqrt(G - 1) + 1e-9
+    R = np.array([1.0, 0.0, 0.0, 0.0])
+    A = (R - R.mean()) / R.std()
+    assert abs(np.abs(A).max() - math.sqrt(G - 1)) < 1e-12
+
+
+def test_gram_inner_matches_explicit():
+    import torch
+    from math_analysis.real import drift_geometry as DG
+    g = torch.Generator().manual_seed(0)
+    U1, V1 = torch.randn(30, 16, generator=g, dtype=torch.float64), torch.randn(16, 20, generator=g, dtype=torch.float64)
+    U2, V2 = torch.randn(30, 16, generator=g, dtype=torch.float64), torch.randn(16, 20, generator=g, dtype=torch.float64)
+    explicit = float(((U1 @ V1) * (U2 @ V2)).sum())
+    assert abs(DG.gram_inner(U1, V1, U2, V2) - explicit) < 1e-9 * max(1.0, abs(explicit))
+
+
+def test_b3_tables_consistent():
+    """Per-item bank values average to the per-(prompt, timestep) table, cell by cell."""
+    import csv
+    from collections import defaultdict
+    d = Path(__file__).resolve().parents[1] / "real" / "data"
+    items = defaultdict(list)
+    for r in csv.DictReader(open(d / "b3_items.csv", encoding="utf-8")):
+        if r["inputs"] == "bank":
+            items[(r["cell"], r["round"])].append(float(r["mse_sde"]))
+    agg = defaultdict(list)
+    for r in csv.DictReader(open(d / "b3_velocity.csv", encoding="utf-8")):
+        if r["inputs"] == "bank" and r["mse_sde"]:
+            agg[(r["cell"], r["round"])].append(float(r["mse_sde"]))
+    for k in agg:
+        assert abs(np.mean(items[k]) - np.mean(agg[k])) < 1e-9

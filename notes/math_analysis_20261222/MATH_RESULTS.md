@@ -1,6 +1,6 @@
 # Expr4 數學推導與數值驗證（M1–M7、P0-B、P0-C、P1-B、P1-C、P2）
 
-日期：2026-12-22。分支 `codex/math-analysis`（從 `codex/expr4-phase3` c8eb969 分出）。程式在 `expr4/math_analysis/`（每項一支腳本，`run_all.py` 全跑約 2 分鐘，4 執行緒，固定 seed），數值結果在 `expr4/math_analysis/results/*.json`，測試 `expr4/math_analysis/tests/test_math_analysis.py`（11 項全部通過）。本文件只做分析，沒有用到 GPU 或叢集。
+日期：2026-12-22。分支 `codex/math-analysis`（從 `codex/expr4-phase3` c8eb969 分出）。程式在 `expr4/math_analysis/`（每項一支腳本，`run_all.py` 全跑約 2 分鐘，4 執行緒，固定 seed），數值結果在 `expr4/math_analysis/results/*.json`，測試 `expr4/math_analysis/tests/test_math_analysis.py`（11 項全部通過）。Phase 1 只做分析，沒有用到 GPU 或叢集；Phase 2 在實驗室 CPU（2 核、≤ 3 GiB、nice 19）唯讀讀取 checkpoint 與 B3 JSON，沒有用到 GPU。
 
 **標記規則**：每個敘述都會標成以下其中一種。
 - 【定理】附證明或證明大綱，並用有限差分或 MC 檢查。
@@ -29,11 +29,11 @@
 | M1 | DDPO 只有一個 inner epoch，所以 $\rho\equiv1$；`first_pass_limit` = clip/2，clip 在構造上不可能 bind。DDPO 梯度是 $-A\nabla\log p/(TC)+\beta\nabla\mathrm{KL}$。NFT 梯度的閉式解對真實 `nft_loss` 的 autograd 誤差為 $4\times10^{-17}$，FD 誤差為 $10^{-9}$。線性高斯鏈中，DDPO 每項 reward 相關的 rms 只有 0.138（$\le1/\sqrt K$），NFT 為 0.714；在 G4、m4 下每座標 SNR 比 NFT/DDPO ≈ 4.0 | 定理＋近似 | 定理強；SNR 比為玩具校準 |
 | M2 | 群組正規化後的 policy gradient 期望方向是 $\nabla E[R]/\mathrm{sd}(R)$（Stein；以母體 sd，組內估計 sd 時僅在高斯線性下成比例）。特徵漂移斜率為 $\mathrm{corr}/\kappa^2$。漂移速度由相關係數決定，與偏差大小無關。共享偏差方向的累積比例為 $Tc^2/(Tc^2+s^2)$。實測 $\Delta$centroid/$\Delta$M3：s42 四個劑量點 −871 至 −882 Hz（單 seed，3 點共享 c=1 的量測，描述性）；其他 1.5 run 為 −592 至 −1027 Hz | 定理＋模擬＋實證 | 中（定理強；實測比值為描述性） |
 | M3 | 平穩點 $\theta^*=(Q+2c\kappa)^{-1}g$，大 $c$ 時 $\Delta R\propto1/c$、$D\propto1/c^2$。Adam 下有兩個 regime，臨界 $c_{crit}=1/(k_1\eta T)$。實測 $\alpha=1.02$（單 seed 4 點；只算 c=3 點的 CI 就給 0.86–1.27）。$c_{crit}$ 量級約 0.1（單 seed、含舊 runtime；run-to-run FAD SD 2.31 使 c=.1 點只約束到 0.04–0.8） | 定理＋近似＋實證（單 seed） | 中 |
-| M4 | batch-std 的 $\mathrm{SNR}^2=P(G-1)r^2$；群組 std 公式是小 $r$ 近似（MC 差 2–3%）。Phase 3 的 4×4 約為 1×4 的 2.0–2.2 倍。$E[A^2]=\rho_w$，實測 0.64–0.68。MSE 與 KL 的換算為 $\kappa_{fwd}=0.795$。velocity 漂移比模型即使 $\gamma\to\infty$ 也只到 4.5 倍，無法涵蓋 s42/s43 | 定理＋模擬＋近似 | 中 |
+| M4 | batch-std 的 $\mathrm{SNR}^2=P(G-1)r^2$；群組 std 公式是小 $r$ 近似（MC 差 2–3%）。Phase 3 的 4×4 約為 1×4 的 2.0–2.2 倍。$E[A^2]=\rho_w$，實測 0.64–0.68。MSE 與 KL 的換算為 $\kappa_{fwd}=0.795$。velocity 漂移比模型（輸入含 LR、KL/reference 拉力、每步訊號 ρ、Adam、T）即使 $\gamma\to\infty$ 也只到 4.46 倍。Phase 2 的配對 bootstrap 顯示：單 seed 的 s42/s43 差距確實超出 4.46，但 run 層級（3 NFT seed / 5 DDPO seed）的 95% CI 為 [4.4, 10.6]，納入 R04 為 [1.1, 10.1]，**與上限重疊，模型未被證明不足** | 定理＋模擬＋近似 | 中 |
 | M5 | $\min(z_1,z_2)=\text{mean}-\text{std}_2$（$\text{std}_2$ 為兩值的母體標準差，ddof=0），所以 R2 就是 E2 取 $k=1$（若 ddof=1 則對應 $k=1/\sqrt2$）。Clark 公式：校準點上 min 與 mean 的一階漂移相同。第二個 RM 對 hack 方向沒有反向偏差時，只能把 hack 降到 63–76% | 定理＋模擬 | 強 |
 | M6 | tilt 的一階效應是 $\mathrm{Cov}_{p_0}(s,b)$，高斯情形漂移為 $\kappa v/\beta$，臨界 $\beta_{crit}=b_B/\log\frac{1-p_0}{p_0}$。FAD 對均值位移有一階項 $2\langle\delta,\mu_b-\mu_r\rangle$。v1 formal NFT 的 centroid 降 0.88–1.11 kHz，1.5 s43/s44 降 0.65–0.88 kHz（跨 backbone 頻譜不可比） | 定理＋實證 | 定理強；v1/1.5 解釋弱 |
 | M7 | 只有改「方向」的方法能離開 trade-off 射線：Lagrangian 頻譜約束、PCGrad、FOA、帶反向偏差的第二 RM。改「大小」的方法只在射線上移動：$c$、LR、trust region、AR、grad-norm 平衡、EMA | 模擬（玩具） | 中 |
-| P0-B | DDPO 動得少的機制（假說，由玩具 Adam 模擬推得）：KL 拉力（×0.30）可能比每步訊號弱（÷4）更重要。這與 REPORT 第 4 部 §6（:1715, :1722）及 SUMMARY 結論 5（SUMMARY:12）的「SNR 為主」讀法衝突，由 XM DDPO（PR3）裁決。ratio clip 在構造上不會 bind；梯度範數本身因 Adam 尺度不變而影響小；每座標步長 NFT 實測 $0.27$–$0.31\eta$，DDPO 只有模擬值 $0.26\eta$ | 假說＋近似＋實證 | 弱–中 |
+| P0-B | DDPO 動得少的機制（假說，由玩具 Adam 模擬推得）：KL 拉力（×0.30）可能比每步訊號弱（÷4）更重要。**Phase 2 實測修正：** M1-D 的 DDPO 拉力 $k=26.9$ 讓隨機漫步只剩自由漫步的 15%，真實 checkpoint 是 74–76%（5 seed），所以 M1-D 的「等向 KL 拉力」輸入與資料不符（見 Phase 2 Q1）。這與 REPORT 第 4 部 §6（:1715, :1722）及 SUMMARY 結論 5（SUMMARY:12）的「SNR 為主」讀法衝突，由 XM DDPO（PR3）裁決。ratio clip 在構造上不會 bind；梯度範數本身因 Adam 尺度不變而影響小；每座標步長 NFT 實測 $0.27$–$0.31\eta$，DDPO 只有模擬值 $0.26\eta$ | 假說＋近似＋實證 | 弱–中 |
 | P0-C | 列出 6 個假說。現有資料不支持 H4（弱證據：v1 頻譜移動並沒有比較少，但跨 backbone 頻譜不可比）。依文獻，1.5 本身做過 NFT post-training，是混淆因子 | 假說 | 弱 |
 | P1-B | $0.99^{50}=.605$、$0.99^{200}=.134$。ramp 比 .218/.372/.571。Adam 軌跡模型預測 u50 為 .22–.28，實測 .207–.238（9 runs 中 4 個低於下緣）。預測 u100 為 .39–.42、u200 為 .58–.60（PR1 容忍帶 [.36, .43] / [.55, .62]）。EMA 主要是延遲，加上初值殘留 | 定理＋模擬＋實證 | 中 |
 | P1-C | GPU pilot 排序：① Lagrangian 頻譜約束（E1）② FOA（新）③ data-reg（E3）。AR、grad-norm、trust region 與 2-RM 的 E2 排在後面 | 模擬＋實證 | 中 |
@@ -224,10 +224,10 @@ $$\frac{\partial L}{\partial v_\theta}=\frac{1}{bFC}\Big[\frac{A_{max}}{\beta}\B
   - 終點 KL $=|\Delta\mu|^2/2$；DDPO 路徑 KL 因子 $\sum w_k(t/\mathrm{den})^2=0.791$，是終點的 1.58 倍（資料處理不等式）。
   - 噪音地板：$E\hat D=D+2s_v^2$，變異數為 $(8Ds_v^2+8s_v^4)/n$（MC 相對誤差 2.5%）。$s_v=.0092$ 時地板 $2s_v^2=1.7\times10^{-4}$，AR 的目標 $\delta=6.06\times10^{-4}$ 只有地板的 3.6 倍。
 - **【定理＋模擬】Adam 等向化：** Adam 讓每個座標每步都移動約 $0.23\eta$，不論它的梯度尺度大小（【假設】忽略 LoRA B=0 初始化的早期非等向）。所以隨機遊走在輸出空間的增益是 $\mathrm{tr}(J^\top J)/P$，而相干漂移集中在敏感座標上。玩具中增益比 $\gamma=2.06$（P=3000，N=150）。
-- **【近似】** 結合 P0-B.2 的分量，velocity 漂移比 NFT/DDPO 為：
+- **【近似】** 結合 P0-B.2 的分量，velocity 漂移比 NFT/DDPO 為 $(\gamma c_N+r_N)/(\gamma c_D+r_D)$，其中 $c$、$r$ 是 M1-D 每座標 Adam 模擬（`m1_ddpo_nft.py` part D，n = 20000 × 3 seeds）的相干漂移平方與隨機漫步變異。**模型輸入完整列出**：每步訊號 $\rho_{NFT}=.0694$、$\rho_{DDPO}=.0174$（線性高斯鏈導出）；LR $\eta_{NFT}=10^{-4}$、$\eta_{DDPO}=6\times10^{-4}$；reference／KL 拉力 $k_{DDPO}=26.9$（由 β = .04 的 KL 權重換成參數單位）、$k_{NFT}=0$（c = 1e-4 視為 0）；Adam $\beta_1=.9$、$\beta_2=.999$、eps 1e-8；$T=200$；以及等向增益 $\gamma$（相干分量相對隨機分量的輸出敏感度）。
   - $\gamma$ = 1 / 10 / 100 / ∞ 時：0.35 / 1.38 / 3.58 / 4.46。
   - 【實證】實測 4.1–10.0（fixed-bank r200 MSE：NFT .013–.032，DDPO .0029–.0034，SUMMARY:335／REPORT:1470）。
-  - 本模型在任何 γ 下最多 4.46 倍，只涵蓋 s44（4.13，需 γ 約數百）；s42／s43 的 7.4–10.0 倍超出模型上限，表示 M1-D 的輸入（串接的 ρ、等向 Adam）至少漏掉一個因素。**本模型不能解釋實測的差距。**
+  - 本模型在任何 γ 下最多 4.46 倍。單 seed 看，s44（同 seed 3.3、brief 慣例 4.1）在上限內，s42／s43（10.9／6.9）超出。**但 Phase 2 Q1-0 的不確定度分析顯示 run 層級差距的 95% CI 與 4.46 重疊（不含 R04：[4.4, 10.6]；含 R04：[1.1, 10.1]），所以「模型不足」沒有被證明；「缺失因素」維持假說。** 差距本身還強烈依賴 timestep（t = .92 為 15–92 倍，t = .14 為 0.2–0.5 倍），見 Phase 2 Q1-5。
   - **預測 PR6：** DDPO 的 LoRA 參數漂移不小於 NFT（約 1.7 倍），但 velocity 漂移小 4–10 倍（open request R6）。
 
 ## M5. Mean vs Min ensemble
@@ -423,9 +423,9 @@ Phase 3 的 EMA：$\bar\theta\leftarrow.99\bar\theta+.01\theta$，常數、無 w
 - **R2：** v1、1.5、SFT 各 Base 池的 centroid 分佈（H2）。
 - **R3：** VGGish 嵌入均值：各 Base、各 FAD reference（H3、M6 一階項）。
 - **R4：** D100 reference 的 centroid（Pilot A 的約束錨點）。
-- **R5：** c=1 與 v1 run 的 fixed-bank 漂移。
-- **R6：** formal DDPO/NFT 的 LoRA $\|\theta-\theta_0\|$ 與每步 update norm（PR6）。
-- **R7：** r200 時 LoRA B 的 RMS（雙線性放大）。
+- **R5：** c=1 與 v1 run 的 fixed-bank 漂移。（Phase 2：仍未解決；c=1 與 v1 的 B3 檔案沒有 bank velocity MSE。）
+- **R6：** formal DDPO/NFT 的 LoRA $\|\theta-\theta_0\|$ 與每步 update norm（PR6）。（Phase 2 已解決：見 Q1-A，PR6 命中。）
+- **R7：** r200 時 LoRA B 的 RMS（雙線性放大）。（Phase 2 已解決：見 Q1-A；雙線性假說被否證。）
 - **R8：** P3E u101–200 的訓練 log（PR1、PR8）。
 - **R9：** 1.5 公開權重是否包含 NFT post-training（H5，文獻）。
 
@@ -466,3 +466,188 @@ OMP_NUM_THREADS=4 python -m pytest math_analysis/tests -q           # 11 passed
 | V1D DDPO（ACE-Step v1，η 6e-4、β .04、200 輪） | $N_{v1}$ 用實測參數數；若 $N=7{,}864{,}320$，$d_n=24.1$，$d\in[18.7,23.5]$（收縮因子 .60–.95）；$\bar\kappa\in[.16,.23]$；seg-cos < .10；與 v1 NFT 位移的 cosine \|·\| < .02 | 若 v1 的梯度帶有較多相干訊號（P0-C 的一個假說）：$\bar\kappa>.25$ 且 $d^2/d_n^2>.9$ | v1 的 $Y$ 尺度（$a_n$）與 1.5 不同，不做跨 backbone 的 $Y$ 預測 |
 
 計分規則：每格預測區間命中記 1、未命中記 0；任何一欄若有 ≥ 2 個 run 未命中，該假說在記分表中降一級。結果出來後填在 Q2 記分表，不回頭改本表。
+
+### Q1-0. 先量實測差距本身的不確定度（在任何模型之前）
+
+程式 `expr4/math_analysis/q1_gap_uncertainty.py`（B = 20000，seed 0，約 35 秒），資料 `real/data/b3_items.csv`。
+
+- **【實證】bank 的結構。** 9 個 cell（NFT R03/s43/s44；DDPO formal/R04/s43–s46）在 r200 用的是**同一個** bank（cohort hash 相同）：4 個 prompt × 4 個 clip × 4 個 timestep = 64 個值，所以所有比較都是配對的。（NUMERICAL_AUDIT A3 寫「2 個 prompt × 4 個 clip」，與 B3 JSON 實際內容不符；JSON 中是 4 個 prompt。）
+- **【實證】每個 run 的 Y（r200，兩階段 cluster bootstrap 95% CI）：**
+
+| run | Y | 95% CI | 最大單一值佔總和 |
+|---|---|---|---|
+| NFT s42（R03） | .0316 | [.0271, .0363] | 7.7% |
+| NFT s43 | .0234 | [.0208, .0259] | 7.0% |
+| NFT s44 | .0130 | [.0114, .0153] | 9.0% |
+| DDPO s42 formal | .00289 | [.00270, .00313] | 3.9% |
+| DDPO s42 R04 | .0200 | [.0033, .0578] | **52.6%** |
+| DDPO s43 / s44 / s45 / s46 | .00340 / .00393 / .00274 / .00255 | 各 ±7–8% | 2.7–4.2% |
+
+  R04 由單一 item（prompt 066、clip 1、$j=17$，值 .674）主導；用 item 中位數時 R04/formal 只有 1.30，用 10% 截尾平均是 1.35。其他 8 個 run 的 bank 抽樣誤差只有 ±7–15%。
+
+- **【實證】差距的各種定義（點估計，cluster 95% CI，P(< 4.46)）：**
+
+| 定義 | s42 | s43 | s44 |
+|---|---|---|---|
+| 同 seed 配對 NFT_s / DDPO_s | 10.9 [9.5, 12.1] | 6.9 [6.1, 7.7] | **3.3 [2.9, 4.1]**（P = .999） |
+| brief 慣例（÷ DDPO s42、s43 平均 .00315） | 10.0 [8.6, 11.3] | 7.4 [6.7, 8.1] | 4.1 [3.7, 4.8]（P = .86） |
+| ÷ 5 個 β .04 DDPO seed 平均（.00310） | 10.2 [8.6, 11.7] | 7.5 [6.7, 8.4] | 4.2 [3.7, 5.0]（P = .78） |
+| ÷ DDPO s42、s43、R04 平均 | 3.6 [1.3, 10.9] | 2.7 [1.0, 7.7] | 1.5 [0.6, 4.5] |
+| 10% 截尾平均（同 seed） | 7.8 | 5.0 | 2.3 |
+
+  run 層級（同時重抽 seed 與 bank item）：3 個 NFT seed 平均 / 5 個 DDPO seed 平均 = **7.3，95% CI [4.4, 10.6]，P(< 4.46) = 2.9%**；納入 R04（6 個 DDPO run）= 3.8，CI [1.1, 10.1]，P = 40%。同 seed 比值的幾何平均 6.3 [5.6, 7.1]（只含 bank 抽樣）。
+
+- **【實證＋近似】NFT s42 用哪個 replicate。** 只有 R03 有 bank 值。formal s42 與 R03 同 seed、同資料順序，r200 位移 cosine .906，距離 8.466 對 8.364；用 Q1 L4 的相干分量換算，Y 比為 1.03。4 個同 seed run 的 log 值相差 ±14%。這一項造成的不確定度小於 seed 間差異。
+- **結論（照實寫）：**
+  1. 單一 seed 的差距在 bank 抽樣誤差內是確定的：s42、s43 超出 4.46，s44 在 4.46 以下。
+  2. **run 層級差距的 95% CI 與 4.46 重疊**：不含 R04 時剛好擦到（下緣 4.37），含 R04 時大幅重疊。**所以 Phase 1 的模型沒有被證明不足；「缺失因素」維持假說。**
+  3. 差距的大小隨統計量（平均 vs 截尾）、DDPO 對照組（是否含 R04）與 seed（3.3–10.9）變化，也隨 timestep 劇烈變化（Q1-5）。因此下面的階梯不以「7.4–10 倍」為目標，而以量得準的 run 層級量為目標。
+
+### Q1. 模型階梯（擬合 s42，驗證 s43/s44）
+
+程式 `expr4/math_analysis/q1_ladder.py`（約 20 秒），結果 `results/q1_ladder.json`。
+
+- **目標。**
+  - (a) 每個 run 的 r200 bank $Y$（主要；測試集 = NFT s43、s44 與 DDPO s43–s46，共 6 個 run）；
+  - (b) 同一批 run 的 r50、r100 $Y$（次要，檢驗時間外推）；
+  - (c) 不需擬合、量得準的 run 層級量：$d$、$d^2/d_n^2$、動量一致性 $\bar\kappa$、相鄰段 cosine。
+- **擬合集。** 只用 s42（NFT R03、DDPO formal）的 r200。
+- **保留規則。** 寫在程式開頭，在比較各階之前定下：主要測試誤差（$|\ln(\text{pred}/\text{obs})|$ 的平均）至少降 0.02；或次要誤差至少降 0.05，且主要誤差升幅不超過 0.02。【註】規則是在看過 L2b 與 L4 的粗略手算之後才寫下的，不算完全盲。
+
+| 階 | 加入的假設 | 樣本內（s42） | 樣本外（主要／次要） | 決定 |
+|---|---|---|---|---|
+| L1 一維解析（Phase 1 M4-D，$\gamma\to\infty$） | 單一座標，輸入為 ρ、η、k、Adam、T | 比值上限 4.46，對 s42 的 ln 誤差 −0.90 | 比值：s43 −0.43、s44 +0.30。**參數距離檢查**：預測 DDPO $d=7.96$，實測 17.46–17.68；NFT 預測 4.69，實測 5.68–8.36；NFT c=1 預測 1.23，實測 3.64–3.66。KL 收縮：M1-D 為 .149，實測 .743–.762 | 捨棄（等向 $k$ 與資料不符） |
+| L2 多維線性、等向，$Y=a\,d^2$（兩法共用 $a$） | 輸出敏感度與方向無關 | ±1.94 | 1.84／1.16；預測比值 0.10–0.23（方向相反） | 捨棄 |
+| L2w 權重空間等向，$Y=a\lVert BA-B_0A_0\rVert_F^2$ | LoRA 雙線性（$B_0=0$ 時 ΔA 看不見） | ±2.21 | 2.13／1.31 | 捨棄。**雙線性假說被否證**：DDPO 的 $\lVert\Delta W\rVert^2$ 為 88.8–93.5，NFT 只有 4.4–12.6 |
+| L2b 各法各自的敏感度 $a_m$ | 描述性，沒有機制 | 0（恰好識別） | .162／.804；$a_{NFT}/a_{DDPO}=48.5$ | 保留（作為描述性基準） |
+| L3 隨機模型，SGD 尺度（梯度共變異決定位移） | 位移 ∝ 實測梯度大小 | — | 實現的參數距離比 SGD 上界大 $10^{4.0}$–$10^{5.0}$ 倍 | 捨棄（否證） |
+| **L4 AdamW 雜訊地板＋相干分量** | $d_n^2=c_n\eta^2TN$（MC，真實 β1/β2/eps/wd），$d_c^2=d^2-d_n^2$，$Y=a_cd_c^2+a_nd_n^2$，兩法共用 $a_c$、$a_n$ | 0（恰好識別）；$a_c/a_n=57.6$ | **.164／.673**；比值預測 s43 9.98（實測 6.88）、s44 3.89（3.32）。r200 預測只有 DDPO s45 落在 bank CI 內 | 保留（依次要規則；主要誤差與 L2b 相同） |
+| L4h 重尾雜訊（每輪尺度 lognormal、t3、timestep 混合） | 雜訊分布非高斯 | $c_n(200)$ 為 1.00–1.06 | .163–.166 | 捨棄（無改善） |
+| L5 timestep 加權 | 每個 timestep 各自的 $a_c$、$a_n$（8 個常數） | — | 加總後與 L4 **代數上完全相同** | 不影響總體擬合；但**目標本身**強烈依賴 timestep（Q1-5） |
+| L6 off-policy | 舊樣本、θ_old 落後 | — | DDPO $\rho\equiv1$、clip 從不 bind；NFT 的 old-policy 衰減時程在各 seed 都相同 | 未加入（無法識別） |
+| L7 非線性 | 相干方向上 $Y\propto d_c^{2+p}$，$p$ 由 s42 軌跡決定 | $p=0.06$ | .169／.656 | 捨棄（次要只降 .017） |
+
+**階梯的結論。**
+- **【實證】** 等向的模型（L1 的 $k$、L2、L2w）都被量得準的 run 層級量否證。
+- **【近似＋實證】** L4 用兩個共用常數就把兩種方法放進同一個模型：
+  - 「DDPO 的大參數距離幾乎全是 AdamW 雜訊漫步」這一點，可由 $d^2/d_n^2$ 與 $\bar\kappa$ 獨立檢驗（下節），不靠 $Y$；
+  - 但 L4 對 $Y$ 的樣本外預測（平均誤差約 18%）並不比描述性的 L2b 好，殘差也大於 bank CI；
+  - **DDPO 的 $Y$ 在 5 個 seed 間差 1.54 倍（CV .16），而 $d$ 只差 1.3%**，沒有任何一階解釋這個 seed 間變異。
+- 沒有任何一階同時解釋 NFT 的跨 seed 變異與 DDPO 的跨 seed 變異。這本身是實證結果。
+
+### Q1-A. checkpoint 中的 AdamW 狀態（真實動量，不是梯度）
+
+`drift_geometry.py` 讀 r50/100/150/200 checkpoint 的 `exp_avg`、`exp_avg_sq`、`step`、betas、eps、lr、wd（全部 run 的 betas = (.9, .999)、eps 1e-8、wd .01，與 config 一致）。
+
+| run | $d$ | $d^2/d_n^2$ | $\bar\kappa$ | 每步 rms / η | 梯度 rms | 相鄰段 cos | 模組 PR（/192） |
+|---|---|---|---|---|---|---|---|
+| DDPO s42–s46（5 seed） | 17.46–17.68 | .743–.762 | .165–.222 | .215–.289 | 1.1–1.2e-6 | −.02–.09 | 137–157 |
+| DDPO s42 R04 | 17.68 | .757 | .209 | .302 | 1.2e-6 | .02–.05 | 150 |
+| NFT c1e-4 s42（formal／R03） | 8.47／8.36 | 6.26／6.14 | .665／.649 | .82 | 7–8e-5 | .26–.55 | 79–81 |
+| NFT c1e-4 s43 | 8.02 | 5.61 | .279 | .35 | 3.4e-5 | .44–.58 | 76 |
+| NFT c1e-4 s44 | 5.68 | 2.83 | .323 | .42 | 1.1e-5 | .27–.34 | 133 |
+| NFT c=1（η 1e-4）s43／s44 | 3.64／3.66 | 1.16／1.18 | .173／.167 | .22 | 6–9e-6 | −.17–.29 | 164–167 |
+| NFT c=1（η 4e-5）s43／s44 | 2.12／1.75 | 2.45／1.68 | .184／.222 | .23–.28 | 5–8e-6 | .13–.57 | 155–160 |
+
+白雜訊 MC 參考值：$\bar\kappa=.181$，每步 rms .227η，$c_n(50/100/150/200)=1.19/1.08/1.05/1.035$。
+
+- **【定理（大綱）＋MC】AdamW 的雜訊地板。**
+  - 梯度為零均值、各座標平穩變異 $\sigma^2$ 時，$\sum_{t\le T}m_t=\sum_sg_s(1-\beta_1^{T-s+1})$，且 $\hat v_t\to\sigma^2$。所以 $\theta_T-\theta_0\approx-\eta\sum_sg_s/\sigma$，$E\lVert\Delta\theta\rVert^2\approx\eta^2TN$，與梯度大小無關。
+  - 有限 $T$ 與 $\hat v$ 的隨機性由 MC 修正：$c_n(200)=1.035$（白雜訊）；重尾變體為 1.01–1.06。
+  - 動量造成步與步之間相關，持續因子 $(1+\beta_1)/(1-\beta_1)=19$，正好抵消每步只有 .227η 的效應：$.227^2\times19\approx1$。
+- **【實證】DDPO 的參數漂移就是雜訊地板。**
+  - 5 個 seed 的 $d^2/d_n^2$ 都在 .743–.762（全距 2.6%）。
+  - $\bar\kappa$ 與每步 rms 都在白雜訊值附近。若以均勻 SNR 讀 consistency 曲線，SNR ≤ .15；但這個解析度分不出 $\rho=.017$ 與 0。
+  - 相鄰 50 輪位移幾乎正交（cos ≤ .09）。
+  - DDPO 的梯度 rms 比 NFT 小 10–70 倍，每座標步長卻比 NFT 大 2–4 倍。**梯度大小不等於 AdamW 的實際更新。**
+- **【實證】KL 只把 DDPO 的漫步縮短約 24%，而 M1-D 假設的等向拉力會縮掉 85%。** NFT c=1 的 reference 係數是 DDPO 平均 KL 權重的 225 倍，總漫步卻完全沒有縮短（1.16–1.18）。
+  - 【假說】reference／KL 拉力只作用在一個小的、輸出敏感的子空間（非等向回復），所以總參數距離幾乎不受影響。這同時解釋了 M1-D 的等向 $k$ 為何錯。
+  - DDPO 那 24% 的收縮來源尚未識別：梯度尺度在訓練中略升（.0011 → .0015），所以不是 $\hat v$ 落後造成的。
+- **【實證】方向。**
+  - 同 seed 的 NFT 與 DDPO 位移 cosine 為 −.008 到 −.002（參數空間），權重空間 |cos| < .003：兩法往正交方向走。
+  - 同 seed 的 replicate 則高度相關：NFT formal vs R03 為 .906，DDPO formal vs R04 為 .664，NFT c1e-4 vs c=1 為 .51–.71。所以「雜訊漫步」大部分由 seed 的取樣雜訊決定，可重現；它只是與 reward 訊號無關，並不是不可重現。
+- **【實證】LoRA A/B。** DDPO 的 $\lVert\Delta A\rVert$ 12.1–12.4 與 $\lVert B\rVert$ 12.4–12.7 相近；NFT 的 $\lVert\Delta A\rVert$ 4.7–7.2 大於 $\lVert B\rVert$ 3.2–4.5。R7（r200 時 B 的 RMS）：【近似，假設 $N_B\approx N/2$】DDPO 約 $7.5\times10^{-3}$，NFT 約 $1.9$–$2.7\times10^{-3}$。
+- **【定理】優勢不可能重尾。**
+  - 以母體 std 正規化時 $\sum_iA_i^2=G$（忽略 eps）且 $\sum_iA_i=0$。由 Cauchy–Schwarz，$\sum_{i>1}A_i^2\ge A_1^2/(G-1)$，所以 $A_1^2\le G-1$，$|A_i|\le\sqrt3=1.732$（G = 4）。
+  - 實測最大值 1.728–1.732，峰度 1.75–1.85（每個 run 800–2400 個）。clip 5.0 永遠不會作用。
+  - 因此「優勢分布的重尾」不可能是缺失因素；梯度的重尾只能來自 score 的 timestep 尺度（已含在 L4h，無影響）。
+- **【模擬→實證，無擬合】相鄰段 cosine 檢查。** 若相干方向固定，L4 分解給出 $\cos\le c_kc_{k+1}/(S_kS_{k+1})$，其中 $c_k^2=S_k^2-n_k^2$，$n_k^2$ 取 MC 的段雜訊。
+  - DDPO 預測 0，實測 −.02–.09。
+  - NFT s42／s43 在 r100、r150 的預測與實測相差 .01–.07（例：s43 為 .49/.48、.57/.58）。r200 實測（.44–.55）低於上界（.70–.73），表示後期方向在轉。
+  - NFT s44 的第一段與 c=1 的 run 實測 cos（≤ .34）高於預測的 0，表示早期雜訊被 MC 高估，或 c=1 run 帶有小的相干分量。
+  - 判讀：**定性支持，有可見的失敗**。
+- **【近似】敏感子空間的有效維度。** 若 DDPO 位移是等向隨機方向，則 $Y\propto\chi^2_k$，$k\approx2/\mathrm{CV}^2\approx70$（CV .16；bank 誤差 CV ≈ .04 可忽略）。這只是產生假說的量級估計。
+- **PR6 檢驗：命中。** DDPO 的參數距離是 NFT 的 2.1–3.1 倍（否證條件 < .5 倍），velocity 漂移小 3.3–10.9 倍（同 seed）。
+
+### Q1-5. timestep：差距不是一個數
+
+- **【實證】NFT/DDPO 的同 seed 比值隨 timestep 而變（$j$ = 4／17／31／43，即 $t$ = .92／.66／.38／.14）：**
+  - s42：92.3／4.9／1.38／0.47
+  - s43：80.1／3.5／0.85／0.35
+  - s44：15.3／1.4／0.54／0.22
+- **【實證】兩法的漂移集中在不同 timestep。**
+  - NFT 三個 seed 的 $Y$ 都有 84–88% 集中在 $t=.92$（高噪音）。
+  - DDPO 的 35–58% 在 $t=.14$（低噪音），且在 $t\le.38$ 時 DDPO 的漂移**大於** NFT。
+- 「4–10 倍」只是四個 grid 點不加權平均的結果。換成 KL 權重 $\kappa_j$（$\kappa_{43}/\kappa_4=71$）平均，結論會反轉。
+- 【假說】低通 hack 是粗尺度的頻譜傾斜，主要由高噪音步決定。這與 NFT 在 $t=.92$ 的 velocity 改變為 DDPO 的 15–92 倍一致。DDPO 的 score 權重 $\propto b_k/\sigma_k^2$ 則集中在低噪音步。這是機制候選，**不是因果證據**。
+
+### Q2. 假說記分表（現有證據；待決 run 留空格）
+
+| 假說 | 現有證據 | 目前判定 | XM DDPO | XM NFT | REG | V1D（v1 DDPO） |
+|---|---|---|---|---|---|---|
+| KL 拉力（M1-D 的等向版本） | 等向 $k$ 預測漫步收縮 .149，實測 .743–.762；NFT c=1 強 reference 也不縮短漫步 | **與資料不符** | 待決 | — | 待決（mse／wmse 的 per-timestep $Y$） | — |
+| KL 拉力（只作用於敏感子空間） | 與上兩項一致；未直接檢驗 | 假說 | 待決（若 $Y>.01$ 則支持） | — | 待決 | — |
+| 每步 SNR | DDPO 的 $\bar\kappa$ 在白雜訊值；NFT 弱 reference 明顯高於；分不出 ρ = .017 與 0 | 一致，不具決定性 | 待決 | 待決 | — | 部分：s42/s43 的 $\bar\kappa$ = .127/.143（比白雜訊更低） |
+| Adam 預條件（雜訊地板） | DDPO $d^2/d_n^2$ = .75（5 seed）；SGD 模型差 $10^4$–$10^5$；L4 依次要規則保留 | **支持**（參數距離）；對 $Y$ 的預測力與 L2b 相同 | 待決（預測 $d\in[19.5,21.9]$） | 待決 | 待決 | 部分：$d$ 命中 2/2，seg-cos 命中 2/2，$\bar\kappa$ 未命中 2/2 |
+| timestep 加權 | 差距在 timestep 間差 0.2–92 倍 | **支持（作為量測因素）**；動態角色未檢驗 | — | — | 待決（mse arm） | — |
+| off-policy | DDPO ρ ≡ 1；NFT 落後時程各 seed 相同 | 無證據（無法識別） | — | — | — | — |
+| 非等向（輸出敏感度） | $a_c/a_n=57.6$（擬合值）；DDPO 的模組分布接近均勻 | 假說；建議以隨機方向擾動直接檢驗（Q3） | — | — | — | — |
+| 非線性 | L4 之後 $p=0.06$ | 不需要 | — | — | — | — |
+
+- **V1D 部分計分。** 依 Q2-pre，計分在 commit 6f97c34 之後才看結果。
+  - $N_{v1}$ 實測為 7,864,320，與預估相同。
+  - s42：$d=20.53$（命中 [18.7, 23.5]），$d^2/d_n^2=.715$；$\bar\kappa=.127$（**未命中** [.16, .23]）；seg-cos .05–.10（命中）。
+  - s43：$d=22.37$（命中），$d^2/d_n^2=.849$；$\bar\kappa=.143$（**未命中**）；seg-cos .03–.05（命中）。
+  - s44 只到 r150，待決。
+  - 依計分規則，「雜訊地板」欄的 $\bar\kappa$ 預測有 2 個 run 未命中，降一級。偏離方向是比白雜訊還低（更重尾，t3 的 MC 值為 .174），不是朝相干訊號（> .25）。
+- **XM、REG。** 2026-12-22 時 run 目錄還不存在，**PENDING**。`drift_geometry.py` 的 glob（`P2_XM_*`、`P2X_REG_*`、`P2_V1D_*`）會自動納入；B3 bank 的 $Y$ 需要另跑 B3。
+
+### Q3. Pilot 的預註冊次要終點與停止規則（預算不變：確定 3.6 + 條件式 8.4 GPU-h，排在 wave 27/28 之後）
+
+適用於 Pilot A（E1 Lagrangian 頻譜約束）、B（FOA）、C（data-reg）。主要終點不變：centroid/HF 斜率相對同 seed、同時進行的 λ ≡ 0 對照改善 ≥ 30%。全部在 D100 上評估，不碰 test100。
+
+| 類別 | 終點 | 判定（相對同 seed 對照） |
+|---|---|---|
+| 獨立品質（NONINF） | FAD（VGGish，D100 reference） | 上升 ≤ +1.0 |
+| | KL-PaSST | 上升 ≤ +0.05 |
+| | Audiobox CU、PC（不在 reward 內的軸） | 下降 ≤ 0.10 |
+| | CLAP 文字－音訊 | 只報告，不當 gate（M3 共用 CLAP encoder，不獨立） |
+| | 真人盲聽 | 之後補，不當 gate |
+| hack 轉移檢查（任一超出即標記） | 整合響度 LUFS（BS.1770） | \|Δ\| ≤ 1.0 LU |
+| | crest factor（峰值/RMS，dB） | \|Δ\| ≤ 1.0 dB |
+| | HF 能量比（> 4 kHz）、85% rolloff | 不得比對照更低 |
+| | 時間包絡：最後 5 s RMS / 全段 RMS（淡出） | 相對差 ≤ 10% |
+| | MuQ 多樣性（同 prompt 內平均成對 cosine 距離） | 下降 ≤ 10% |
+
+- **停止規則（單 seed pilot，每項 ≤ 0.6 GPU-h）：** 符合以下任一條件就停止並報告為負面結果：
+  - (i) 主要終點未達 30% 改善；
+  - (ii) 任一獨立品質終點未通過 NONINF；
+  - (iii) ≥ 2 項 hack 轉移檢查被標記。
+  
+  三項都通過才擴到多 seed。這樣可以避免把「頻譜改善」誤讀成「品質改善」，或把 hack 推到響度、動態、淡出、多樣性等方向。
+- **由 Q1 新增的候選（只提出，不部署）：隨機方向擾動檢驗。**
+  - 只做前向，不訓練，約 0.2 GPU-h，可放進條件式預算。
+  - 做法：把 $\theta_0$ 加上等向高斯擾動，範數 17.6，A/B 比例同 DDPO，測 bank $Y$。
+  - 預測：L4（雜訊地板與輸出無關）預測 $Y\approx a_nd^2=.0029$（±CV .16）；「KL 只拉敏感子空間」假說預測 $Y_{rand}>Y_{DDPO}$，因為隨機擾動含有 DDPO 的 KL 會移除的敏感分量。
+  - 另做一組：沿 NFT 位移方向、縮放到 $d_c$ 的擾動，直接量 $a_c$。
+  - 這一項可以把 Q2 的兩個 KL 假說分開，不必等 XM。
+
+### Phase 2 重現
+
+```
+python expr4/math_analysis/real/drift_geometry.py --root <EXPR4_ROOT> --out <OUT>   # 實驗室 CPU，2 核、≤ 3 GiB、nice 19，唯讀，約 80 秒
+python expr4/math_analysis/real/extract_b3.py --b3 <B3 JSON 目錄> --dg <OUT>/drift_geometry.json --out expr4/math_analysis/real/data
+python expr4/math_analysis/q1_gap_uncertainty.py   # 約 35 秒
+python expr4/math_analysis/q1_ladder.py            # 約 20 秒
+```
+`run_all.py` 已加入 `q1_gap_uncertainty` 與 `q1_ladder`（只讀已 commit 的 `real/data/`）。
