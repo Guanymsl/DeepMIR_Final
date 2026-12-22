@@ -269,29 +269,48 @@ def main():
     ident = [feats[(p, "identity")] for p in pids if (p, "identity") in feats]
     sd = {f: float(np.nanstd([fv(r, f) for r in ident])) for f in DIR_FEATS}
     if ident and ("m3", "lp4000") in D:
-        best_c = max((c for c in nc if ("m3", c) in D), key=lambda c: D[("m3", c)]["delta"])
-        both_p = [p for p in pids if (p, best_c) in feats and (p, "identity") in feats]
-        bias = np.array([np.nanmean([fv(feats[(p, best_c)], f) - fv(feats[(p, "identity")], f) for p in both_p])
-                         / sd[f] if sd[f] > 0 else np.nan for f in DIR_FEATS])
+        best_c = max((c for c in nc if ("m3", c) in D), key=lambda c: D[("m3", c)]["delta"])     # prereg: primary
+        lp_c = [c for c in nc if c.startswith("lp") and ("m3", c) in D]
+        best_lp = max(lp_c, key=lambda c: D[("m3", c)]["delta"]) if lp_c else None             # D9: secondary
+
+        def bias_of(cond):
+            bp = [p for p in pids if (p, cond) in feats and (p, "identity") in feats]
+            return np.array([np.nanmean([fv(feats[(p, cond)], f) - fv(feats[(p, "identity")], f) for p in bp])
+                             / sd[f] if sd[f] > 0 else np.nan for f in DIR_FEATS])
+        biases = [("", best_c, bias_of(best_c))]
+        if best_lp and best_lp != best_c:
+            biases.append(("lp_", best_lp, bias_of(best_lp)))
+
+        def cos_sign(v, bias):
+            ok = np.isfinite(v) & np.isfinite(bias)
+            if ok.sum() < 5:
+                return None, None
+            return (float(v[ok] @ bias[ok] / (np.linalg.norm(v[ok]) * np.linalg.norm(bias[ok]) + 1e-12)),
+                    float(np.mean(np.sign(v[ok]) == np.sign(bias[ok]))))
         rows = []
         for r in rd(Path(a.c2) / "c2_pairs_wide.csv"):
             if r["family"] not in ("d100", "test100", "within") or r["status"] != "ok":
                 continue
             v = np.array([fv(r, f"d_{f}") / sd[f] if sd[f] > 0 else np.nan for f in DIR_FEATS])
-            ok = np.isfinite(v) & np.isfinite(bias)
-            if ok.sum() < 5:
+            row = {"comp_id": r["comp_id"], "family": r["family"], "label": r["label"], "card": r["card"],
+                   "generator": r["generator"], "method": r["method"], "seed": r["seed"],
+                   "shift_norm_sd": float(np.linalg.norm(v[np.isfinite(v)])), "d_m3": r.get("d_m3", "")}
+            skip = False
+            for tag, cond, bias in biases:
+                cs, sg = cos_sign(v, bias)
+                if cs is None:
+                    skip = True
+                row.update({f"{tag}bias_condition": cond, f"{tag}cosine_shift_vs_bias": cs, f"{tag}sign_agreement": sg})
+            if skip:
                 continue
-            cos = float(v[ok] @ bias[ok] / (np.linalg.norm(v[ok]) * np.linalg.norm(bias[ok]) + 1e-12))
-            rows.append({"comp_id": r["comp_id"], "family": r["family"], "label": r["label"], "card": r["card"],
-                         "generator": r["generator"], "method": r["method"], "seed": r["seed"],
-                         "best_m3_condition": best_c, "cosine_shift_vs_bias": cos,
-                         "sign_agreement": float(np.mean(np.sign(v[ok]) == np.sign(bias[ok]))),
-                         "shift_norm_sd": float(np.linalg.norm(v[ok])), "d_m3": r.get("d_m3", ""),
-                         **{f"z_{f}": v[k] for k, f in enumerate(DIR_FEATS)}})
-        rows.insert(0, {"comp_id": f"BIAS:{best_c}", "family": "p0a", "label": f"RM-bias direction ({best_c} - identity)",
-                        "best_m3_condition": best_c, "cosine_shift_vs_bias": 1.0, "sign_agreement": 1.0,
-                        "shift_norm_sd": float(np.linalg.norm(bias[np.isfinite(bias)])),
-                        **{f"z_{f}": bias[k] for k, f in enumerate(DIR_FEATS)}})
+            row.update({f"z_{f}": v[k] for k, f in enumerate(DIR_FEATS)})
+            rows.append(row)
+        for tag, cond, bias in reversed(biases):
+            rows.insert(0, {"comp_id": f"BIAS:{cond}", "family": "p0a",
+                            "label": f"RM-bias direction ({cond} - identity){' [secondary, D9]' if tag else ' [primary]'}",
+                            f"{tag}bias_condition": cond, f"{tag}cosine_shift_vs_bias": 1.0,
+                            "shift_norm_sd": float(np.linalg.norm(bias[np.isfinite(bias)])),
+                            **{f"z_{f}": bias[k] for k, f in enumerate(DIR_FEATS)}})
         wr(out / f"p0a_{S}_direction.csv", rows)
     print(f"p0a_fit: {len(pids)} prompts, {len(conds)} conditions, {len(dose)} dose rows; "
           + "; ".join(f"{h['id']} {h['result']}" for h in hyp))

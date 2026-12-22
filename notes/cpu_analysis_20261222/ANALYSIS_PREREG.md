@@ -198,4 +198,7 @@
 - **D8(使用者經主 session 追加，結果出來前加入):**
   - 新增「hack 轉移」表(moves_elsewhere.csv)。每個 arm 對自己的 base,列出以下特徵的配對 Δ 與 CI,並標出 CI 不含 0 的特徵:LUFS、RMS、crest、1 秒包絡 SD、> 4 kHz / > 6 kHz 能量、rolloff 85/95、重心、尾 2 秒 fade、頭 2 秒電平、包絡斜率、flatness。
   - 多樣性代理：每首的 24 頻帶 LTAS 形狀(去掉該首的平均電平)在 prompt 之間的散布，即 RMS 兩兩距離(dB),arm − base,以 prompt 為單位 bootstrap。本研究沒有計算以 embedding 為基礎的多樣性。
+- **D9(事後加入，看過約一半 M3 資料後;標為事後):**
+  - 依 §3 的定義,「讓 ΔM3 最大的干預」是 gain −12,主要是電平變化。主結果仍照 §3 報告。
+  - 另外加報次要方向：讓 ΔM3 最大的 lp 條件。這是事後加入的描述，不能當作預註冊檢定。
 
