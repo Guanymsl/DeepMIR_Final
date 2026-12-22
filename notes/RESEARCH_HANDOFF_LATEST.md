@@ -435,3 +435,24 @@ Phase 2 已完成 item 實耗(STATUS started→updated 加總，12/20 18:40):35.
 - **CPU track (`notes/cpu_analysis_20261222/`):** P0-A on D100 done (M3 inverted-U in low-pass cutoff, lp6000 argmax; Audiobox penalizes the same filter; M3 also prefers quieter, darker, less compressed audio). NFT arms move in 14/14 displacement features (darker, louder, compressed, fade gone, lower diversity); ΔFAD tracks loudness/crest/HF, not ΔM3. test100 P0-A replication (CPU job t6) and a t7 refresh are still running on ws3 via a login-node watcher; outputs in `<SHARED>/expr4_cpu/out/`.
 - **Paper:** `notes/paper_20261222/PAPER_CORE_CONTRIBUTIONS.md` v3 (two review rounds).
 - **Not yet done:** wave 29 method pilots (Lagrangian spectral constraint etc.; budget 3.6 GPU-h certain + 8.4 conditional, placed after deployed work; prereg endpoints in MATH_RESULTS Q3). Local listening audio for new arms when it exists. The old commit f6170e0 still contains a local path (scrubbing needs a force push; not done).
+
+## 26. 2026-12-22 15:00Z (23:00 Taiwan): wave 29 deployed; epsilon-mechanism directive (durable state for a session break)
+
+- **Live (14:55Z):** plan `320a43de…` (waves 28 + 29), SHA256SUMS OK, no HOLD, cron running. Everything deployed runs unattended. No Claude session is needed for the controller.
+  - Wave 29 (`expr4/phase3/reviews/wave29/DEPLOY_RECORD_P29.md`): 30 lane-1 items behind the core barrier, 0 delay to existing items. Prereg `W29_PILOT_PREREG.md` + `W29_PILOT_PREREG_AMENDMENT_1.md` (committed 14:04Z, before any wave-29 job).
+  - V1E test100 (`notes/v1e_result_20261222/`): v1 Mean Ensemble 1/3 GQ PASS vs Base. Against single-reward NFT, FAD is better and darkening is smaller in 3/3 seeds (CIs exclude 0), but GQ fails on KL.
+- **User directive (12/22 ~23:00 TW), verbatim intent:**
+  - Keep the schedule; no larger training matrix.
+  - Priority is the AdamW-epsilon / reward-hacking mechanism:
+    1. offline eps sensitivity from checkpoint optimizer state;
+    2. a unified model (eps, SNR, KL, timestep weighting, drift);
+    3. why the eps-dominated DDPO coordinates sit in cross-attn v/k LoRA-A, and their output effect;
+    4. low-cost JVP / VJP / finite differences for parameter drift → output drift;
+    5. score XM against the pushed prereg (`notes/math_analysis_20261222/XM_EPS_PREREG.md`, 2fab3da) with no threshold change; only if indecisive, design a minimal eps × KL control (prereg + review + cost, queued after existing work);
+    6. NFT multi-dimensional degradation (loudness / compression opposite to M3's preference: generator Jacobian, parameter sharing or optimization dynamics);
+    7. wave 29 must test hack displacement (built in: flags + H_disp + amendment A3);
+    8. an **automatic** check that R0/R1/R2 at different update counts are never treated as formal pairs;
+    9. test100 CPU analysis is descriptive / diagnostic only, never for tuning, selection or gate design;
+    10. lab CPU first; new GPU work needs necessity, prereg, independent review, cost, and goes after existing work.
+  - Prepare for usage limits: durable handoff, push, remote auto-collection.
+- **How to resume if this session ends:** read this section, then `git log codex/expr4-phase3`. The tracks being started now (math eps analysis, automatic pairing audit + XM scorer on the lab, CPU NFT-degradation analysis + test100 isolation audit) record their status in their own notes folders and commits. Anything not pushed is not done.
