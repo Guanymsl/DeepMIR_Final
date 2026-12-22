@@ -3,7 +3,8 @@
 # seed_for("expr4_p3_cal", sample_id), initial LoRA (B = 0, init seed 42) = v1 Base, CFG 1, 50 steps, 10 s, the pinned v1
 # sampler; scored by P3Scorer.raw (M3 + official Audiobox); population mean / std (ddof 0) of M3, CE, PQ and AB_raw. VAL
 # and TEST audio are never used; the item refuses any other split and checks the ids are disjoint from VAL / TEST.
-# Card: the 5090 (lane 0, the V1E training card), priority 114 = after the v1 DDPO items (110-113), before V1E_smoke.
+# Card: the 5090 (lane 0, the V1E training card), priority 114 = ordered after the v1 DDPO items (110-113) by
+# priority (not a dependency; with queue depth 2 it can run between V1D items, prereg section 3), before V1E_smoke.
 # FAIL (no V1E training) on a non-finite score or a std < 1e-3. Needs the Phase 3 site file (Audiobox paths) as P3_CAL.
 # Estimate: v1 load + 200 clips (v1 Base EVD: 100 clips in 3.5 min on the 5090) + M3 / Audiobox scoring, about 8 min;
 # estimate 10, controller.minutes = 3 x estimate.

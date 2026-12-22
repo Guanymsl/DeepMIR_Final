@@ -2,7 +2,7 @@
 # (z_M3 + z_AB) / 2 with the V1E_CAL statistics (train prompts, v1 Base) instead of M3. Everything else is the resolved v1
 # NFT formal config: LR 1e-4, c_ref 1e-4, beta 1, old_decay 1, LoRA r 8 / alpha 8 / v1 targets, 200 rounds x 1 prompt x
 # G 4, 4 timesteps per clip, group-std advantages, no EMA, seed 43 (overrides.seed: LoRA init seed 43, rollout / timestep seeds salted as P2_V1_nft_formal_s43), validation (M3) and D100 EVD r200 on the 5090
-# (the 12 public prompts for local listening are D100 clips). Needs V1E_CAL and V1E_smoke PASS. Priority 116: after v1 DDPO
+# (the 12 public prompts for local listening are D100 clips). Needs V1E_CAL and V1E_smoke PASS. Priority 116 (order only): after v1 DDPO
 # (110-113), before the remaining P3E S5 items (120). Estimate: v1 NFT formal 42-43.5 min + Audiobox, about 47;
 # controller.minutes 105 as v1 NFT formal.
 id: V1E_nft_mean_s43

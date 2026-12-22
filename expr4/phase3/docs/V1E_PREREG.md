@@ -9,7 +9,8 @@ or test) is written. The one exception is a dated amendment appended at the end 
 results; such an amendment is descriptive only.
 
 Revision 2 (2026-12-22, before any V1E record): the listening audio is for local listening by the user first; whether it
-goes onto the listening website is the user's decision (§5). No design value changed.
+goes onto the listening website is the user's decision (§5); §3 states exactly how the lane-0 order after V1D works
+(priority, not a dependency). No design value changed.
 
 ## 1. Question
 
@@ -66,9 +67,13 @@ it.
   and VAL ids.
 - **Why not the existing `P3_CAL`.** P3_CAL holds ACE-Step 1.5 Base statistics. The Phase 3 recipe standardises against
   the trained model's own Base, and v1 Base scores come from a different distribution.
-- **Card and time.** The 5090 (lane 0, the V1E training card), at priority 114: after the v1 DDPO items (110–113) and
-  before `V1E_smoke`. All parameters are fixed here, before any V1E result. The item writes a manifest of its clips
-  (sha256 per clip) and records the GPU.
+- **Card and time.** The 5090 (lane 0, the V1E training card), at priority 114: ordered after the v1 DDPO items
+  (110–113) by priority and before `V1E_smoke` (which needs `V1E_CAL` PASS). The order after V1D is a priority, not a
+  dependency, so that a V1D failure cannot block V1E. The controller keeps up to two jobs per lane in Slurm, so
+  `V1E_CAL` / `V1E_smoke` can take the second slot while a V1D item still waits for its own predecessor (V1D smoke or
+  s42); they may therefore run between V1D items, delaying V1D by about their 20–30 min. V1D reads nothing V1E writes,
+  so this changes no result. All parameters are fixed here, before any V1E result. The item writes a manifest of its
+  clips (sha256 per clip) and records the GPU.
 - **Abort.** Any non-finite score, or any std < 1e-3, ends the item FAIL with no training: the V1E training items need
   `V1E_CAL` PASS (controller `after`).
 - **Pinning.** Each training item reads `ext/V1E_CAL/calibration.json` and refuses unless:
@@ -173,7 +178,7 @@ therefore uses the same prompt, the same initial weights and the same noise, and
 
 | item | lane / card | priority | waits for | estimate / controller minutes | mem / CPUs |
 | --- | --- | --- | --- | --- | --- |
-| `V1E_CAL` | 0 / 5090 | 114 | (priority: after v1 DDPO 110–113) | 10 / 30 | 40 GB / 6 |
+| `V1E_CAL` | 0 / 5090 | 114 | (priority only: after v1 DDPO 110–113, §3) | 10 / 30 | 40 GB / 6 |
 | `V1E_smoke` (3 rounds, resume test, no EVD; not a result) | 0 / 5090 | 114 | `V1E_CAL` PASS | 10 / 30 | 48 GB / 8 |
 | `V1E_nft_mean_s42`, `_s43`, `_s44` | 0 / 5090 | 115 / 116 / 117 | `V1E_CAL` and `V1E_smoke` PASS | 47 / 105 | 40 GB / 6 |
 | `V1E_TEST_s42` → `_s43` → `_s44` | 2 / ws3 | 21 / 22 / 23 | previous lane-2 item ENDED and own training ENDED | 10 / 30 | 16 GB / 8 |
