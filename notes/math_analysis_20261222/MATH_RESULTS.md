@@ -445,3 +445,24 @@ OMP_NUM_THREADS=4 python -m pytest math_analysis/tests -q           # 11 passed
 ```
 
 所有 seed 都固定。results/*.json 保留 6 位有效數字。
+
+---
+
+## Phase 2：缺失因素與模型階梯
+
+（2026-12-22 第二階段。本節的實證數字來自實驗室 CPU 上唯讀讀取的 checkpoint：`expr4/math_analysis/real/drift_geometry.py` 讀每個 run 的 `checkpoints/round_XXX/state.pt`（LoRA 與 AdamW 動量），`real/extract_b3.py` 把既有 B3 診斷 JSON 濃縮成 `real/data/*.csv|json`。完整階梯與記分表見下方 Q1–Q3 小節。）
+
+### Q2-pre. 預註冊預測（寫於 XM、REG、V1D 結果出來之前；本小節先 commit，之後不改）
+
+符號：$d=\lVert\theta_{200}-\theta_0\rVert$（LoRA 參數距離），$d_n^2=c_n\,\eta^2 T N$ 是 AdamW 在純雜訊梯度下的隨機漫步距離（$c_n(200)=1.027$，MC，見 Q1），$Y$ = 固定 Base bank 上 r200 的 velocity MSE（B3 定義），$\bar\kappa$ = checkpoint 動量的平均一致性 $|\hat m|/(\sqrt{\hat v}+\epsilon)$（白雜訊值 0.184），seg-cos = 相鄰 50 輪位移的 cosine。formal DDPO 的 $d^2/d_n^2=0.75$–$0.77$（5 個 seed）。
+
+| run | 雜訊地板假說（L4：Adam 隨機漫步＋相干部分）預測 | KL 拉力為主假說預測 | 判讀 |
+|---|---|---|---|
+| XM DDPO（β = 9.03e-4，s42–44） | KL 回復率降為 1/44，收縮因子由 .75 → ≈ .99：$d\in[19.5,21.9]$；$\bar\kappa\in[.16,.23]$；seg-cos < .10；$Y\in[.0035,.0045]$ | 相干漂移 ×3.2（Phase 1 M1-D）：$\bar\kappa>.25$、seg-cos > .2、$Y>.01$，可能出現 T13 式退化 | 兩組區間不重疊；落在左欄支持「DDPO 缺的是訊號，不是被 KL 拉住」 |
+| XM NFT（c = 4.428e-3） | 與 formal NFT 同類崩潰：$d\in[5.5,8.6]$；$\bar\kappa>.25$；seg-cos ∈ [.25,.60]；$Y\in[.013,.035]$ | 同左（Phase 1 PR3） | 只檢驗 reference 劑量模型，不分辨兩假說 |
+| REG DDPO mse（KL 換成均勻 velocity MSE，c = 4.428e-3） | 同平均強度 → $d^2/d_n^2\in[.70,.85]$，$d\in[16.9,18.6]$；$Y\in[.0025,.0045]$ | 若 KL 的 timestep 分布是主因：$Y$ 的 per-timestep 分布改變（$j=43$ 上升、$j=4$ 下降） | 第二欄只能用 per-timestep $Y$ 檢驗 |
+| REG NFT wmse（$c_k\propto w_k$，平均 1e-4） | 仍是弱 reference：$d\in[5.5,8.6]$，$Y\in[.013,.035]$，$\bar\kappa>.25$ | 同左 | — |
+| REG 重現組（ddpo_kl、ddpo_wmse、nft_mse） | 重現 formal：DDPO $d\in[17.3,17.9]$；NFT $d\in[5.5,8.6]$ | 同左 | 實作等價檢查 |
+| V1D DDPO（ACE-Step v1，η 6e-4、β .04、200 輪） | $N_{v1}$ 用實測參數數；若 $N=7{,}864{,}320$，$d_n=24.1$，$d\in[18.7,23.5]$（收縮因子 .60–.95）；$\bar\kappa\in[.16,.23]$；seg-cos < .10；與 v1 NFT 位移的 cosine \|·\| < .02 | 若 v1 的梯度帶有較多相干訊號（P0-C 的一個假說）：$\bar\kappa>.25$ 且 $d^2/d_n^2>.9$ | v1 的 $Y$ 尺度（$a_n$）與 1.5 不同，不做跨 backbone 的 $Y$ 預測 |
+
+計分規則：每格預測區間命中記 1、未命中記 0；任何一欄若有 ≥ 2 個 run 未命中，該假說在記分表中降一級。結果出來後填在 Q2 記分表，不回頭改本表。
