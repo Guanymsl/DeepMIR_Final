@@ -1,0 +1,52 @@
+qid,group,sub_question,status,evidence_ids,key_numbers,label,source,evidence_type,scheduled_items,cheapest_next,do_not_retrain
+A1,P0-A,M3 本身是否偏好低通,已回答,X05;S5;Stage0,"X05 +.304 [.217,.397]; gain-only +.002; S5 LPF 6k +0.20 4k +0.25 2k -0.16 1k -0.81; Base 6k LPF -.828->-.697",CONFIRMED,CRR:1408;CRR:869;CRR:1411,因果(對RM離線介入),無,無需新實驗;細部劑量見A3,是
+A2,P0-A,NFT 訓練是否實際利用低通,部分回答,Expr4 NFT;P1A;Track A,centroid 2167->632; val 1645->581; corr -0.45/-0.54/-0.44; 100/100; Track A <4kHz 0.728; s42 M3 -0.548,偏差CONFIRMED;利用DESCRIPTIVE,CRR:139-150;CRR:1414-1417;CRR:954-984;CRR:1428,相關,無,CPU C2+C5 -> 數學 M2 -> GPU訓練 E1/E4 單seed pilot,是
+A3,P0-A,reward 對失真的 dose-response,部分回答,S5;X05;P1;beta scan,"只測 LPF 1/2/4/6k, MP3 64k, 雜訊/削波/dropout; gain-only +.002; rm_ab Δrms +1.1956 dB",CONFIRMED(已測點),CRR:869;CRR:1408;CRR:418-437;CRR:453-465,因果(對RM離線介入),無,CPU C3 (LPF/HPF多cutoff/增益/淡出/壓縮) -> 太慢則GPU只評分,是
+A4,P0-A,區分RM偏差與生成器分布偏移,部分回答,X06;BoN,matched M3 NFT CLAP -.109~-.103; BoN M3 -0.824->0.238 CLAP 0.237->0.235; 窄頻 0.517->0.650,DESCRIPTIVE,CRR:1419;CRR:1013-1040,機制(配對比較),無,CPU M3匹配下頻譜/Audiobox比對 -> 數學 M6,是
+A5,P0-A,不同 prompt 是否一致,已回答,centroid 100/100;X05 32/68題;S3,"100/100; +.321/+.304; prompt shuffle +0.009 [-0.146,0.171]",DESCRIPTIVE,CRR:1417;CRR:1408;CRR:867,相關,無,無,是
+A6,P0-A,不同音樂類型是否一致,未回答,-,-,未檢驗,-,-,無,CPU 依類型標籤分層既有逐prompt結果,是
+A7,P0-A,不同訓練 seed 是否一致,部分回答,NFT s42-44;fixed bank;P3E S5 gate,s42 M3 -0.548 FAD +11.306; s43/s44 M3 +1.170/+1.094; MSE .0316/.0234/.0130; S5 9/9 raw M3 上升,DESCRIPTIVE,CRR:1385-1440;CRR:1754;F1:265-432,相關,P3E S5/test(見D2),CPU C4 對齊三seed曲線 -> 數學 M4,是(不加seed)
+A8,P0-A,M3/Audiobox/CLAP 相關與共同偏差,部分回答,組內相關;Stage0,PQ 0.54 CE 0.66; M3-AB 0.29/0.55/0.56; LPF偏差Spearman -0.06/-0.13/-0.08; LPF AB z -0.517/-0.698,DESCRIPTIVE,CRR:870;CRR:2016;CRR:2017;CRR:1385-1440,相關,無,CPU 在C3失真音檔同時算各RM偏差矩陣,是
+A9,P0-A,其他RM被利用的方式(早期),已回答,P1;P2 A6,"響度 +1.20 dB; 取消淡出 92.5%/87.5%; 尾段 -1.59 加雜訊 +0.66~+1.25; A6/A3 9.72 [8.70,10.89]",DESCRIPTIVE,CRR:139-150;CRR:656-663;CRR:715-719,相關+離線介入,無,無,是
+B1,P0-B,objective/gradient/regularization 推導與KL<->MSE,已回答,MATH;KL換算,w_k=b_k^2/(2σ_k^2); βw_0 1.633e-5; βw_49 6.200e-2; c 1e-4<->β 9.03e-4; βw̄ 4.428e-3≈44×,CONFIRMED,CRR:1444-1485;CRR:1455,數學,無,文書整理(定理/假設/近似分層),是
+B2,P0-B,reference/policy 梯度比與cos,部分回答,B3;X08,NFT c1e-4 ≤1.5e-4 ≤.28%; c=1 .7-1.5 26-39%; DDPO 2.9e-2-6.7e-2 0.4-4%; X08 .000418 cos -.809 vs B3 .015% cos -.26,DESCRIPTIVE;DDPO s42 PENDING,CRR:1465-1470;CRR:2128-2147,機制,P2_B3_DDPO_s42_R04(FAIL);P2_B3FP32_DDPO_s42_R04(PASS),讀取B3FP32並同prompt集重算cos -> GPU梯度bank,是
+B3,P0-B,梯度大小vs AdamW更新vs參數漂移,部分回答,grad norm;§6;fixed bank;LoRA D,NFT s42 0.20-0.31 s43/44 0.025 c=1 0.009-0.013 DDPO 0.0009-0.0017; 雜訊步 0.229η; 臨界ρ≈.07; MSE NFT .013-.032 DDPO .0029-.0034; EMA/raw 0.207-0.238,DESCRIPTIVE,CRR:58-71;CRR:1685;CRR:1709;CRR:1470;CRR:190;CRR:1923,機制+數學,無,CPU 由checkpoint序列算‖ΔW‖對照grad_norm/lr -> 數學 M1,是
+B4,P0-B,LR/KL/c_ref/adv norm/rollout/timestep 影響,部分回答,Q4;c dose;T14;TS;RSF,"LR主效果 ΔFAD -5.56/-2.59/-1.37; c 1e-4/.3/.6/1/3 ΔM3 -0.55/+0.53/+0.31/+0.20/+0.05 ΔFAD +11.3/+1.44/+0.76/+0.46/+0.28; TS-ctrl +1.304 [-0.450,+3.520]",混合;KL與LoRA未檢驗,CRR:2109;CRR:152-165;CRR:189;CRR:1782;CRR:1923-1930,因果(受控訓練),P2_XM_nft_c4428em6_s42/43/44(None);P2_XM_ddpo_b903em6_s42/43/44(None);P2_RSF_pooled_s44(ATTEMPT);RSF s44其餘(None),同步RSF s43 -> XM(已排程),是:LR掃描/c劑量/timestep/matched LR/Q4/600輪
+B5,P0-B,DDPO 移動較少的原因,部分回答,LR介入;§6;u640;B3,LR 2e-3/6e-3 崩縮 M3 -2.7; u640 M3 +0.680 第480次後才升 CLAP -0.039 MuQ -0.069; τ_KL 31 平台 .0019,步長太小 否證;KL 未檢驗,CRR:2112;CRR:1678-1724;CRR:992-1011;CRR:1687,機制+因果(LR),XM×6(None);REG×17(None),CPU gradbank估SNR -> 數學 OU -> XM,是
+B6,P0-B,NFT collapse 數學模型,部分回答,§3;§7;T10,比≈6.4c√D; c1e-4 0.997 ~35000輪; c1 0.022 4.5輪; 第128輪加速; ‖v-v_ref‖² 1.565; T10 ΔFAD +35.6,DESCRIPTIVE/HYPOTHESIS,CRR:1495;CRR:1505;CRR:1198;CRR:1754;CRR:190,數學+描述擬合,無,數學 M2+M3 玩具模擬 -> CPU 三seed log驗證,是
+B7,P0-B,實作或數值錯誤,已回答,稽核;parity,NFT loss逐行一致; reference_deviation 同單位只差4-10倍,否證,CRR:2118;FRS:407-431,機制,無,無,是
+C1,P0-C,NFT 在 v1 上是否較穩定,部分回答,v1 D100;V1C,D100 3/3 PASS centroid -937/-883/-1108; c=1 2/3; DiD ΔFAD -12.1/-5.7/-3.6,DESCRIPTIVE;TEST待同步,CRR:102;CRR:103;CRR:2110;V1CP:44,因果(相對自身Base),V1C_TEST_BASE/s42/s43/s44/STATS(PASS);FIGS_V1C(PASS),同步V1C結果依V1CP:90-92判定,是
+C2,P0-C,兩backbone初始品質/頻譜/reward/latent/梯度,部分回答,centroid,"v1 centroid +1139 Hz [795,1488]; 起點較亮 HYPOTHESIS",HYPOTHESIS,FRS:363;CRR:1866;CRR:2110,相關,無,CPU C2(v1/1.5 Base/SFT) -> 數學 M6 -> GPU梯度bank,是
+C3,P0-C,架構/文字編碼器/vocoder/shift 混淆,未回答,-,13項無法對齊 + DDPO 2項,未檢驗/HYPOTHESIS,CRR:1825-1840,-,wave28 SFT(未部署),以SFT同架構對照縮小範圍,不開factorial
+C4,P0-C,v1 上的 DDPO,未回答,-,-,PENDING,-,-,P2_V1D_smoke(PASS);P2_V1D_ddpo_formal_s42(ATTEMPT);s43/s44(None);V1C_TEST_DDPO_s42/43/44(None);V1C_STATS_DDPO(None);FIGS_V1D(None),等待已排程,-
+C5,P0-C,v1 上的 Mean ensemble(V1E),未回答,-,"z-mean(M3,CE+PQ); LR 1e-4; c_ref 1e-4; 200更新; 無EMA",PENDING,W27 27b;V1EP:28-30,-,V1E_CAL(ATTEMPT);V1E_smoke/nft_mean_s42-44/TEST_s42-44/TEST_STATS/FIGS_V1E(None),等待已排程,-
+C6,P0-C,相對改善vs絕對品質,未回答,-,跨backbone絕對值不可比; v1 NFT 絕對FAD仍高於1.5 Base,未檢驗,CRR:1247-1257;CRR:2110,-,無,CPU 既有test100音檔對同reference算絕對FAD/CLAP/KL,是
+C7,P0-C,生成器初始分布(1.5 Base vs SFT)×RM偏差,未回答,Track A=SFT(F2),Track A M3 +0.613 <4kHz 0.728; Expr4 centroid 2167->632(非受控),未檢驗,F2:157-163;F2:10-21;CRR:954-984;CRR:139-150,-,"wave28 核心/F1/F2(未部署,無id)",CPU 先比Track A與1.5 Base頻譜 -> wave28,Track A 不重跑
+D1,P1-A,Phase 3 u50 R0/R1/R2,已回答,P3 test100,"R0 EMA u50 s42 PASS KL-PaSST -0.008 [-0.015,-0.001]; ΔM3 +0.005; raw centroid -32/-12.3/-10.6; EMA殘留 0.605",可量測但可忽略,CRR:105;CRR:58-71;FRS:407-431;CRR:2004,因果(受控訓練),P3/P3X 全PASS,無,是
+D2,P1-A,P3E u100/u200 ensemble是否抑制hacking,部分回答,P3E VAL20 s42;S5 gate,"raw u100 ΔM3 R0 +0.121 [+0.050,+0.203] R1 +0.098 R2 +0.086; EMA≈0; centroid R0 -80.1 R1 -56.8 R2 -41.8(CI重疊); S5 9/9 上升",PRELIMINARY,"CRR:226-268;CSV:418,422,426;F1:265-432;CRR:2002",相關,P3E_R1_s44_S5;P3E_R2/R3_s42-44_S5(None);P3E_CK_R1_s43_S5(ATTEMPT);P3E_TEST_R0-R3_s42-44(None);P3E_TEST_STATS(None);P3E_MATCHED(None);P3EL_R2(None);FIGS_P3E(None),等待;test解封前不改頭條,是(不加seed)
+D3,P1-A,RM相關/共同偏差/互補,部分回答,同A8,M3-AB 0.29/0.55/0.56; Spearman -0.06/-0.13/-0.08,DESCRIPTIVE,CRR:2016-2017;CRR:870;CRR:2124,相關,無,CPU 逐首殘差相關 -> 數學 M5,是
+D4,P1-A,多RM是否同被低通欺騙,部分回答,Stage0;離線R1/R2;P6,純LPF AB z -0.517/-0.698 而M3 +0.131; R1/R2 對hacking候選 +0.99/+1.11; 訓練centroid R1/R2 -57/-42 vs R0 -80,DESCRIPTIVE,CRR:1385-1440;CRR:2116;CRR:139-150,離線介入+相關,P3E test;V1E,CPU C3失真音檔用R1/R2評分 -> 數學 M5,是
+D5,P1-A,RM之間梯度衝突,未回答,-,-,未檢驗,-,-,無,數學 M5 -> GPU推論:既有P3E ckpt取兩RM梯度cos,是
+D6,P1-A,reward-品質 Pareto frontier,未回答,52臂衍生表,AR沿同一取捨曲線,未檢驗(資料已存在),FRS:210-276;CRR:2113,-,無,CPU 用CSV畫frontier,是
+D7,P1-A,新aggregation/限制式方法,未回答,E2候選;Study5,MC-dropout變異0.017×;懲罰無效或有害,未檢驗,NRP:82;CRR:1054-1066,-,無,數學 M5/M7 -> P3E test後才考慮pilot,-
+D8,P1-A,Mean ensemble 跨generator/配方,未回答,-,-,PENDING,NRP:22-26,-,V1E(見C5);wave28 F1/F2/F3/F4(未部署),等待,-
+E1,P1-B,EMA時間響應/記憶/初始殘留,已回答,閉式,0.99^50 殘留 0.605; u100 .366; u200 .134; 移動預算 1/10,定理,CRR:2004;CRR:2063;CRR:2005,數學,無,無,是
+E2,P1-B,raw vs EMA 的reward/獨立指標/頻譜,部分回答,EMA/raw;P3E VAL20;P3 test,位移比 0.207-0.238; EMA u100 ΔM3≈0 vs raw +0.121; raw drift 30->50 +38.5-75.2%,DESCRIPTIVE,CRR:190;CRR:226-268;FRS:52-79;CRR:2039,相關,P3E test(EMA為主結果),等待;不得以raw取代EMA主結果,是
+E3,P1-B,EMA過度保守或只是延遲,未回答,-,-,未檢驗,-,-,無,CPU 參數空間找最佳lag -> GPU推論 EMA(t) vs raw(t-k),是
+E4,P1-B,NFT old-policy EMA 是否為錨,矛盾,T10;MATH P2.7,T10 ΔFAD +35.6 ΔM3 -2.69 (abs FAD 42.33) vs P2.7 預測與正式相同,DESCRIPTIVE,CRR:190;CRR:2097;CRR:2128-2147,因果(消融)vs數學預測,無,數學修正old-policy模型 -> CPU T10 log驗證,是
+E5,P1-B,EMA decay/warm-up/更新數交互,未回答,RUB_ema09(本地無數值),-,未檢驗,SD,-,P2X_RUB_ema09_s42/43/44(PASS),數學模擬 -> 同步RUB_ema09,是
+F1,P1-C,Adaptive reference(AR/AR2),已回答,AR pi/dual/prop×3;AR2,無PASS; c振盪 max/min 1e3; δ僅4×雜訊底; AR2 pirl +0.076 NONINF; piemadb +0.555 FAIL; ctl_c3 dM3 +0.059 dFAD +0.174 NONINF,不支持;FAILED,CRR:2113;CRR:1567-1616;CSV:319-321,因果(受控訓練),P2X_AR2_ctl_pi/dual/prop_d12_s42(PASS);rep_gate_pirl/piemadb(FAIL);AR2 s43/s44(None),同步ctl結果作補充,是
+F2,P1-C,Gradient norm balancing,未回答,-,c1e-4 ref/policy ≤1.5e-4,未檢驗,CRR:1465,-,無,數學 比例目標<->等效c 推導與模擬,-
+F3,P1-C,Trust-region optimization,未回答,-,-,未檢驗,-,-,無,數學 M7 與既有c/LR曲線比對,-
+F4,P1-C,Lagrangian/primal-dual,部分回答,AR dual×3;AR2 ctl_dual,drift約束形式無PASS,不支持(drift約束),CRR:2113;SD,因果(受控訓練),"P2X_AR2_ctl_dual_d12_s42(PASS,本地無數值)",數學 頻譜約束Lagrangian -> E1 pilot(核心完成後),drift約束版不重跑
+F5,P1-C,Gradient projection,未回答,-,ref/policy cos X08 -.809 B3 -.26,未檢驗,CRR:2128-2147,-,無,數學/CPU 在B3梯度bank上離線模擬投影,-
+F6,P1-C,reward改善與品質保持取捨,部分回答,c dose;B3 test;DDPO PASS臂,"正式test B3 ΔM3 +0.2070 ΔFAD +0.462 [+0.137,+0.727] FAIL; DDPO 4 PASS臂",DESCRIPTIVE,CRR:1489-1563;CRR:104;CRR:2113,因果(劑量)+描述,無,CPU frontier(見D6),是
+F7,P1-C,Robust reward(不確定性/RC/RM重訓),部分回答,Study5;RC,"Study5 0.017×; RC O2 未過 Δr' -.189 [-.508,+.116]; LPF交互 +.304->+.277",不支持(已測形式),CRR:1054-1066;CRR:1801,因果(離線gate),無,CPU E4 重訓M3頭+C3離線gate -> 通過後pilot,RC不重跑
+F8,P1-C,資料正則(真實音訊FM loss),未回答,-,-,未檢驗,NRP:83,-,無,數學 M7 -> CPU unit/synthetic -> E3 pilot,-
+F9,P1-C,Rubric配方移植(近似/RSF/RSL/完整/容量),部分回答,Rubric近似;LOO;RSF s42,近似 M3 -3.36 FAD +13.5; LR 3e-4 單加 FAD +19.3; LoRA D 8.52>4.69>4.15>1.43,近似版否證;完整PENDING,CRR:2115;CRR:1923-1930,因果(單因素訓練),"RUB_r32a64g/k40s3/ema09_s42-44(PASS,本地無數值);RUB_base4030_ws2(FAIL);RUB_base4030_5090/smoke_full/full_pilot25_s42/full_gate(None);RSF s43(PASS);RSF_pooled_s44(ATTEMPT);RSL×9(None)",同步RUB/RSF結果,近似臂不重跑
+F10,P1-C,正則化形狀 KL vs MSE vs wMSE(REG),未回答,-,-,PENDING,CRR:1963-1983,-,P2X_REG_* 17項(None),等待,-
+G1,P2,候選特徵可得性與同期相關,部分回答,grad norm;‖v-v_ref‖²;centroid;drift,NFT grad 0.008->0.140 (max 3.92); 1.565; centroid 1645->581 HF .0072->.0001; drift MA20 .27-.48; drift_growth 0.142-0.455,DESCRIPTIVE,CRR:1195;CRR:1198;CRR:1177-1210;CRR:1754;F1:265-432;CRR:1042-1047,相關,無,CPU C4 重建全部曲線,是
+G2,P2,collapse前預測(lead time),未回答,-,-,未檢驗,-,-,無,"CPU 早期窗口特徵預測最終ΔFAD/GQ,留一run驗證",是
+G3,P2,reward與獨立指標divergence,部分回答,val curves;u640;BoN,val M3 -0.922->-0.127(u150)->-0.245; u640 M3 +0.680 CLAP -0.039 MuQ -0.069,DESCRIPTIVE,CRR:1186;CRR:992-1011;CRR:1419,相關,無,CPU 整理雙曲線 -> 缺的中間ckpt才GPU推論,是
+G4,P2,跨run/跨seed驗證,未回答,-,-,未檢驗,-,-,無,"CPU Phase2建規則,P3E/v1/wave28驗證(預先切分)",是
+H1,跨題,真人偏好vs自動指標,未回答,pair1;pick,1位聽者; S1 p=1.000; 解盲線索 NFT 7/12 Rubric 10/12; R1≈Base,PRELIMINARY,CRR:2150-2248,-,P3EL_R1/R0_s42_u200(PASS);P3EL_R2_s42_u200(None),增加聽者(非GPU),-
