@@ -383,7 +383,7 @@ The first question is whether RL against M3 produces gains that the independent 
 
 | Arm (vs Base B0) | ΔM3 (reward) | ΔCLAP | ΔFAD | ΔKL-PaSST | Δcentroid (Hz) | GQ |
 |---|---|---|---|---|---|---|
-| B1 DDPO β .04 | −0.009 [−0.076, +0.056] <!-- src: T05:2 --> | −0.0179 [−0.0296, −0.0075] <!-- src: T05:9 --> | −0.05 [−0.30, +0.17] <!-- src: T05:10 --> | −0.016 [−0.102, +0.057] <!-- src: T05:11 --> | +47 [+12, +80] <!-- src: T05:12 --> | FAIL (CLAP) |
+| B1 DDPO β .04 | −0.009 [−0.076, +0.056] <!-- src: T05:2 --> | −0.0179 [−0.0296, −0.0075] <!-- src: T05:9 --> | −0.05 [−0.30, +0.17] <!-- src: T05:10 --> | −0.016 [−0.102, +0.057] <!-- src: T05:11 --> | +47 [+12, +80] <!-- src: T05:12 --> | FAIL (CLAP; KL marginal) |
 | B2 NFT c_ref 1e-4 | +0.312 [−0.004, +0.640] <!-- src: T05:14 --> | −0.1136 [−0.1405, −0.0866] <!-- src: T05:21 --> | +5.89 [+4.15, +7.07] <!-- src: T05:22 --> | +0.523 [+0.339, +0.717] <!-- src: T05:23 --> | −1535 [−1780, −1311] <!-- src: T05:24 --> | FAIL |
 | B3 NFT c_ref 1 | +0.207 [+0.165, +0.250] <!-- src: T05:26 --> | +0.0071 [−0.0010, +0.0151] <!-- src: T05:33 --> | +0.46 [+0.14, +0.73] <!-- src: T05:34 --> | +0.019 [−0.030, +0.073] <!-- src: T05:35 --> | −197 [−227, −170] <!-- src: T05:36 --> | FAIL (FAD, KL) |
 
@@ -414,7 +414,7 @@ All 11 original-NFT evaluations on D100 in the master table are GQ FAIL: 9 at s4
 
 ### 5.3 DDPO: close to Base, not better
 
-- **B1 vs Base: GQ FAIL.** The CLAP lower bound is −0.0296; FAD and KL-PaSST changes are not significant; the M3 change is ≈ 0 (table §5.1). <!-- src: T05:2,9-11 -->
+- **B1 vs Base: GQ FAIL** on two bounds: the CLAP lower bound is −0.0296, and the KL-PaSST upper bound (+0.057) marginally exceeds +0.05. The FAD and KL-PaSST changes are not significant, and the M3 change is ≈ 0 (table §5.1). <!-- src: T05:2,9-11 -->
 - **On D100** (five seeds, dev level only): GQ PASS 2/5 (s43, s44), mainly through KL-PaSST improvements (−0.078 / −0.096), not a reward rise. Each is a single-seed A. <!-- src: FRS:337; PCC:221 -->
   - s44 carries a low-pass flag: centroid −11 % vs Base. <!-- src: PCC:221 -->
 
@@ -773,7 +773,7 @@ alavi2026hackable, asonitis2026limits, bai2025dragon, black2023ddpo, chen2024dlp
   - 1.5 DDPO 40–43 % (5 seeds + 1 replicate);
   - v1 DDPO (V1D) 50–58 %;
   - NFT c 1e-4 0.1–4.3 %.
-- **Where.** Inactive coordinates concentrate in cross-attention v / k LoRA-A matrices (95–96 %). <!-- src: MR:603 -->
-- **Fit-free check (L3b).** It predicts 1.5 DDPO's d²/d_n² at .766–.777 against a measured .743–.762, so all six runs are over-predicted by 0.6–3.9 %. That leaves ≤ ≈ 4 % for KL or other extra shrinkage. <!-- src: MR:605 -->
+- **Where** (1.5 DDPO s42). Inside the cross-attention v / k LoRA-A matrices, 95–96 % of coordinates are below 10ε. Together these two matrices hold only about 32 % of all such coordinates. <!-- src: MR:603 -->
+- **Fit-free check (L3b).** It predicts 1.5 DDPO's d²/d_n² at .766–.777 against a measured .743–.762, so all six runs are over-predicted by 0.6–3.9 %. A follow-up analysis of this account is under review; not relied on. <!-- src: MR:605 -->
   - **This account was proposed after review, not preregistered.**
   - It under-predicts V1D. <!-- src: MR:606; MR:631 -->

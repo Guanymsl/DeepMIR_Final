@@ -136,7 +136,7 @@ Evidence levels follow §0. "Table/figure" lists an existing output path, or **N
 | Raising M3 by selection (BoN) does not lower CLAP; NFT moves in a direction BoN does not take | DESCRIPTIVE | D100 | `notes/expr4_phase2_report/assets/figures/d_x06_bon.png` |
 | NFT moves in 14/14 displacement features (louder, compressed, fade gone, less diverse) | measurement | D100 / test100 | NEW from `notes/cpu_analysis_20261222/results/moves_elsewhere.csv` |
 | ΔFAD tracks loudness / crest / HF; a link with ΔM3 is not supported | correlation | D100 cells | NEW from `notes/cpu_analysis_20261222/results/c5_spearman.csv` |
-| DDPO (B1) is near Base, but GQ FAIL on the CLAP bound | single seed | test100 | same test100 table |
+| DDPO (B1) is near Base, but GQ FAIL on the CLAP bound and, marginally, the KL-PaSST bound (upper +0.057 vs +0.05) <!-- src: expr4/phase3/tables/table05_paired_deltas.csv:9,11 --> | single seed | test100 | same test100 table |
 
 - **Waiting:**
   - [PENDING: test100 P0-A replication (CPU job t6) and t7 feature refresh; ran on the lab 12/22 ~14:15Z per `notes/cpu_analysis_20261222/CPU_ANALYSIS_RESULTS.md:103`, not yet synced to notes]. <!-- src: notes/RESEARCH_HANDOFF_LATEST.md:435 -->
@@ -150,7 +150,7 @@ Evidence levels follow §0. "Table/figure" lists an existing output path, or **N
 | T6: Adam is scale-invariant, so the 9.9× gradient-norm gap barely matters | theorem + measurement | — |
 | Same-unit drift gap NFT/DDPO = 6.9× [2.5, 19.1] (run level); per seed 3.3–10.9 | measurement with CI | NEW from `expr4/math_analysis/results/q1_gap_uncertainty.json` |
 | The isotropic KL pull k = 26.9 (Phase 1 M1-D) is inconsistent with checkpoint data | refuted for that k (weaker pull not excluded) | ladder table `expr4/math_analysis/results/q1_ladder.json` |
-| DDPO parameter drift ≈ AdamW noise floor; 40–43 % of 1.5 DDPO coordinates eps-limited; cross-attention v/k LoRA-A matrices 95–96 % inactive | measurement; the eps account is **post hoc** | NEW from `expr4/math_analysis/real/data/adam_state_probe.json` |
+| DDPO parameter drift ≈ AdamW noise floor; 40–43 % of 1.5 DDPO coordinates eps-limited; inside the cross-attention v/k LoRA-A matrices 95–96 % of coordinates are eps-limited (these two matrices hold ≈ 32 % of all eps-limited coordinates) <!-- src: notes/math_analysis_20261222/MATH_RESULTS.md:603 --> | measurement; the eps account is **post hoc** | NEW from `expr4/math_analysis/real/data/adam_state_probe.json` |
 | NFT drift concentrated at high noise (t = .92), DDPO at low noise (t = .14) | measurement | timestep table, `notes/math_analysis_20261222/MATH_RESULTS.md:616–622` |
 | B3: reference / policy gradient ratio ≤ .016 % for NFT c 1e-4 | DESCRIPTIVE | `notes/expr4_phase2_report/assets/figures/e_b3_gradients.png`, `assets/b3_ddpo/fig_b3_*.png` |
 
