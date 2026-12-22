@@ -1,0 +1,116 @@
+{
+ "C1_gaussian": {
+  "growth_x1.3|1e-06": {
+   "U2_stat_over_truth": 0.905148,
+   "U3_seg_over_truth": 1.00197,
+   "frac_clipped": 0.0
+  },
+  "growth_x1.3|1e-07": {
+   "U2_stat_over_truth": 0.916445,
+   "U3_seg_over_truth": 1.00065,
+   "frac_clipped": 0.0
+  },
+  "lora_A_like|1e-06": {
+   "U2_stat_over_truth": 0.676264,
+   "U3_seg_over_truth": 0.999336,
+   "frac_clipped": 0.0
+  },
+  "lora_A_like|1e-07": {
+   "U2_stat_over_truth": 0.723383,
+   "U3_seg_over_truth": 0.998339,
+   "frac_clipped": 0.0
+  },
+  "stationary|1e-06": {
+   "U2_stat_over_truth": 0.99908,
+   "U3_seg_over_truth": 1.00249,
+   "frac_clipped": 0.0
+  },
+  "stationary|1e-07": {
+   "U2_stat_over_truth": 0.998677,
+   "U3_seg_over_truth": 1.00105,
+   "frac_clipped": 0.0
+  }
+ },
+ "C2_student_t3": {
+  "growth_x1.3|1e-06": {
+   "U2_stat_over_truth": 0.907868,
+   "U3_seg_over_truth": 1.004,
+   "frac_clipped": 0.0
+  },
+  "growth_x1.3|1e-07": {
+   "U2_stat_over_truth": 0.910048,
+   "U3_seg_over_truth": 0.986766,
+   "frac_clipped": 0.0
+  },
+  "lora_A_like|1e-06": {
+   "U2_stat_over_truth": 0.690293,
+   "U3_seg_over_truth": 0.989592,
+   "frac_clipped": 0.0
+  },
+  "lora_A_like|1e-07": {
+   "U2_stat_over_truth": 0.732101,
+   "U3_seg_over_truth": 0.969774,
+   "frac_clipped": 0.0
+  },
+  "stationary|1e-06": {
+   "U2_stat_over_truth": 0.995592,
+   "U3_seg_over_truth": 1.00906,
+   "frac_clipped": 0.0
+  },
+  "stationary|1e-07": {
+   "U2_stat_over_truth": 0.985023,
+   "U3_seg_over_truth": 0.99204,
+   "frac_clipped": 0.0
+  }
+ },
+ "C3_round_variability": {
+  "ddpo_s42_formal": {
+   "cv_round": 0.776695,
+   "d2_round_over_segconst|1e-06": 1.03952,
+   "d2_round_over_segconst|1e-07": 1.02122
+  },
+  "ddpo_s43": {
+   "cv_round": 0.725406,
+   "d2_round_over_segconst|1e-06": 1.01654,
+   "d2_round_over_segconst|1e-07": 0.996805
+  },
+  "ddpo_s44": {
+   "cv_round": 0.804236,
+   "d2_round_over_segconst|1e-06": 1.05326,
+   "d2_round_over_segconst|1e-07": 1.03143
+  },
+  "ddpo_s45": {
+   "cv_round": 0.796238,
+   "d2_round_over_segconst|1e-06": 1.00036,
+   "d2_round_over_segconst|1e-07": 0.967722
+  },
+  "ddpo_s46": {
+   "cv_round": 0.780013,
+   "d2_round_over_segconst|1e-06": 1.00895,
+   "d2_round_over_segconst|1e-07": 0.988547
+  }
+ },
+ "n_coords": 100000,
+ "seconds": 197.93,
+ "summary": {
+  "C3_ratio_range": [
+   0.967722,
+   1.05326
+  ],
+  "U2_over_truth_lora_A_like": [
+   0.676264,
+   0.723383,
+   0.690293,
+   0.732101
+  ],
+  "U3_over_truth_gauss": [
+   0.998339,
+   1.00249
+  ],
+  "U3_over_truth_t3": [
+   0.969774,
+   1.00906
+  ],
+  "verdict": "the replay is unbiased to a few % under these checks, so the 25-27 % U3 residual is not a replay artefact of segment solving, heavy-tailed v_hat noise or round-to-round scale variability"
+ }
+}

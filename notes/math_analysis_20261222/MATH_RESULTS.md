@@ -697,3 +697,395 @@ python expr4/math_analysis/q1_gap_uncertainty.py   # 約 35 秒
 python expr4/math_analysis/q1_ladder.py            # 約 20 秒
 ```
 `run_all.py` 已加入 `q1_gap_uncertainty` 與 `q1_ladder`（只讀已 commit 的 `real/data/`；`adam_state_probe.json` 直接複製自實驗室輸出；它需要實驗室的 state.pt，無法在本機重新產生，約 130 秒、≤ 3 GiB）。pytest 需要同一 commit 的 `temporal_nft/`（Phase 1 的 NFT loss 測試會 import）。
+
+## Phase 3：epsilon 機制
+
+（2026-12-22 第三階段。所有實證數字都來自實驗室 CPU 上唯讀讀取的既有 checkpoint（AdamW 的 `exp_avg`、`exp_avg_sq`、`step` 與 LoRA 張量）與 `training_log.csv`，沒有新訓練，沒有用 GPU。XM、REG 的 checkpoint 一律不讀（程式內有 assert）。test100 沒有用到；只用 D100 與訓練記錄。程式：`real/eps_probe.py`、`real/adam_sim_measured.py`、`real/gradscale_log.py`、`real/slim_p3.py`、`p3_eps_mechanism.py`、`xm_score.py`；資料 `real/data/eps_probe_slim.json`、`adam_sim_measured.json`、`gradscale_log.json`；結果 `results/p3_eps_mechanism.json`。）
+
+涵蓋 26 個 run（皆為既有、已完成者）：
+
+| 族 | run | 用途 |
+|---|---|---|
+| 1.5 DDPO β .04 | s42 formal、s43、s44、s45、s46（＋同 seed replicate R04） | 主體 |
+| 1.5 DDPO β .02 | `P2_DDPO_kl02`（s42）、`kl02_s43`、`kl02_s44`、`b02_s45`、`b02_s46` | 同 seed 配對，量 β 效應 |
+| 1.5 DDPO 不同 lr | 3e-4、1e-4、4e-5（s42，β .04） | lr 外推、雙線性檢驗 |
+| 1.5 NFT | c 1e-4：formal、R03、s43、s44；強 reference：Q4 high strong s43、s44 | 對照 |
+| v1 | DDPO s42–s44；NFT formal s42–s44 | 跨 backbone |
+
+### P3-0. XM 計分器（優先項，先 commit）
+
+- `expr4/math_analysis/xm_score.py`，**獨立的第一個 commit 784f2e9**。它照 2fab3da 中 `XM_EPS_PREREG.md` 的原文計分，門檻全部寫死。
+- `tests/test_xm_score.py` 檢查兩件事：
+  - 工作樹中的預註冊檔與 2fab3da 的 blob f2aee87 逐位元相同；
+  - 每個常數與門檻都等於檔案中的數字（以 regex 從原文抽出比對）。
+- 規則照原文：
+  - 每個 seed 依 §3 表格分類；≥ 2/3 seed 同類才判定；只有 2 個 seed 時需 2/2；否則 PENDING（待決）。
+  - (b)–(e) 只標記，不改判定。
+  - 預註冊表沒有涵蓋「ρ ≥ 1.20 但 $d\notin[19.5,21.9]$」這一格。程式把它標為 UNCLASSIFIED，不判讀。
+  - optimizer（eps、lr、step、betas）、N 或 `kl_beta` 與預註冊不符的 seed 會被排除並列出。
+  - 只計 `STATUS.json` 為 PASS 的 item。
+- **XM 目錄不存在的唯讀檢查。** 2026-12-22T14:59:21Z（叢集時鐘）：`ext/P2_XM_*` 0 個、`ext/P2X_REG_*` 0 個；佇列中沒有名稱含 XM 或 REG 的 job。
+- **量測路徑自我檢查（`--formal-check`，15:25Z）。** 同一支程式量 formal DDPO s42／s43／s44，得 ρ = .9863／.9696／.9768；預註冊值為 .987／.970／.977，差 ≤ .0007。
+- 一處文字差異（不影響判定）：預註冊寫 $\hat\kappa=.181\,E_i[\sqrt{\phi_i}]$，.181 是未校正的 MC consistency；`q1_ladder.py` 用 $\kappa_0=.1833$。計分器照原文用 .181，並在輸出中註明。(e) 只報告，不影響判定。
+
+### P3-1. 離線 eps 敏感度（一步反事實）
+
+**定義。** 對每個 checkpoint 重算 $u(\epsilon')=\hat m/(\sqrt{\hat v}+\epsilon')$，$\epsilon'\in\{0,10^{-10},10^{-9},10^{-8}(\text{實際}),10^{-7},10^{-6}\}$。
+- $\hat m$、$\hat v$ 依存下的 step 做 bias correction，與 torch AdamW 相同。
+- $\epsilon'=0$ 時令 $\sqrt{\hat v}=0$ 的座標 $u=0$。實測這類座標為 0 個。
+
+**能預測與不能預測的。**
+- 能預測：在動量固定時，下一步更新的大小與方向。
+- 也能做走路長度的估計（【近似】）：假設梯度序列不變，用 L3b 的 $\sqrt{\Phi(\epsilon')/\Phi(\epsilon)}$，或用 P3-2 的模擬重播。
+- 不能預測：
+  - 回饋。eps 改變 → A 動得不同 → B 的梯度 $\propto A$ 改變；B 動得不同 → A 的梯度 $\propto B$ 改變（P3-3）。
+  - policy 改變後 reward／advantage 分布的變化。
+  - 輸出音樂的變化。
+- 所以這是機制上的敏感度，不等於「用另一個 eps 重訓會得到的結果」。
+
+**【實證】結果（r200；1.5 DDPO β .04 為 5 seed 的範圍）。** 以下比例都是相對實際 $\epsilon'=10^{-8}$。
+
+| | ε′ = 0 | 1e-10 | 1e-9 | 1e-7 | 1e-6 |
+|---|---|---|---|---|---|
+| 1.5 DDPO：$\lVert u\rVert$ 比 | 1.13–1.15 | 1.12–1.14 | 1.11–1.13 | .63–.66 | .22–.26 |
+| 1.5 DDPO：cos(u, u_actual) | .988–.990 | .988–.991 | .991–.993 | .950–.954 | .75–.77 |
+| 1.5 DDPO：$\sqrt{\hat v}<\epsilon'$ 的比例 | 0 | ≤ .0003% | ≤ .003% | 40.5–42.8% | 93–94% |
+| 1.5 DDPO：走路長度比（L3b 重加權） | 1.15 | 1.14–1.15 | 1.12–1.13 | .65–.66 | .26–.27 |
+| 1.5 DDPO：走路長度比（P3-2 分段模擬重播，5 seed） | 1.16–1.17 | 1.16–1.17 | 1.14 | .63–.64 | .24–.25 |
+| 1.5 NFT c1e-4：$\lVert u\rVert$ 比 | 1.006–1.017 | — | 1.005–1.015 | .91–.96 | .64–.80 |
+| v1 DDPO：$\lVert u\rVert$ 比 | 1.25–1.27 | 1.23–1.25 | 1.18–1.19 | .67–.68 | .30–.33 |
+| v1 DDPO：cos | .934–.944 | .947–.953 | .970–.973 | .93 | .72–.74 |
+| 1.5 DDPO lr 4e-5–3e-4：$\lVert u\rVert$ 比 | 1.23–1.65 | — | 1.19–1.42 | .51–.57 | .16–.19 |
+
+- **eps 在實際值附近是個溫和但遍及 40% 座標的收縮，不是凍結。**
+  - $\sqrt{\hat v}<10\epsilon$ 的座標（1.5 DDPO 40.5–42.8%）承擔了實現漂移 $\lVert\theta_{200}-\theta_0\rVert^2$ 的 32.5–34.3%。
+  - 真正被壓住的 $\sqrt{\hat v}<\epsilon$ 座標（1.9–2.6%）只承擔 0.4–0.5%。
+  - 去掉 eps（ε′ → 0），更新長度只增加 13–15%，方向幾乎不變（cos .99）。
+  - 加大到 1e-6 則 94% 的座標進入 eps 主導，更新縮到 1/4。
+- **【實證】分組（5 seed 平均）。** ε′ = 0 時的 $\lVert u\rVert$ 比：
+  - A/cross/v 1.68、A/cross/k 1.33、A/cross/o 1.21；
+  - B/self/o、B/self/v 1.01；
+  - 逐層的 A 為 1.09–1.25，最淺的 L0 與最深三層（L21–23）影響最小（1.09–1.11）。
+- NFT 對 eps 幾乎不敏感（≤ 1.7%）。v1 DDPO 比 1.5 DDPO 更敏感（ε′ = 0 時 1.25–1.27 倍，cos .93–.94）。
+
+### P3-2. 統一模型：eps、梯度尺度非平穩、KL／restoring pull、SNR 與 drift
+
+**模型（每座標 $i$；【近似】）。**
+$$E[\Delta\theta_i^2]\approx\eta^2\,\mathcal W_i\big(\{\sigma_{i,k}^2\},\epsilon\big)\;F(x_i)\;+\;\text{(相干項)},\qquad F(x)=\frac{1-e^{-2x}}{2x},\quad x_i=\frac{\eta\,h\,T}{\sqrt{\hat v_i}+\epsilon}$$
+- $\mathcal W_i$ 是 AdamW 在零均值高斯梯度下 200 步的漫步長度，取決於：
+  - 該座標分段（0–50、50–100、100–150、150–200）的梯度功率 $\sigma_{i,k}^2$；
+  - 真實的 β1、β2、eps、lr、wd。
+- **【實證】** $\sigma_{i,k}^2$ 由 r50／r100／r150／r200 的 $\hat v_i$ 解 EMA 的下三角方程式得到，負值截為 0。實測截斷比例為 0。
+  - 這一項同時包含 eps（座標尺度相對 eps）與梯度尺度的非平穩：$\hat v$ 落後於上升中的梯度時，$|u|$ 偏大。
+  - 以 20% 的座標子樣本逐座標模擬（`adam_sim_measured.py`）。
+- $F(x)$ 是 OU 型 restoring pull 對雜訊漫步的收縮。拉力率經 Adam 正規化：$\lambda=\eta h/(\sqrt{\hat v}+\epsilon)$。
+- **擬合項只有 $h=h_0+h_1\beta$ 的兩個常數**，只用 s42 的 β .04／.02 配對擬合（恰好識別）。$\sqrt{\hat v}$ 取各 run r200 所有 LoRA 張量中位數的中位數（實測）。
+- **timestep 加權**只經由每輪梯度功率的組成進入 $\mathcal W$。Phase 2 L4h 的 timestep 混合 MC 顯示 $c_n$ 只變 ≤ 6%，所以在參數層級是小項；它對輸出層級的影響很大（Q1-5），但不在本模型內。
+- **相干項（訊號）。**
+  - 1.5 DDPO 無法識別。P3-2c 顯示，DDPO 的動量超額一致性 $s^2$ 由非平穩落後即可產生。
+  - NFT 的相干項很大，不在本模型內。
+
+**模擬器本身的偏差校準（【模擬】，`p3_replay_calibration.py`，n = 100,000 座標，固定 seed；結果 `results/p3_replay_calibration.json`）。**
+- 涵蓋三種功率軌跡（平穩；×1.3 成長；A 型線性成長，即功率 ∝ ‖B‖² 從 0 線性長大）與兩種座標尺度（1e-6 無 eps 影響；1e-7 ≈ 1.5 DDPO 的 $\sqrt{\hat v}$ 中位數，eps 影響區）。
+
+| 檢查 | 做法 | 結果 |
+|---|---|---|
+| C1 分段解＋重播，高斯梯度 | 用已知分段功率產生 r50–r200 的 $\hat v$，解回分段（`solve_segments`）再重播 | U3／真值 .998–1.002，截斷比例 0 |
+| C2 同上，Student-t(3) 梯度（單位變異數，重尾） | 同上 | U3／真值 .970–1.009 |
+| C3 逐輪梯度尺度起伏 | 以 5 個 1.5 DDPO β .04 run 實際的逐輪 grad_norm（逐輪 CV .73–.80）調制共同尺度，對照同序列的分段常數功率 | $d^2$ 比 .97–1.05 |
+| （U2 的偏差） | 只用 r200 的 $\hat v$ 做平穩重播 | A 型成長時 .68–.73，×1.3 成長時約 .91 |
+
+- 結論：分段重播（U3）在這三種情形下偏差都在幾 % 以內，所以 U3 的 25–27% 殘差不是解分段、重尾 $\hat v$ 雜訊或逐輪起伏造成的假象。
+- 沒有檢查的情形：座標之間相關、逐座標（而非共同）的逐輪起伏、梯度在時間上的自相關。
+
+**階梯（ρ = 實測／預測；表內為各族的平均 |ln ρ|；U0–U3 都沒有擬合常數）。**
+
+| 階 | 內容 | 1.5 DDPO β .04（5） | β .02（5） | lr 族（3） | v1 DDPO（3） | NFT c1e-4（4） | NFT 強（2） |
+|---|---|---|---|---|---|---|---|
+| U0 白雜訊地板 | $d_n^2=c_n\eta^2TN$ | .283 | .207 | .568 | .288 | 1.61 | .158 |
+| U1 = L3b | $\overline{E_i[\phi_i]}/.980$（4 個 checkpoint 平均） | **.023** | .044 | .060 | .245 | 1.64 | .199 |
+| U2 平穩重播 | 逐座標尺度＝r200 的 $\hat v$ | .070 | **.018** | **.008** | **.144** | 1.61 | .190 |
+| U3 分段重播 | 逐座標分段功率（eps＋非平穩） | .298 | .257 | .125 | .239 | **.97** | **.026** |
+| U3 × F（U4，2 個擬合常數） | ＋Adam 正規化 restoring pull | 擬合 s42；其餘 seed 見下 | | | | — | — |
+
+**【實證】ρ 的各 run 值。**
+- 1.5 DDPO β .04：U1 .962–.994；U2 .918–.945；U3 .734–.748。
+- β .02：U1 1.016–1.086；U2 .969–1.027；U3 .757–.790。
+- lr 3e-4／1e-4／4e-5：U1 1.053／1.074／1.060；U3 .806／.901／.945。
+- v1 DDPO：U1 1.19–1.45；U3 .74–.82。
+- NFT c1e-4：U3 1.87–3.01。
+- NFT 強：U3 .956／.993。
+
+**P3-2a.【實證＋近似】Phase 2「eps 解釋那 24%」需要修正：L3b 的幾 % 吻合是兩個方向相反的效應互相抵消。**
+- 經校準的純雜訊重播（U3）已經把 eps 與量到的梯度尺度非平穩都算進去。真實 DDPO 的漂移仍比 U3 短 25–27%（β .04，5 seed：ρ_U3 .734–.748）。
+- L3b 的 4 點平均 φ 沒有包含非平穩落後效應。U3 與 L3b 的差距 ρ_U1/ρ_U3 為 1.30–1.34（5 seed），也就是非平穩落後使 $d^2$ 增加約 30–34%，而這部分正好抵消了 restoring 收縮。
+  - 【假說，部分支持】非平穩主要來自 LoRA-A：A 的梯度 ∝ ‖B‖（P3-3 定理），B 從 0 長大，所以 A 的梯度功率一路上升、$\hat v_A$ 一路落後。
+  - 校準中「A 型線性成長」的功率軌跡讓平穩重播低估到 .68–.72，與 U2/U3 的差距方向一致。
+  - 逐組的 A／B 分解沒有做。
+  - Phase 2 Q1 寫「梯度尺度只略升，所以那 24% 不是 $\hat v$ 落後造成的」。這句話仍然成立，因為落後讓漫步變長、不是變短；但它漏掉了落後的放大效應。
+- 因此 1.5 DDPO 的 $d^2/d_n^2=.756$（s42）應分解為三個因子：
+
+| 因子 | 對 $d^2$ 的作用 | 來源 | 性質 |
+|---|---|---|---|
+| eps | 約 ×.77 | Φ/.980 | 量測 |
+| 梯度尺度非平穩 | 約 ×1.30–1.34 | U3/U1 | 量測輸入＋模擬 |
+| restoring 收縮 | 約 ×.73–.75 | U3 殘差（ρ_U3） | 殘差，非獨立量測 |
+
+  三者乘積 .766 × 1.329 × .742 = .756。
+- Phase 2 寫「留給 KL 或其他額外收縮的空間約 ≤ 4%」（Q1-A3），應撤回，改為：
+  - eps 是一個真實、量得到的收縮：$d^2$ 約 ×.74–.77；ε′ → 0 的走路長度比 1.15–1.17。
+  - 還有一個約 25% 的額外收縮。
+  - 兩者都有，但後者被非平穩效應遮住。
+- 「額外收縮」不一定是拉力。長時間尺度上負自相關的梯度也會縮短漫步，在 $d$ 上兩者無法區分。
+  - 短時間尺度（約 10 步的動量窗）的實測 $\bar\kappa$ 不低於重播（P3-2c），所以不是短時間的反向修正。
+  - U4 把它寫成拉力，是一個模型選擇。
+
+**P3-2b.【實證】β 效應存在，且集中在 v／o 投影（KL 的拉力作用在輸出敏感的子空間）。**
+- **同 seed 配對（同 θ0、同取樣雜訊；權重空間 cos .35–.64）的 ρ 比值（β .02／β .04）。** 5 個 seed 全部 > 1：
+  - U1：1.04–1.11；
+  - U3：1.02–1.07。
+- **【近似】β 項的保留檢驗（擬合 s42，測 s43–s46）。** 模型 $\rho\propto e^{-k\beta}$ 對 U1 的配對比值：
+  - 預測誤差 |ln| .025；
+  - 不含 β 項時為 .069。
+  - 改善 .044，通過 Phase 2 的保留規則（≥ .02）。
+  - 對 U3 的改善為 .037 → .022（.015），未達 .02。
+- **【實證】分組（U3 的逐組實測／預測，β .02 對 β .04 的配對比值，5 seed）。**
+  - A/self/o、A/self/v、A/cross/o、A/cross/v：1.10–1.12，5/5 seed > 1；
+  - B/self/o、B/self/v：1.05–1.06，5/5；B/cross/o 1.04，5/5；B/cross/v 1.01，3/5；
+  - q／k 各組：.99–1.05。只有 B/self/k（1.02）是 5/5，其餘 1–4/5。
+  - v／o 的 A 組本身也走得比純雜訊重播短得多（β .04，ρ_U3 的 5 seed 平均）：A/self/o .50、A/cross/o .55、A/self/v .57、A/cross/v .60。
+  - q／k：A/cross/k .67、A/cross/q .71、A/self/q .81、A/self/k .86；B 的 q／k 組 .86–.92。
+  - 收縮最多的 4 組正好是 β 效應最大的 4 組。
+- **判讀。**
+  - KL 測的是 transition 的 velocity 差，對直接改變輸出的 v／o 路徑敏感；q／k 只透過注意力分布間接影響輸出。
+  - 這是 Phase 2「拉力只作用在輸出敏感子空間」這個【假說】的第一個直接證據（相關，不是因果）。
+  - 拉力只作用在少數方向，所以總參數距離只受小幅影響。
+
+**P3-2c.【實證＋模擬】DDPO 的動量超額一致性可由非平穩性產生；DDPO 沒有可偵測的相干訊號。**
+- U3 純雜訊重播在 r200 給出 $\bar\kappa$ .175–.188、$s^2$ .015–.025（1.5 DDPO β .04）。實測為 $\bar\kappa$ .165–.222、$s^2$ .008–.057（R04 .067）。
+- 落後效應：最近的梯度比 $\hat v$ 的歷史平均大，$\hat m^2/\hat v$ 就大於白雜訊值 $b=(1-\beta_1)/(1+\beta_1)$。
+- Phase 2 讀作「超出部分與正的 $s^2$ 相符」的現象，平均而言不需要訊號；但個別 seed 的實測散布（s45 .057）大於重播。
+- NFT 則不同。s42 的實測 $\bar\kappa$ .665（重播 .327）、$s^2$ .66（重播 .12），是真正的相干訊號。但 NFT s43 的 $\bar\kappa$ .279 與重播 .279 相同，表示該 seed 的「高一致性」全由非平穩造成；它的漂移超額（ρ_U3 3.0）是長時間尺度的相干漂移，不在 10 步的動量窗內。
+
+**P3-2d.【近似】U4（Adam 正規化 restoring pull，2 個擬合常數）的樣本外檢驗。**
+- **擬合值（只用 s42 的 β .04 與 .02）。** $h_0=2.71\times10^{-7}$、$h_1=1.90\times10^{-6}$。β .04 時拉力中 β 的份額為 22%。
+- **測試：U3 的 ρ，預測／實測的平均 |ln 誤差|。**
+
+| 測試集 | 加 pull | 不加 pull | 判讀 |
+|---|---|---|---|
+| 1.5 DDPO 其他 seed（s43–s46，β .04 與 .02，8 個 run） | .018 | .279 | — |
+| lr 族（s42 的 lr 3e-4、1e-4、4e-5；15 倍 lr 範圍外推） | .024 | .125 | — |
+| v1 DDPO（跨 backbone） | .227 | .239 | **不轉移**；v1 的 $h$ 與 1.5 不同，或 v1 有另一項 |
+
+- **重要限制：** $h_0$（與 β 無關、佔 78% 的拉力）**來源未識別**。
+  - 候選：policy-gradient 目標在權重空間的曲率；LoRA 雙線性造成的梯度與參數相關；reward 正規化的自洽效應。
+  - 都未檢驗，屬【假說】。
+  - 本模型只說明「有一個 Adam 正規化、與 lr 一致的拉力」，不說明它是什麼。
+- **【近似，非預註冊】XM 的探索性預報（寫於任何 XM 結果存在之前；不改 XM_EPS_PREREG.md 的任何門檻，也不參與其判定）。**
+  - U4 預報：預註冊量 ρ_XM ≈ 1.05／1.03／1.03（s42／s43／s44），落在預註冊的「(1.02, 1.10] 部分支持」格。
+    - 算法：ρ_U1(formal) × F(x_XM)/F(x_formal)。
+    - 假設：XM 的 Φ 與非平穩因子和 formal 相同。這個假設不成立時預報失效。
+    - 這個測試是 β 方向的外推（擬合只用了 β .02、.04）。
+  - 若改用 U1 上的 $e^{-k\beta}$ 外推，為 1.08–1.12（k 取 s42 擬合值 1.08–1.10，取 5 seed 平均 1.10–1.12）；線性外推為 1.10–1.11。
+  - 所以模型形式造成的範圍是 [1.03, 1.12]，跨過 1.10 的分界。
+  - 若 XM 落在 [.93, 1.02]，表示 β 項在 β → 0 端飽和得比 U4 更快；若 ≥ 1.20，表示 U4 錯誤。
+
+### P3-3. 為什麼 eps 主導的座標集中在 cross-attention v／k 的 LoRA-A
+
+**【定理】（LoRA 的梯度結構；條件：$y=W_0x+sBAx$，梯度只經由 $BA$ 進入）。**
+- $\partial L/\partial A=s\,B^\top\sum_n\delta_nx_n^\top$，$\partial L/\partial B=s\sum_n\delta_n(Ax_n)^\top$，其中 $\delta_n=\partial L/\partial y_n$。
+- 推論 (i)：$B_0=0$（本研究所有 run 都是，`B0_all_zero` = true）時，第 1 步 A 的梯度恰為 0，所以 $u_A=0/(0+\epsilon)=0$。A 只在 B 離開 0 之後才開始動。
+- 推論 (ii)：若 $\delta$ 與 $x$ 獨立、$E[\delta\delta^\top]\propto I$、$E[xx^\top]\propto I$，則每座標平均梯度功率比為
+  $$\overline{v_A}/\overline{v_B}=\lVert B\rVert_F^2/\lVert A\rVert_F^2 .$$
+  一般情形還要乘上對齊因子 $\kappa_\delta/\kappa_x$：B 的欄對齊 $\delta$ 的高變異方向程度，除以 A 的列對齊 $x$ 的高能量方向程度。
+- 推論 (iii)：同一 $x$ 下，$E[(\partial L/\partial A)_{rj}^2]$ 近似可分解為「列因子 × 欄因子」，欄因子來自輸入通道 $j$ 的能量。B 則可分解為「輸出通道因子 × rank 因子」。
+
+**【實證】檢驗（r200；$\hat v$ 的時間平均用 β2 權重對 $\lVert B_t\rVert^2$ 在 checkpoint 間做線性內插）。**
+
+1. **雙線性比值。** $\log_{10}$（實測 $\overline{v_A}/\overline{v_B}$ ÷ 等向預測 $\langle\lVert B\rVert^2\rangle/\lVert A\rVert^2$）的模組中位數：
+   - 1.5 DDPO β .04（5 seed）在 r200 為 .05–.11，即實測為預測的 1.1–1.3 倍；r50 時為 .42–.48。
+   - v1 DDPO 在 r200 為 .04–.06，r50 為 .53–.60。
+   - NFT c1e-4 在 r200 為 .72–.98（5–10 倍），v1 NFT .44–.66。
+   - lr 較小的 DDPO（B 較小）在 r200 仍高：lr 3e-4 .46，1e-4 .77，4e-5 .83。
+   - 判讀：DDPO 在 B 長大後接近等向預測；B 還小時（早期、小 lr）與 NFT 遠高於預測，表示 B 對齊 $\delta$ 的系統成分（【假說】，未檢驗）。
+2. **lr 縮放（s42，β .04，lr 4e-5／1e-4／3e-4／6e-4）。**
+   - $\overline{v_A}\propto\eta^{1.87}$，$\lVert B\rVert^2\propto\eta^{2.06}$，$\overline{v_B}\propto\eta^{0.35}$。
+   - A 的 $\sqrt{\hat v}<10\epsilon$ 比例依序為 99%／94%／73%／53%。
+   - 符合「A 的梯度 ∝ ‖B‖，而 ‖B‖ ∝ η」：lr 越小，A 越被 eps 壓住。
+   - 單一 seed；這個方向是我在看資料前於工作筆記中推得的，但沒有事先 commit，視為事後。
+3. **哪些模組的 A 被 eps 壓住。**
+   - 以 $\tfrac12\log_{10}(\overline{v_B}\langle\lVert B\rVert^2\rangle/\lVert A\rVert^2)$ 作為 A 的預測梯度水準，對 A 的 $\sqrt{\hat v}<10\epsilon$ 比例做模組間 Spearman：1.5 DDPO −.90 至 −.91（5 seed），v1 DDPO −.91 至 −.93，NFT c1e-4 −.42 至 −.66。
+   - 結論：A 被壓住的程度由「該模組的梯度水準（$\overline{v_B}/\lVert A\rVert^2$）× $\lVert B\rVert/\lVert A\rVert$」決定。
+   - cross-attention k／v 的 B 本身也被壓住（5 seed 平均：B/cross/k 62%、B/cross/v 72% 的座標 $<10\epsilon$），表示經由 text 條件路徑回傳的梯度最小。再乘上雙線性的 $\lVert B\rVert/\lVert A\rVert<1$，A 就落到 eps 以下：A/cross/k 93%、A/cross/v 96%。
+   - self o／v 的梯度最大：B 0–.04%、A 2–4%。
+4. **同一矩陣中「哪些座標」被壓住：由輸入通道決定。**
+   - 對 $\log_{10}\sqrt{\hat v}$ 做二因子分解：A 的欄（輸入通道）解釋 59–97% 的變異，列（rank）只解釋 2–37%；B 的列（輸出通道）解釋 59–91%（1.5 DDPO）。NFT、v1 類似。
+   - A 的欄剖面，即輸入通道上 $\log_{10}\sqrt{\hat v}$ 的平均（1.5 DDPO β .04，5 seed 平均）：
+     - 同輸入的模組相關高：cross k vs cross v .75（輸入同為 encoder states）；cross k 跨層 .68；self q vs self k .80；self k vs self v .47。
+     - 不同輸入的模組相關約 0：cross k vs 同層 self q −.006，是負對照。
+     - 跨 run 可重現：DDPO 不同 seed .93；DDPO vs NFT .48；NFT 不同 seed .72。
+   - v1：self q vs k .97，cross k vs self q −.009。
+   - 結論：被 eps 壓住的是那些「輸入通道能量低」的欄。對 cross k／v 而言，就是 text encoder states 中能量低的通道，與 seed 無關。
+5. **對權重與輸出的影響。**
+   - 【實證】權重空間（r200）：把 $\sqrt{\hat v}<10\epsilon$ 的座標重設回 θ0，$\lVert\Delta W\rVert^2$ 保留 63–67%（1.5 DDPO，5 seed）。cross k／v 只保留 22–33%，即重設 eps 主導座標會讓 cross k／v 的權重變化失去 67–78%。重設活動座標只保留 18–19%（兩者不相加為 1，因為 $\Delta W$ 含 A、B 的交叉項）。
+   - $\Delta W=BA_0+B\Delta A$ 中，$BA_0$ 佔 57–60%：DDPO 的權重變化大半是 B 的隨機漫步經過固定的隨機初始 A0。
+   - NFT 重設後保留 99–100%。
+   - 這些座標對**輸出音樂**的影響需要經過 Jacobian（P3-4），沒有量到。
+
+**判讀：假說是否成立。**
+- brief 的假說（「B 從 0 開始，A 的梯度 ∝ ‖B‖，DDPO 下 ‖B‖ 很小，所以 A 被壓住」）**部分成立，需要修正**：
+  - 「A 的梯度 ∝ ‖B‖」成立（定理；lr 縮放 1.87 ≈ 2）。
+  - 但 DDPO 的 ‖B‖ 並不比 NFT 小（12.4–12.7 對 3.2–4.5，Phase 2）。DDPO 的 A 被壓住，是因為 DDPO 回傳到 LoRA 的梯度水準小 9–73 倍（$\overline{v_B}$）。
+  - 「集中在 cross k／v」來自兩點：該路徑的梯度水準最低（B 也被壓住）；以及輸入通道（text states）能量分布不均，低能量通道對應的欄落到 eps 以下。
+- 「cross-attn k／v 只看到固定的 text-encoder states」與欄剖面的結果一致（同輸入高相關、異輸入 0 相關）。但 text state 本身的通道能量沒有直接量（需要 text encoder 前向，不在 CPU 上限內）。
+
+### P3-4. 參數漂移 → 輸出漂移（Jacobian／JVP／有限差分）
+
+- **CPU 可行性：不可行（記憶體）。**
+  - 1.5 sft DiT 的權重檔為 4,787,825,604 bytes（`ext/sft.py:55` 的註解）。base 檔的大小沒有另外量。
+  - 本軌道上限為 3 GiB、2 核，權重檔本身就超過上限；所以沒有實測 CPU 前向時間。
+  - 依新的資源規則，也不應為此在 GPU 節點上申請大記憶體的 CPU job。
+- **低成本替代（已做）：權重空間歸因（P3-3 第 5 點）與跨 run 權重空間幾何（P3-5）。** 它們不經 Jacobian，只能當作輸出效應的上游指標。
+- **GPU 成本估計（不部署）。**
+  - 計時基準：既有 B3 cell（多個 checkpoint × 64 個 bank 值＋載模型）實測牆鐘 5–7 分鐘；W29_PROBE 的估計為 15 分鐘（5 個隨機方向＋DDPO＋NFT）。
+  - 有限差分 JVP 設計：沿 {DDPO s42 位移、其 eps 主導子集、活動子集、NFT s42 位移、NFT 只 v／o、NFT 只 q／k} × 2 個步長（線性檢查），約 12 次 bank 前向，約 0.3–0.4 GPU-h。
+  - 沿 NFT 方向分解成音訊特徵（響度、crest、HF、fade）需要完整取樣＋VAE 解碼：20 prompt × 2 clip × 4 個 α，約 0.3 GPU-h。
+  - 合計約 0.6–0.8 GPU-h；若加上 P3-5 的各段增量方向（8 次 bank 前向），約 0.8–1.1 GPU-h。須先預註冊、經獨立審查，排在現有實驗之後。
+- **W29_PROBE（隨機方向等向基準）**尚未產出（wave 29 lane 1 第 12 個，預計約 12/23 07:00Z）。不重複做，產出後用於 Q3 的判讀。
+
+### P3-5. NFT 多維退化：參數端
+
+**【實證】跨 seed 權重空間幾何**（r200，$\Delta W=BA-B_0A_0$，不同 seed 的 A0 不同，所以只能在權重空間比較）：
+
+| 配對 | cos（總和） | v／o 投影平均 | q／k 投影平均 |
+|---|---|---|---|
+| 1.5 DDPO β .04 不同 seed（10 對） | ≤ .004 | .000 | .003 |
+| 1.5 DDPO β .02 vs β .04 同 seed（5 對） | .35–.64 | .51 | .45 |
+| 1.5 NFT c1e-4 不同 seed（5 對） | .10–.32 | .22 | .11 |
+| 1.5 NFT 強 reference 不同 seed（1 對） | .009 | .014 | .004 |
+| 1.5 NFT c1e-4 vs 強 reference 不同 seed（6 對） | .02–.05 | .04 | .01 |
+| v1 NFT 不同 seed（3 對） | .35–.43 | .42 | .11 |
+| NFT vs DDPO（同 seed） | \|cos\| ≤ .003 | — | — |
+| 同 seed replicate：NFT formal vs R03 | .90 | — | — |
+| 同 seed replicate：DDPO formal vs R04 | .60 | — | — |
+
+- NFT 學到一個**跨 seed 可重現的權重空間成分**，集中在 v／o 投影；q／k 的變化大多是 seed 特有的。DDPO 不同 seed 之間正交，是純雜訊漫步。
+- 強 reference 的 NFT 不同 seed 之間幾乎正交（.009，只有 1 對）。強拉力壓掉了共享成分，剩下的位移以雜訊為主（與其 ρ_U3 ≈ 1 一致，P3-2）。
+- 同 seed 的 DDPO β .02 與 β .04 cos .35–.64：取樣雜訊相同時，漫步大半相同。所以 β 效應是在同一條雜訊軌跡上的小修正，這也是配對比值有檢定力的原因。
+- KL 的 β 效應也集中在 v／o（P3-2b）。所以 v／o 是「輸出敏感子空間」，reward 的系統梯度與 KL 拉力都作用在這裡（相關證據）。
+
+**【實證】D100 特徵的共變結構**（CPU 軌道的 `moves_elsewhere.csv`，只用 D100 的 1.5 Base arm；這裡只做結構分析，不重做 CPU 軌道的計數）：
+- 96 個 NFT arm 的 14 維特徵位移（以各特徵的中位絕對值標準化，不置中）：
+  - 第一主成分佔 80%，第二佔 17%。
+  - PC1 同時載在變大聲（LUFS +.34、RMS +.27）、壓縮（crest −.27）、fade 消失（fade2 +.48、env slope +.38）、包絡變平（env SD −.46）與變暗（centroid、rolloff 約 −.11）上。
+- 跨 arm 的相關：ΔLUFS 與 Δcentroid −.52（越暗越大聲），crest 與 centroid +.60。
+- 響度／變暗比（每降 1 kHz centroid 增加的 LU）中位數 1.27，IQR [.68, 2.01]（n = 87）。所以退化大致是一個共同模式，但比例在 arm 間差約 3 倍，不是固定比例。
+- DDPO 21 arm：PC1 佔 87%，載在包絡（env slope +.46、env SD −.44、fade2 +.40）與高頻（> 6 kHz −.33）上，LUFS +.02。
+  - 跨 arm 的 ΔLUFS–Δcentroid 相關 −.59，與 NFT 同號。
+  - 響度／變暗比中位數 −1.4，但 IQR [−3.6, 1.9] 跨 0（n = 9）。DDPO 的位移很小，比值不穩，方向無法判定。
+
+**【實證】逐 checkpoint 的方向動態**（`real/dir_dynamics.py`，實驗室 CPU job 2304，唯讀；資料 `real/data/dir_dynamics.json`，摘要在 `T6_direction_dynamics`）。
+- 涵蓋 11 個 run：1.5 NFT c1e-4 ×4、強 reference ×2、v1 NFT ×3、1.5 DDPO ×2（雜訊對照）。全部 $B_0=0$（已檢查），所以 $\Delta W(r)=B_rA_r$。
+- 「增量」指 $\Delta W(r)-\Delta W(r-50)$。
+
+| 量 | r50 | r100 | r150 | r200 |
+|---|---|---|---|---|
+| 1.5 NFT c1e-4 不同 seed（5 對）：累積 cos | .002–.008 | .03–.04 | .08–.14 | .10–.32 |
+| 同上：增量 cos | .002–.008 | .05–.06 | .09–.21 | .03–.39 |
+| v1 NFT 不同 seed（3 對）：累積 cos | .01–.03 | .05–.13 | .17–.28 | .35–.43 |
+| 同上：增量 cos | .01–.03 | .08–.18 | .19–.31 | .41–.46 |
+| 強 reference 不同 seed（1 對）：累積 cos | .002 | .008 | .008 | .009 |
+| DDPO 不同 seed（1 對）：累積 cos | .001 | .002 | .002 | .003 |
+| B 欄空間重疊（輸出端，v／o）：1.5 NFT c1e-4 | .05–.07 | .08–.11 | .10–.15 | .11–.19 |
+| 同上：v1 NFT | .10–.12 | .11–.13 | .13–.15 | .15–.16 |
+| 同上：強 reference | .06 | .07 | .09 | .09 |
+| 同上：DDPO（雜訊對照） | .017 | .018 | .019 | .019 |
+
+- 子空間重疊的隨機基準為 r/d = .006（1.5）、.003（v1）。DDPO 的 .02 高於隨機基準，因為輸出端梯度本身非等向；所以以 DDPO 當雜訊對照，而不是用隨機基準。
+- **權重空間的跨 seed 對齊是後期才出現的，但其中一部分是結構性的。**
+  - 早期 $\Delta W\approx BA_0$，落在 seed 特有的隨機 $A_0$ 列空間中，所以 r50 的跨 seed cos 必然接近 0。
+  - 與 $A_0$ 無關的輸出端量（B 的欄空間）顯示，NFT 在 r50 已經與其他 seed 共享子空間：v／o .05–.07，DDPO 只有 .017。這個共享到 r200 增為約 2 倍。
+  - 所以兩個讀法都成立：共享的輸出方向很早就存在；權重空間的對齊要等 A 離開 $A_0$ 才看得見（雙線性）。
+- **NFT 的權重變化後期加速，而且方向持續。**
+  - 最後 50 輪佔 $\lVert\Delta W(200)\rVert^2$ 的比例：1.5 NFT c1e-4 為 .77／.74／.54／.40（formal／R03／s43／s44）；v1 NFT .58–.66；強 reference .20–.21；DDPO .35。
+  - 相鄰增量的 cos：1.5 NFT c1e-4 .17–.50，v1 NFT .24–.56，DDPO .03–.08（接近隨機漫步），強 reference −.06–.18。
+  - 強 reference 的 $\lVert\Delta W\rVert^2$ 幾乎飽和（.70 → 2.01，s43）。
+- **同 seed 的 c1e-4 與強 reference 早期相同、後期分開。**
+  - 累積 cos 在 r50 為 .97／.98，到 r200 降為 .44／.67（s43／s44）。
+  - 最後一段增量的 cos 只有 .09／.24。
+  - 強拉力主要壓掉的是後期那段持續的共享方向。
+- 同 seed replicate（formal vs R03）的增量 cos 為 .96／.92／.81／.86。在 seed 與資料順序相同時，軌跡可重現。
+
+**判讀（三個候選）。**
+- **(a) Generator Jacobian 耦合**（同一個參數方向同時造成變暗與變大聲）：需要 P3-4 的 JVP，未檢驗。
+  - 現有證據相容：NFT 的變化集中在跨 seed 共享的 v／o 成分；特徵位移 80% 落在一個模式上。
+  - 但比例不固定，表示不只一個方向。
+- **(b) 參數共享**（同一組模組同時承載兩種變化）：v／o 同時承載 reward 的系統方向與 KL 拉力，是必要條件，但不足以證明。逐模組群的 ablation（只套用 NFT 的 v／o 或 q／k 部分）需要 GPU，已列入 P3-4 的設計。
+- **(c) 最佳化動態**（先變暗、後變大聲）：本軌道沒有逐 checkpoint 的音訊特徵，屬 CPU 軌道的資料端。
+  - Phase 2 的參數空間線索：NFT 的相鄰段 cos .26–.58，方向在轉。
+  - 參數端的新證據（上表）：NFT 的權重變化在最後 50 輪加速、方向持續，強拉力把它壓掉。這是「系統梯度逐步累積」的動態特徵。
+  - 若響度與壓縮主要來自後期那段增量，而變暗來自早期，(c) 就成立。這可以用 P3-4 的 JVP 沿「各段增量」方向直接檢驗：r50、r100、r150、r200 四個增量方向，每個方向 2 個步長。這只多 8 次 bank 前向，約 +0.2–0.3 GPU-h。
+- 結論：**三者都不能被現有資料排除**。
+  - 現有參數端證據支持「NFT 學到一個集中在 v／o、跨 seed 部分共享、後期加速累積的方向」。
+  - 它是否同時造成變暗與變大聲，要靠 JVP 裁決。
+
+### P3-6. 若 XM 無法區分機制：最小 ε × KL 控制實驗（草案，不部署）
+
+- **觸發條件。** XM 預註冊判定為 PARTIAL、H_EPS_INSUFFICIENT、PENDING（無多數）或 UNCLASSIFIED，並且排在所有現有工作之後。
+- **為什麼需要。** P3-2a 顯示 eps（約 ×.77）、非平穩（約 ×1.30–1.34）與額外收縮（約 ×.73–.75）在 β .04 下互相抵消。XM 只改 β，分不開「KL 拉力」與「β 改變後 ‖B‖、$\hat v$、Φ 連帶改變」。
+- **設計（DDPO、1.5 Base、200 更新，其餘與 formal 相同）。** 2 × 2 因子，其中兩格已存在：
+
+| | β = .04 | β = 9.03e-4 |
+|---|---|---|
+| ε = 1e-8 | formal（已有） | XM（已有） |
+| ε = 1e-10 | **新 E1** | **新 E2** |
+
+  - `train.optimizer.eps` 是 config 鍵（`train.py:183`）。
+  - 最小版只跑 s42：2 個 run，約 1.6 GPU-h（以 DDPO 200 更新 `minutes_estimate` 48 分鐘、controller 預算 144 分鐘估）。
+  - 建議版跑 s42＋s43：4 個 run，約 3.2 GPU-h。
+- **預註冊預測（草案；數字在部署前由獨立審查確認）。**
+  - **H_eps 部分。** 由 P3-1 的模擬重播，ε 1e-8 → 1e-10 使走路長度 ×1.168／1.164（s42／s43）。U4 的拉力率含 $1/(\sqrt{\hat v}+\epsilon)$，ε 變小會讓 $F$ 略降。合併預測 $d_{E1}/d_{formal}$ = 1.155／1.152（`eps_kl_control_draft`），容忍區間草案 [1.10, 1.20]。
+  - **交互作用（主要檢定）。** 若 KL 拉力作用在非 eps 主導的 v／o 座標（P3-2b），則
+    $$\Delta=\ln\frac{d^2_{E2}}{d^2_{E1}}-\ln\frac{d^2_{XM}}{d^2_{formal}}\in[-.03,\,.03].$$
+    $|\Delta|>.06$ 表示 KL 與 eps 經由同一批座標交互作用。介於中間記為不確定。
+    - U4 本身給 Δ = .0044／.0042（s42／s43）。
+    - 雜訊尺度：同 seed replicate（formal vs R04）的 $\ln d^2$ 差為 2 ln(17.675/17.607) = .008。Δ 由 4 個 run 組成，粗估雜訊 ≤ .016，所以 .06 約為 4 倍以上。
+  - 每個 seed 各自判定，2/2 一致才下結論。
+- **成本與排程。** 先預註冊並經獨立審查；排在 wave 27／28／29 與所有現有 item 之後；不擴大其他矩陣。
+
+### P3-7. 記分表（Phase 3 新增；事後項另行標記）
+
+| 假說 | Phase 3 證據 | 判定 |
+|---|---|---|
+| eps 是 DDPO 漂移收縮的唯一來源（Phase 2 讀法） | 經校準的純雜訊重播已含 eps，實測仍短 25–27%；L3b 的吻合是非平穩（×1.30–1.34）與額外收縮（×.73–.75）抵消 | **不支持**（修正 Phase 2） |
+| U3 的 25–27% 殘差是重播的假象 | 已知真值的校準：高斯 .998–1.002、t3 .970–1.009、逐輪起伏 .97–1.05 | 不支持 |
+| eps 造成可量的收縮 | 一步反事實 ‖u‖ 比 1.13–1.15（ε′ → 0）；走路長度比 1.15–1.17；40–43% 座標 | 支持（量測；反事實不含回饋） |
+| KL（β）造成額外收縮 | β .02／.04 同 seed 比值 5/5 > 1（U1 1.04–1.11）；保留檢驗通過（U1） | 支持（中；5 個配對） |
+| KL 拉力作用在輸出敏感子空間（v／o） | β 效應在 v／o 的 A 組 1.10–1.12（5/5）、B self o／v 1.05–1.06（5/5）；q／k .99–1.05（僅 B/self/k 5/5） | 支持（相關；首次直接證據） |
+| Adam 正規化的 restoring pull（含 β 無關項 $h_0$） | 2 常數，s42 擬合；8 個其他 seed run 誤差 .018、lr 外推 .024；v1 不轉移 | 支持（1.5）；$h_0$ 來源未識別 |
+| A 的梯度 ∝ ‖B‖（雙線性） | 定理；lr 縮放 $\overline{v_A}\propto\eta^{1.87}$；DDPO r200 等向比值 1.1–1.3 倍 | 支持 |
+| eps 主導位置由輸入通道能量決定 | A 的欄解釋 59–97%；同輸入 r = .47–.80、異輸入 r ≈ 0；跨 seed .93 | 支持（事後提出的檢驗） |
+| DDPO 有相干訊號 | 動量 $s^2$ 由非平穩重播即可產生（平均） | 不支持（無法與 0 區分） |
+| NFT 學到跨 seed 共享方向 | 權重空間 cos .10–.32（1.5）、.35–.43（v1），集中在 v／o | 支持 |
+| NFT 的共享方向在後期加速累積，強拉力壓掉它 | 最後 50 輪佔 ‖ΔW‖² .40–.77（強 reference .20）；相鄰增量 cos .17–.56（DDPO .03–.08）；輸出端子空間重疊 r50 已高於 DDPO 對照，r200 約 2 倍 | 支持（參數端；與輸出的關係待 JVP） |
+| NFT 響度／壓縮由 generator Jacobian 耦合造成 | 特徵 80% 在一個模式，但比例差約 3 倍；JVP 未做 | 待決（需 GPU） |
+
+### Phase 3 重現
+
+```
+python expr4/math_analysis/xm_score.py --root <EXPR4_ROOT> --out <OUT> [--formal-check]   # XM PASS 後由實驗室 runner 呼叫
+python expr4/math_analysis/real/eps_probe.py --root <EXPR4_ROOT> --out <OUT>            # 實驗室 CPU，2 核，≤ 3 GiB，nice 19，唯讀，約 80 秒（26 run）
+python expr4/math_analysis/real/gradscale_log.py --root <EXPR4_ROOT> --out <OUT>        # 只讀 training_log.csv
+python expr4/math_analysis/real/adam_sim_measured.py --root <EXPR4_ROOT> --out <OUT>    # 同上限，約 6.5 分鐘；mmap 讀 checkpoint；記憶體守門
+python expr4/math_analysis/real/slim_p3.py --eps <OUT>/eps_probe.json --gs <OUT>/gradscale_log.json --sim <OUT>/adam_sim_measured.json --out expr4/math_analysis/real/data
+python expr4/math_analysis/p3_eps_mechanism.py                                          # 本機，約 5 秒，只讀 real/data
+python expr4/math_analysis/p3_replay_calibration.py                                     # 本機，約 200 秒（--quick 較快），只讀 gradscale_log.json
+python expr4/math_analysis/real/dir_dynamics.py --root <EXPR4_ROOT> --out <OUT>          # 實驗室 CPU，2 核，--mem 4G，唯讀（P3-5 的逐 checkpoint 方向）
+python -m pytest expr4/math_analysis/tests/test_p3.py -q                                 # 10 項，約 40 秒
+```
+- 實驗室 job：
+  - eps_probe 為 job 2291，在一台小記憶體節點上執行，結束於新資源規則之前。
+  - 模擬為 job 2295，在大記憶體的主機節點上執行：2 核，`--mem` 3G；記憶體守門在節點 MemAvailable < 25% 或 RSS > 3 GiB 時停止。
+  - dir_dynamics 為 job 2303，同一節點，`--mem` 4G。
+- 後續的 CPU job 一律送大記憶體的主機節點，不送小記憶體的 GPU 節點。
+- `eps_probe_slim.json` 等資料需要實驗室的 state.pt，無法在本機重新產生。
