@@ -44,3 +44,6 @@ scripts/q_*.txt
 scripts/q5090_*.txt
 scripts/run_5090.sh
 scripts/overnight_status.sh
+
+# --- wave 28: blind-listening keys written by ext/xgen.py (MATRIX_*), never committed ---
+**/blind_PRIVATE/

@@ -198,8 +198,9 @@ def test_reward_override_refusals(tmp_path):
     base = C.load_config(root=tmp_path)
     ok = {"backend": "acestep_v1", "reward": settings()}
     TV.apply_overrides(base, "diffusion_nft", ok)
-    with pytest.raises(ValueError, match="diffusion_nft with backend acestep_v1 only"):
-        TV.apply_overrides(base, "diffusion_nft", {"reward": settings()})
+    TV.apply_overrides(base, "diffusion_nft", {"reward": settings()})      # wave 28 (F1 / F2): the 1.5 train section too
+    with pytest.raises(ValueError, match="applies to diffusion_nft"):
+        TV.apply_overrides(base, "ddpo", {"reward": settings()})
     with pytest.raises(ValueError, match="cannot be combined with \\['reward'\\]"):   # the v1 DDPO guard, first
         TV.apply_overrides(base, "ddpo", ok)
     for extra in ({"learning_rate": 3e-4}, {"nft.reference_coefficient": 1.0}, {"group_size": 8}):

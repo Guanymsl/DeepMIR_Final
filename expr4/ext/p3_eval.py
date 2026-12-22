@@ -40,7 +40,8 @@ from ext import result
 CK_KEYS = {"id", "type", "question", "arm", "seed", "split", "checkpoints", "weights", "calibration", "calibration_sha256",
            "val_refs", "run_name", "minutes_estimate", "controller", "expected", "notes"}
 TEST_KEYS = {"id", "type", "question", "arm", "seed", "picks", "baselines", "reuse_formal", "calibration", "calibration_sha256", "run_name",
-             "test_refs_dir", "seed_rule", "minutes_estimate", "controller", "expected", "notes", "backend"}
+             "test_refs_dir", "seed_rule", "minutes_estimate", "controller", "expected", "notes", "backend", "generator"}
+LOADER_SPECS = ("p3e:", "sftp3:")                                  # wave 28: P3E / SFT P3 LoRA via ext/gen.resolve_model
 SEED_RULES = {"formal_test": lambda sid: C.seed_for("expr4_test", sid),          # the formal outputs/<model> clips
               "evd_k0": lambda sid: C.seed_for("expr4x_gen", sid, "0")}          # ext gen_set / EVD clip k = 0
 STATS_KEYS = {"id", "type", "question", "items", "test_refs_dir", "minutes_estimate", "controller", "expected",
@@ -277,6 +278,8 @@ def ext_state(base: dict, spec: str, policy) -> tuple[dict, str]:
     st = C.read_json(C.path(base, "ext", eid, "STATUS.json"), {}) or {}
     if st.get("state") != "PASS":
         raise RuntimeError(f"{spec}: ext/{eid} is not PASS")
+    from ext import sft as SFT                                    # wave 28: never an SFT LoRA on another DiT or v.v.
+    SFT.check_same_generator(SFT.model_config(base), SFT.run_model_config(C.path(base, "ext", eid, "run")), spec)
     d = C.path(base, "ext", eid, "run", "checkpoints", T.ckpt_name(r))
     meta = T.complete_checkpoint(d)
     if not meta:
@@ -369,13 +372,19 @@ def run_test(cfg: dict, exp: dict, out, log=None, *, policy=None, scorer=None, e
     v1 = _is_v1(base)                                     # wave 27a: checks before any file is read
     if v1 and exp.get("arm"):
         raise ValueError(f"{exp.get('id')}: backend acestep_v1 has no Phase 3 arm (the arms are ACE-Step 1.5)")
+    from ext import sft as SFT
+    sft = SFT.is_sft(base)                                # wave 28: the SFT generator (run_ext `generator`)
     for b, spec in (exp.get("baselines") or {}).items():
         if b in FORMAL_BASELINES or str(spec).startswith("formal:"):
-            if v1:
-                raise ValueError(f"{exp.get('id')}: backend acestep_v1 cannot use the formal B0-B2 outputs (ACE-Step "
-                                 f"1.5); use `{INIT_SPEC}` or ext:<ID>:rXXX")
+            if v1 or sft:
+                raise ValueError(f"{exp.get('id')}: backend acestep_v1 / the SFT generator cannot use the formal B0-B2 "
+                                 f"outputs (ACE-Step 1.5 Base); use `{INIT_SPEC}` or ext:<ID>:rXXX")
+        elif str(spec).startswith(LOADER_SPECS):       # p3e: 1.5 Base only; sftp3: SFT or v1 (resolve_sftp3 checks)
+            if (str(spec).startswith("p3e:") and (v1 or sft)) or (str(spec).startswith("sftp3:") and not (v1 or sft)):
+                raise ValueError(f"{exp.get('id')}: baseline {b} spec {spec!r} does not belong to this generator")
         elif spec != INIT_SPEC and not str(spec).startswith("ext:"):
-            raise ValueError(f"{exp.get('id')}: baseline {b} spec {spec!r} is not formal:*, {INIT_SPEC} or ext:<ID>:rXXX")
+            raise ValueError(f"{exp.get('id')}: baseline {b} spec {spec!r} is not formal:*, {INIT_SPEC}, ext:<ID>:rXXX, "
+                             "p3e:<ID>:<pick> or sftp3:<ID>:<pick>")
     root = C.root(base)
     cal = PR.load_calibration(root / exp["calibration"], exp.get("calibration_sha256"))
     rows = C.load_split(base, "test")
@@ -435,8 +444,21 @@ def run_test(cfg: dict, exp: dict, out, log=None, *, policy=None, scorer=None, e
                 st = {k: v.clone() for k, v in ref.items()}
                 todo.append((b, st, {"spec": spec, "reused": False, "checkpoint": label, "sha256": policy.lora_sha256(st),
                                      "base_checkpoint_sha256": ck_sha,
-                                     "backend": "acestep_v1" if v1 else "acestep_1.5",
+                                     "backend": "acestep_v1" if v1 else (SFT.GENERATOR if sft else "acestep_1.5"),
                                      "label": f"Base + initial LoRA (B = 0), regenerated on {gpu}"}, None))
+            elif str(spec).startswith(LOADER_SPECS):   # wave 28: p3e: (P3E EMA / raw) or sftp3: (SFT P3, post-hoc final)
+                from ext import gen as G
+                m = SFT.resolve_sftp3(base, spec, policy, allow_none=True) if str(spec).startswith("sftp3:") else \
+                    G.resolve_model(base, spec, policy)
+                if m.get("skip"):
+                    notes.append(f"{b}: {spec} not evaluated: {m['skip']}")
+                    continue
+                meta = {k: m[k] for k in ("spec", "kind", "round", "dir", "state_sha256", "label", "item", "arm", "pick")
+                        if k in m}
+                if "final" in m:
+                    meta.update(final=m["final"], gates=m.get("gates"))
+                todo.append((b, m["state"], dict(meta, reused=False, sha256=m["state_sha256"],
+                                                 label=f"regenerated on {gpu}"), None))
             else:                                      # ext:<ID>:rXXX (other specs refused above)
                 st, sha = ext_state(base, spec, policy)
                 todo.append((b, st, {"spec": spec, "reused": False, "sha256": sha, "label": f"regenerated on {gpu}"},
@@ -449,6 +471,9 @@ def run_test(cfg: dict, exp: dict, out, log=None, *, policy=None, scorer=None, e
              "notes": notes, "records": {}}
     if v1:
         index["backend"] = "acestep_v1"                # 1.5 indexes keep their original keys
+    elif sft:
+        index["backend"] = SFT.GENERATOR               # wave 28: one generator per statistics item
+        index["weights_sha256"] = SFT.WEIGHTS_SHA256
     # V1C_PREREG rev 4: every record's clips are generated first (same clips: per-clip seeds, RNG restored, verified
     # clips reused on a rerun); a generator built here is then released, and only after that are the scorers loaded,
     # so the generator and the M3 / Audiobox / CLAP-PaSST scorers are never on the GPU together (ws3: 84.6 % of the

@@ -16,6 +16,12 @@ Item types (run_ext.HANDLERS):
 
 Training rewards: MeanEnsembleReward.train_scores (ExtTrainer.run_round, single-prompt path) -> R1 per clip; the
 advantage is the formal group-std one on R1. Validation and EVD call .score() = M3, exactly as v1 NFT formal.
+
+Wave 28 (phase3/docs/SFT_PREREG.md, F1 / F2 "MEANO"): the same v1e_train handler on the ACE-Step 1.5 train section
+(1.5 original NFT recipe unchanged, only the reward replaced): `reward: {calibration: ext/P3_CAL/calibration.json}` with
+no backend (1.5 Base; P3_CAL is frozen by its sha256 P3_CAL_SHA256 below) or, with the top-level `generator:
+acestep_v15_sft`, `reward: {calibration: ext/SFT_CAL/calibration.json}` (the frozen SFT normalisation, ext/sft.py
+frozen_calibration). The calibration must belong to the generator the run trains (refused otherwise).
 """
 from __future__ import annotations
 
@@ -41,7 +47,11 @@ LOG_FIELDS = [f"v1e_{k}" for k in CLIP_LOG] + ["v1e_m3_mean", "v1e_ce_mean", "v1
 CAL_KEYS = {"id", "type", "question", "backend", "split", "n_prompts", "batch", "minutes_estimate", "controller",
             "expected", "notes"}
 TRAIN_KEYS = {"id", "type", "method", "question", "overrides", "reward", "expected", "variants", "limits",
-              "minutes_estimate", "controller", "notes"}
+              "minutes_estimate", "controller", "notes", "generator"}
+# wave 28 (SFT_PREREG F1): the 1.5 Base Phase 3 calibration, frozen by its sha256 (STATUS PASS 2026-12-21, RTX 5070 Ti)
+P3_CAL_ITEM = "P3_CAL"
+P3_CAL_PATH = f"ext/{P3_CAL_ITEM}/calibration.json"
+P3_CAL_SHA256 = "bcd1391c43ea5b11a718a621d38c8c123f9e105704011c317076cff0f08d69f4"
 _HEX64 = re.compile(r"[0-9a-f]{64}")
 
 
@@ -149,14 +159,38 @@ def held_out_ids(base: dict) -> set:
     return {r["sample_id"] for s in ("val", "test") for r in C.load_split(base, s)}
 
 
-def resolve_reward(cfg: dict, spec, flags: dict) -> tuple[dict, dict]:
-    """reward: {calibration: ext/V1E_CAL/calibration.json} -> (settings for the override, loaded calibration)."""
+def calibration_for(cfg: dict, generator=None) -> str:
+    """The one calibration a run of this train section / generator may use: v1 -> V1E_CAL, 1.5 SFT -> SFT_CAL,
+    1.5 Base -> P3_CAL (wave 28; V1E_PREREG §3, SFT_PREREG §3)."""
+    from algorithms import v1_config as V1
+    from ext import sft as SFT
+    if generator is not None or SFT.is_sft(cfg):
+        if generator != SFT.GENERATOR or not SFT.is_sft(cfg):
+            raise ValueError(f"generator {generator!r} and the resolved train section disagree")
+        return SFT.CAL_PATH
+    return CAL_PATH if V1.is_v1(cfg) else P3_CAL_PATH
+
+
+def resolve_reward(cfg: dict, spec, flags: dict, *, backend="acestep_v1", generator=None) -> tuple[dict, dict]:
+    """reward: {calibration: <the generator's calibration>} -> (settings for the override, loaded calibration).
+    backend acestep_v1 (the default, as in wave 27b) -> ext/V1E_CAL (V1E_PREREG §3); wave 28: backend None = the 1.5
+    train section: the 1.5 Base -> ext/P3_CAL (pinned sha256), the 1.5 SFT generator -> ext/SFT_CAL (ext/sft.py
+    frozen_calibration)."""
     from ext import p3_reward as PR
     from ext import train_variant as TV
-    if not isinstance(spec, dict) or set(spec) != {"calibration"} or spec["calibration"] != CAL_PATH:
-        raise ValueError(f"reward must be {{calibration: {CAL_PATH}}} (V1E_PREREG §3), got {spec!r}")
     base = TV.formal_base(cfg)
+    if backend == "acestep_v1":
+        want = CAL_PATH
+    elif backend is None:
+        want = calibration_for(base, generator)
+    else:
+        raise ValueError(f"backend {backend!r} unknown")
+    if not isinstance(spec, dict) or set(spec) != {"calibration"} or spec["calibration"] != want:
+        raise ValueError(f"reward must be {{calibration: {want}}} for this generator (V1E_PREREG §3 / SFT_PREREG §3), "
+                         f"got {spec!r}")
     rel = spec["calibration"]
+    if rel != CAL_PATH:
+        return _resolve_15(base, rel, flags)
     st = C.read_json(C.path(base, "ext", CAL_ITEM, "STATUS.json"), {}) or {}
     if st.get("state") != "PASS":
         raise RuntimeError(f"ext/{CAL_ITEM} is not PASS (V1E training needs the V1E calibration)")
@@ -187,17 +221,58 @@ def resolve_reward(cfg: dict, spec, flags: dict) -> tuple[dict, dict]:
     return settings, cal
 
 
+def _resolve_15(base: dict, rel: str, flags: dict) -> tuple[dict, dict]:
+    """Wave 28: the frozen 1.5 calibrations (P3_CAL by its pinned sha256, SFT_CAL by ext/sft.frozen_calibration)."""
+    from ext import p3_reward as PR
+    from ext import sft as SFT
+    real = not flags["mock_rm"]
+    if rel == SFT.CAL_PATH:
+        cal = SFT.frozen_calibration(base, mock=not real)
+    elif rel == P3_CAL_PATH:
+        st = C.read_json(C.path(base, "ext", P3_CAL_ITEM, "STATUS.json"), {}) or {}
+        if st.get("state") != "PASS" or (st.get("outputs") or {}).get(rel) != P3_CAL_SHA256:
+            raise RuntimeError(f"ext/{P3_CAL_ITEM} is not PASS with {rel} = the frozen sha256 {P3_CAL_SHA256[:12]}")
+        cal = PR.load_calibration(C.path(base, *rel.split("/")), P3_CAL_SHA256)
+        if cal.get("split") != "train":
+            raise RuntimeError(f"{rel}: not a TRAIN-split calibration")
+        if real and (bool(cal.get("mock_rm")) or bool(cal.get("limited"))):
+            raise RuntimeError(f"{rel}: mock / limited calibration in a real run")
+    else:
+        raise ValueError(f"calibration {rel!r} unknown")
+    n = int(cal.get("n") or 0)
+    if real and n != CAL_N:
+        raise RuntimeError(f"{rel}: n = {n}, the pre-registered calibration has {CAL_N} train prompts")
+    ids = list(cal.get("ids") or [])
+    if ids != train_ids(base, n) or len(ids) != n:
+        raise RuntimeError(f"{rel}: its ids are not the first {n} train prompts")
+    if set(ids) & held_out_ids(base):
+        raise RuntimeError(f"{rel}: calibration ids overlap VAL / TEST")
+    settings = reward_settings({"kind": REWARD_KIND, "calibration": rel, "calibration_sha256": cal["_sha256"],
+                                "split": "train", "n": n, "ids_sha256": ids_sha256(ids),
+                                "stats": {k: {"mean": cal["stats"][k]["mean"], "std": cal["stats"][k]["std"]}
+                                          for k in STAT_KEYS}})
+    return settings, cal
+
+
+def _run_backend(exp: dict):
+    """The (single) backend of a v1e_train YAML: acestep_v1 or None (wave 28: the 1.5 train section); variants agree."""
+    rows = list(exp.get("variants") or []) or [exp]
+    got = {(v.get("overrides") or {}).get("backend") for v in rows}
+    if len(got) != 1 or not got <= {None, "acestep_v1"} or any(v.get("method") != "diffusion_nft" for v in rows):
+        raise ValueError(f"{exp.get('id')}: every V1E / MEANO variant is diffusion_nft with one backend (acestep_v1 or "
+                         f"none), got {sorted(map(str, got))}")
+    return got.pop()
+
+
 def with_reward(exp: dict, settings: dict) -> dict:
-    """The train_variant experiment of a v1e_train YAML: `reward` moved into overrides (every variant for a smoke)."""
+    """The train_variant experiment of a v1e_train YAML: `reward` moved into overrides (every variant for a smoke).
+    Wave 28: no backend = the 1.5 train section (F1 / F2); the top-level generator stays for run_ext."""
+    _run_backend(exp)
     sub = {k: copy.deepcopy(v) for k, v in exp.items() if k != "reward"}
     if sub.get("variants"):
         for v in sub["variants"]:
-            if (v.get("overrides") or {}).get("backend") != "acestep_v1" or v.get("method") != "diffusion_nft":
-                raise ValueError(f"{exp.get('id')}: every V1E smoke variant is diffusion_nft with backend acestep_v1")
             v["overrides"] = dict(v.get("overrides") or {}, reward=settings)
     else:
-        if exp.get("method") != "diffusion_nft" or (exp.get("overrides") or {}).get("backend") != "acestep_v1":
-            raise ValueError(f"{exp.get('id')}: V1E trains diffusion_nft with overrides.backend acestep_v1")
         sub["overrides"] = dict(sub.get("overrides") or {}, reward=settings)
     return sub
 
@@ -243,8 +318,10 @@ def run_train(cfg: dict, exp: dict, out, log=None, *, policy=None, reward=None, 
     if bad:
         raise ValueError(f"{exp.get('id')}: unknown keys {bad}")
     flags = TV.run_flags(cfg, exp)
-    settings, cal = resolve_reward(cfg, exp.get("reward"), flags)
+    settings, cal = resolve_reward(cfg, exp.get("reward"), flags, backend=_run_backend(exp),
+                                   generator=exp.get("generator"))
     sub = with_reward(exp, settings)
+    sub.pop("generator", None)                           # applied by run_ext.resolve (cfg.train.acestep) already
     own = reward is None
     if own:
         reward = MeanEnsembleReward(PR.build_scorer(TV.formal_base(cfg), cal, mock=flags["mock_rm"]), settings)
