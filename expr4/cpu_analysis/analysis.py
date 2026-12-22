@@ -387,10 +387,11 @@ def logistic_fit(X, y, l2=1.0, iters=500):
 
 def auroc(scores, y):
     s, y = np.asarray(scores, float), np.asarray(y, int)
-    pos, neg = s[y == 1], s[y == 0]
-    if len(pos) == 0 or len(neg) == 0:
+    n1, n0 = int((y == 1).sum()), int((y == 0).sum())
+    if n1 == 0 or n0 == 0:
         return math.nan
-    return float(np.mean([(p > n) + 0.5 * (p == n) for p in pos for n in neg]))
+    r = SU.rankdata(s)                         # Mann-Whitney: ties count 1/2
+    return float((r[y == 1].sum() - n1 * (n1 + 1) / 2) / (n1 * n0))
 
 
 def recipe_of(group: str, label: str) -> str:
