@@ -1,0 +1,254 @@
+{
+ "A_stationary": {
+  "D": "g**2*kappa/(2*c*kappa + q)**2",
+  "dR": "g**2*(4*c*kappa + q)/(2*(2*c*kappa + q)**2)",
+  "label": "THEOREM (sympy + numeric)",
+  "lim_c_D_times_c2": "g**2/(4*kappa)",
+  "lim_c_dR_times_c": "g**2/(2*kappa)",
+  "max_residual": 5.55112e-17,
+  "rows": [
+   {
+    "c": 0.0001,
+    "flat_dir_offset": 2000.0,
+    "stationarity_residual": 1.07878e-17,
+    "theta_star": [
+     0.4999,
+     0.666223,
+     2000.0
+    ]
+   },
+   {
+    "c": 0.01,
+    "flat_dir_offset": 20.0,
+    "stationarity_residual": 2.08167e-17,
+    "theta_star": [
+     0.490196,
+     0.625,
+     20.0
+    ]
+   },
+   {
+    "c": 0.3,
+    "flat_dir_offset": 0.666667,
+    "stationarity_residual": 2.77556e-17,
+    "theta_star": [
+     0.3125,
+     0.222222,
+     0.666667
+    ]
+   },
+   {
+    "c": 1.0,
+    "flat_dir_offset": 0.2,
+    "stationarity_residual": 5.55112e-17,
+    "theta_star": [
+     0.166667,
+     0.0869565,
+     0.2
+    ]
+   },
+   {
+    "c": 3.0,
+    "flat_dir_offset": 0.0666667,
+    "stationarity_residual": 5.55112e-17,
+    "theta_star": [
+     0.0714286,
+     0.031746,
+     0.0666667
+    ]
+   }
+  ],
+  "theta_star": "g/(2*c*kappa + q)"
+ },
+ "B_adam_regimes": {
+  "c_crit_closed_form": 0.2,
+  "k1": 250.0,
+  "label": "APPROX (noise-dominated Adam, linear restoring force) + SIM (n = 2e4, rho = .15, T = 200)",
+  "max_rel_err_c_ge_0.1": 0.0202356,
+  "rows": [
+   {
+    "c": 0.0001,
+    "equilibrium": 6.0,
+    "free_drift": 0.003,
+    "ou_closed_form": 0.00299925,
+    "rel_err": 0.0197968,
+    "sim_drift": 0.00293988
+   },
+   {
+    "c": 0.001,
+    "equilibrium": 0.6,
+    "free_drift": 0.003,
+    "ou_closed_form": 0.00299255,
+    "rel_err": 0.0195497,
+    "sim_drift": 0.00293405
+   },
+   {
+    "c": 0.01,
+    "equilibrium": 0.06,
+    "free_drift": 0.003,
+    "ou_closed_form": 0.00292659,
+    "rel_err": 0.017131,
+    "sim_drift": 0.00287646
+   },
+   {
+    "c": 0.03,
+    "equilibrium": 0.02,
+    "free_drift": 0.003,
+    "ou_closed_form": 0.00278681,
+    "rel_err": 0.0120928,
+    "sim_drift": 0.00275311
+   },
+   {
+    "c": 0.1,
+    "equilibrium": 0.006,
+    "free_drift": 0.003,
+    "ou_closed_form": 0.00236309,
+    "rel_err": 0.00215482,
+    "sim_drift": 0.00236819
+   },
+   {
+    "c": 0.3,
+    "equilibrium": 0.002,
+    "free_drift": 0.003,
+    "ou_closed_form": 0.00155626,
+    "rel_err": 0.0202356,
+    "sim_drift": 0.00158775
+   },
+   {
+    "c": 0.6,
+    "equilibrium": 0.001,
+    "free_drift": 0.003,
+    "ou_closed_form": 0.000951332,
+    "rel_err": 0.0145208,
+    "sim_drift": 0.000965146
+   },
+   {
+    "c": 1.0,
+    "equilibrium": 0.0006,
+    "free_drift": 0.003,
+    "ou_closed_form": 0.000596206,
+    "rel_err": 0.000236969,
+    "sim_drift": 0.000596065
+   },
+   {
+    "c": 3.0,
+    "equilibrium": 0.0002,
+    "free_drift": 0.003,
+    "ou_closed_form": 0.0002,
+    "rel_err": 0.00251565,
+    "sim_drift": 0.000200503
+   }
+  ]
+ },
+ "C_real_fit": {
+  "alpha_range_c3_ci": [
+   0.864908,
+   1.27462
+  ],
+  "c01_normalised_band_fad_sd": [
+   0.353523,
+   0.938096
+  ],
+  "c_crit_range": [
+   0.0606175,
+   0.105348
+  ],
+  "c_crit_range_fad_sd": [
+   0.038113,
+   0.773991
+  ],
+  "csweep_normalised": {
+   "0.1": 0.645809,
+   "1.0": 0.060583
+  },
+  "csweep_weak_plateau_dFAD": 7.90321,
+  "fad_per_m3_through_origin": 2.65252,
+  "fad_ray_resid_through_origin": [
+   0.0414704,
+   -0.0582807,
+   -0.0558936,
+   0.139722
+  ],
+  "fad_vs_m3_intercept_slope": [
+   0.0573066,
+   2.50302
+  ],
+  "label": "REAL inputs (report tables, single seed s42 / legacy c-sweep) + fitted APPROX",
+  "long_run_c1": {
+   "single_timescale_prediction_u600_over_u200_if_tau_le_20": 1.0,
+   "u200": [
+    0.196,
+    0.464
+   ],
+   "u600": [
+    0.294,
+    0.861
+   ]
+  },
+  "measured": [
+   0.528,
+   0.31,
+   0.196,
+   0.051
+  ],
+  "one_over_c_coef": 0.165978,
+  "one_over_c_max_abs_resid": 0.0333704,
+  "one_over_c_pred": [
+   0.553259,
+   0.27663,
+   0.165978,
+   0.0553259
+  ],
+  "out_of_sample": {
+   "c0.1_measured_dM3": 0.19654,
+   "c0.1_pred_dM3_1overc": 1.65978,
+   "c1e-4_measured_dM3": -0.548,
+   "c1e-4_pred_dM3_1overc": 1659.78
+  },
+  "power_law_alpha": 1.02407,
+  "power_law_pred": [
+   0.589399,
+   0.289823,
+   0.171768,
+   0.0557618
+  ],
+  "tau_c1_rounds_range": [
+   12.1235,
+   21.0697
+  ],
+  "u600_growth": {
+   "c1": [
+    0.196,
+    0.294
+   ],
+   "c3": [
+    0.051,
+    [
+     0.09,
+     0.1
+    ]
+   ]
+  },
+  "x1_aT_at_c1_from_each_point": {
+   "0.1": 9.49232,
+   "1.0": 16.4969
+  }
+ },
+ "D_predictions": {
+  "label": "PREDICTION (from the fitted APPROX)",
+  "xm_nft_c4.428e-3": {
+   "tau_long": {
+    "aT_at_c_xm": 0.042032,
+    "pred_dFAD_vs_weak_plateau": 7.73942,
+    "suppression_f": 0.979275
+   },
+   "tau_short": {
+    "aT_at_c_xm": 0.0730482,
+    "pred_dFAD_vs_weak_plateau": 7.62146,
+    "suppression_f": 0.964349
+   }
+  },
+  "xm_rule": "XM NFT at c = 4.428e-3 lies in the free-drift regime: Delta FAD within the weak-reference rerun range (abs FAD >= 13.6 on 5090 D100) and centroid <= 0.6 x Base. Falsified if Delta FAD < +4 (half the weak plateau) with centroid >= 0.8 x Base."
+ },
+ "seconds": 11.24
+}

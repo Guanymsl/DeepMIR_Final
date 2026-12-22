@@ -1,0 +1,148 @@
+{
+ "A_closed": {
+  "check_099_200": 0.13398,
+  "check_099_50": 0.605006,
+  "label": "THEOREM (closed forms; numeric check against the weight recursion)",
+  "lag_steps": 99.0,
+  "max_abs_err": 8.32667e-17,
+  "memory_steps": 100.0,
+  "u100": {
+   "ema_equiv_raw_step_ramp": 37.2372,
+   "init_residual": 0.366032,
+   "ramp_ratio_closed": 0.372372,
+   "ramp_ratio_recursion": 0.372372,
+   "sqrt_ratio": 0.466079
+  },
+  "u200": {
+   "ema_equiv_raw_step_ramp": 114.264,
+   "init_residual": 0.13398,
+   "ramp_ratio_closed": 0.57132,
+   "ramp_ratio_recursion": 0.57132,
+   "sqrt_ratio": 0.683088
+  },
+  "u50": {
+   "ema_equiv_raw_step_ramp": 10.8956,
+   "init_residual": 0.605006,
+   "ramp_ratio_closed": 0.217912,
+   "ramp_ratio_recursion": 0.217912,
+   "sqrt_ratio": 0.279806
+  }
+ },
+ "B_warmup": {
+  "label": "THEOREM (numeric recursion; warm-up min((1+s)/(10+s), .99))",
+  "u100": {
+   "init_residual": 2.34553e-13,
+   "ramp_ratio": 0.9
+  },
+  "u200": {
+   "init_residual": 5.67922e-16,
+   "ramp_ratio": 0.9
+  },
+  "u50": {
+   "init_residual": 7.95819e-11,
+   "ramp_ratio": 0.9
+  }
+ },
+ "C_traj": {
+  "label": "SIM (per-coordinate Adam, n = 2e4, no restoring force) vs REAL (drift_ema / drift_raw, 9 runs)",
+  "real": {
+   "R0_s42": {
+    "30": 0.15861,
+    "50": 0.226086
+   },
+   "R0_s43": {
+    "30": 0.158231,
+    "50": 0.213956
+   },
+   "R0_s44": {
+    "30": 0.144703,
+    "50": 0.20681
+   },
+   "R1_s42": {
+    "30": 0.154554,
+    "50": 0.226185
+   },
+   "R1_s43": {
+    "30": 0.160493,
+    "50": 0.22225
+   },
+   "R1_s44": {
+    "30": 0.147859,
+    "50": 0.219348
+   },
+   "R2_s42": {
+    "30": 0.153642,
+    "50": 0.238167
+   },
+   "R2_s43": {
+    "30": 0.167481,
+    "50": 0.236627
+   },
+   "R2_s44": {
+    "30": 0.145436,
+    "50": 0.216661
+   }
+  },
+  "real_ratio_u50_range": [
+   0.20681,
+   0.238167
+  ],
+  "sim": {
+   "0.0": {
+    "100": 0.448691,
+    "200": 0.644717,
+    "30": 0.178081,
+    "50": 0.275101
+   },
+   "0.1": {
+    "100": 0.413137,
+    "200": 0.597513,
+    "30": 0.171826,
+    "50": 0.259371
+   },
+   "0.15": {
+    "100": 0.397485,
+    "200": 0.58521,
+    "30": 0.166418,
+    "50": 0.248548
+   },
+   "0.2": {
+    "100": 0.388117,
+    "200": 0.579272,
+    "30": 0.161233,
+    "50": 0.239977
+   },
+   "0.5": {
+    "100": 0.373883,
+    "200": 0.571888,
+    "30": 0.145811,
+    "50": 0.221598
+   },
+   "5.0": {
+    "100": 0.372526,
+    "200": 0.571448,
+    "30": 0.141174,
+    "50": 0.21809
+   }
+  }
+ },
+ "D_p3e": {
+  "ema_measured": {
+   "R0": -0.01,
+   "R1": -0.007,
+   "R2": -0.014
+  },
+  "ema_weight_on_last_25": 0.222179,
+  "ema_weight_on_theta0_and_first_50": 0.605006,
+  "history_weighted_minus_offset_R0": 0.01236,
+  "history_weighted_prediction_R0": 0.02236,
+  "label": "REAL (P3E VAL20, single seed s42) + APPROX (linear response in displacement)",
+  "linear_ramp_prediction": {
+   "R0": 0.045057,
+   "R1": 0.0364925,
+   "R2": 0.032024
+  },
+  "reading": "history-weighted linear response gives about +.02 (+.01 after the -.01 offset) vs measured CI upper ~.002: the gap is small; convex response and super-linear raw growth cannot be told apart"
+ },
+ "seconds": 12.06
+}

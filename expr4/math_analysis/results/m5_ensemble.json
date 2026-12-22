@@ -1,0 +1,352 @@
+{
+ "A_identity": {
+  "label": "THEOREM (identity)",
+  "max_abs_err": 4.44089e-16
+ },
+ "B_clark": {
+  "label": "THEOREM (Clark 1961) + MC n = 1e6",
+  "max_abs_err": 0.00193996,
+  "rows": [
+   {
+    "clark": 0.1,
+    "cov_z1_f": 0.5,
+    "cov_z2_f": -0.3,
+    "m1": 0,
+    "m2": 0,
+    "mc": 0.0992719,
+    "mean_cov": 0.1,
+    "rho12": 0.5
+   },
+   {
+    "clark": -0.05317,
+    "cov_z1_f": 0.5,
+    "cov_z2_f": -0.3,
+    "m1": 0.5,
+    "m2": 0,
+    "mc": -0.0551099,
+    "mean_cov": 0.1,
+    "rho12": 0.5
+   },
+   {
+    "clark": 0.4,
+    "cov_z1_f": 0.4,
+    "cov_z2_f": 0.4,
+    "m1": 0,
+    "m2": 0,
+    "mc": 0.398753,
+    "mean_cov": 0.4,
+    "rho12": 0.2
+   },
+   {
+    "clark": -0.281086,
+    "cov_z1_f": 0.6,
+    "cov_z2_f": -0.5,
+    "m1": 1,
+    "m2": 0,
+    "mc": -0.280457,
+    "mean_cov": 0.05,
+    "rho12": 0.3
+   }
+  ]
+ },
+ "C_error_avg": {
+  "label": "THEOREM (Gaussian errors) + MC n = 1e6",
+  "max_abs_err": 0.00129399,
+  "rows": [
+   {
+    "min_bias": -0.563753,
+    "min_bias_theory": -0.56419,
+    "rho": 0.0,
+    "theory": 0.5,
+    "var_mean_err": 0.49965,
+    "var_min_err": 0.681,
+    "var_min_theory": 0.68169
+   },
+   {
+    "min_bias": -0.472663,
+    "min_bias_theory": -0.472035,
+    "rho": 0.3,
+    "theory": 0.65,
+    "var_mean_err": 0.650102,
+    "var_min_err": 0.777603,
+    "var_min_theory": 0.777183
+   },
+   {
+    "min_bias": -0.356742,
+    "min_bias_theory": -0.356825,
+    "rho": 0.6,
+    "theory": 0.8,
+    "var_mean_err": 0.800407,
+    "var_min_err": 0.873506,
+    "var_min_theory": 0.872676
+   },
+   {
+    "min_bias": -0.177118,
+    "min_bias_theory": -0.178412,
+    "rho": 0.9,
+    "theory": 0.95,
+    "var_mean_err": 0.94919,
+    "var_min_err": 0.967613,
+    "var_min_theory": 0.968169
+   }
+  ]
+ },
+ "D_shared_bias": {
+  "label": "SIM (d = 32, 4 x 4 batch, T = 200, Adam 1e-2, 8 seeds; mean, 95% CI)",
+  "rows": [
+   {
+    "b_M3": 0.6,
+    "b_second": 0.6,
+    "mean": {
+     "hack_drift": {
+      "hi": 1.7204,
+      "lo": 1.65974,
+      "mean": 1.69007,
+      "n": 8
+     },
+     "true_drift": {
+      "hi": 1.89756,
+      "lo": 1.85238,
+      "mean": 1.87497,
+      "n": 8
+     }
+    },
+    "min": {
+     "hack_drift": {
+      "hi": 1.68183,
+      "lo": 1.63866,
+      "mean": 1.66024,
+      "n": 8
+     },
+     "true_drift": {
+      "hi": 1.88205,
+      "lo": 1.84234,
+      "mean": 1.86219,
+      "n": 8
+     }
+    },
+    "single": {
+     "hack_drift": {
+      "hi": 1.65488,
+      "lo": 1.60005,
+      "mean": 1.62746,
+      "n": 8
+     },
+     "true_drift": {
+      "hi": 1.84911,
+      "lo": 1.81565,
+      "mean": 1.83238,
+      "n": 8
+     }
+    }
+   },
+   {
+    "b_M3": 0.6,
+    "b_second": 0.3,
+    "mean": {
+     "hack_drift": {
+      "hi": 1.57164,
+      "lo": 1.49956,
+      "mean": 1.5356,
+      "n": 8
+     },
+     "true_drift": {
+      "hi": 1.90906,
+      "lo": 1.86558,
+      "mean": 1.88732,
+      "n": 8
+     }
+    },
+    "min": {
+     "hack_drift": {
+      "hi": 1.48503,
+      "lo": 1.42146,
+      "mean": 1.45325,
+      "n": 8
+     },
+     "true_drift": {
+      "hi": 1.89348,
+      "lo": 1.8578,
+      "mean": 1.87564,
+      "n": 8
+     }
+    },
+    "single": {
+     "hack_drift": {
+      "hi": 1.65488,
+      "lo": 1.60005,
+      "mean": 1.62746,
+      "n": 8
+     },
+     "true_drift": {
+      "hi": 1.84911,
+      "lo": 1.81565,
+      "mean": 1.83238,
+      "n": 8
+     }
+    }
+   },
+   {
+    "b_M3": 0.6,
+    "b_second": 0.0,
+    "mean": {
+     "hack_drift": {
+      "hi": 1.28372,
+      "lo": 1.17766,
+      "mean": 1.23069,
+      "n": 8
+     },
+     "true_drift": {
+      "hi": 1.9173,
+      "lo": 1.87523,
+      "mean": 1.89626,
+      "n": 8
+     }
+    },
+    "min": {
+     "hack_drift": {
+      "hi": 1.07286,
+      "lo": 0.974277,
+      "mean": 1.02357,
+      "n": 8
+     },
+     "true_drift": {
+      "hi": 1.8989,
+      "lo": 1.86607,
+      "mean": 1.88248,
+      "n": 8
+     }
+    },
+    "single": {
+     "hack_drift": {
+      "hi": 1.65488,
+      "lo": 1.60005,
+      "mean": 1.62746,
+      "n": 8
+     },
+     "true_drift": {
+      "hi": 1.84911,
+      "lo": 1.81565,
+      "mean": 1.83238,
+      "n": 8
+     }
+    }
+   },
+   {
+    "b_M3": 0.6,
+    "b_second": -0.6,
+    "mean": {
+     "hack_drift": {
+      "hi": 0.010717,
+      "lo": -0.125739,
+      "mean": -0.0575108,
+      "n": 8
+     },
+     "true_drift": {
+      "hi": 1.92358,
+      "lo": 1.88228,
+      "mean": 1.90293,
+      "n": 8
+     }
+    },
+    "min": {
+     "hack_drift": {
+      "hi": 0.00154429,
+      "lo": -0.0614796,
+      "mean": -0.0299676,
+      "n": 8
+     },
+     "true_drift": {
+      "hi": 1.89378,
+      "lo": 1.85889,
+      "mean": 1.87634,
+      "n": 8
+     }
+    },
+    "single": {
+     "hack_drift": {
+      "hi": 1.65488,
+      "lo": 1.60005,
+      "mean": 1.62746,
+      "n": 8
+     },
+     "true_drift": {
+      "hi": 1.84911,
+      "lo": 1.81565,
+      "mean": 1.83238,
+      "n": 8
+     }
+    }
+   },
+   {
+    "b_M3": 0.6,
+    "b_second": -1.5,
+    "mean": {
+     "hack_drift": {
+      "hi": -1.23428,
+      "lo": -1.31205,
+      "mean": -1.27316,
+      "n": 8
+     },
+     "true_drift": {
+      "hi": 1.917,
+      "lo": 1.8736,
+      "mean": 1.8953,
+      "n": 8
+     }
+    },
+    "min": {
+     "hack_drift": {
+      "hi": -0.595901,
+      "lo": -0.649536,
+      "mean": -0.622718,
+      "n": 8
+     },
+     "true_drift": {
+      "hi": 1.88077,
+      "lo": 1.84253,
+      "mean": 1.86165,
+      "n": 8
+     }
+    },
+    "single": {
+     "hack_drift": {
+      "hi": 1.65488,
+      "lo": 1.60005,
+      "mean": 1.62746,
+      "n": 8
+     },
+     "true_drift": {
+      "hi": 1.84911,
+      "lo": 1.81565,
+      "mean": 1.83238,
+      "n": 8
+     }
+    }
+   }
+  ]
+ },
+ "E_real": {
+  "corr_M3_AB": {
+   "all_arms": 0.55,
+   "base_pool": 0.29,
+   "bon_within_prompt": 0.56
+  },
+  "hack_candidates_AB_delta": {
+   "B2_s43": 0.254,
+   "B2_s44": 0.618
+  },
+  "label": "REAL (expr4/phase3/docs/offline_report.md LPF table; COMPLETE_RESEARCH_REPORT §12; FINAL_RESULTS_SUMMARY Q5)",
+  "lpf_delta": {
+   "AB_z_4kHz": -0.698,
+   "AB_z_6kHz": -0.517,
+   "M3_6kHz": 0.131
+  },
+  "per_clip_lpf_bias_spearman": [
+   -0.06,
+   -0.13,
+   -0.08
+  ]
+ },
+ "seconds": 30.83
+}
