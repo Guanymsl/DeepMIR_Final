@@ -67,6 +67,40 @@ def wr(p, rows, cols=None):
         w.writerows(rows)
 
 
+def cluster_boot_spearman(per, ps, n_boot, seed):
+    """Bootstrap of the pooled Spearman(dose, delta), resampling prompts (each keeps all its conditions).
+    Vectorized when every prompt has the same number of (dose, delta) pairs (the normal case); loop otherwise."""
+    rng = np.random.default_rng(seed)
+    lens = {len(per[p]) for p in ps}
+    if len(lens) == 1:
+        c = lens.pop()
+        D = np.array([[t[0] for t in per[p]] for p in ps], float)       # prompts x c
+        V = np.array([[t[1] for t in per[p]] for p in ps], float)
+        out = []
+        chunk = max(1, 2_000_000 // max(len(ps) * c, 1))
+        done = 0
+        while done < n_boot:
+            m = min(chunk, n_boot - done)
+            pick = rng.integers(0, len(ps), (m, len(ps)))
+            rx = SU._rank_rows(D[pick].reshape(m, -1))
+            ry = SU._rank_rows(V[pick].reshape(m, -1))
+            rx -= rx.mean(1, keepdims=True)
+            ry -= ry.mean(1, keepdims=True)
+            den = np.sqrt((rx * rx).sum(1) * (ry * ry).sum(1))
+            r = np.where(den > 0, (rx * ry).sum(1) / np.where(den > 0, den, 1), np.nan)
+            out.extend(r[np.isfinite(r)].tolist())
+            done += m
+        return out
+    out = []
+    for _ in range(n_boot):
+        pick = [ps[k] for k in rng.integers(0, len(ps), len(ps))]
+        tt = [t for p in pick for t in per[p]]
+        v = SU.spearman([t[0] for t in tt], [t[1] for t in tt])
+        if np.isfinite(v):
+            out.append(v)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--p0a", required=True)
@@ -171,14 +205,7 @@ def main():
             ps = sorted(per)
             allp = [t for p in ps for t in per[p]]
             rho = SU.spearman([t[0] for t in allp], [t[1] for t in allp])
-            rng2 = np.random.default_rng(SU.SEED)
-            bs = []
-            for _ in range(SU.N_BOOT):              # cluster bootstrap: resample prompts, keep all their conditions
-                pick = [ps[k] for k in rng2.integers(0, len(ps), len(ps))]
-                tt = [t for p in pick for t in per[p]]
-                v = SU.spearman([t[0] for t in tt], [t[1] for t in tt])
-                if np.isfinite(v):
-                    bs.append(v)
+            bs = cluster_boot_spearman(per, ps, SU.N_BOOT, SU.SEED)
             lo, hi = (float(np.quantile(bs, .025)), float(np.quantile(bs, .975))) if bs else (math.nan, math.nan)
             spr.append({"rm": rm, "family": fam, "n_prompts": len(ps), "n_pairs": len(allp),
                         "spearman_dose_delta": rho, "lo": lo, "hi": hi, "ci": "cluster bootstrap over prompts"})
