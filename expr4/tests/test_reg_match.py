@@ -453,9 +453,9 @@ def test_reg_match_not_in_any_existing_trainer_digest():
     for p in sorted(EXP.glob("*.yaml")):
         e = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
         extra = R.optional_code(e)
-        if p.read_text(encoding="utf-8").startswith("# wave 28"):   # wave 28 (SFT_CODE or []): tests/test_w28_sft.py
-            assert "ext/reg_match.py" not in extra, p.stem
-            continue
+        if p.read_text(encoding="utf-8").startswith(("# wave 28", "# wave 29")):   # wave 28 (SFT_CODE or []) / 29
+            assert "ext/reg_match.py" not in extra, p.stem          # (ext/w29.py or []): tests/test_w28_sft.py,
+            continue                                                # tests/test_w29_pilots.py
         if p.stem.startswith("P2X_REG_"):
             uses = "reference_term" in json.dumps(e.get("overrides") or {}) + json.dumps(e.get("variants") or [])
             assert extra == (["ext/reg_match.py"] if uses else []), p.stem

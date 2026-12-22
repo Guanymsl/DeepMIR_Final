@@ -64,6 +64,16 @@ Overrides (YAML `overrides:`; values equal to the formal ones are no-ops, so `se
                                reward_corrected (per clip, ";"-joined) and rc_phi_nan, only when RC is active.
                                Validation and EVD keep the raw M3. eval.py / eval_common.py join the checkpoint code
                                record of RC runs.
+  spectral_constraint: {mode: control | lagrangian | foa, feature: centroid_hz, ...}
+                               wave-29 method pilots (ext/w29.py, phase3/docs/W29_PILOT_PREREG.md): after the raw M3
+                               scores, the rollout centroids f_i (the RC path: eval.spectral_metrics on the channel
+                               mean) give reward_used for the advantages: control = R (lambda = 0, same code path),
+                               lagrangian = R + lambda f / mean f_Base with the paired Base anchor table and the dual
+                               step lambda <- max(0, lambda + eta (-epsilon - g)), foa = R minus its within-batch
+                               projection on the centred f. diffusion_nft, single-prompt path only, beside seed and
+                               nft.reference_coefficient only (no generator override). Raw M3 columns stay raw; the
+                               log gains ext/w29.SC_FIELDS, the checkpoint ext_state the lambda (lagrangian), the code
+                               record ext/w29.py + eval.py / eval_common.py, verify_run ext/w29.log_checks.
   backend: acestep_v1          ACE-Step v1 3.5B instead of the formal ACE-Step 1.5 Base (PHASE2_V1_IMPL.md):
                                train.acestep -> algorithms/policy_v1.V1_ACESTEP (pinned weights revision, manifest
                                sha256, upstream commit, 50 steps, shift 3, omega 0, CFG 1, 108 frames cut to
@@ -417,7 +427,7 @@ def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int
     known = {"seed", "learning_rate", "kl_beta", "nft.reference_coefficient", "nft.old_decay",
              "train_timesteps_per_sample", "group_size", "rounds", "prompt_order", "advantage", "advantage_kappa",
              "adaptive_reference", "adaptive_g", "prompt_sampling", "timestep_sampling", "reward_correction",
-             "backend", "reference_term", "reward"} | set(PORTED_KEYS)     # F3: union of this branch and the port
+             "backend", "reference_term", "reward", "spectral_constraint"} | set(PORTED_KEYS)   # F3; w29: spectral_constraint
     if "uncertainty" in ov or "reward_lcb" in ov:
         raise NotImplementedError("uncertainty-aware reward (T31/T32) is pending on X07; no trainer support yet")
     bad = sorted(set(ov) - known)
@@ -612,6 +622,10 @@ def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int
         from ext import reg_match as RM
         x["reference_term"] = RM.resolve_reference_term(ov["reference_term"], method, tc, ov)
         changed.append("reference_term")
+    if "spectral_constraint" in ov:                     # wave 29 method pilots (ext/w29.py; opt-in)
+        from ext import w29 as W29
+        x["spectral_constraint"] = W29.sc_settings(ov["spectral_constraint"], method, ov)
+        changed.append("spectral_constraint")
     R, P = int(tc["rounds"]), int(tc["prompts_per_round"])
     if n_train is not None and R * P > n_train and order != "repeat" and "prompt_sampling" not in x:
         raise ValueError(f"{R} rounds x {P} prompts per round need more than the {n_train} train prompts: set "
@@ -739,7 +753,20 @@ class ExtTrainer(T.Trainer):
             if self.use_batch_path or self.ema_cfg is not None or ar:
                 raise ValueError("reference_term runs take the single-prompt path without EMA / adaptive reference")
             self.LOG_FIELDS = self.LOG_FIELDS + RM.REG_FIELDS        # only in reference_term runs
+        self.sc = self.x.get("spectral_constraint")                 # wave 29 (ext/w29.py; None: every other run)
+        self.sc_lambda = self.sc_anchor = None
+        if self.sc is not None:
+            from ext import w29 as W29
+            clash = [k for k in ("reward_correction", "reward", "ema", "adaptive_reference", "adaptive_g",
+                                 "prompt_sampling", "reference_term", "backend", "advantage") if self.x.get(k)]
+            if method != "diffusion_nft" or self.use_batch_path or clash or self.dit_pin is not None:
+                raise ValueError(f"spectral_constraint takes the 1.5 Base single-prompt NFT path only ({clash})")
+            self.LOG_FIELDS = self.LOG_FIELDS + W29.SC_FIELDS        # only in spectral_constraint runs
         super().__init__(cfg, method, policy, reward, log=log, smoke=smoke)
+        if self.sc is not None and self.sc["mode"] == "lagrangian":  # anchor checked against this run's prompts / seeds
+            self.sc_lambda = float(self.sc["lambda0"])
+            self.sc_anchor = W29.load_anchor(C.root(cfg), self.sc, int(self.salt if self.salt is not None else cfg["seed"]),
+                                             self.train_rows, self.round_seeds, self.G)
         if self.reg is not None:                                    # c_k from the runtime transition (= the config grid)
             self.reg_w, self.reg_coefs = RM.trainer_coefficients(policy, self.reg, self.tc)
         # EMA of the trainable LoRA, initialised from the INITIAL adapter (reference_state = the shared init); restored
@@ -807,6 +834,12 @@ class ExtTrainer(T.Trainer):
         if self.x.get("reference_term") is not None:               # reference_term runs train through ext/reg_match.py
             from ext import reg_match as RM
             rec.update(RM.code_record())
+        if getattr(self, "sc", None) is not None:                  # wave 29: ext/w29.py + eval.spectral_metrics
+            f = HERE / "w29.py"
+            rec[C._code_name(f)] = hashlib.sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+            for name in RC_SPECTRAL_CODE:
+                f = C.HERE / name
+                rec[name] = hashlib.sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest() if f.is_file() else None
         return rec
 
     def update(self, r: int, ro: dict, adv, ts, *, ddpo_cfg=None, nft_cfg=None, loss_scale: float = 1.0):
@@ -996,7 +1029,9 @@ class ExtTrainer(T.Trainer):
         else:
             row = self.train_rows[r - 1]
         prompt, text = row["gen_prompt"], row[self.text_field]
-        two = rc = None
+        two = rc = sc = None
+        if self.sc is not None and self.sc_lambda is not None and self.sc_lambda > self.sc["lambda_max"]:
+            self._sc_stop(r)                                        # wave 29 stop rule (lambda > lambda_max)
         if self.two is not None:
             seeds_all = self.round_seeds(r, self.two.expand_to)
             seeds = seeds_all[: self.two.first]
@@ -1028,9 +1063,16 @@ class ExtTrainer(T.Trainer):
                 rewards, rwlog = self.reward.train_scores(torch.stack(ro["waves"]), ro["sr"], [text] * len(seeds))
             if self.rc is not None:                                 # RC (in seconds_reward): R' for the advantages
                 rc = spectral_band_correction(rewards, log2_rolloff85(ro["waves"], ro["sr"], self.cfg), self.rc)
+            if self.sc is not None:                                 # wave 29 (in seconds_reward): reward_used
+                from ext import w29 as W29
+                sc = W29.sc_step(self.sc, rewards, W29.centroids(ro["waves"], ro["sr"], self.cfg), self.sc_lambda,
+                                 self.sc_anchor[r] if self.sc_anchor is not None else None)
+                if self.sc_anchor is not None and r == 1:           # the Base adapter: paired anchor must agree
+                    W29.check_round1(sc["log"]["sc_g"], self.dir)
             t2 = time.time()
         G = len(seeds)
-        adv, zero_var, sp2 = self.advantages(rewards if rc is None else rc["reward_corrected"])
+        adv, zero_var, sp2 = self.advantages(sc["reward_used"] if sc is not None else
+                                             rewards if rc is None else rc["reward_corrected"])
         if zero_var and tc["zero_variance"] != "step":
             raise ValueError("only zero_variance = step is implemented")
         ts = self.timesteps(r, G)
@@ -1092,8 +1134,20 @@ class ExtTrainer(T.Trainer):
             ext.update(RM.log_row(self.method, self.reg, m, self.reg_w))
         if self.rw is not None:                             # V1E runs only (ext/v1e.py)
             ext.update(rwlog)
+        if sc is not None:                                  # wave 29 only; lambda for round r + 1 after the step
+            ext.update(sc["log"])
+            if sc["lambda_next"] is not None:
+                self.sc_lambda = float(sc["lambda_next"])
         out.update(ext)
         return out
+
+    def _sc_stop(self, r: int) -> None:
+        """Wave-29 stop rule: the dual variable exceeded lambda_max after round r - 1 (that round is logged)."""
+        from algorithms import NonRetryableError
+        C.write_json(self.dir / "W29_STOP.json", {"rule": "lambda > lambda_max", "lambda": self.sc_lambda,
+                                                 "lambda_max": self.sc["lambda_max"], "after_round": r - 1})
+        raise NonRetryableError(f"spectral_constraint stop rule: lambda {self.sc_lambda:.4g} > "
+                                f"{self.sc['lambda_max']:g} after round {r - 1} (W29_STOP.json; a negative result)")
 
     def controller_step(self, r: int, c: float) -> dict:
         """Extended controller after round r (c = the coefficient round r used): Dbar over the last `window` values of
@@ -1131,6 +1185,8 @@ class ExtTrainer(T.Trainer):
         if self.ema_cfg is not None:                        # EMA runs only (legacy state unchanged)
             es["ema"] = {k: v.clone() for k, v in self.ema_state.items()}
             es["ema_step"] = int(self.ema_step)
+        if getattr(self, "sc_lambda", None) is not None:   # wave 29 lagrangian only (legacy state unchanged)
+            es["sc_lambda"] = float(self.sc_lambda)
         return es
 
     def state_dict(self) -> dict:
@@ -1162,6 +1218,10 @@ class ExtTrainer(T.Trainer):
                 raise NonRetryableError("resume refused: the checkpoint has no (matching) EMA state")
             self.ema_state = {k: v.detach().float().cpu().clone() for k, v in es["ema"].items()}
             self.ema_step = int(es["ema_step"])
+        if self.sc_lambda is not None:                      # wave 29 lagrangian: the dual variable of the next round
+            if not isinstance(es.get("sc_lambda"), (int, float)) or not math.isfinite(float(es["sc_lambda"])):
+                raise NonRetryableError("resume refused: the checkpoint has no spectral_constraint lambda")
+            self.sc_lambda = float(es["sc_lambda"])
         if self.two is not None:
             ag = self.x["adaptive_g"]
             self.two = S.TwoStageG(**{k: ag[k] for k in ADAPTIVE_G}, state=es["two"])
@@ -1232,6 +1292,8 @@ class ExtTrainer(T.Trainer):
                     "checkpoint_rounds": list(self.ckpt_rounds)}
         if self.ar_ext:
             s["ext"]["dual_controller_state"] = dict(self.dual_ctl)
+        if self.sc_lambda is not None:                      # wave 29 lagrangian only
+            s["ext"]["sc_lambda"] = self.sc_lambda
         return s
 
 
@@ -1334,6 +1396,10 @@ def verify_run(p: dict) -> tuple[dict, list[str]]:
     if reg is not None and rows:                        # reference_term runs only (ext/reg_match.log_checks)
         from ext import reg_match as RM
         failed += [f"reference_term_{k}" for k, ok in RM.log_checks(rows, reg, p["cfg"]["train"]).items() if not ok]
+    sc = (p["cfg"]["train"].get("ext") or {}).get("spectral_constraint")
+    if sc is not None and rows:                         # wave 29 only (ext/w29.log_checks)
+        from ext import w29 as W29
+        failed += [f"spectral_constraint_{k}" for k, ok in W29.log_checks(rows, sc, p["cfg"]["train"]).items() if not ok]
     return counts, failed
 
 
@@ -1710,6 +1776,9 @@ def _log_checks(rd: Path, tc: dict, ddpo_gates: dict | None = None) -> dict:
     if x_.get("reference_term"):                        # matched regularization (ext/reg_match.log_checks)
         from ext import reg_match as RM
         hooks.update(RM.log_checks(rows, x_["reference_term"], tc))
+    if x_.get("spectral_constraint"):                   # wave 29 (ext/w29.log_checks)
+        from ext import w29 as W29
+        hooks.update({f"sc_{k}": v for k, v in W29.log_checks(rows, x_["spectral_constraint"], tc).items()})
     return {**hooks, "grad_finite_nonzero": all(math.isfinite(g) and g > 0 for g in gn),
             "rewards_finite": bool(rw) and all(math.isfinite(v) for v in rw),
             "one_step_per_round": [int(x["optimizer_steps"]) for x in rows] == [1] * len(rows),

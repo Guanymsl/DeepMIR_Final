@@ -128,6 +128,9 @@ def test_wave28_dependencies_cannot_deadlock_or_block_main():
         if p.stem in new:
             continue
         c = (yaml.safe_load(p.read_text(encoding="utf-8")) or {}).get("controller") or {}
+        if p.read_text(encoding="utf-8").startswith("# wave 29"):   # the wave-29 root waits (after_ended only) for
+            assert not set(c.get("after") or []) & new, p.stem       # wave-28 core items: tests/test_w29_pilots.py
+            continue
         assert not (set(c.get("after") or []) | set(c.get("after_ended") or [])) & new, p.stem
     for lane in (2,):
         items = chain(lane)

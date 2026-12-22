@@ -101,6 +101,9 @@ HANDLERS = {
     "sft_p3_train": "ext.sft:run_train",
     "v1p3_train": "ext.sft:run_train",                           # wave 28 F3 / F4: the same recipe on ACE-Step v1
     "xgen_report": "ext.xgen:run",                               # wave 28: cross-generator statistics / figures
+    "w29_base_features": "ext.w29:run_base_features",            # wave 29 method pilots (phase3/docs/W29_PILOT_PREREG.md)
+    "w29_gate": "ext.w29:run_gate",
+    "w29_probe": "ext.w29:run_probe",
 }
 CODE_FILES = ["ext/__init__.py", "ext/run_ext.py", "ext/gen.py", "ext/score.py", "ext/devset.py", "ext/probe.py",
               "ext/bon.py", "ext/uncert.py", "common.py", "eval.py", "eval_common.py", "inference.py", "reward.py",
@@ -129,7 +132,8 @@ TRAINER_CODE.update({"p3_calibration": ["ext/p3_calib.py"] + _P3_COMMON,
 TRAINER_CODE["reg_ckpt_diag"] = ["ext/reg_ckpt_diag.py", "ext/reg_match.py", "ext/ddpo_checkpoint_step.py",
                                  "ext/nft_checkpoint_step.py", "ext/train_variant.py", "algorithms/ddpo.py",
                                  "algorithms/diffusion_nft.py"]
-OPTIONAL_TRAINER_CODE = {"reference_term": ["ext/reg_match.py"]}     # train_variant override -> extra code file(s)
+OPTIONAL_TRAINER_CODE = {"reference_term": ["ext/reg_match.py"],     # train_variant override -> extra code file(s)
+                         "spectral_constraint": ["ext/w29.py"]}         # wave 29 (a key only wave-29 items use)
 _RUBRIC = ["ext/rubric_variant.py", "algorithms/policy_rubric.py", "ext/train_variant.py", "ext/estimators.py",
            "ext/sampling.py", "algorithms/diffusion_nft.py"]
 TRAINER_CODE.update({"rubric_variant": _RUBRIC, "rubric_base_evd": _RUBRIC,
@@ -155,6 +159,12 @@ TRAINER_CODE.update({"sft_calibration": ["ext/sft.py", "ext/v1e.py", "ext/p3_cal
                      "xgen_report": ["ext/xgen.py", "ext/figs27b.py", "ext/p3_eval.py", "ext/p3_metrics.py",
                                      "ext/p3_math.py"]})
 SFT_CODE = ["ext/sft.py"] + P3E_GEN_CODE + ["ext/v1e.py"]          # generator override / sftp3 / p3e loaders
+# wave 29: the method-pilot items (the trainings are train_variant + OPTIONAL_TRAINER_CODE["spectral_constraint"])
+_W29_FEAT = ["cpu_analysis/features.py", "cpu_analysis/bs1770.py"]
+TRAINER_CODE.update({"w29_base_features": ["ext/w29.py", "ext/train_variant.py"],
+                     "w29_gate": ["ext/w29.py", "ext/w29_muq.py", "ext/p3_reward.py", "ext/p3_math.py"] + _W29_FEAT,
+                     "w29_probe": ["ext/w29.py", "ext/p3_metrics.py", "ext/train_variant.py",
+                                   "ext/num_refdev_unified.py", "algorithms/diffusion_nft.py"]})
 BACKEND_TYPES = ("gen_eval", "p3_test", "v1e_calibration", "v1p3_train")  # types that accept a top-level `backend:`
 #    (train_variant: overrides.backend); p3_test since wave 27a (V1C), v1e_calibration since 27b, v1p3_train since 28
 REQUIRES_KEY = "requires_pass"                     # wave 28: see the module docstring (run_experiment, check_requires)
