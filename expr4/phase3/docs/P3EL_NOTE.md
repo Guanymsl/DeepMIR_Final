@@ -10,7 +10,7 @@
 - **Same-card control:** ACE-Step 1.5 Base is generated in the same run on the same card (ws3), because generation is not
   bit-identical across cards. For the 12 listening prompts the item records (informational) whether each ws3 Base clip has
   the same sha256 as the ws2 Base clip of `ext/X01b_ctrl_5070`.
-- **Order and dependencies:** lane 2, after `V1C_TEST_BASE` and `P3E_R1_s42_S5` ENDED, before the V1C seed items (critical path
-  of the listening test). The resolver refuses unless `P3E_R1_s42_S5` is STATUS PASS (not gate-skipped) with a complete,
+- **Order and dependencies (V1C_PREREG rev 3):** the first lane-2 item, after `P3E_R1_s42_S5` ENDED (critical path of the
+  listening test); `V1C_TEST_BASE` and every later V1C item wait for it. The resolver refuses unless `P3E_R1_s42_S5` is STATUS PASS (not gate-skipped) with a complete,
   hash-checked round_200; a refusal ends the item FAIL and the lane continues.
 - **Resources:** `--mem 16G`, 8 CPUs, one GPU, under the wave's software watchdog (V1C_PREREG §7: not a cgroup hard limit).

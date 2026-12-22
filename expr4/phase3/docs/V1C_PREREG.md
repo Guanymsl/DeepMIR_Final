@@ -3,9 +3,16 @@
 Written 2026-12-22, before any V1C generation or score exists. Wave 27a (third GPU, lane 2 = ws3, RTX 5070 Ti 16 GB).
 No model is retrained. Revision 2 (same day, still before any V1C result; the ws3 smoke used `--limit-prompts` runs in a
 scratch folder, which are never results) adds the decision layers, the A(CLAP) label, the advance fallback, the watchdog
-statement and the P3EL order from the independent review. Nothing in this document may be changed after the first V1C
-record is written, except by a dated amendment appended at the end that states it was written after results (and is then
-descriptive only).
+statement and the P3EL order from the independent review. Revision 3 (2026-12-22 ~11:40 TW, still before any V1C record,
+on the user's direction of ~11:20 TW) adds the v1 DDPO formal checkpoints (§9), moves the listening-audio item P3EL to the
+front of the lane-2 chain, and records the watchdog as finally built (§7: process-tree RSS + swap; host-memory stops end
+with SIGKILL within 5 s) and the resources measured by the ws3 smoke. **Disclosure:** the ws3 smoke ran the real V1C code
+on 4 TEST prompts (V0) and on 2-6 TEST prompts (F_s42, S_s42) in a scratch folder; their log lines, which include the
+mean M3 / CLAP of those few clips, were displayed to the builder while reading timings. No model, round, setting, prompt
+set, metric, margin or decision rule was chosen or changed because of them (DDPO was added on the user's direction, the
+chain order and the watchdog for scheduling and safety reasons), and those scratch outputs are never results. Nothing in
+this document may be changed after the first V1C record is written, except by a dated amendment appended at the end that
+states it was written after results (and is then descriptive only).
 
 ## 1. Question
 
@@ -53,10 +60,11 @@ reporting). Does the same pattern hold on prompts that took no part in any v1 de
 - **Replication (metric level, per arm).** A metric replicates when the three seeds' mean deltas vs `V0` all have the same
   strict sign AND the s42 CI excludes 0. Computed mechanically by the statistics item (`groups`); a missing seed means
   "not replicated".
-- **Items and order** (lane 2, one GPU job at a time, each waits until the previous one ENDED, PASS or FAIL):
-  `V1C_TEST_BASE` → `P3EL_R1_s42_u200` (listening audio, §8; on the critical path of the human listening test, so it runs
-  right after the Base record) → `V1C_TEST_s42` → `V1C_TEST_s43` → `V1C_TEST_s44` → `V1C_TEST_STATS` (CPU). STATS reports
-  any missing record as missing.
+- **Items and order** (rev 3; lane 2, one GPU job at a time, each waits until the previous one ENDED, PASS or FAIL):
+  `P3EL_R1_s42_u200` (listening audio, §8; on the critical path of the human listening test, so it runs first) →
+  `V1C_TEST_BASE` → `V1C_TEST_s42` → `V1C_TEST_s43` → `V1C_TEST_s44` → `V1C_TEST_STATS` (CPU) → `V1C_TEST_DDPO_s42` →
+  `V1C_TEST_DDPO_s43` → `V1C_TEST_DDPO_s44` (§9; each also waits until its v1 DDPO training item ENDED) →
+  `V1C_STATS_DDPO` (CPU). The statistics items report any missing record as missing.
 
 ## 4. Decision rules
 
@@ -91,10 +99,20 @@ reporting). Does the same pattern hold on prompts that took no part in any v1 de
   controller (4) and the same value for MKL / OpenBLAS / NumExpr.
 - **The watchdog is software protection, not a cgroup hard limit.** Slurm on this cluster does not enforce `--mem` (no
   cgroup memory limit). The wave's launcher polls every 0.5 s (GPU memory every 1 s) and stops ITS OWN process group:
-  warning at process-tree RSS ≥ 14 GiB; stop at tree RSS ≥ 16 GiB, at whole-card GPU memory ≥ 85 %, or at node
-  `MemAvailable` (never `MemFree`) < 6 GiB. Stop = SIGTERM, 30 s, SIGKILL; the reason and the peaks are written; the job
-  exits non-zero, so the item ends FAIL. Other users' processes are never signalled. Polling can miss an allocation that
-  rises and falls between two samples, and the kernel OOM killer could act first on an extremely fast spike.
+  tree memory = RSS + swapped-out pages (VmSwap) of the job's whole process tree (rev 3: the first ws3 smoke showed an
+  RSS-only guard missing an 18 GiB allocation whose cold pages the kernel had swapped out); warning at tree memory
+  ≥ 14 GiB; stop at tree memory ≥ 16 GiB, at whole-card GPU memory ≥ 85 %, or at node `MemAvailable` (never `MemFree`)
+  < 6 GiB. Stop = SIGTERM to the job's process group; for the host-memory stops (tree memory, node MemAvailable) SIGKILL
+  after at most 5 s, at once if the tree reaches 17 GiB or MemAvailable falls below 4 GiB during those 5 s; for the
+  GPU-memory, deadline and operator stops SIGKILL after 30 s (the GPU is the job's alone). The reason and the peaks are
+  written; the job exits non-zero, so the item ends FAIL. Other users' processes are never signalled. Polling can miss an
+  allocation that rises and falls between two samples, and the kernel OOM killer could act first on an extremely fast
+  spike (the ws3 smoke caught a 4 GiB one-shot allocation 1.0 s after it started, at 2.5 GiB).
+- **Measured on ws3 (rev 3; smoke with the real code on a few prompts, scratch folder).** v1 `p3_test`: peak tree memory
+  8.4 GiB, node MemAvailable ≥ 22.1 GiB, whole-card GPU memory 81.5-83.1 % (13.3-13.5 GB of 16.3 GB: the v1 model in the
+  job plus the CLAP / PaSST extractor subprocess, which scores one clip at a time). The 85 % stop therefore leaves about
+  0.3 GB; a V1C item that reaches it ends FAIL under the fallback below (no retry with other settings). P3EL (ACE-Step
+  1.5): 5.5 GiB, 61 %.
 - **Fallback decided in advance.** A V1C item that hits a guard (or fails otherwise) ends FAIL and is never retried
   automatically (the controller never relaunches a recorded item). The only allowed remedy is ONE reviewed `_r2` set that
   re-runs the whole V1C set (`V0` plus all six models) either on the same card (ws3) or on the 5090 after the P3E queue,
@@ -109,9 +127,58 @@ reporting). Does the same pattern hold on prompts that took no part in any v1 de
   not bit-identical, so ws3 cannot borrow the 5090 or ws2 Base clips).
 - **The checkpoint is fixed by P3E_PREREG §7** (EMA at the final update u200 primary, raw u200 secondary). This item never
   selects anything, never reads the TEST set and has no effect on any P3E, Phase 3 or V1C decision.
-- It starts after `V1C_TEST_BASE` and `P3E_R1_s42_S5` have ENDED and before the V1C seed items. Its model resolver refuses
+- Rev 3: it is the first lane-2 item; it starts after `P3E_R1_s42_S5` has ENDED (S5 ended PASS on 2026-12-22), and
+  `V1C_TEST_BASE` waits for it. Its model resolver refuses
   unless `P3E_R1_s42_S5` is STATUS PASS (not gate-skipped) with a complete round_200 checkpoint whose hashes and training
   fingerprint match; if it refuses, the item ends FAIL and the chain continues. Same resources and watchdog as V1C.
 - After generation it records, for the 12 listening prompts (x_dev_001 004 008 010 026 030 048 061 066 074 077 079),
   whether each ws3 Base clip has the same sha256 as the ws2 Base clip in `ext/X01b_ctrl_5070` (informational, never a
   gate).
+
+## 9. Rev 3: V1C-DDPO, the finished v1 DDPO formal checkpoints (before any V1C record)
+
+- **Question (descriptive extension of §1, decided by the user before any V1C record).** On the same TEST prompts, card and
+  protocol: v1 DDPO formal r200 vs v1 Base (`V0`), and v1 DDPO formal vs v1 NFT formal (c_ref 1e-4) per training seed.
+  Reported with the same GQ labels and layers (§5); no hypothesis is pre-declared as confirmed or not for DDPO.
+- **Models.** `D_s42`, `D_s43`, `D_s44` = `ext:P2_V1D_ddpo_formal_s4X:r200` (round 200, the final and only formal
+  checkpoint; `ext/experiments/P2_V1D_ddpo_formal_s4X.yaml`, `ext/docs/PHASE2X_V1DDPO_PREREG.md`). Those trainings have not
+  run yet; each item `V1C_TEST_DDPO_s4X` waits until its training item ENDED (PASS or FAIL) and its loader
+  (`p3_eval.ext_state`) refuses unless the training item is STATUS PASS with a complete round_200 checkpoint (META sha256 of
+  `state.pt`) trained from the same v1 LoRA init; a refusal ends the item FAIL and the chain continues.
+- **Identical generation and evaluation.** Each DDPO item is the V1C_TEST_BASE YAML except its record: backend acestep_v1,
+  CFG 1, 50 steps, 10 s, seed rule `formal_test`, calibration `ext/P3_CAL/calibration.json`, test references
+  `ext/P3_TEST_shared`, the Phase 3 test evaluator, card ws3, comparator `V0` of `V1C_TEST_BASE` (same card, same seeds).
+  The weights evaluated are the checkpoint's `lora` (the trained adapter; neither v1 recipe uses EMA), exactly as for F / S.
+- **Statistics (`V1C_STATS_DDPO`, CPU).** Records of V1C_TEST_BASE, s42-s44 and DDPO s42-s44: every record vs `V0` (the
+  V1C_TEST_STATS numbers, recomputed identically) and the named pairs `D_s4X` vs `F_s4X` (the NFT formal record as
+  comparator: same bootstrap 4,000 / rng 42, FAD 1,000 resamples, GQ label and layer). Replication groups: `ddpo_a1`
+  (D vs V0) and `ddpo_vs_nft_formal` (D vs F per seed), same definition as §3. One card / seed rule / backend enforced.
+  `V1C_TEST_STATS` (NFT only) stays separate so the NFT results do not wait for the DDPO training.
+- **Training-parameter differences (from the YAMLs and the resolved training configs; everything else identical).**
+
+  | | v1 DDPO formal (`P2_V1D_ddpo_formal_s4X`) | v1 NFT formal (`P2_V1_nft_formal_s4X`) | v1 NFT c=1 (`P2_V1_nft_strong_s4X`) |
+  | --- | --- | --- | --- |
+  | method | DDPO, arm A1 | DiffusionNFT, arm A3 | DiffusionNFT, arm A3 |
+  | learning rate (AdamW, constant) | 6e-4 | 1e-4 | 1e-4 |
+  | regulariser | KL β = 0.04, ratio clip 1e-4, flow-SDE noise level 0.7, 1 inner epoch | NFT β = 1.0, c_ref 1e-4, old_decay_type 1 | NFT β = 1.0, c_ref 1.0, old_decay_type 1 |
+  | LoRA | r 8, α 8, dropout 0, to_q / to_k / to_v / to_out.0, init seed 42 | same | same |
+  | rounds / optimizer steps | 200 / 200 | same | same |
+  | prompts × G per round | 1 × 4 (800 rollouts) | same | same |
+  | timesteps per clip / backward calls | 4 / 3,200 | same | same |
+  | AdamW wd / betas / eps, grad-norm clip, precision | 0.01 / (0.9, 0.999) / 1e-8, 1.0, bf16 autocast + fp32 LoRA | same | same |
+  | EMA | none (evaluated = trained `lora`) | none | none |
+  | reward | M3 (Robust_RM 087c9469, weights 07e44165) | same | same |
+  | training seed | 42 / 43 / 44 | same | same |
+  | training card | lane 0, RTX 5090 | lane 0, RTX 5090 | lane 0, RTX 5090 |
+  | v1 sampler | v1 3.5B (weights 82cd0d7b), shift 3, 50 steps, CFG 1 | same | same |
+
+  DDPO and NFT therefore differ only in the method, its learning rate and its regulariser (the A1 / A3 recipes of the 1.5
+  study ported unchanged); the comparison is method-level as registered for 1.5, not a matched-strength comparison.
+- **Public listening audio.** The v1 Base and v1 NFT D100 EVD clips (5090, seed `seed_for("expr4x_gen", prompt_id, "0")`,
+  CFG 1, 50 steps) already cover the 12 listening prompts; each v1 DDPO training item writes its own D100 EVD of r200 on the
+  same card (lane 0, 5090) with the same EVD code and seed rule (`ext/train_variant.run_evd` → `ext/score.evd`), so the same
+  12 prompts will exist for DDPO and can be used directly; V1C itself generates TEST clips only and produces no new
+  listening audio. Whether the 12 DDPO clips exist is checked after training from each item's `EVD_COMPLETE.json` /
+  `per_clip.csv`.
+- **Fallback.** As §7: a guard hit or failure ends the DDPO item FAIL without retry; the only remedy is one reviewed `_r2`
+  of the whole V1C set including V0 on one card. DDPO records are never compared with a V0 from another card.
