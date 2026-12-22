@@ -14,6 +14,14 @@ chain order and the watchdog for scheduling and safety reasons), and those scrat
 this document may be changed after the first V1C record is written, except by a dated amendment appended at the end that
 states it was written after results (and is then descriptive only).
 
+Revision 3, implementation note (2026-12-22 ~12:10 TW, still before any V1C record; no design change). (a) The seed-43 /
+44 training runs (NFT formal, NFT c=1, DDPO formal) were trained with `overrides: seed`, which also sets the LoRA init
+seed, so their reference LoRA is not the seed-42 init; the test code's "same init" check now compares each checkpoint
+with the init of the run's own seed, read from the run's resolved config (§9 table corrected). Without the fix every
+s43 / s44 item would have ended FAIL before generating. (b) §7 adds the GPU memory measured at a full M3 scoring batch.
+A ws3 smoke with the fixed code ran F_s43 / S_s43 / F_s44 / S_s44 on 2 TEST prompts each in a scratch folder; no metric
+value of it was displayed (only exit codes, peaks, seeds and LoRA hashes), and it is never a result.
+
 ## 1. Question
 
 On D100 (the 100-prompt development set) the v1 original-recipe NFT (c_ref 1e-4) was GQ PASS against its own v1 Base in
@@ -109,10 +117,12 @@ reporting). Does the same pattern hold on prompts that took no part in any v1 de
   allocation that rises and falls between two samples, and the kernel OOM killer could act first on an extremely fast
   spike (the ws3 smoke caught a 4 GiB one-shot allocation 1.0 s after it started, at 2.5 GiB).
 - **Measured on ws3 (rev 3; smoke with the real code on a few prompts, scratch folder).** v1 `p3_test`: peak tree memory
-  8.4 GiB, node MemAvailable ≥ 22.1 GiB, whole-card GPU memory 81.5-83.1 % (13.3-13.5 GB of 16.3 GB: the v1 model in the
-  job plus the CLAP / PaSST extractor subprocess, which scores one clip at a time). The 85 % stop therefore leaves about
-  0.3 GB; a V1C item that reaches it ends FAIL under the fallback below (no retry with other settings). P3EL (ACE-Step
-  1.5): 5.5 GiB, 61 %.
+  8.0-8.6 GiB, node MemAvailable ≥ 22.0 GiB, whole-card GPU memory 81.5-83.1 % with 2-6 prompts and **84.6 % (13,796 of
+  16,303 MiB) with 8 prompts, i.e. one full M3 scoring batch of 8** (the v1 model in the job plus the CLAP / PaSST
+  extractor subprocess, which scores one clip at a time). The 100-prompt items score 12 full batches of 8 plus one of 4,
+  so the 85 % stop leaves only about 60 MiB: a stop is a real possibility. The threshold and the batch stay as they are;
+  a V1C item that reaches the stop ends FAIL under the fallback below (no retry with other settings). P3EL (ACE-Step
+  1.5, 8 prompts): 5.5 GiB, 60.6 %.
 - **Fallback decided in advance.** A V1C item that hits a guard (or fails otherwise) ends FAIL and is never retried
   automatically (the controller never relaunches a recorded item). The only allowed remedy is ONE reviewed `_r2` set that
   re-runs the whole V1C set (`V0` plus all six models) either on the same card (ws3) or on the 5090 after the P3E queue,
@@ -161,7 +171,7 @@ reporting). Does the same pattern hold on prompts that took no part in any v1 de
   | method | DDPO, arm A1 | DiffusionNFT, arm A3 | DiffusionNFT, arm A3 |
   | learning rate (AdamW, constant) | 6e-4 | 1e-4 | 1e-4 |
   | regulariser | KL β = 0.04, ratio clip 1e-4, flow-SDE noise level 0.7, 1 inner epoch | NFT β = 1.0, c_ref 1e-4, old_decay_type 1 | NFT β = 1.0, c_ref 1.0, old_decay_type 1 |
-  | LoRA | r 8, α 8, dropout 0, to_q / to_k / to_v / to_out.0, init seed 42 | same | same |
+  | LoRA | r 8, α 8, dropout 0, to_q / to_k / to_v / to_out.0, init seed = training seed (42 / 43 / 44) | same | same |
   | rounds / optimizer steps | 200 / 200 | same | same |
   | prompts × G per round | 1 × 4 (800 rollouts) | same | same |
   | timesteps per clip / backward calls | 4 / 3,200 | same | same |
