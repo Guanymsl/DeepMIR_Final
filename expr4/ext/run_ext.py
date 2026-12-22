@@ -26,7 +26,9 @@ CODE_FILES + TRAINER_CODE[type].
 Wave 27a: a p3_test YAML may also set `backend: acestep_v1` (V1C, phase3/docs/V1C_PREREG.md); a gen_eval experiment with
 p3e:<ID>:<pick> models (the P3E u100 / u200 EMA / raw LoRA, ext/gen.resolve_p3e) adds P3E_GEN_CODE; a gen_eval check
 `sha_vs` {item, model, prompts} records (informational) whether this run's clips of those prompts have the same wav
-sha256 as the clips of another item.
+sha256 as the clips of another item.  Wave 30i: with `gate: true` (default false, the old behaviour) sha_vs is a gate:
+FAIL ("sha_vs_identical") unless every listed prompt was compared and every compared clip is byte-identical on disk
+(the fourth-GPU qualification W30I_WS4_EVAL against the third GPU's P3EL_R1_s42_u200 Base clips).
 Wave 27b (phase3/docs/V1E_PREREG.md): v1e_calibration (V1E_CAL; top-level `backend: acestep_v1`) and v1e_train
 (V1E_smoke, V1E_nft_mean_*): ext/v1e.py; figs_report (FIGS_*: read-only figures of finished statistics): ext/figs27b.py.
 Wave 28 (phase3/docs/SFT_PREREG.md): a top-level `generator: acestep_v15_sft` (types sft.GENERATOR_TYPES) swaps the DiT
@@ -542,6 +544,9 @@ def gen_eval(cfg: dict, exp: dict, out: Path, log, policy=None) -> dict:
     from ext import gen as G
     from ext import score as S
     out = Path(out)
+    sv = (exp.get("checks") or {}).get("sha_vs")
+    if sv and type(sv.get("gate", False)) is not bool:       # wave 30i: refused before any clip is generated
+        raise ValueError("checks.sha_vs.gate must be true or false")
     paths = exp.get("_dev_paths") or DV.dev_paths(cfg)
     dev = DV.load_dev(paths)
     n_dev = len(dev)
@@ -615,6 +620,8 @@ def gen_eval(cfg: dict, exp: dict, out: Path, log, policy=None) -> dict:
     sv = ck.get("sha_vs")
     if sv:                                             # wave 27a: same wav bytes as another item's clips? (informational)
         checks["sha_vs"] = sha_vs(cfg, rows, sv)
+        if sv.get("gate", False) is True:              # wave 30i: opt-in gate (see the module docstring)
+            check(failed, "sha_vs_identical", sha_vs_identical(sv, checks["sha_vs"]))
     C.write_json(out / "checks.json", checks)
     sc = exp.get("score") or {}
     group_by = tuple(sc.get("group_by", ("block", "model", "cfg_scale", "steps")))
@@ -641,6 +648,12 @@ def gen_eval(cfg: dict, exp: dict, out: Path, log, policy=None) -> dict:
     return result(counts, expected, failed, notes, outputs, checks={k: v for k, v in checks.items()
                                                                      if k in ("gpu", "cross_gpu", "sha_vs")},
                   design_clips=design)
+
+
+def sha_vs_identical(spec: dict, info: dict) -> bool:
+    """Wave 30i gate (checks.sha_vs.gate: true): every listed prompt compared and every compared clip byte-identical on
+    disk (sha_vs counts a clip equal only if both recorded sha256 match the files and each other)."""
+    return len(spec["prompts"]) > 0 and info["compared"] == len(spec["prompts"]) and info["equal"] == info["compared"]
 
 
 def sha_vs(cfg: dict, rows: list[dict], spec: dict) -> dict:

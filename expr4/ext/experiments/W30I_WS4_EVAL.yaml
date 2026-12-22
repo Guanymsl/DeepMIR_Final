@@ -1,0 +1,160 @@
+# wave 30i (infrastructure, no new experiment): qualification of the fourth GPU (lane 3, RTX 5070 Ti 16 GB, node RAM
+# 27000 MB) before any work may run there.  Part 1 of 2: inference parity + the generation / scoring memory peak.
+# ACE-Step 1.5 Base on the public D100 dev set (the TEST set is not touched), CFG 1, 50 steps, k0 = 100 clips, seeds
+# seed_for("expr4x_gen", prompt_id, k) as in X01 / P3EL; scored with M3, CLAP, KL, FAD, spectral (every evaluation model
+# loaded, as in every lane-2 evaluation).  Selects nothing; no effect on any decision of any wave.
+# Gates: gpu_type (an RTX 5070 Ti), dit_calls, design (100 clips), and (wave 30i, checks.sha_vs.gate) every one of the
+# 100 Base clips byte-identical (wav sha256, verified on disk) to the Base clip of the same prompt / k / CFG / steps that
+# the third GPU wrote in P3EL_R1_s42_u200 (which itself matched the second GPU's X01b_ctrl_5070 on 12 / 12 prompts).
+# A FAIL is not retried and blocks lane 3: any later lane-3 item carries requires_pass [W30I_WS4_EVAL, W30I_WS4_SMOKE].
+# cross_gpu (informational): max |diff| vs the second GPU's X01b_ctrl_5070 Base clips.
+# Memory: same handler / model / card type as P3EL (300 clips: whole card 10.39 GB decimal, tree RSS 6.5 GB, 621 s); this
+# grid is 100 clips of one model.  Estimate 8 min, controller.minutes = 3 x estimate.  Lane 3, strict after_ended chain
+# (one GPU job at a time on the fourth GPU), first lane-3 item; watchdog launcher of wave 27a (expr4_w27a_launch_v1).
+id: W30I_WS4_EVAL
+type: gen_eval
+gpu_contains: '5070'
+dev_n: 100
+grid:
+- block: ws4q
+  models:
+  - base
+  cfg_scale:
+  - 1
+  steps:
+  - 50
+  k:
+  - 0
+checks:
+  dit_calls: true
+  cross_gpu: X01b_ctrl_5070
+  sha_vs:
+    item: P3EL_R1_s42_u200
+    model: base
+    gate: true
+    prompts:
+    - x_dev_000
+    - x_dev_001
+    - x_dev_002
+    - x_dev_003
+    - x_dev_004
+    - x_dev_005
+    - x_dev_006
+    - x_dev_007
+    - x_dev_008
+    - x_dev_009
+    - x_dev_010
+    - x_dev_011
+    - x_dev_012
+    - x_dev_013
+    - x_dev_014
+    - x_dev_015
+    - x_dev_016
+    - x_dev_017
+    - x_dev_018
+    - x_dev_019
+    - x_dev_020
+    - x_dev_021
+    - x_dev_022
+    - x_dev_023
+    - x_dev_024
+    - x_dev_025
+    - x_dev_026
+    - x_dev_027
+    - x_dev_028
+    - x_dev_029
+    - x_dev_030
+    - x_dev_031
+    - x_dev_032
+    - x_dev_033
+    - x_dev_034
+    - x_dev_035
+    - x_dev_036
+    - x_dev_037
+    - x_dev_038
+    - x_dev_039
+    - x_dev_040
+    - x_dev_041
+    - x_dev_042
+    - x_dev_043
+    - x_dev_044
+    - x_dev_045
+    - x_dev_046
+    - x_dev_047
+    - x_dev_048
+    - x_dev_049
+    - x_dev_050
+    - x_dev_051
+    - x_dev_052
+    - x_dev_053
+    - x_dev_054
+    - x_dev_055
+    - x_dev_056
+    - x_dev_057
+    - x_dev_058
+    - x_dev_059
+    - x_dev_060
+    - x_dev_061
+    - x_dev_062
+    - x_dev_063
+    - x_dev_064
+    - x_dev_065
+    - x_dev_066
+    - x_dev_067
+    - x_dev_068
+    - x_dev_069
+    - x_dev_070
+    - x_dev_071
+    - x_dev_072
+    - x_dev_073
+    - x_dev_074
+    - x_dev_075
+    - x_dev_076
+    - x_dev_077
+    - x_dev_078
+    - x_dev_079
+    - x_dev_080
+    - x_dev_081
+    - x_dev_082
+    - x_dev_083
+    - x_dev_084
+    - x_dev_085
+    - x_dev_086
+    - x_dev_087
+    - x_dev_088
+    - x_dev_089
+    - x_dev_090
+    - x_dev_091
+    - x_dev_092
+    - x_dev_093
+    - x_dev_094
+    - x_dev_095
+    - x_dev_096
+    - x_dev_097
+    - x_dev_098
+    - x_dev_099
+score:
+  metrics:
+  - m3
+  - clap
+  - kl
+  - fad
+  - spectral
+  embeddings: false
+  group_by:
+  - block
+  - model
+  - cfg_scale
+  - steps
+expected:
+  clips: 100
+minutes_estimate: 8
+controller:
+  lane: 3
+  priority: 10
+  minutes: 24
+  mem_gb: 16
+  cpus: 8
+  ws2_shared_clap: true
+  after:
+  - X00_devset
