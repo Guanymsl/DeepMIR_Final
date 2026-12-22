@@ -3,30 +3,30 @@
 
     runner.py loop | tick | status | probe-lock        (normally started through expr4_auto.sh)
 
-Every E4AUTO_POLL_S seconds (600) one tick:
-  (a) pairing audit  when a watched item (*STATS*, MATRIX_*, *_TEST_R0..R3*, CARD_TEST_*, *_TEST_BASE) changes its
-      ended state or its index / stats files: pairing_audit.py in a child process (reads JSON / YAML only)
-      -> out/pairing/PAIRING_AUDIT.json|md (+ history/).
-  (b) XM scoring     when an XM DDPO item (E4AUTO_XM_GLOB, default P2_XM_ddpo_*) is PASS and the set of ended XM items
-      changed: expr4/math_analysis/xm_score.py of the synced code copy, as ONE CPU-only Slurm job on E4AUTO_NODE (the
-      large-RAM node; <= 2 CPUs, E4AUTO_JOB_MEM_MB (4096) MB, no gres, thread caps, nice 19; memory guard: tree RSS
-      <= 90 % of the request, stop when the node's MemAvailable falls below 25 % of MemTotal) -> out/xm/<stamp>/.
-      Partition: E4AUTO_PARTITION, else the first partition the node lists, else the cluster default. Skipped with a logged reason when the scorer is absent, lacks the
-      --root / --out interface, or the pre-registration file differs from the pushed version (sha256 pinned).
-      Thresholds are never touched here.
+Every E4AUTO_POLL_S seconds (600; 60 while our XM job is active) one tick:
+  (a) pairing audit  when a watched item (every family test item of pairing_audit, *STATS*, MATRIX_*, CARD_TEST_*,
+      *_TEST_BASE) changes state or its index / stats files: pairing_audit.py in a child process (JSON / YAML reading
+      only, address space capped at 2 GiB) -> out/pairing/PAIRING_AUDIT.json|md (+ history/, ALERT_PAIRING.txt).
+  (b) XM scoring     when an XM DDPO item (E4AUTO_XM_GLOB, default P2_XM_ddpo_*) is PASS and the PASS / terminal set of
+      XM items changed: expr4/math_analysis/xm_score.py of the code copy (sha256 pinned: xm_score.py at 784f2e9; the
+      pre-registration file pinned as pushed in 2fab3da), as ONE CPU-only Slurm job on E4AUTO_NODE (the large-RAM node;
+      <= 2 CPUs, honest --mem, no gres, thread caps, --nice 10000; guard: tree RSS <= 90 % of the request, stop when the
+      node's MemAvailable falls below 25 % of MemTotal) -> out/xm/<stamp>/. Bounded: at most 6 submissions and 3 failed
+      runs per input hash, transient outcomes (guard rc 98, still pending, yielded, sbatch failure) back off
+      exponentially; a pending reason that cannot clear by waiting (e.g. InvalidAccount) blocks at once.
   (c) W29 gates      when W29_GATE_* ends: the readout of its w29_gate.json (primary, NONINF, flags labelled
       hack-direction / anti-hack per W29_PILOT_PREREG_AMENDMENT_1 section A3, H_disp) -> out/w29/.
 Status index out/INDEX.json, log logs/runner.log, heartbeat state/heartbeat.json.
 
 Safety: read-only on <EXPR4_ROOT>; every file it writes (outputs, state, lock, logs, temporary files of the job) is
 under E4AUTO_BASE (<SHARED>/expr4_auto), never on the login node's own disk. It never touches the experiment controller,
-its files, or any job but its own `e4auto-*` jobs, and it holds no list of controller lanes / nodes (a lane added later
-changes nothing here). Slurm: at most one own e4auto job at a time, submitted only when the node can start it at once
-and, afterwards, can still start the next GPU job waiting for it (headroom >= max(E4AUTO_KEEP_CPUS / _MEM_MB, largest own
-pending request), counting what a running GPU job releases when every GPU of the node is busy; node_ready); a job still
-PENDING 30 s after submission is cancelled (own job id only), so no pending job of ours is left on the node. Idempotent: each task keeps the hash
-of its inputs and skips unchanged inputs; bounded retries (3 per input hash). One instance: a lock file under
-E4AUTO_BASE/run (flock, or an O_EXCL pid file where the shared file system has no flock) + a heartbeat check.
+its files, or any job but its own `e4auto-*` jobs (scancel always carries --name and --user), and it holds no list of
+controller lanes / nodes (a lane added later changes nothing here). Slurm: at most one own job at a time, submitted only
+when the node can start it now and, afterwards, every own pending job that could land there (and a lane-sized GPU job)
+can still start (node_ready); while it runs, it is cancelled as soon as it is what blocks such a job (must_yield). A job
+still PENDING after about 2.5 x bf_interval (75 s) is cancelled. A tick that raises is logged and the loop continues; 12
+failed ticks in a row end it (heartbeat phase "failed"). One instance: a lock file under E4AUTO_BASE/run (flock, or an
+O_EXCL pid file where the shared file system has no flock) + a heartbeat check.
 """
 from __future__ import annotations
 
@@ -52,14 +52,25 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import pairing_audit as PA                                   # noqa: E402
 
-VERSION = "expr4_auto/1"
+VERSION = "expr4_auto/2"
 XM_PREREG_REL = "notes/math_analysis_20261222/XM_EPS_PREREG.md"
 XM_PREREG_SHA256 = "8e53bc23d73ff4abe7eac5ce2de5f1a9afeea9c9b03681938d386a41d30e626f"   # as pushed in 2fab3da
 XM_SCORER_REL = "expr4/math_analysis/xm_score.py"
+XM_SCORER_SHA256 = "b7dd1208da1aa6cbe1a445622e5bf0f51a0e5963b39384ba88bcc9c6f0138b97"   # xm_score.py at 784f2e9
 GUARD_REL = "expr4/cpu_analysis/guard.py"
 AUDIT_WATCH = re.compile(r"(STATS|^MATRIX_|_TEST_R[0-3]|^CARD_TEST_|_TEST_BASE$)")
 ENDED = ("PASS", "FAIL")
-MAX_ATTEMPTS = 3
+TERMINAL_FAIL = ("FAIL", "FAILED", "ERROR", "CANCELLED", "TIMEOUT", "BLOCKED", "SKIPPED", "ABANDONED")  # = xm_score
+MAX_ATTEMPTS = 3                     # failed runs per input hash (no receipt, or rc != 0 incl. the RSS guard 97)
+MAX_SUBMITS = 6                      # every sbatch per input hash, whatever its outcome
+MAX_TICK_FAILURES = 12               # consecutive failed ticks before the loop gives up
+ACTIVE_POLL_S = 60                   # tick period while our job is in the queue (yield check)
+JOB_NICE = 10000
+TRANSIENT_PENDING = ("Priority", "Resources", "None", "")   # pending reasons that clear by waiting
+KEEP_TMP_DIRS, KEEP_JOB_FILES = 3, 20
+SLURM_ENDED = ("COMPLETED", "CANCELLED", "FAILED", "TIMEOUT", "OUT_OF_MEMORY", "NODE_FAIL", "PREEMPTED", "BOOT_FAIL",
+               "DEADLINE", "SPECIAL_EXIT", "REVOKED")
+AUDIT_RLIMIT_AS = 2 << 30
 JOB_PREFIX = "e4auto-"
 JOB_MAX_CPUS, JOB_MINUTES = 2, 60                           # resource rule: --cpus-per-task <= 2
 MIN_AVAIL_FRACTION = 0.25                                    # guard: node MemAvailable >= 25 % of MemTotal
@@ -118,6 +129,65 @@ def gres_gpus(g: str) -> int:
     return n
 
 
+def expand_hostlist(s) -> list[str]:
+    """Slurm hostlist ('a,b[1-3,05-06]c', '(null)') -> host names."""
+    s = str(s or "").strip()
+    if s in ("", "(null)", "None", "N/A"):
+        return []
+    parts, depth, cur = [], 0, ""
+    for ch in s:
+        if ch == "," and depth == 0:
+            parts.append(cur)
+            cur = ""
+            continue
+        depth += (ch == "[") - (ch == "]")
+        cur += ch
+    parts.append(cur)
+    out = []
+    for p in parts:
+        m = re.match(r"^(.*?)\[([^\]]+)\](.*)$", p)
+        if not m:
+            out.append(p)
+            continue
+        pre, body, post = m.groups()
+        for rng in body.split(","):
+            if "-" in rng:
+                a, b = rng.split("-", 1)
+                w = len(a) if a.startswith("0") else 0
+                for i in range(int(a), int(b) + 1):
+                    out.extend(expand_hostlist(f"{pre}{str(i).zfill(w)}{post}"))
+            else:
+                out.extend(expand_hostlist(f"{pre}{rng}{post}"))
+    return out
+
+
+def watched(item: str) -> bool:
+    """Items whose change re-runs the audit: exactly what pairing_audit covers, plus base / card items."""
+    return bool(AUDIT_WATCH.search(item) or PA.STATS_NAME.search(item) or PA.item_family(item) is not None)
+
+
+def flag_id(x: dict) -> str:
+    """Identity of one hard flag: stats item + comparison key, or the family pair (family / seed / pick / arms)."""
+    if x.get("where") == "family":
+        return f"family|{x.get('family')}|{x.get('seed')}|{x.get('pick')}|{x.get('arm_a')}~{x.get('arm_b')}"
+    return f"{x.get('where')}|{x.get('key')}"
+
+
+def meminfo_kb() -> tuple[int, int] | None:
+    """(MemTotal, MemAvailable) of this host in kB."""
+    try:
+        with open("/proc/meminfo") as f:
+            kv = dict(line.split(":", 1) for line in f if ":" in line)
+        return int(kv["MemTotal"].split()[0]), int(kv["MemAvailable"].split()[0])
+    except (OSError, KeyError, ValueError):
+        return None
+
+
+def _limit_child():                                  # preexec_fn of the audit child (login node = a GPU node)
+    import resource
+    resource.setrlimit(resource.RLIMIT_AS, (AUDIT_RLIMIT_AS, AUDIT_RLIMIT_AS))
+
+
 def parse_utc(s: str) -> float:
     import calendar
     return float(calendar.timegm(time.strptime(s, "%Y-%m-%dT%H:%M:%SZ")))
@@ -140,9 +210,11 @@ class Config:
         self.keep_cpus = int(e.get("E4AUTO_KEEP_CPUS") or 8)          # largest lane-0 request: 8 CPUs
         self.keep_mem_mb = int(e.get("E4AUTO_KEEP_MEM_MB") or 65536)  # largest lane-0 request: 64 GB
         self.pending_policy = (e.get("E4AUTO_PENDING_POLICY") or "headroom").strip().lower()   # headroom | strict
+        self.pending_wait = float(e["E4AUTO_PENDING_WAIT_S"]) if e.get("E4AUTO_PENDING_WAIT_S") else None
+        self.config_file = self.base / "config.env"
         self.job_py = e.get("E4AUTO_JOB_PY") or str(self.base.parent / "gcca" / ".venv" / "bin" / "python")
         self.xm_glob = e.get("E4AUTO_XM_GLOB") or "P2_XM_ddpo_*"
-        self.xm_scorer = Path(e.get("E4AUTO_XM_SCORER") or self.code / XM_SCORER_REL)
+        self.xm_scorer = self.code / XM_SCORER_REL                      # fixed path; content pinned (sha256)
         self.xm_formal_check = (e.get("E4AUTO_XM_FORMAL_CHECK", "1") != "0")   # xm_score's own measurement self-check
         self.require_manifest = (e.get("E4AUTO_REQUIRE_MANIFEST", "1") != "0")
         self.lock_path = Path(e.get("E4AUTO_LOCK") or self.base / "run" / "runner.lock")
@@ -177,17 +249,20 @@ class Slurm:
         return rows
 
     def pending_on_node(self, node: str) -> list[dict] | None:
-        """Own PENDING jobs that could land on `node`: requested there (%n; note `squeue -w` does not list pinned
-        pending jobs) or unpinned. Each: id, name, cpus, mem_mb, gpu."""
-        out = self._run(["squeue", "-h", "-u", self.user, "-t", "PD", "-o", "%i|%j|%n|%C|%m|%b"])
+        """Own PENDING jobs that could land on `node`: requested there (%n, hostlist expanded; `squeue -w` does not list
+        pinned pending jobs) or unpinned. Each: id, name, cpus, mem_mb, gpu, pinned, reason."""
+        out = self._run(["squeue", "-h", "-u", self.user, "-t", "PD", "-o", "%i|%j|%n|%C|%m|%b|%r"])
         if out is None:
             return None
         hits = []
         for line in out.splitlines():
             p = line.strip().split("|")
-            if len(p) >= 6 and (p[2] in ("", "(null)") or node in p[2].split(",")):
+            if len(p) < 6:
+                continue
+            req = expand_hostlist(p[2])
+            if not req or node in req:
                 hits.append({"id": p[0], "name": p[1], "cpus": _int(p[3]), "mem_mb": mem_mb(p[4]),
-                             "gpu": "gpu" in p[5].lower()})
+                             "gpu": "gpu" in p[5].lower(), "pinned": bool(req), "reason": p[6] if len(p) > 6 else ""})
         return hits
 
     def running_on_node(self, node: str) -> list[dict] | None:
@@ -203,7 +278,8 @@ class Slurm:
         return rows
 
     def node_info(self, node: str) -> dict | None:
-        out = self._run(["scontrol", "show", "node", node])
+        """scontrol -d show node: free CPUs, free memory (RealMemory - MemSpecLimit - AllocMem), GPUs, GPUs in use."""
+        out = self._run(["scontrol", "-d", "show", "node", node])
         if out is None:
             return None
         kv = {}
@@ -214,11 +290,18 @@ class Slurm:
         try:
             tot = int(kv.get("CPUEfctv") or kv.get("CPUTot"))
             return {"state": kv.get("State", ""), "cpus_free": tot - int(kv.get("CPUAlloc", 0)),
-                    "mem_free_mb": int(kv.get("RealMemory")) - int(kv.get("AllocMem", 0)),
+                    "mem_free_mb": int(kv.get("RealMemory")) - int(kv.get("MemSpecLimit", 0) or 0)
+                    - int(kv.get("AllocMem", 0)),
                     "partitions": [x for x in kv.get("Partitions", "").split(",") if x],
-                    "gpus": gres_gpus(kv.get("Gres", ""))}
+                    "gpus": gres_gpus(kv.get("Gres", "")),
+                    "gpus_used": gres_gpus(kv["GresUsed"]) if "GresUsed" in kv else None}
         except (TypeError, ValueError):
             return None
+
+    def bf_interval(self) -> int | None:
+        out = self._run(["scontrol", "show", "config"])
+        m = re.search(r"bf_interval=(\d+)", out or "")
+        return int(m.group(1)) if m else None
 
     def sbatch(self, args: list[str]) -> str | None:
         out = self._run(["sbatch", "--parsable"] + args)
@@ -232,10 +315,16 @@ class Slurm:
             if out2 is not None and str(jid) not in out2.split():
                 return ""
             return None
-        return out.strip()
+        st = out.strip()
+        return "" if st.split(" ")[0] in SLURM_ENDED else st
 
-    def scancel(self, jid: str) -> bool:
-        return self._run(["scancel", str(jid)]) is not None
+    def pending_reason(self, jid: str) -> str | None:
+        out = self._run(["squeue", "-h", "-j", str(jid), "-o", "%r"])
+        return None if out is None else out.strip()
+
+    def scancel(self, jid: str, name: str) -> bool:
+        """Cancel only our own job: id AND name AND user must all match (scancel filters are ANDed)."""
+        return self._run(["scancel", f"--name={name}", f"--user={self.user}", str(jid)]) is not None
 
 
 # ------------------------------------------------------------------------------------------------ runner
@@ -256,6 +345,7 @@ class Runner:
         self.index.setdefault("tasks", {})
         self.index.setdefault("events", [])
         self.code_status = {"ok": None, "sha256": None, "problem": None}
+        self.meminfo = meminfo_kb
 
     # ---------------------------------------------------------------- io (writes only under E4AUTO_BASE)
     def _w(self, path: Path, text: str) -> Path:
@@ -316,20 +406,29 @@ class Runner:
 
     # ---------------------------------------------------------------- code manifest
     def check_code(self) -> bool:
+        """Every file listed in MANIFEST.sha256 matches; a malformed line, or a *.py / *.sh under code/ that the
+        manifest does not list (HERE is first on sys.path: a stray json.py would be imported), is a mismatch too."""
         man = self.cfg.code / "MANIFEST.sha256"
+        self._check_config_env()
         if not man.is_file():
             ok = not self.cfg.require_manifest
-            self.code_status = {"ok": ok, "sha256": None, "problem": "no MANIFEST.sha256 in the code copy"}
+            self.code_status = {"ok": ok, "sha256": None, "problem": "no MANIFEST.sha256 in the code copy",
+                                "config_env_sha256": self.index.get("config_env_sha256")}
             return ok
-        bad = []
+        bad, listed = [], set()
         cache = getattr(self, "_man_cache", {})              # rel -> ((size, mtime_ns), sha): rehash changed files only
-        for line in man.read_text(encoding="utf-8").splitlines():
+        for line in man.read_text(encoding="utf-8", errors="replace").splitlines():
             if not line.strip():
                 continue
-            want, rel = line.split(None, 1)
+            parts = line.split(None, 1)
+            if len(parts) != 2 or not re.fullmatch(r"[0-9a-f]{64}", parts[0]):
+                bad.append(f"malformed manifest line {line[:60]!r}")
+                continue
+            want, rel = parts
             rel = rel.strip().lstrip("*")
             if rel.startswith("./"):
                 rel = rel[2:]
+            listed.add(rel)
             f = self.cfg.code / rel
             st = self._fstat(f)
             got = cache[rel][1] if st and rel in cache and cache[rel][0] == st else sha256_file(f)
@@ -338,9 +437,26 @@ class Runner:
             if got != want:
                 bad.append(rel)
         self._man_cache = cache
+        try:
+            extra = sorted(r for r in (p.relative_to(self.cfg.code).as_posix() for p in self.cfg.code.rglob("*")
+                                       if p.suffix in (".py", ".sh") and p.is_file()) if r not in listed)
+        except OSError as ex:
+            extra = [f"cannot list code/: {ex}"]
+        bad += [f"unlisted {r}" for r in extra]
         self.code_status = {"ok": not bad, "sha256": sha256_file(man),
-                            "problem": f"{len(bad)} file(s) differ from MANIFEST: {bad[:5]}" if bad else None}
+                            "problem": f"{len(bad)} problem(s) against MANIFEST: {bad[:5]}" if bad else None,
+                            "config_env_sha256": self.index.get("config_env_sha256")}
         return not bad
+
+    def _check_config_env(self) -> None:
+        """config.env (sourced at start by expr4_auto.sh) is hashed into INDEX; every change is logged."""
+        got = sha256_file(self.cfg.config_file)
+        old = self.index.get("config_env_sha256", "unset")
+        if got != old:
+            if old != "unset":
+                self.event("runner", f"config.env changed {str(old)[:12]} -> {str(got)[:12]} (takes effect at the next "
+                                     "restart)")
+            self.index["config_env_sha256"] = got
 
     # ---------------------------------------------------------------- ext state (read only)
     def ext_items(self, pattern=None) -> list[str]:
@@ -369,7 +485,7 @@ class Runner:
         name = "pairing_audit"
         t = self.task_state(name)
         snap = {}
-        for it in self.ext_items(lambda n: bool(AUDIT_WATCH.search(n))):
+        for it in self.ext_items(watched):
             st = self.status_of(it)
             ent = [st["state"], st["ended"]]
             if st["state"] in ENDED:
@@ -380,6 +496,11 @@ class Runner:
                 self.code_status.get("sha256")]
         h = sha256_obj({"snap": snap, "code": code})
         if t.get("input_hash") == h or t.get("blocked_hash") == h:
+            return
+        mi = self.meminfo()
+        if mi and mi[1] < MIN_AVAIL_FRACTION * mi[0]:            # the login node is a GPU node: never squeeze it
+            self.set_reason(name, "WAITING", f"login-node MemAvailable {mi[1] // 1024} MB < 25 % of MemTotal "
+                                             f"{mi[0] // 1024} MB: audit deferred")
             return
         prev = t.get("snapshot") or {}
         changed = sorted(k for k in snap if (prev.get(k) or [None, None])[:2] != snap[k][:2])
@@ -402,32 +523,46 @@ class Runner:
         self._wj(od / "history" / f"{stamp}_{rep['verdict']}.json",
                  {k: rep[k] for k in ("generated_utc", "verdict", "counts", "hard_flags", "unknown", "inputs")})
         old_verdict = t.get("verdict")
+        hard = rep["hard_flags"]
+        formal = [x for x in hard if x.get("where") != "family"]
+        family = [x for x in hard if x.get("where") == "family"]
+        keys = sorted({flag_id(x) for x in hard})
+        old_keys = t.get("hard_keys")
         t.update(input_hash=h, snapshot=snap, verdict=rep["verdict"], counts=rep["counts"], last_run_utc=utcnow(),
-                 inputs_sha256=rep["inputs"]["sha256"], triggered_by=changed[:40],
-                 hard_flags=[{"where": x.get("where"), "key": x.get("key"),
-                              "detail": str(x.get("detail") or x.get("label"))[:300]} for x in rep["hard_flags"]][:50],
+                 inputs_sha256=rep["inputs"]["sha256"], triggered_by=changed[:40], hard_keys=keys,
+                 hard_formal=len(formal), hard_family=len(family),
+                 hard_flags=[{"where": x.get("where"), "key": x.get("key") or flag_id(x),
+                              "detail": str(x.get("detail") or x.get("label"))[:300]} for x in hard][:50],
                  unknown=[{"where": x.get("where"), "detail": str(x.get("detail"))[:300]} for x in rep["unknown"]][:50],
                  output="out/pairing/PAIRING_AUDIT.md", errors={})
         t.pop("blocked_hash", None)
-        self.set_reason(name, "DONE", f"verdict {rep['verdict']} (hard {rep['counts']['hard_flags']}, unknown "
-                                      f"{rep['counts']['unknown']}); triggered by {changed[:8] or ['start']}")
+        self.set_reason(name, "DONE", f"verdict {rep['verdict']} (hard: formal comparisons {len(formal)}, family-level "
+                                      f"{len(family)}; unknown {rep['counts']['unknown']}); triggered by "
+                                      f"{changed[:8] or ['start']}")
         if rep["verdict"] != old_verdict:
             self.event(name, f"verdict changed {old_verdict} -> {rep['verdict']}")
+        if old_keys is not None and keys != old_keys:
+            new, gone = sorted(set(keys) - set(old_keys)), sorted(set(old_keys) - set(keys))
+            self.event(name, f"hard-flag set changed: +{new[:10]} -{gone[:10]}")
         alert = self.d["out"] / "ALERT_PAIRING.txt"
         if rep["verdict"] in ("UNMATCHED_UPDATE", "UNKNOWN"):
-            self._w(alert, md.split("## Family pairs")[0])
+            head = (f"Hard flags: {len(formal)} on formal comparisons / stats items, {len(family)} family-level "
+                    "(unequal updates within an item family; not by themselves a formal comparison).\n\n")
+            self._w(alert, head + md.split("## Family pairs")[0])
         elif alert.is_file():
             self._w(alert, f"cleared {utcnow()}: verdict {rep['verdict']}\n")
 
     def _run_audit_child(self):
-        """pairing_audit.py in a child process (the loop stays small; a crash or a hang cannot take it down)."""
+        """pairing_audit.py in a child process (the loop stays small; a crash or a hang cannot take it down; address
+        space capped at 2 GiB)."""
         stage = self.d["run"] / "tmp" / f"pairing_{os.getpid()}"
         shutil.rmtree(stage, ignore_errors=True)
         cmd = [sys.executable, "-B", str(HERE / "pairing_audit.py"), "--root", str(self.cfg.root), "--out", str(stage)]
         if self.cfg.experiments.is_dir():
             cmd += ["--experiments", str(self.cfg.experiments)]
         env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", TMPDIR=str(self.d["run"] / "tmp"))
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=AUDIT_TIMEOUT_S, env=env)
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=AUDIT_TIMEOUT_S, env=env,
+                           preexec_fn=_limit_child)
         try:
             if r.returncode != 0:
                 raise RuntimeError(f"pairing_audit.py rc {r.returncode}: {r.stderr.strip()[-600:]}")
@@ -446,11 +581,14 @@ class Runner:
         scorer, prereg, guard = self._xm_paths()
         facts = {"scorer": str(scorer), "scorer_sha256": sha256_file(scorer), "prereg_sha256": sha256_file(prereg)}
         if not scorer.is_file():
-            return (f"xm_score.py absent from the synced code copy ({XM_SCORER_REL}); it is written on branch "
-                    "codex/math-analysis: redeploy the bundle with it (README, 'Sync the XM scorer')"), facts
+            return (f"xm_score.py absent from the synced code copy ({XM_SCORER_REL}); build the bundle with "
+                    "MATH_REF 784f2e9 (README, 'Sync the XM scorer')"), facts
         txt = scorer.read_text(encoding="utf-8", errors="replace")
         if "--root" not in txt or "--out" not in txt:
             return "xm_score.py found but it does not take --root / --out (the runner's interface); not run", facts
+        if facts["scorer_sha256"] != XM_SCORER_SHA256:
+            return (f"xm_score.py in the code copy differs from the pinned scorer (sha256 "
+                    f"{str(facts['scorer_sha256'])[:12]} != {XM_SCORER_SHA256[:12]}, the 784f2e9 blob); not run"), facts
         if facts["prereg_sha256"] != XM_PREREG_SHA256:
             return (f"{XM_PREREG_REL} in the code copy is missing or differs from the pushed pre-registration "
                     f"(sha256 {str(facts['prereg_sha256'])[:12]} != {XM_PREREG_SHA256[:12]}); never scored against an "
@@ -463,11 +601,19 @@ class Runner:
             return f"job python not executable ({self.cfg.job_py}); set E4AUTO_JOB_PY", facts
         return None, facts
 
+    def _gpu_state(self, info: dict, gpu_run: list) -> tuple[bool, bool]:
+        """(node has a GPU, every GPU of the node is in use): scontrol -d GresUsed when present, else running jobs."""
+        gpus = info.get("gpus") or 0
+        used = info.get("gpus_used")
+        if used is None:
+            used = len(gpu_run)
+        return gpus > 0, gpus > 0 and used >= gpus
+
     def node_ready(self) -> tuple[bool, str]:
-        """Submit only if our job can start now and, afterwards, the node can still start the next GPU job that is
-        waiting for it (or a lane-sized one): headroom >= max(E4AUTO_KEEP_*, largest own pending request).
-        Headroom = free now - our job, plus, when every GPU of the node is busy, what the smallest running GPU job
-        releases when it ends (the next GPU job cannot start before that). No lane / node list is involved."""
+        """Submit only if our job can start now and, afterwards, every own pending job that could land on the node,
+        and a lane-sized GPU job (E4AUTO_KEEP_*), can still start: per job, need <= free now - ours, plus, for a job
+        that needs a GPU while every GPU of the node is busy, what the smallest running GPU job releases (that job
+        cannot start before then anyway). Free memory = RealMemory - MemSpecLimit - AllocMem. No lane / node list."""
         s, node, c = self.slurm, self.cfg.node, self.cfg
         jobs = s.own_jobs()
         if jobs is None:
@@ -496,21 +642,72 @@ class Runner:
         if any(r["cpus"] is None or r["mem_mb"] is None for r in gpu_run) or \
                 any(p["cpus"] is None or p["mem_mb"] is None for p in pend):
             return False, "could not parse a job's CPU / memory request (fail closed)"
+        _, all_busy = self._gpu_state(info, gpu_run)
         back_cpu = back_mem = 0
-        if gpu_run and len(gpu_run) >= max(1, info["gpus"]):
+        if all_busy and gpu_run:
             small = min(gpu_run, key=lambda r: (r["mem_mb"], r["cpus"]))
             back_cpu, back_mem = small["cpus"], small["mem_mb"]
-        need_cpu = max([c.keep_cpus] + [p["cpus"] for p in pend])
-        need_mem = max([c.keep_mem_mb] + [p["mem_mb"] for p in pend])
-        head_cpu = info["cpus_free"] - c.job_cpus + back_cpu
-        head_mem = info["mem_free_mb"] - c.job_mem_mb + back_mem
-        facts = (f"free {info['cpus_free']} CPU / {info['mem_free_mb']} MB, GPU jobs {len(gpu_run)}/{info['gpus']}, "
-                 f"pending here {[p['id'] for p in pend][:3]}, headroom after ours {head_cpu} CPU / {head_mem} MB, "
-                 f"needed {need_cpu} / {need_mem}")
-        if head_cpu < need_cpu or head_mem < need_mem:
-            return False, f"our job would leave too little for the next GPU job ({facts})"
+        left_cpu, left_mem = info["cpus_free"] - c.job_cpus, info["mem_free_mb"] - c.job_mem_mb
+        wants = [("lane-sized GPU job (E4AUTO_KEEP_*)", c.keep_cpus, c.keep_mem_mb, True)] + \
+                [(f"pending {p['id']}", p["cpus"], p["mem_mb"], p["gpu"]) for p in pend]
+        short = []
+        for what, cpu, mem, gpu in wants:
+            cr_cpu, cr_mem = (back_cpu, back_mem) if gpu else (0, 0)
+            if cpu > left_cpu + cr_cpu or mem > left_mem + cr_mem:
+                short.append(f"{what} needs {cpu} CPU / {mem} MB, would have {left_cpu + cr_cpu} / {left_mem + cr_mem}")
+        facts = (f"free {info['cpus_free']} CPU / {info['mem_free_mb']} MB, GPUs busy {all_busy} "
+                 f"({len(gpu_run)} GPU jobs / {info['gpus']}), release credit {back_cpu} CPU / {back_mem} MB, "
+                 f"pending here {[p['id'] for p in pend][:3]}")
+        if short:
+            return False, f"our job would leave too little: {short[:3]} ({facts})"
         self._node_partitions = info.get("partitions") or []
         return True, f"node ok ({facts})"
+
+    def must_yield(self, t: dict) -> str | None:
+        """While our job RUNS: a reason to cancel it when it is what blocks an own non-e4auto pending job that could
+        land on the node (it fits in free + ours but not in free; a GPU job only while a GPU is free), or when the
+        node's GPU is free and an own pinned GPU job has waited > 60 s for resources. None = keep running (also when a
+        Slurm query fails: the next check is in 60 s, and the guard keeps policing memory)."""
+        s, node, c = self.slurm, self.cfg.node, self.cfg
+        pend = s.pending_on_node(node)
+        if pend is None:
+            return None
+        others = [p for p in pend if not p["name"].startswith(JOB_PREFIX)]
+        now = self.clock()
+        seen = t.setdefault("pend_seen", {})
+        for k in [k for k in seen if k not in {p["id"] for p in others}]:
+            del seen[k]
+        for p in others:
+            seen.setdefault(p["id"], now)
+        if not others:
+            return None
+        info, run = s.node_info(node), s.running_on_node(node)
+        if info is None or run is None:
+            return None
+        has_gpu, all_busy = self._gpu_state(info, [r for r in run if r["gpu"]])
+        gpu_free = has_gpu and not all_busy
+        for p in others:
+            if p["cpus"] is None or p["mem_mb"] is None or (p["gpu"] and not gpu_free):
+                continue
+            fits_now = p["cpus"] <= info["cpus_free"] and p["mem_mb"] <= info["mem_free_mb"]
+            fits_without_us = (p["cpus"] <= info["cpus_free"] + c.job_cpus
+                               and p["mem_mb"] <= info["mem_free_mb"] + c.job_mem_mb)
+            if fits_without_us and not fits_now:
+                return (f"own pending job {p['id']} ({p['cpus']} CPU / {p['mem_mb']} MB) fits only without our job "
+                        f"(free {info['cpus_free']} / {info['mem_free_mb']})")
+        for p in others:
+            if p["gpu"] and p.get("pinned") and gpu_free and now - seen[p["id"]] > 60 \
+                    and p.get("reason", "") in ("Resources", "Priority", "None"):
+                return f"node GPU free and own pinned GPU job {p['id']} pending {int(now - seen[p['id']])} s ({p['reason']})"
+        return None
+
+    def pending_wait(self) -> float:
+        if self.cfg.pending_wait is not None:
+            return self.cfg.pending_wait
+        if getattr(self, "_pend_wait", None) is None:
+            bf = self.slurm.bf_interval()
+            self._pend_wait = 2.5 * (bf or 30)                # about 2 x bf_interval: backfill gets its chance
+        return self._pend_wait
 
     def _xm_job_script(self, outdir: Path, input_hash: str, facts: dict) -> str:
         c = self.cfg
@@ -553,17 +750,46 @@ class Runner:
             '"$MINAV"',
             "exit 0", ""])
 
+    # transient outcomes (guard rc 98, still pending, yielded, sbatch failure): back off, poll * 2**min(n, 4)
+    def _xm_transient(self, t: dict, h: str, why: str) -> None:
+        b = t.get("backoff") or {}
+        n = b.get("n", 0) + 1 if b.get("hash") == h else 1
+        wait = self.cfg.poll * 2 ** min(n, 4)
+        t["backoff"] = {"hash": h, "n": n, "until": self.clock() + wait, "why": why}
+        self.set_reason("xm_score", "WAITING", f"{why}; next try in {int(wait)} s (transient {n}; submissions "
+                                               f"{t.get('submits', {}).get(h, 0)}/{MAX_SUBMITS})")
+
+    def _xm_fail(self, t: dict, h: str, why: str) -> None:
+        n = t.setdefault("attempts", {})[h] = t.get("attempts", {}).get(h, 0) + 1
+        self.set_reason("xm_score", "WAITING" if n < MAX_ATTEMPTS else "BLOCKED",
+                        f"{why} (failed runs {n}/{MAX_ATTEMPTS} on these inputs)")
+
+    def _xm_cancel_pending(self, t: dict, waited: float) -> None:
+        """Our job is still PENDING after the wait: read its reason, cancel it (id + name + user)."""
+        job = t["job"]
+        h = job["input_hash"]
+        reason = self.slurm.pending_reason(job["id"])
+        if not self.slurm.scancel(job["id"], JOB_PREFIX + "xm"):
+            self.set_reason("xm_score", "WAITING", f"job {job['id']} still PENDING; scancel failed, retried next check")
+            return
+        t.pop("job", None)
+        self.event("xm_score", f"own job {job['id']} still PENDING ({reason}) after {int(waited)} s: cancelled")
+        if reason is not None and reason not in TRANSIENT_PENDING:
+            t.setdefault("blocked", {})[h] = f"pending reason {reason!r} does not clear by waiting"
+            self.set_reason("xm_score", "BLOCKED", f"job {job['id']} pending with reason {reason!r}, which does not "
+                                                   "clear by waiting (fix it, then touch RETRY_XM)")
+            return
+        self._xm_transient(t, h, f"job {job['id']} still PENDING ({reason}) after {int(waited)} s: cancelled (own job)")
+
     def _xm_collect(self, t: dict) -> None:
         """A recorded job left the queue: read its receipt, publish its output dir."""
         job = t["job"]
         tmp = Path(job["outdir"] + ".tmp")
         rec = self._load(tmp / "RECEIPT.json")
         h = job["input_hash"]
-        if rec is None:
-            t.setdefault("attempts", {})[h] = t.get("attempts", {}).get(h, 0) + 1
-            self.event("xm_score", f"job {job['id']} ended without a receipt (time limit / OOM / cancelled)")
-            t["last_result"] = {"job": job["id"], "status": "NO_RECEIPT", "utc": utcnow()}
-        elif rec.get("rc") == 0:
+        t.pop("job", None)
+        t.pop("pend_seen", None)
+        if isinstance(rec, dict) and rec.get("rc") == 0:
             final = Path(job["outdir"])
             os.replace(tmp, final)
             outs = sorted(str(p.relative_to(final)) for p in final.rglob("*") if p.is_file())
@@ -571,35 +797,93 @@ class Runner:
             t.update(done_hash=h, last_result={"job": job["id"], "status": "DONE", "utc": utcnow(),
                                                "outdir": str(final.relative_to(self.cfg.base)), "files": outs[:50],
                                                "reading": reading, "receipt": rec})
-            self._w(self.d["out"] / "xm" / "LATEST.txt", str(final.relative_to(self.cfg.base)) + "\n")
-            self.event("xm_score", f"job {job['id']} DONE -> {final.name}; reading {reading}")
+            self._w(self.d["out"] / "xm" / "LATEST.txt",
+                    str(final.relative_to(self.cfg.base)) + "\n" + xm_summary(reading) + "\n")
+            self.event("xm_score", f"job {job['id']} DONE -> {final.name}; {xm_summary(reading)}")
+            self.set_reason("xm_score", "DONE", f"scored: {xm_summary(reading)}; see out/xm/LATEST.txt")
+            return
+        if job.get("yielded"):                                 # cancelled by us to yield: never a failed run
+            t["last_result"] = {"job": job["id"], "status": "YIELDED", "why": job["yielded"], "utc": utcnow()}
+            self._xm_transient(t, h, f"job {job['id']} cancelled to yield: {job['yielded']}")
+            return
+        if rec is None:
+            t["last_result"] = {"job": job["id"], "status": "NO_RECEIPT", "utc": utcnow()}
+            self.event("xm_score", f"job {job['id']} ended without a receipt (time limit / OOM / cancelled)")
+            self._xm_fail(t, h, f"job {job['id']} ended without a receipt")
+            return
+        rc = rec.get("rc")
+        why = {97: "stopped by the guard (RSS)", 98: "not started: node MemAvailable < 25 % of MemTotal"}.get(
+            rc, f"rc {rc}")
+        t["last_result"] = {"job": job["id"], "status": "FAILED", "why": why, "utc": utcnow(),
+                            "log": str((tmp / "xm_score.log").relative_to(self.cfg.base))}
+        self.event("xm_score", f"job {job['id']} {why}; output kept in {tmp.name}")
+        if rc == 98:
+            self._xm_transient(t, h, f"job {job['id']} {why}")
         else:
-            why = {97: "stopped by the guard (RSS)", 98: "stopped by the guard (node MemAvailable < 25 % of MemTotal)"}.get(
-                rec.get("rc"), f"rc {rec.get('rc')}")
-            if rec.get("rc") not in (97, 98):
-                t.setdefault("attempts", {})[h] = t.get("attempts", {}).get(h, 0) + 1
-            t["last_result"] = {"job": job["id"], "status": "FAILED", "why": why, "utc": utcnow(),
-                                "log": str((tmp / "xm_score.log").relative_to(self.cfg.base))}
-            self.event("xm_score", f"job {job['id']} {why}; output kept in {tmp.name}")
-        t.pop("job", None)
+            self._xm_fail(t, h, f"job {job['id']} {why}")
+
+    def _xm_prune(self, keep_out: str | None = None) -> None:
+        """Bounded leftovers under out/xm: newest 3 *.tmp output dirs, newest 20 job scripts / slurm logs."""
+        xd = self.d["out"] / "xm"
+
+        def newest_first(paths):
+            return sorted(paths, key=lambda p: (self._fstat(p) or [0, 0])[1], reverse=True)
+        tmps = [p for p in newest_first(xd.glob("*.tmp")) if p.is_dir() and str(p) != f"{keep_out}.tmp"
+                and re.fullmatch(r"\d{8}T\d{6}Z_[0-9a-f]{8}\.tmp", p.name)]
+        for p in tmps[KEEP_TMP_DIRS:]:
+            shutil.rmtree(p, ignore_errors=True)
+        for pat in ("xm_*.sbatch", "slurm-*.out"):
+            for p in newest_first((xd / "jobs").glob(pat))[KEEP_JOB_FILES:]:
+                try:
+                    p.unlink()
+                except OSError:
+                    pass
+
+    def _xm_track(self, t: dict) -> None:
+        """A job of ours is (or was) in the queue: watch it; never submits in the same pass."""
+        name, job = "xm_score", t["job"]
+        st = self.slurm.job_state(job["id"])
+        if st is None:
+            self.set_reason(name, "WAITING", f"squeue failed while checking our job {job['id']}")
+            return
+        waited = self.clock() - job["submitted_epoch"]
+        if st == "PENDING":
+            if waited > self.pending_wait():
+                self._xm_cancel_pending(t, waited)
+            else:
+                self.set_reason(name, "WAITING", f"job {job['id']} PENDING")
+            return
+        if st:
+            why = self.must_yield(t) if st == "RUNNING" and not job.get("yielded") else None
+            if why:
+                if self.slurm.scancel(job["id"], JOB_PREFIX + "xm"):
+                    job["yielded"] = why
+                    self.event(name, f"own job {job['id']} cancelled to yield: {why}")
+                    self.set_reason(name, "WAITING", f"job {job['id']} cancelled to yield: {why}")
+                else:
+                    self.set_reason(name, "RUNNING", f"job {job['id']} should yield ({why}) but scancel failed")
+                return
+            self.set_reason(name, "RUNNING", f"job {job['id']} {st}")
+            return
+        self._xm_collect(t)
+        self._xm_prune()
+
+    def _xm_hash(self, states: dict, facts: dict) -> str:
+        """Input hash: PASS / terminal-failed items with their end time. Unfinished items (WAITING, RUNNING, a newly
+        listed item) are left out: the scorer's verdict can only change when an item ends."""
+        cls = {}
+        for k, v in states.items():
+            s = str(v["state"] or "")
+            if s == "PASS" or any(f in s.upper() for f in TERMINAL_FAIL):
+                cls[k] = [s, v["ended"]]
+        return sha256_obj({"items": cls, "scorer": facts["scorer_sha256"], "prereg": facts["prereg_sha256"]})
 
     def task_xm(self) -> None:
         name = "xm_score"
         t = self.task_state(name)
-        if t.get("job"):                                         # a job of ours is (or was) in the queue
-            st = self.slurm.job_state(t["job"]["id"])
-            if st is None:
-                self.set_reason(name, "WAITING", "squeue failed while checking our job")
-                return
-            if st == "PENDING" and self.clock() - t["job"]["submitted_epoch"] > 60:
-                self.slurm.scancel(t["job"]["id"])
-                self.event(name, f"own job {t['job']['id']} still PENDING after 60 s: cancelled")
-                t.pop("job", None)
-                return
-            if st:
-                self.set_reason(name, "RUNNING", f"job {t['job']['id']} {st}")
-                return
-            self._xm_collect(t)
+        if t.get("job"):
+            self._xm_track(t)
+            return
         items = self.ext_items(lambda n: fnmatch.fnmatchcase(n, self.cfg.xm_glob))
         states = {it: self.status_of(it) for it in items}
         t["items"] = {k: v["state"] for k, v in states.items()}
@@ -608,47 +892,82 @@ class Runner:
             self.set_reason(name, "WAITING", f"no {self.cfg.xm_glob} item PASS yet ({t['items'] or 'none present'})")
             return
         skip, facts = self.xm_preconditions()
-        h = sha256_obj({"items": {k: [v["state"], v["ended"]] for k, v in states.items()},
-                        "scorer": facts["scorer_sha256"], "prereg": facts["prereg_sha256"]})
+        h = self._xm_hash(states, facts)
         t["facts"] = facts
+        retry = self.cfg.base / "RETRY_XM"
+        if retry.exists():                                     # operator: clear the counters of the current inputs
+            for k in ("submits", "attempts", "blocked"):
+                (t.get(k) or {}).pop(h, None)
+            t.pop("backoff", None)
+            try:
+                retry.unlink()
+            except OSError:
+                pass
+            self.event(name, f"RETRY_XM: counters cleared for inputs {h[:12]}")
         if t.get("done_hash") == h:
-            self.set_reason(name, "DONE", f"scored for the current XM states ({len(passed)} PASS); see out/xm/LATEST.txt")
+            self.set_reason(name, "DONE", f"scored for the current XM states ({len(passed)} PASS): "
+                                          f"{xm_summary((t.get('last_result') or {}).get('reading'))}; see out/xm/LATEST.txt")
             return
         if skip:
             self.set_reason(name, "SKIPPED", skip)
             return
+        if h in (t.get("blocked") or {}):
+            self.set_reason(name, "BLOCKED", f"{t['blocked'][h]} (touch RETRY_XM after fixing it)")
+            return
         if t.get("attempts", {}).get(h, 0) >= MAX_ATTEMPTS:
-            self.set_reason(name, "BLOCKED", f"{MAX_ATTEMPTS} failed attempts on these inputs; see the job logs")
+            self.set_reason(name, "BLOCKED", f"{MAX_ATTEMPTS} failed runs on these inputs; see the job logs "
+                                             "(touch RETRY_XM to try again)")
+            return
+        n_sub = t.get("submits", {}).get(h, 0)
+        if n_sub >= MAX_SUBMITS:
+            self.set_reason(name, "BLOCKED", f"{MAX_SUBMITS} submissions on these inputs without a result "
+                                             "(touch RETRY_XM to try again)")
+            return
+        b = t.get("backoff") or {}
+        if b.get("hash") == h and self.clock() < b.get("until", 0):
+            self.set_reason(name, "WAITING", f"backing off after: {b.get('why')} (until "
+                                             f"{time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(b['until']))})")
             return
         ok, why = self.node_ready()
         if not ok:
             self.set_reason(name, "WAITING", f"not submitting: {why}")
             return
+        self._xm_prune()
         stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
         outdir = self.d["out"] / "xm" / f"{stamp}_{h[:8]}"
         script = self._w(self.d["out"] / "xm" / "jobs" / f"xm_{stamp}.sbatch", self._xm_job_script(outdir, h, facts))
         args = ["-w", self.cfg.node, f"--cpus-per-task={self.cfg.job_cpus}", f"--mem={self.cfg.job_mem_mb}M",
-                f"--time={JOB_MINUTES}",
-                "--nice=100", "-J", f"{JOB_PREFIX}xm", "-o", str(self.d["out"] / "xm" / "jobs" / "slurm-%j.out")]
+                f"--time={JOB_MINUTES}", f"--nice={JOB_NICE}", "-J", f"{JOB_PREFIX}xm",
+                "-o", str(self.d["out"] / "xm" / "jobs" / "slurm-%j.out")]
         part = self.cfg.partition or next(iter(getattr(self, "_node_partitions", []) or []), "")
         if part:                                              # else the cluster default partition
             args += ["-p", part]
+        t.setdefault("submits", {})[h] = n_sub + 1            # every sbatch counts, whatever its outcome
         jid = self.slurm.sbatch(args + [str(script)])
         if not jid:
-            self.set_reason(name, "WAITING", "sbatch failed; retry next tick")
+            self._xm_transient(t, h, "sbatch failed")
             return
         t["job"] = {"id": jid, "outdir": str(outdir), "input_hash": h, "submitted_utc": utcnow(),
                     "submitted_epoch": self.clock(), "passed": passed}
-        self.event(name, f"submitted job {jid} ({len(passed)} XM PASS; scorer {str(facts['scorer_sha256'])[:12]})")
-        for _ in range(6):                                    # never leave a pending job on the node
+        self.event(name, f"submitted job {jid} ({len(passed)} XM PASS; scorer {str(facts['scorer_sha256'])[:12]}; "
+                         f"submission {n_sub + 1}/{MAX_SUBMITS})")
+        wait = self.pending_wait()
+        while self.clock() - t["job"]["submitted_epoch"] <= wait:   # never leave a pending job on the node
             self.sleep(5)
             st = self.slurm.job_state(jid)
-            if st != "PENDING":
+            if st is not None and st != "PENDING":
                 self.set_reason(name, "RUNNING", f"job {jid} {st or 'finished'}")
                 return
-        self.slurm.scancel(jid)
-        t.pop("job", None)
-        self.set_reason(name, "WAITING", f"job {jid} still PENDING 30 s after submission: cancelled (own job)")
+        st = self.slurm.job_state(jid)
+        if st == "PENDING":
+            self._xm_cancel_pending(t, self.clock() - t["job"]["submitted_epoch"])
+        elif st is None:
+            self.set_reason(name, "WAITING", f"job {jid}: squeue failed; checked again at the next pass")
+        else:
+            self.set_reason(name, "RUNNING", f"job {jid} {st or 'finished'}")
+
+    def xm_active(self) -> bool:
+        return bool((self.index["tasks"].get("xm_score") or {}).get("job"))
 
     # ---------------------------------------------------------------- (c) W29 gate readout
     def task_w29(self) -> None:
@@ -664,6 +983,9 @@ class Runner:
             st = self.status_of(it)
             ent = t["items"].setdefault(it, {})
             if st["state"] not in ENDED:
+                if ent.get("hash"):                            # re-run: the old readout no longer counts as read
+                    ent.pop("hash", None)
+                    changed = True
                 ent.update(state=st["state"] or "NOT_STARTED")
                 continue
             gp = self.cfg.root / "ext" / it / "w29_gate.json"
@@ -678,7 +1000,8 @@ class Runner:
             self.event(name, f"{it} {st['state']}: gate pass {ro.get('pass')}; reading {ro.get('reading')}")
             changed = True
         if changed or not (self.d["out"] / "w29" / "W29_READOUT.md").is_file():
-            ros = [self._load(self.d["out"] / "w29" / f"{it}.json") for it in items]
+            ros = [self._load(self.d["out"] / "w29" / f"{it}.json") if (t["items"].get(it) or {}).get("hash") else None
+                   for it in items]
             self._w(self.d["out"] / "w29" / "W29_READOUT.md", w29_markdown(items, t["items"], ros))
         ended = sum(1 for it in items if (t["items"].get(it) or {}).get("hash"))
         self.set_reason(name, "DONE" if items and ended == len(items) else "WAITING",
@@ -705,14 +1028,24 @@ class Runner:
         else:
             self.set_reason("runner", "OK", "tasks run every tick")
             for fn in (self.task_pairing, self.task_xm, self.task_w29):
-                try:
-                    fn()
-                except Exception as ex:                       # noqa: BLE001 - one task never stops the others
-                    self.log(fn.__name__, "ERROR " + "".join(traceback.format_exception(ex))[-2000:])
-                    self.set_reason(fn.__name__.replace("task_", ""), "ERROR", f"{type(ex).__name__}: {ex}"[:300])
+                self._guarded(fn)
         self.write_index()
         self.heartbeat("idle")
         return True
+
+    def _guarded(self, fn) -> None:
+        try:
+            fn()
+        except Exception as ex:                               # noqa: BLE001 - one task never stops the others
+            self.log(fn.__name__, "ERROR " + "".join(traceback.format_exception(ex))[-2000:])
+            self.set_reason(fn.__name__.replace("task_", ""), "ERROR", f"{type(ex).__name__}: {ex}"[:300])
+
+    def xm_check(self) -> None:
+        """Between full ticks, while our job is in the queue: the XM task alone (yield / pending / collect)."""
+        if (self.cfg.base / "HOLD").exists() or (self.cfg.base / "DONE").exists():
+            return
+        self._guarded(self.task_xm)
+        self.write_index()
 
     def loop(self) -> int:
         def _term(*_):
@@ -721,16 +1054,40 @@ class Runner:
         signal.signal(signal.SIGINT, _term)
         self._wj(self.d["run"] / "instance.json", {"pid": os.getpid(), "host": self.host, "started_utc": self.started})
         self.event("runner", f"loop start (pid {os.getpid()}, poll {self.cfg.poll} s, until {self.cfg.until})")
+        fails, rc = 0, 0
         while not self.stop:
-            if not self.tick():
+            try:
+                go = self.tick()
+                fails = 0
+            except Exception as ex:                           # noqa: BLE001 - e.g. ESTALE / EIO on the share
+                fails += 1
+                self.log("runner", f"TICK ERROR ({fails}/{MAX_TICK_FAILURES}) "
+                                   + "".join(traceback.format_exception(ex))[-2000:])
+                self._try(lambda: self.heartbeat("error"))
+                if fails >= MAX_TICK_FAILURES:
+                    self._try(lambda: self.event("runner", f"{fails} consecutive failed ticks: giving up"))
+                    self._try(lambda: self.heartbeat("failed"))
+                    return 1
+                go = True
+            if not go:
                 break
             end = self.clock() + self.cfg.poll
+            last_xm = self.clock()
             while not self.stop and self.clock() < end:
                 self.sleep(min(5.0, max(0.0, end - self.clock())))
-        self.heartbeat("stopped")
-        self.event("runner", "loop end")
-        self.write_index()
-        return 0
+                if self.xm_active() and self.clock() - last_xm >= ACTIVE_POLL_S:
+                    last_xm = self.clock()
+                    self._try(self.xm_check)
+        self._try(lambda: self.heartbeat("stopped"))
+        self._try(lambda: self.event("runner", "loop end"))
+        self._try(self.write_index)
+        return rc
+
+    def _try(self, fn) -> None:
+        try:
+            fn()
+        except Exception as ex:                               # noqa: BLE001
+            self.log("runner", f"ERROR {type(ex).__name__}: {ex}"[:500])
 
 
 # ------------------------------------------------------------------------------------------------ XM reading (pure)
@@ -751,6 +1108,14 @@ def xm_reading(outdir: Path) -> dict | None:
                 if k in j and not isinstance(j[k], (dict, list)):
                     return {"file": p.name, "key": k, "value": j[k]}
     return None
+
+
+def xm_summary(reading) -> str:
+    if not isinstance(reading, dict):
+        return "no reading"
+    if "verdict" in reading and "final" in reading:
+        return f"verdict {reading.get('verdict')} (final {reading.get('final')}, n_seeds {reading.get('n_seeds')})"
+    return f"{reading.get('key')} {reading.get('value')} ({reading.get('file')})"
 
 
 # ------------------------------------------------------------------------------------------------ W29 readout (pure)
@@ -944,7 +1309,11 @@ def other_host_alive(cfg: Config) -> str | None:
 def main(argv=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     cmd = argv[0] if argv else "status"
-    cfg = Config()
+    try:
+        cfg = Config()
+    except (SystemExit, Exception) as ex:          # noqa: BLE001 - e.g. overlapping trees, a bad number in config.env
+        print(f"expr4_auto configuration error: {ex}", file=sys.stderr)
+        return 4
     if cmd == "status":
         idx = Runner._load(cfg.base / "out" / "INDEX.json") or {}
         hb = Runner._load(cfg.base / "state" / "heartbeat.json") or {}
@@ -953,7 +1322,7 @@ def main(argv=None) -> int:
                           "host": hb.get("host"), "tasks": {k: {kk: v.get(kk) for kk in ("status", "reason", "verdict")}
                                                             for k, v in (idx.get("tasks") or {}).items()}}, indent=1))
         return 0
-    if cmd == "probe-lock":                       # 0 = free (start allowed), 1 = held, 3 = DONE file present
+    if cmd == "probe-lock":                       # 0 = free, 1 = held, 3 = DONE file present, 4 = configuration error
         if (cfg.base / "DONE").exists():
             return 3
         lk = Lock(cfg.lock_path)

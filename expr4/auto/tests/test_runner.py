@@ -37,6 +37,8 @@ class FakeSlurm:
         self.next_id = 100
         self.submit_state = "RUNNING"
         self.on_submit = None
+        self.reasons = {}           # job id -> pending reason (default Resources)
+        self.bf = None              # bf_interval (None = not in the config: 30 s)
 
     def own_jobs(self):
         if "squeue" in self.fail:
@@ -50,10 +52,18 @@ class FakeSlurm:
         return [dict(r) for r in self.running]
 
     def node_info(self, node):
-        return dict(self.node)
+        return None if "scontrol" in self.fail else dict(self.node)
+
+    def bf_interval(self):
+        return self.bf
+
+    def pending_reason(self, jid):
+        return self.reasons.get(jid, "Resources")
 
     def sbatch(self, args):
         self.calls.append(("sbatch", list(args)))
+        if "sbatch" in self.fail:
+            return None
         jid = str(self.next_id)
         self.next_id += 1
         self.jobs[jid] = self.submit_state
@@ -63,12 +73,16 @@ class FakeSlurm:
         return jid
 
     def job_state(self, jid):
-        return self.jobs.get(jid, "")
+        return None if "jobstate" in self.fail else self.jobs.get(jid, "")
 
-    def scancel(self, jid):
-        self.calls.append(("scancel", jid))
-        self.jobs.pop(jid, None)
+    def scancel(self, jid, name):
+        self.calls.append(("scancel", jid, name))
+        if self.names.get(jid) == name:
+            self.jobs.pop(jid, None)
         return True
+
+    def n(self, kind):
+        return len([c for c in self.calls if c[0] == kind])
 
 
 class RunnerBase(unittest.TestCase):
@@ -85,10 +99,10 @@ class RunnerBase(unittest.TestCase):
         self.now = [1_800_000_000.0]
         self.env = {"E4AUTO_BASE": str(self.base), "EXPR4_ROOT": str(self.t.root), "E4AUTO_REQUIRE_MANIFEST": "0",
                     "E4AUTO_UNTIL": "2099-01-01T00:00:00Z", "E4AUTO_POLL_S": "600"}
-        self._pin = RN.XM_PREREG_SHA256
+        self._pin = (RN.XM_PREREG_SHA256, RN.XM_SCORER_SHA256)
 
     def tearDown(self):
-        RN.XM_PREREG_SHA256 = self._pin
+        RN.XM_PREREG_SHA256, RN.XM_SCORER_SHA256 = self._pin
         self._td.cleanup()
 
     def sync_yaml(self):
@@ -121,6 +135,7 @@ class RunnerBase(unittest.TestCase):
             s = self.code / RN.XM_SCORER_REL
             s.parent.mkdir(parents=True, exist_ok=True)
             s.write_text(scorer_text)
+            RN.XM_SCORER_SHA256 = hashlib.sha256(scorer_text.encode()).hexdigest()   # the test's pinned scorer
         if prereg is not None:
             p = self.code / RN.XM_PREREG_REL
             p.parent.mkdir(parents=True, exist_ok=True)
@@ -291,6 +306,8 @@ class TestXM(RunnerBase):
         self.assertEqual(args[args.index("-p") + 1], "partX")                     # first partition of the node
         self.assertFalse(any("gres" in a or "gpu" in a.lower() for a in args))
         self.assertTrue(args[args.index("-J") + 1].startswith(RN.JOB_PREFIX))
+        self.assertIn("--nice=10000", args)
+        self.assertEqual(self.slurm.calls[1], ("scancel", "100", "e4auto-xm"))       # id + name filter
         job = Path(args[-1]).read_text()
         self.assertIn('CUDA_VISIBLE_DEVICES=""', job)
         self.assertIn("OMP_NUM_THREADS=2", job)
@@ -340,9 +357,11 @@ class TestXM(RunnerBase):
             r.tick()
             jid = self.index()["tasks"]["xm_score"]["job"]["id"]
             del self.slurm.jobs[jid]                                               # no receipt: crash / OOM
+            r.tick()                                                               # collected; no resubmit this pass
+            self.assertNotIn("job", self.index()["tasks"]["xm_score"])
         r.tick()
         self.assertEqual(self.reason()[0], "BLOCKED")
-        self.assertEqual(len([c for c in self.slurm.calls if c[0] == "sbatch"]), RN.MAX_ATTEMPTS)
+        self.assertEqual(self.slurm.n("sbatch"), RN.MAX_ATTEMPTS)
 
     @unittest.skipUnless(shutil.which("ionice") and Path("/usr/bin/python3").exists(), "needs ionice + python3")
     def test_job_script_end_to_end(self):

@@ -9,6 +9,7 @@
 # Layout: <BASE> = <SHARED>/expr4_auto with code/ (this file is code/expr4/auto/expr4_auto.sh), out/, state/, logs/,
 # run/; optional <BASE>/config.env (E4AUTO_NODE, EXPR4_ROOT, E4AUTO_JOB_PY, ...). Everything is written under <BASE>.
 # Permanent stop: touch <BASE>/DONE.  Pause tasks (loop keeps its heartbeat): touch <BASE>/HOLD.
+# With the optional cron lines installed, `stop` is undone within 30 min by `ensure`: use HOLD or DONE instead.
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BASE="${E4AUTO_BASE:-$(cd "$HERE/../../.." && pwd)}"
@@ -30,6 +31,7 @@ start() {
     0) ;;
     1) [ "${1:-}" = quiet ] || echo "expr4_auto already running (lock held)"; return 0 ;;
     3) [ "${1:-}" = quiet ] || echo "DONE file present: not starting"; return 0 ;;
+    4) echo "$(ts) configuration error (message above): not starting" | tee -a "$BASE/logs/control.log"; return 4 ;;
     *) echo "probe-lock failed"; return 1 ;;
   esac
   setsid nohup nice -n 19 "$PY" -B "$HERE/runner.py" loop >> "$BASE/logs/loop.out" 2>&1 < /dev/null &
@@ -51,15 +53,15 @@ stop() {
 }
 
 case "${1:-status}" in
-  start)   start ;;
-  ensure)  start quiet ;;
+  start)   start; exit $? ;;
+  ensure)  start quiet; exit $? ;;
   stop)    stop ;;
   restart) stop                                     # the loop exits after its current step (at most a few minutes)
            for _ in $(seq 1 150); do "$PY" -B "$HERE/runner.py" probe-lock; [ $? -ne 1 ] && break; sleep 2; done
            "$PY" -B "$HERE/runner.py" probe-lock
            if [ $? -eq 1 ]; then echo "old loop still holds the lock after 300 s: not restarted"; exit 1; fi
-           start ;;
+           start; exit $? ;;
   tick)    "$PY" -B "$HERE/runner.py" tick ;;
   status)  "$PY" -B "$HERE/runner.py" status ;;
-  *) sed -n '2,13p' "$0"; exit 2 ;;
+  *) sed -n '2,14p' "$0"; exit 2 ;;
 esac
