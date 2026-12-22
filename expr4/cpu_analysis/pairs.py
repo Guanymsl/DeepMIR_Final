@@ -142,11 +142,14 @@ def ltas_spread(store, arm_rows, base_rows, n_boot, rng_seed):
     mean band level removed).  Arm and base on the shared prompts; bootstrap over prompts (same indices for both).
     Returns (arm, base, delta, lo, hi, n).  A proxy only: no embedding-based diversity is computed."""
     A, B = store.table(arm_rows, LT_VARS), store.table(base_rows, LT_VARS)
-    prompts = [p for p in sorted(set(A) & set(B)) if all(A[p].get(v) for v in LT_VARS) and all(B[p].get(v) for v in LT_VARS)]
-    if len(prompts) < 5:
+    prompts = sorted(set(A) & set(B))
+    XA = np.array([[np.mean(A[p][v]) if A[p].get(v) else np.nan for v in LT_VARS] for p in prompts]).reshape(-1, len(LT_VARS))
+    XB = np.array([[np.mean(B[p][v]) if B[p].get(v) else np.nan for v in LT_VARS] for p in prompts]).reshape(-1, len(LT_VARS))
+    band_ok = np.isfinite(XA).mean(0) == 1.0
+    band_ok &= np.isfinite(XB).mean(0) == 1.0      # bands finite for every prompt (the lowest band has no FFT bin)
+    if len(prompts) < 5 or band_ok.sum() < 12:
         return (math.nan,) * 5 + (len(prompts),)
-    XA = np.array([[np.mean(A[p][v]) for v in LT_VARS] for p in prompts])
-    XB = np.array([[np.mean(B[p][v]) for v in LT_VARS] for p in prompts])
+    XA, XB = XA[:, band_ok], XB[:, band_ok]
     XA -= XA.mean(axis=1, keepdims=True)
     XB -= XB.mean(axis=1, keepdims=True)
 
@@ -230,10 +233,12 @@ def main():
                     card=card(it, "5090"), key=sb, group=it.split("_s4")[0], label=f"{it} {sb}",
                     seed=mseed.group(1) if mseed else "42", generator="1.5 Base", method="diffusion_nft",
                     base_key="P3_TEST_B0/B0")
-            if it == "P3_TEST_B123":
+            if it == "P3_TEST_B123":         # p3_eval: B1 formal DDPO r200, B2 formal NFT r200, B3 P2 NFT c_ref 1 s42
+                meth = {"B1": "ddpo", "B2": "diffusion_nft", "B3": "diffusion_nft"}.get(sb, "")
+                lab_ = {"B1": "formal DDPO r200", "B2": "formal NFT r200", "B3": "P2 NFT c_ref=1 s42 r200"}.get(sb, sb)
                 add(f"test100:{it}:{sb}", "test100", (it, sb, None, None, None), b0, prompt_set="test100",
-                    card=card(it, "5090"), key=sb, group="base_rerun", label=f"base rerun {sb}", seed="",
-                    generator="1.5 Base", method="none", base_key="P3_TEST_B0/B0")
+                    card=card(it, "5090"), key=sb, group="p3_baselines", label=f"{sb} {lab_}", seed="42",
+                    generator="1.5 Base", method=meth, base_key="P3_TEST_B0/B0")
             if re.match(r"^V1C_TEST_(s4\d|DDPO_s4\d)$", it):
                 add(f"test100:{it}:{sb}", "test100", (it, sb, None, None, None),
                     ("V1C_TEST_BASE", "V0", None, None, None), prompt_set="test100", card=card(it, "5070Ti"),
