@@ -69,8 +69,31 @@ def spearman(x, y) -> float:
     return float(np.corrcoef(rx, ry)[0, 1])
 
 
+def _rank_rows(M):
+    """Average ranks along axis 1 of a 2-D array (vectorized; ties averaged)."""
+    n_rows, n = M.shape
+    sorter = np.argsort(M, axis=1, kind="mergesort")
+    sm = np.take_along_axis(M, sorter, axis=1)
+    obs = np.ones_like(sm, dtype=bool)
+    obs[:, 1:] = sm[:, 1:] != sm[:, :-1]
+    dense = np.cumsum(obs, axis=1) - 1                                  # 0-based tie-group id in sorted order
+    # first sorted position of every tie group, then average position = (first + last) / 2
+    pos = np.broadcast_to(np.arange(n), (n_rows, n))
+    first = np.where(obs, pos, 0)
+    first = np.maximum.accumulate(first, axis=1)
+    last_obs = np.ones_like(obs)
+    last_obs[:, :-1] = obs[:, 1:]
+    last = np.where(last_obs, pos, n)
+    last = np.flip(np.minimum.accumulate(np.flip(last, axis=1), axis=1), axis=1)
+    avg_sorted = (first + last) / 2.0 + 1.0
+    out = np.empty_like(avg_sorted)
+    np.put_along_axis(out, sorter, avg_sorted, axis=1)
+    del dense
+    return out
+
+
 def spearman_ci(x, y, n_boot: int = N_BOOT, seed: int = SEED, alpha: float = 0.05):
-    """Spearman rho with a percentile bootstrap CI over the paired units (cells)."""
+    """Spearman rho with a percentile bootstrap CI over the paired units (cells).  Resamples are ranked in batch."""
     x, y = np.asarray(x, np.float64), np.asarray(y, np.float64)
     ok = np.isfinite(x) & np.isfinite(y)
     x, y = x[ok], y[ok]
@@ -79,11 +102,18 @@ def spearman_ci(x, y, n_boot: int = N_BOOT, seed: int = SEED, alpha: float = 0.0
         return (rho, math.nan, math.nan)
     rng = np.random.default_rng(seed)
     bs = []
-    for _ in range(n_boot):
-        i = rng.integers(0, len(x), len(x))
-        r = spearman(x[i], y[i])
-        if np.isfinite(r):
-            bs.append(r)
+    chunk = max(1, min(n_boot, 2_000_000 // max(len(x), 1)))
+    done = 0
+    while done < n_boot:
+        m = min(chunk, n_boot - done)
+        idx = rng.integers(0, len(x), (m, len(x)))
+        rx, ry = _rank_rows(x[idx]), _rank_rows(y[idx])
+        rx -= rx.mean(axis=1, keepdims=True)
+        ry -= ry.mean(axis=1, keepdims=True)
+        den = np.sqrt((rx * rx).sum(1) * (ry * ry).sum(1))
+        r = np.where(den > 0, (rx * ry).sum(1) / np.where(den > 0, den, 1), np.nan)
+        bs.extend(r[np.isfinite(r)].tolist())
+        done += m
     if len(bs) < n_boot // 2:
         return (rho, math.nan, math.nan)
     return (rho, float(np.quantile(bs, alpha / 2)), float(np.quantile(bs, 1 - alpha / 2)))
