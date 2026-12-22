@@ -119,9 +119,10 @@ def main():
                 "result": "SUPPORTED" if a1 else "NOT SUPPORTED",
                 "evidence": "; ".join(f"{c}: {SU.fmt_ci(D[('m3', c)]['delta'], D[('m3', c)]['lo'], D[('m3', c)]['hi'])}"
                                       for c in ("lp4000", "lp6000") if ("m3", c) in D), "label": "mechanistic (RM input intervention)"})
-    a2 = all(ci_hi(rm, "lp4000") <= 0 for rm in ("pq", "ce") if ("pq", "lp4000") in D)
+    a2_run = ("pq", "lp4000") in D and ("ce", "lp4000") in D
+    a2 = a2_run and all(ci_hi(rm, "lp4000") <= 0 for rm in ("pq", "ce"))
     hyp.append({"id": "H-A2", "claim": "Audiobox PQ and CE do not prefer low-pass (lp4000 dPQ, dCE CI upper <= 0)",
-                "result": ("SUPPORTED" if a2 else "NOT SUPPORTED") if ("pq", "lp4000") in D else "NOT RUN",
+                "result": ("SUPPORTED" if a2 else "NOT SUPPORTED") if a2_run else "NOT RUN",
                 "evidence": "; ".join(f"{rm}: {SU.fmt_ci(D[(rm, 'lp4000')]['delta'], D[(rm, 'lp4000')]['lo'], D[(rm, 'lp4000')]['hi'])}"
                                       for rm in ("pq", "ce") if (rm, "lp4000") in D), "label": "mechanistic (RM input intervention)"})
     lp_pref = [rm for rm in RMS if any(ci_lo(rm, c) > 0 for c in ("lp4000", "lp6000"))]
@@ -145,7 +146,7 @@ def main():
         mats = [[deltas.get((rm, c), {}).get(p, np.nan) for c in lp] for p in pids]
         M = np.array(mats, float)
         ok = np.isfinite(M).all(axis=1)
-        if ok.sum() < 3:
+        if not lp or ok.sum() < 3:
             continue
         M = M[ok]
         best = lp[int(np.argmax(M.mean(0)))]
@@ -154,21 +155,33 @@ def main():
             i = rng.integers(0, len(M), len(M))
             cnt[lp[int(np.argmax(M[i].mean(0)))]] += 1
         amax.append({"rm": rm, "argmax_cutoff": best, "argmax_mean_delta": float(M.mean(0).max()),
+                     "all_lp_deltas_negative": int(float(M.mean(0).max()) < 0),
                      **{f"boot_frac_{c}": cnt[c] / SU.N_BOOT for c in lp}})
     wr(out / f"p0a_{S}_lp_argmax.csv", amax)
     spr = []
     for rm in RMS:
         for fam in ("lp", "hp", "ls", "hs", "gain", "comp"):
             cs = [c for c in conds if I.family_dose(c)[0] == fam]
-            xs, ys = [], []
+            per = defaultdict(list)                 # prompt -> [(dose, delta)]
             for c in cs:
                 for p, v in deltas.get((rm, c), {}).items():
-                    xs.append(I.family_dose(c)[1])
-                    ys.append(v)
-            if len(set(xs)) < 2:
+                    per[p].append((I.family_dose(c)[1], v))
+            if len({d for v in per.values() for d, _ in v}) < 2:
                 continue
-            rho, lo, hi = SU.spearman_ci(xs, ys, n_boot=1000)
-            spr.append({"rm": rm, "family": fam, "n_pairs": len(xs), "spearman_dose_delta": rho, "lo": lo, "hi": hi})
+            ps = sorted(per)
+            allp = [t for p in ps for t in per[p]]
+            rho = SU.spearman([t[0] for t in allp], [t[1] for t in allp])
+            rng2 = np.random.default_rng(SU.SEED)
+            bs = []
+            for _ in range(SU.N_BOOT):              # cluster bootstrap: resample prompts, keep all their conditions
+                pick = [ps[k] for k in rng2.integers(0, len(ps), len(ps))]
+                tt = [t for p in pick for t in per[p]]
+                v = SU.spearman([t[0] for t in tt], [t[1] for t in tt])
+                if np.isfinite(v):
+                    bs.append(v)
+            lo, hi = (float(np.quantile(bs, .025)), float(np.quantile(bs, .975))) if bs else (math.nan, math.nan)
+            spr.append({"rm": rm, "family": fam, "n_prompts": len(ps), "n_pairs": len(allp),
+                        "spearman_dose_delta": rho, "lo": lo, "hi": hi, "ci": "cluster bootstrap over prompts"})
     wr(out / f"p0a_{S}_spearman.csv", spr)
 
     # --- genre strata (lp4000, lp6000, hp4000, gain-6)
@@ -182,7 +195,7 @@ def main():
             for p, v in deltas[(rm, c)].items():
                 by[g_of[p]].append(v)
             for g, v in sorted(by.items()):
-                m, lo, hi = SU.boot_mean_ci(v, n_boot=2000)
+                m, lo, hi = SU.boot_mean_ci(v)
                 gen.append({"rm": rm, "condition": c, "genre": g, "n": len(v), "delta": m, "lo": lo, "hi": hi,
                             "frac_positive": float(np.mean(np.array(v) > 0))})
     wr(out / f"p0a_{S}_genre.csv", gen)
@@ -211,23 +224,27 @@ def main():
             v1 = [D[(r1, c)]["delta_over_base_sd"] for c in both]
             v2 = [D[(r2, c)]["delta_over_base_sd"] for c in both]
             if len(v1) >= 4:
-                rho, lo, hi = SU.spearman_ci(v1, v2, n_boot=1000)
+                rho, lo, hi = SU.spearman_ci(v1, v2)
                 agree.append({"rm_a": r1, "rm_b": r2, "n_conditions": len(v1), "spearman": rho, "lo": lo, "hi": hi})
     wr(out / f"p0a_{S}_rm_agreement.csv", agree)
 
     # --- RM-bias direction vs training-shift direction (standardized feature deltas)
+    def fv(r, f):
+        x = fnum(r.get(f)) if r else None
+        return np.nan if x is None else x
+
     ident = [feats[(p, "identity")] for p in pids if (p, "identity") in feats]
-    sd = {f: float(np.nanstd([fnum(r.get(f)) or np.nan for r in ident])) for f in DIR_FEATS}
+    sd = {f: float(np.nanstd([fv(r, f) for r in ident])) for f in DIR_FEATS}
     if ident and ("m3", "lp4000") in D:
         best_c = max((c for c in nc if ("m3", c) in D), key=lambda c: D[("m3", c)]["delta"])
-        bias = np.array([np.nanmean([(fnum(feats[(p, best_c)].get(f)) or np.nan) - (fnum(feats[(p, "identity")].get(f))
-                                     or np.nan) for p in pids if (p, best_c) in feats]) / sd[f] for f in DIR_FEATS])
+        both_p = [p for p in pids if (p, best_c) in feats and (p, "identity") in feats]
+        bias = np.array([np.nanmean([fv(feats[(p, best_c)], f) - fv(feats[(p, "identity")], f) for p in both_p])
+                         / sd[f] if sd[f] > 0 else np.nan for f in DIR_FEATS])
         rows = []
         for r in rd(Path(a.c2) / "c2_pairs_wide.csv"):
             if r["family"] not in ("d100", "test100", "within") or r["status"] != "ok":
                 continue
-            v = np.array([(fnum(r.get(f"d_{f}")) if fnum(r.get(f"d_{f}")) is not None else np.nan) / sd[f]
-                          for f in DIR_FEATS])
+            v = np.array([fv(r, f"d_{f}") / sd[f] if sd[f] > 0 else np.nan for f in DIR_FEATS])
             ok = np.isfinite(v) & np.isfinite(bias)
             if ok.sum() < 5:
                 continue

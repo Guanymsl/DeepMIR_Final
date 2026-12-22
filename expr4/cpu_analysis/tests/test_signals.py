@@ -137,6 +137,28 @@ def test_bootstrap_ci_covers_and_spearman():
     assert p == {"a": 2.0, "b": 1.0}
 
 
+
+def test_rankdata_ties():
+    assert SU.rankdata([3, 1, 2]).tolist() == [3.0, 1.0, 2.0]
+    assert SU.rankdata([1, 2, 2, 3]).tolist() == [1.0, 2.5, 2.5, 4.0]
+    assert SU.rankdata([5, 5, 5]).tolist() == [2.0, 2.0, 2.0]
+
+
+def test_val_parse_sample_id_names():
+    import collect as C
+    m3 = {"e4_val_007": ("123456", "0.5")}
+    assert C.val_parse("e4_val_007", m3) == ("e4_val_007", "123456", "0.5")
+    assert C.val_parse("e4_val_008", m3) == ("e4_val_008", "", "")          # no record: prompt id kept whole
+    assert C.val_parse("x_dev_001_s42", {"x_dev_001": ("42", "1.0")}) == ("x_dev_001", "42", "1.0")
+
+
+def test_p2_recipe_groups_keep_seeds_together():
+    from analysis import recipe_of
+    assert recipe_of("nft_c1", "NFT c=1 s42") == recipe_of("nft_c1", "NFT c=1 s43 (u200)")
+    assert recipe_of("legacy_ext", "T01 DDPO s43") == recipe_of("legacy_ext", "T02 DDPO s44")
+    assert recipe_of("rsf", "RSF + LR 3e-4 s42") != recipe_of("rsf", "RSF + c_ref 1e-3 s42")
+
+
 if __name__ == "__main__":
     fails = 0
     for name, fn in sorted(globals().items()):

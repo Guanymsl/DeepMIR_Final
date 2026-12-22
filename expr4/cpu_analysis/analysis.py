@@ -101,9 +101,14 @@ def report_deltas(tdir):
 def method_of(r, man):
     s = (r.get("method") or "").lower()
     lab = (r.get("label") or "").lower()
-    if "ddpo" in s or "ddpo" in lab:
+    # the arm label decides first: some eval items (X01_cfg_1v7, X09_rep_evd, P2_WS2_rep_evd) hold both methods
+    if "ddpo" in lab:
         return "ddpo"
-    if "nft" in s or "nft" in lab or "rsf" in lab or "rub" in lab or "ar-" in lab or "ar2" in lab:
+    if "nft" in lab or "rsf" in lab or "rub" in lab or "ar-" in lab or "ar2" in lab:
+        return "nft"
+    if "ddpo" in s:
+        return "ddpo"
+    if "nft" in s:
         return "nft"
     return s or "other"
 
@@ -132,6 +137,10 @@ def spearman_matrix(cells, variables, stratum, fdr_vars, n_boot=SU.N_BOOT, n_per
                              "note": "Bonett-Wright approx CI; clips are not independent (shared prompts)"})
                 continue
             rho, lo, hi = SU.spearman_ci(a, b, n_boot=n_boot)
+            if not np.isfinite(rho):
+                rows.append({"stratum": stratum, "x": x, "y": y, "n_cells": len(pr), "rho": "", "lo": "", "hi": "",
+                             "note": "constant variable in stratum: rho undefined, excluded from BH"})
+                continue
             ra, rb = SU.rankdata(a), SU.rankdata(b)
             ra = (ra - ra.mean()) / (ra.std() + 1e-12)
             rb = (rb - rb.mean()) / (rb.std() + 1e-12)
@@ -243,7 +252,11 @@ def part_main(root, out, tdir):
           and not r["key"].endswith("-raw")]
     RMV = ["d_m3", "d_ce", "d_cu", "d_pc", "d_pq", "d_clap", "d_kl_passt", "d_centroid_hz", "d_hf4k_ratio", "d_lufs"]
     wr(A / "p1a_rm_comovement_val.csv", spearman_matrix(co, RMV, "val20+valtraj comparisons", []))
-    clip_rows = [r for r in rd(out / "c2" / "clips.csv") if r["fmt"] == "p3" and r["prompt_set"] == "VAL"]
+    # prereg section 6: VAL20 per_clip_p3 of the checkpoint evaluations only (P3 "CK" = P3_RAWEMA_*, P3E_CK_*,
+    # P3X_RAWEMA_*: base / ema / raw), not the in-training validation rounds
+    ck = re.compile(r"^(P3_RAWEMA_|P3E_CK_|P3X_RAWEMA_)")
+    clip_rows = [r for r in rd(out / "c2" / "clips.csv") if r["fmt"] == "p3" and r["prompt_set"] == "VAL"
+                 and ck.match(r["item"]) and re.match(r"^(base|ema_u\d+|raw_u\d+)$", r["sub"])]
     PCV = ["m3", "ce", "cu", "pc", "pq", "clap", "kl_passt"]
     merged = {}
     for r in clip_rows:
@@ -256,6 +269,14 @@ def part_main(root, out, tdir):
             if fnum(f.get(v)) is not None:
                 d[v] = fnum(f[v])
     clip_cells = [{"comp_id": p, **d} for p, d in merged.items()]
+    pid_of = {r["path"]: r["prompt_id"] for r in clip_rows}
+    by_pid = defaultdict(lambda: defaultdict(list))
+    for p, d in merged.items():
+        for v, x in d.items():
+            by_pid[pid_of[p]][v].append(x)
+    pm_cells = [{"comp_id": pid, **{v: float(np.mean(xs)) for v, xs in d.items()}} for pid, d in by_pid.items()]
+    wr(A / "p1a_rm_corr_val_promptmean.csv", spearman_matrix(pm_cells, PCV + ["centroid_hz", "hf4k_ratio", "lufs",
+                                                                            "band_gt6k"], "VAL prompt means", []))
     wr(A / "p1a_rm_corr_val_clips.csv", spearman_matrix(clip_cells, PCV + ["centroid_hz", "hf4k_ratio", "lufs",
                                                                           "band_gt6k"], "VAL per clip", [],
                                                          approx_ci=True))
@@ -348,6 +369,14 @@ def auroc(scores, y):
     return float(np.mean([(p > n) + 0.5 * (p == n) for p in pos for n in neg]))
 
 
+def recipe_of(group: str, label: str) -> str:
+    """P2 leave-one-group-out unit: registry group + label without the seed suffix / legacy T number, so all seeds
+    (and same-recipe reruns) of one recipe are held out together (ANALYSIS_PREREG section 8)."""
+    lab = re.sub(r"\s*\bs4\d\b.*$", "", label)
+    lab = re.sub(r"^T\d+\s*", "", lab)
+    return group + "|" + lab
+
+
 def part_p2(root, out, tdir):
     A = out / "analysis"
     A.mkdir(parents=True, exist_ok=True)
@@ -377,17 +406,21 @@ def part_p2(root, out, tdir):
         if s["group"] in R.BASE_GROUPS or s["evd"] not in ("run/evd",) or "raw" in key:
             continue
         rid = s["id"]
-        if rid not in cs or key not in rep or rep[key].get("dFAD") is None:
+        if rid not in cs or key not in rep:
             continue
         d = rep[key]
-        degraded = int((d.get("dFAD_hi") or -9) > 0.50 or (d.get("dCLAP_lo") or 9) < -0.01 or (d.get("dKL_hi") or -9) > 0.05)
-        severe = int((d.get("dFAD") or -9) > 2.0)
+        if any(d.get(k) is None for k in ("dFAD", "dFAD_hi", "dCLAP_lo", "dKL_hi")):
+            continue                                # label NA: not every GQ boundary parsed
+        degraded = int(d["dFAD_hi"] > 0.50 or d["dCLAP_lo"] < -0.01 or d["dKL_hi"] > 0.05)
+        severe = int(d["dFAD"] > 2.0)
+        gq = (d.get("GQ") or "").upper()
         c = cs[rid]
         v = vr.get(rid, (None, {}))[1]
-        runs.append({"run": rid, "key": key, "group": re.sub(r"_s4\d.*$", "", rid),
+        runs.append({"run": rid, "key": key, "group": recipe_of(s["group"], s["label"]),
                      "generator": (man.get(rid) or {}).get("generator", ""), "phase": "P2" if rid.startswith("P2") else
                      ("legacy_T" if re.match(r"^T\d", rid) else "other"),
-                     "DEGRADED": degraded, "SEVERE": severe, "dFAD": d.get("dFAD"),
+                     "DEGRADED": degraded, "SEVERE": severe, "dFAD": d.get("dFAD"), "GQ_table": gq,
+                     "degraded_vs_GQ_check": ("ok" if (degraded == 1) == ("FAIL" in gq) else "MISMATCH") if gq else "",
                      "f1_reward_slope": fnum(c.get("reward_mean_early_slope")),
                      "f2_gradnorm_median": fnum(c.get("grad_norm_early_median")),
                      "f3_refdev_u50": refdev50.get(rid, (None, None))[1],
@@ -396,94 +429,114 @@ def part_p2(root, out, tdir):
                      "_val_dclap": fnum(v.get("d_clap"))})
     # f8: standardized dM3 - standardized dCLAP at round 50 (label-free scaling over all runs that have both)
     both = [r for r in runs if r["f4_val_dm3_r50"] is not None and r["_val_dclap"] is not None]
-    if len(both) >= 4:
-        sm = float(np.std([r["f4_val_dm3_r50"] for r in both])) or 1.0
-        sc = float(np.std([r["_val_dclap"] for r in both])) or 1.0
-        for r in runs:
-            r["f8_m3_minus_clap"] = (r["f4_val_dm3_r50"] / sm - r["_val_dclap"] / sc) if r in both else None
-    else:
-        for r in runs:
-            r["f8_m3_minus_clap"] = None
+    sm = float(np.std([r["f4_val_dm3_r50"] for r in both])) if len(both) >= 4 else 0.0
+    sc = float(np.std([r["_val_dclap"] for r in both])) if len(both) >= 4 else 0.0
+    for r in runs:
+        ok8 = sm > 0 and sc > 0 and r["f4_val_dm3_r50"] is not None and r["_val_dclap"] is not None
+        r["f8_m3_minus_clap"] = (r["f4_val_dm3_r50"] / sm - r["_val_dclap"] / sc) if ok8 else None
     wr(A / "p2_runs.csv", runs)
     FEAT = ["f1_reward_slope", "f2_gradnorm_median", "f3_refdev_u50", "f4_val_dm3_r50", "f5_val_dcentroid_r50",
             "f6_val_dhf4k_r50", "f7_val_drolloff85_r50", "f8_m3_minus_clap"]
+
+    def cluster_boot_auroc(scores, y, groups, n=2000):
+        ug = sorted(set(groups))
+        gi = {g: np.where(np.array(groups) == g)[0] for g in ug}
+        rng = np.random.default_rng(SU.SEED)
+        bs = []
+        for _ in range(n):
+            pick = rng.integers(0, len(ug), len(ug))
+            i = np.concatenate([gi[ug[k]] for k in pick])
+            v = auroc(scores[i], y[i])
+            if np.isfinite(v):
+                bs.append(v)
+        return (float(np.quantile(bs, .025)), float(np.quantile(bs, .975))) if bs else ("", "")
+
     res = []
     for label in ("DEGRADED", "SEVERE"):
         for feat in FEAT:
             rows = [r for r in runs if r[feat] is not None]
-            y = np.array([r[label] for r in rows])
-            if len(rows) < 8 or y.sum() < 2 or (1 - y).sum() < 2:
-                res.append({"label": label, "model": feat, "validation": "LOGO", "n_runs": len(rows),
-                            "n_pos": int(y.sum()) if len(rows) else 0, "auroc_oos": "", "note": "too few runs/classes"})
+            y = np.array([r[label] for r in rows], int)
+            groups = [r["group"] for r in rows]
+            if len(rows) < 8 or y.sum() < 2 or (1 - y).sum() < 2 or len(set(groups)) < 3:
+                res.append({"label": label, "model": feat, "validation": "LOGO (group = recipe, all seeds)",
+                            "n_runs": len(rows), "n_pos": int(y.sum()) if len(rows) else 0, "auroc_oos": "",
+                            "note": "too few runs/classes/groups"})
                 continue
-            groups = sorted({r["group"] for r in rows})
+            xall = np.array([r[feat] for r in rows], float)
             oos = np.full(len(rows), np.nan)
-            pred = np.zeros(len(rows), int)
-            for g in groups:
-                te = np.array([r["group"] == g for r in rows])
-                tr_ = ~te
-                xtr, ytr = np.array([r[feat] for r in rows])[tr_], y[tr_]
-                sgn = 1.0 if auroc(xtr, ytr) >= 0.5 else -1.0
-                oos[te] = sgn * np.array([r[feat] for r in rows])[te]
-                cand = np.unique(sgn * xtr)
-                best, bthr = -1, cand[0]
-                for t in cand:
+            pred = np.full(len(rows), -1)
+            skipped = []
+            for g in sorted(set(groups)):
+                te = np.array([gg == g for gg in groups])
+                xtr, ytr = xall[~te], y[~te]
+                a_tr = auroc(xtr, ytr)
+                if not np.isfinite(a_tr):
+                    skipped.append(g)
+                    continue
+                sgn = 1.0 if a_tr >= 0.5 else -1.0
+                oos[te] = sgn * xall[te]
+                best, bthr = -1.0, None
+                for t in np.unique(sgn * xtr):
                     pr = (sgn * xtr >= t).astype(int)
-                    tpr = pr[ytr == 1].mean() if (ytr == 1).any() else 0
-                    tnr = (1 - pr[ytr == 0]).mean() if (ytr == 0).any() else 0
-                    if (tpr + tnr) / 2 > best:
-                        best, bthr = (tpr + tnr) / 2, t
+                    ba = (pr[ytr == 1].mean() + (1 - pr[ytr == 0]).mean()) / 2
+                    if ba > best:
+                        best, bthr = ba, t
                 pred[te] = (oos[te] >= bthr).astype(int)
-            a = auroc(oos, y)
-            rng = np.random.default_rng(SU.SEED)
-            bs = []
-            for _ in range(2000):
-                i = rng.integers(0, len(y), len(y))
-                v = auroc(oos[i], y[i])
-                if np.isfinite(v):
-                    bs.append(v)
-            tpr = pred[y == 1].mean()
-            tnr = (1 - pred[y == 0]).mean()
-            res.append({"label": label, "model": feat, "validation": "LOGO (group = item without seed)",
-                        "n_runs": len(rows), "n_pos": int(y.sum()), "auroc_oos": a,
-                        "auroc_lo": float(np.quantile(bs, .025)) if bs else "",
-                        "auroc_hi": float(np.quantile(bs, .975)) if bs else "", "balanced_acc_oos": (tpr + tnr) / 2,
-                        "note": "threshold and sign chosen on training folds only"})
+            ok = np.isfinite(oos)
+            yo, po = y[ok], pred[ok]
+            lo, hi = cluster_boot_auroc(oos[ok], yo, [g for g, k in zip(groups, ok) if k])
+            res.append({"label": label, "model": feat, "validation": "LOGO (group = recipe, all seeds)",
+                        "n_runs": int(ok.sum()), "n_groups": len(set(groups)) - len(skipped), "n_pos": int(yo.sum()),
+                        "auroc_oos": auroc(oos[ok], yo), "auroc_lo": lo, "auroc_hi": hi,
+                        "balanced_acc_oos": (po[yo == 1].mean() + (1 - po[yo == 0]).mean()) / 2
+                        if (yo == 1).any() and (yo == 0).any() else "",
+                        "dropped_groups": ";".join(skipped),
+                        "note": "sign and threshold chosen on training folds only; CI = cluster bootstrap over recipes"})
         # cross-group: train P2 (1.5), test legacy T + v1
         for feat in FEAT:
             trr = [r for r in runs if r["phase"] == "P2" and r["generator"] != "v1" and r[feat] is not None]
             ter = [r for r in runs if (r["phase"] == "legacy_T" or r["generator"] == "v1") and r[feat] is not None]
-            ytr, yte = np.array([r[label] for r in trr]), np.array([r[label] for r in ter])
-            if len(trr) < 8 or len(ter) < 4 or ytr.sum() < 2 or yte.sum() < 1 or (1 - yte).sum() < 1:
+            ytr, yte = np.array([r[label] for r in trr], int), np.array([r[label] for r in ter], int)
+            a_tr = auroc([r[feat] for r in trr], ytr) if len(trr) else math.nan
+            if len(trr) < 8 or len(ter) < 4 or not np.isfinite(a_tr) or yte.sum() < 1 or (1 - yte).sum() < 1:
                 res.append({"label": label, "model": feat, "validation": "train P2 -> test legacy T + v1",
                             "n_runs": len(ter), "n_pos": int(yte.sum()) if len(ter) else 0, "auroc_oos": "",
                             "note": "too few runs/classes"})
                 continue
-            sgn = 1.0 if auroc([r[feat] for r in trr], ytr) >= 0.5 else -1.0
-            a = auroc([sgn * r[feat] for r in ter], yte)
+            sgn = 1.0 if a_tr >= 0.5 else -1.0
+            sc_te = np.array([sgn * r[feat] for r in ter])
+            lo, hi = cluster_boot_auroc(sc_te, yte, [r["group"] for r in ter])
             res.append({"label": label, "model": feat, "validation": "train P2 -> test legacy T + v1",
-                        "n_runs": len(ter), "n_pos": int(yte.sum()), "auroc_oos": a,
-                        "note": "sign chosen on P2 only"})
+                        "n_runs": len(ter), "n_pos": int(yte.sum()), "auroc_oos": auroc(sc_te, yte),
+                        "auroc_lo": lo, "auroc_hi": hi, "note": "sign chosen on P2 only"})
         # two-feature L2 logistic, leave-one-group-out, standardization on the training fold only
         for i, fa in enumerate(FEAT):
             for fb in FEAT[i + 1:]:
                 rows = [r for r in runs if r[fa] is not None and r[fb] is not None]
-                y = np.array([r[label] for r in rows])
-                if len(rows) < 10 or y.sum() < 3 or (1 - y).sum() < 3:
+                y = np.array([r[label] for r in rows], int)
+                groups = [r["group"] for r in rows]
+                if len(rows) < 10 or y.sum() < 3 or (1 - y).sum() < 3 or len(set(groups)) < 3:
+                    res.append({"label": label, "model": f"logit({fa},{fb})", "validation": "LOGO, L2=1",
+                                "n_runs": len(rows), "n_pos": int(y.sum()) if len(rows) else 0, "auroc_oos": "",
+                                "note": "too few runs/classes/groups"})
                     continue
                 X = np.array([[r[fa], r[fb]] for r in rows], float)
                 oos = np.full(len(rows), np.nan)
-                for g in sorted({r["group"] for r in rows}):
-                    te = np.array([r["group"] == g for r in rows])
+                skipped = []
+                for g in sorted(set(groups)):
+                    te = np.array([gg == g for gg in groups])
                     if y[~te].sum() < 2 or (1 - y[~te]).sum() < 2:
+                        skipped.append(g)
                         continue
                     mu, sd = X[~te].mean(0), X[~te].std(0) + 1e-12
                     w = logistic_fit((X[~te] - mu) / sd, y[~te], l2=1.0)
                     oos[te] = np.c_[np.ones(te.sum()), (X[te] - mu) / sd] @ w
                 ok = np.isfinite(oos)
+                lo, hi = cluster_boot_auroc(oos[ok], y[ok], [g for g, k in zip(groups, ok) if k])
                 res.append({"label": label, "model": f"logit({fa},{fb})", "validation": "LOGO, L2=1",
-                            "n_runs": int(ok.sum()), "n_pos": int(y[ok].sum()),
-                            "auroc_oos": auroc(oos[ok], y[ok]), "note": "28 pairs tried: exploratory, no selection"})
+                            "n_runs": int(ok.sum()), "n_pos": int(y[ok].sum()), "auroc_oos": auroc(oos[ok], y[ok]),
+                            "auroc_lo": lo, "auroc_hi": hi, "dropped_groups": ";".join(skipped),
+                            "note": "all 28 pairs listed: exploratory, no selection"})
     wr(A / "p2_early_warning.csv", res)
     print(f"analysis p2: {len(runs)} runs with label and early features")
 

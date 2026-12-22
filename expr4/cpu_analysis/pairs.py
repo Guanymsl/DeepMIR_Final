@@ -180,7 +180,8 @@ def main():
         reg_ids = {s["id"] for s in R.ARMS.values()}
         for (it, sb), models in sorted(listings.items()):
             if PROBES.match(it) or it in reg_ids or it.startswith(("P3_TEST", "P3X_TEST", "P3E_TEST", "V1C_", "P3E_CK",
-                                                                    "P3X_RAWEMA", "P2_RAWEMA")) or it == "expr4_formal":
+                                                                    "P3X_RAWEMA", "P2_RAWEMA", "P3_RAWEMA")) \
+                    or it == "expr4_formal":
                 continue
             if "/val/" in f"/{sb}/" or sb.endswith("val_raw"):
                 continue
@@ -219,7 +220,7 @@ def main():
                 label=f"Expr4 formal {grp}", seed="42", generator="1.5 Base", method=grp, base_key="outputs/baseline")
     if "val20" in fams:
         for (it, sb) in sorted(listings):
-            if not re.match(r"^(P3E_CK_|P3X_RAWEMA_|P2_RAWEMA_)", it) or sb == "base":
+            if not re.match(r"^(P3_RAWEMA_|P3E_CK_|P3X_RAWEMA_|P2_RAWEMA_)", it) or sb == "base":
                 continue
             mseed = re.search(r"_s(4\d)", it)
             marm = re.search(r"_(R\d)_", it)

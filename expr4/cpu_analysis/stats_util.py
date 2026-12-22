@@ -42,21 +42,19 @@ def boot_mean_ci(d, n_boot: int = N_BOOT, seed: int = SEED, alpha: float = 0.05)
 
 
 def rankdata(a):
+    """1-based ranks, ties averaged (same as scipy.stats.rankdata(method='average')), vectorized."""
     a = np.asarray(a, np.float64)
-    order = np.argsort(a, kind="mergesort")
-    r = np.empty(len(a))
-    r[order] = np.arange(len(a), dtype=np.float64)
-    # average ties
-    sa = a[order]
-    i = 0
-    while i < len(a):
-        j = i
-        while j + 1 < len(a) and sa[j + 1] == sa[i]:
-            j += 1
-        if j > i:
-            r[order[i:j + 1]] = (i + j) / 2.0
-        i = j + 1
-    return r + 1
+    n = len(a)
+    if n == 0:
+        return np.empty(0)
+    sorter = np.argsort(a, kind="mergesort")
+    inv = np.empty(n, np.intp)
+    inv[sorter] = np.arange(n)
+    sa = a[sorter]
+    obs = np.r_[True, sa[1:] != sa[:-1]]
+    dense = obs.cumsum()[inv]
+    count = np.r_[np.nonzero(obs)[0], n]
+    return 0.5 * (count[dense] + count[dense - 1] + 1)
 
 
 def spearman(x, y) -> float:

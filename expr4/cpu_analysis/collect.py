@@ -56,27 +56,39 @@ def from_per_clip(root: Path, f: Path):
                    **{m: r.get(m, "") for m in METRICS}}
 
 
+def val_parse(stem: str, m3: dict):
+    """(prompt_id, k, m3) of a validation wav.  Validation audio is <sample_id>.wav (e.g. e4_val_007.wav); the seed
+    is seed_for("expr4_val", sample_id) and is recorded in val_m3.csv, not in the name.  Only an explicit _s<N> /
+    _seed<N> suffix is split off (other layouts)."""
+    if stem in m3:
+        return stem, m3[stem][0], m3[stem][1]
+    mm = re.match(r"^(.+)_(?:s|seed)(\d+)$", stem)
+    if mm and mm.group(1) in m3:
+        return mm.group(1), mm.group(2), m3[mm.group(1)][1]
+    if mm:
+        return mm.group(1), mm.group(2), ""
+    return stem, "", ""
+
+
 def val_rounds(root: Path, run: Path, item: str):
     for vname in ("val", "val_raw"):
         vd = run / vname
         if not vd.is_dir():
             continue
         for rd in sorted(vd.glob("round_*")):
-            m3 = {}
+            m3 = {}                                   # sample_id -> (seed, m3); train.py writes <sample_id>.wav
             vm = rd / "val_m3.csv"
             if vm.is_file():
                 with open(vm, newline="") as fh:
                     for r in csv.DictReader(fh):
-                        m3[(r.get("sample_id", ""), str(r.get("seed", "")))] = r.get("m3", "")
+                        m3[r.get("sample_id", "")] = (str(r.get("seed", "")), r.get("m3", ""))
             for w in sorted(rd.glob("*.wav")):
-                stem = w.stem
-                mm = re.match(r"(.+?)_(?:s|seed)?(\d+)$", stem)
-                pid, k = (mm.group(1), mm.group(2)) if mm else (stem, "")
+                pid, k, mval = val_parse(w.stem, m3)
                 yield {"path": os.path.relpath(w, root), "tier": 2, "item": item, "sub": f"{run.name}/{vname}",
                        "listing": os.path.relpath(rd, root), "fmt": "val", "model": f"{vname}:{rd.name[6:]}",
                        "prompt_id": pid, "k": k, "cfg_scale": "", "steps": "", "prompt_set": prompt_set(pid),
                        "round": int(rd.name[6:]), "variant": vname,
-                       **{x: (m3.get((pid, k), "") if x == "m3" else "") for x in METRICS}}
+                       **{x: (mval if x == "m3" else "") for x in METRICS}}
 
 
 def main():
