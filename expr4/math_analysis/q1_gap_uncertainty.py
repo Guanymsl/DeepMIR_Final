@@ -80,6 +80,21 @@ def gaps(Y):
     return g
 
 
+def welch_log_t(nft_vals, ddpo_vals, level=0.95):
+    """Ratio of geometric means NFT / DDPO with a Welch t interval on the log scale (seeds as the unit)."""
+    from scipy import stats as st
+    a, b = np.log(nft_vals), np.log(ddpo_vals)
+    va, vb = a.var(ddof=1) / len(a), b.var(ddof=1) / len(b)
+    se = math.sqrt(va + vb)
+    df = (va + vb) ** 2 / (va ** 2 / (len(a) - 1) + vb ** 2 / (len(b) - 1))
+    diff = a.mean() - b.mean()
+    q = st.t.ppf(0.5 + level / 2, df)
+    return {"ratio_geo_means": math.exp(diff), "ci95": [math.exp(diff - q * se), math.exp(diff + q * se)],
+            "df": float(df), "log_sd_nft": float(a.std(ddof=1)), "log_sd_ddpo": float(b.std(ddof=1)),
+            "p_one_sided_below_ceiling": float(st.t.cdf((math.log(CEILING) - diff) / se, df)),
+            "n_nft": len(a), "n_ddpo": len(b)}
+
+
 def main(quick=False):
     t0 = time.time()
     B = 2000 if quick else 20000
@@ -130,8 +145,13 @@ def main(quick=False):
     res["seeds_plus_cluster"] = {
         "mean3_over_mean5": {"point": point["run_level_mean3_over_mean5"], "ci95": [float(np.quantile(out, .025)), float(np.quantile(out, .975))],
                              "p_below_ceiling": float(np.mean(np.array(out) < CEILING))},
-        "mean3_over_mean6_withR04": {"point": point["run_level_mean3_over_mean6"], "ci95": [float(np.quantile(out6, .025)), float(np.quantile(out6, .975))],
-                                     "p_below_ceiling": float(np.mean(np.array(out6) < CEILING))}}
+        "SENSITIVITY_ONLY_mean3_over_mean6_withR04": {
+            "point": point["run_level_mean3_over_mean6"], "ci95": [float(np.quantile(out6, .025)), float(np.quantile(out6, .975))],
+            "note": "R04 is a same-seed replicate of DDPO s42 with a B3 linearity FAIL (.107); excluded by the "
+                    "NUMERICAL_AUDIT rule, not an independent seed; sensitivity row only"},
+        "note": "3 NFT seeds give only 10 distinct resamples; this percentile interval understates between-seed "
+                "variance. The primary run-level interval is welch_log_t."}
+    res["welch_log_t"] = welch_log_t([float(X[k].mean()) for k in nft], [float(X[k].mean()) for k in dd])
     # robustness: item-level heavy tails (R04 is dominated by a few items)
     rob = {}
     for k, v in X.items():
@@ -152,8 +172,10 @@ def main(quick=False):
                                      "their r200 displacements have cosine .906 and distances 8.466 vs 8.364 "
                                      "(drift_geometry_slim.json). Scaling Y with the coherent part d^2 - d_n^2 (Q1 L4) "
                                      "gives Y_formal / Y_R03 = 1.03; the log values of 4 same-seed replicates spread +-14%.")
-    res["label"] = ("REAL (paired bootstrap over the fixed bank; descriptive). The bank is one fixed set of 4 prompts; "
-                    "prompt-level resampling with P = 4 is coarse and its CI is itself uncertain.")
+    res["label"] = ("REAL (paired bootstrap over the fixed bank; descriptive). Seed-level resampling with 3 NFT seeds "
+                    "understates between-seed variance; the primary run-level interval is the log-scale Welch t interval. "
+                    "R04 is excluded by the NUMERICAL_AUDIT rule (same-seed replicate, B3 linearity FAIL) and appears only "
+                    "as a sensitivity row. Prompt-level resampling with P = 4 is coarse.")
     save("q1_gap_uncertainty", res, t0)
     return res
 

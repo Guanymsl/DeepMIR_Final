@@ -127,3 +127,26 @@ def test_b3_tables_consistent():
             agg[(r["cell"], r["round"])].append(float(r["mse_sde"]))
     for k in agg:
         assert abs(np.mean(items[k]) - np.mean(agg[k])) < 1e-9
+
+
+def test_welch_log_t_and_eps_shrink():
+    """Run-level Welch t interval on the log scale (Phase 2 review H2) and the AdamW eps shrink used by L3b."""
+    import torch
+    from math_analysis.q1_gap_uncertainty import welch_log_t
+    r = welch_log_t([1.0, 2.0, 4.0], [1.0, 1.0, 1.0, 1.0, 1.1])
+    a, b = np.log([1.0, 2.0, 4.0]), np.log([1.0, 1.0, 1.0, 1.0, 1.1])
+    assert abs(r["ratio_geo_means"] - math.exp(a.mean() - b.mean())) < 1e-12
+    assert r["ci95"][0] < r["ratio_geo_means"] < r["ci95"][1] and 2.0 < r["df"] < 3.0
+    # pure-noise AdamW walk on coordinates whose gradient scale is ~eps: displacement^2 shrinks by (s / (s + eps))^2
+    eps, T, n = 1e-8, 400, 20000
+    out = {}
+    for scale in (1e-3, eps):
+        p = torch.zeros(n, requires_grad=True)
+        opt = torch.optim.Adam([p], lr=1e-3, betas=(0.9, 0.999), eps=eps)
+        g = torch.Generator().manual_seed(0)
+        for _ in range(T):
+            p.grad = torch.randn(n, generator=g) * scale
+            opt.step()
+        out[scale] = float((p.detach() ** 2).mean())
+    ratio = out[eps] / out[1e-3]
+    assert abs(ratio - 0.25) < 0.05, ratio      # (eps / (eps + eps))^2 = .25, up to v_hat fluctuations

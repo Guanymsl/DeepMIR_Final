@@ -7,8 +7,9 @@ Inputs (all committed, derived read-only from the lab checkpoints; see real/extr
   real/data/train_log_stats.json    grad-norm / advantage statistics from training_log.csv
 Target: Y at round 200 (bank inputs). Fit set = seed 42 (NFT R03, DDPO formal). Test set = NFT s43 / s44 and DDPO
 s43-s46 at r200 (primary), and the r50 / r100 checkpoints of the test runs (secondary, time generalisation).
-Keep rule (written before the rung comparison was run): a rung is kept if it lowers the primary test error
-(mean |ln(pred / obs)|) by >= 0.02, or lowers the secondary error by >= 0.05 without raising the primary by > 0.02.
+Keep rule (written before the rung comparison was run, after rough hand calculations of L2b and L4; not fully blind):
+a rung is kept if it lowers the primary test error (mean |ln(pred / obs)|) by >= 0.02, or lowers the secondary error by
+>= 0.05 without raising the primary by > 0.02.
 """
 from __future__ import annotations
 
@@ -236,6 +237,41 @@ def main(quick=False):
         "assumption": "noise and signal displacements scale with the measured gradient (plain SGD); upper bound "
                       "lr * T * max median grad norm (all steps aligned, pre-clip norm)", "runs": l3}
 
+    # ---------------- L3b: gradient covariance under Adam preconditioning, heterogeneous coordinates (no fit)
+    # Per coordinate, the noise-driven AdamW walk is shortened by phi_i = (sqrt(v_i) / (sqrt(v_i) + eps))^2 (eps-dominated
+    # or inactive coordinates barely move); with per-coordinate scales taken from the real exp_avg_sq at r50-r200,
+    # the pure-noise prediction is d^2 / d_n^2 = time-average of E_i[phi_i]. Cross-coordinate covariance does not enter
+    # ||dtheta||^2 because AdamW is diagonal. The heterogeneous per-coordinate signal enters through the excess
+    # consistency s2 = (u^2 - b) / (1 - b).
+    probe_p = DATA / "adam_state_probe.json"
+    if probe_p.exists():
+        probe = json.load(open(probe_p, encoding="utf-8"))["runs"]
+        l3b = {}
+        for run, rec in probe.items():
+            if run not in out["data"] or out["data"][run].get("d2_over_dn2") is None:
+                continue
+            last = out["data"][run]["last_round"]
+            rr = [r for r in sorted(rec, key=int) if int(r) <= last]   # align with the round of the measured d
+            if not rr:
+                continue
+            phi = [rec[r]["global"]["eps_shrink"] for r in rr]
+            l3b[run] = {"rounds_averaged": [int(r) for r in rr], "pred_d2_over_dn2_pure_noise": float(np.mean(phi)), "measured_d2_over_dn2": out["data"][run]["d2_over_dn2"],
+                        "frac_sqrtv_lt_10eps_r200": rec[rr[-1]]["global"]["frac_sqrtv_lt_10eps"],
+                        "frac_abs_u_lt_.01_r200": rec[rr[-1]]["global"]["frac_abs_u_lt_.01"],
+                        "kappa_measured_r200": rec[rr[-1]]["global"]["abs_u_mean"],
+                        "kappa_pred_pure_noise_r200": float(mc["white"]["consistency"] * math.sqrt(rec[rr[-1]]["global"]["eps_shrink"])),
+                        "kappa_active_only_r200": rec[rr[-1]]["global"]["abs_u_mean_active"],
+                        "s2_excess_active_r200": rec[rr[-1]]["global"]["s2_mean_active"],
+                        "modules_mostly_inactive_r200": rec[rr[-1]]["modules_frac_inactive_gt_.5"]}
+            l3b[run]["ln_err_d2"] = math.log(l3b[run]["pred_d2_over_dn2_pure_noise"] / l3b[run]["measured_d2_over_dn2"])
+        noise_runs = [r for r in l3b if r.startswith("ddpo") or "V1D" in r]
+        out["rungs"]["L3b_adam_preconditioned_covariance"] = {
+            "assumption": "per-coordinate noise scale from the real exp_avg_sq; AdamW diagonal preconditioning with eps; "
+                          "pure-noise prediction of d^2/d_n^2 (no fitted constant); targets are parameter-level",
+            "runs": l3b,
+            "mean_abs_ln_err_noise_runs": float(np.mean([abs(l3b[r]["ln_err_d2"]) for r in noise_runs])) if noise_runs else None,
+            "mean_abs_ln_err_noise_runs_L4_pure_noise": float(np.mean([abs(math.log(1.0 / l3b[r]["measured_d2_over_dn2"])) for r in noise_runs])) if noise_runs else None}
+
     # ---------------- L4: AdamW noise floor + coherent part, shared (a_c, a_n)
     def decomp(run, r, c=None):
         d2 = dist(G, run, r) ** 2
@@ -389,7 +425,25 @@ def main(quick=False):
         if keep:
             kept = k
     decisions["L5_timestep_weighting"] = "IDENTICAL to L4 on the aggregate by construction (see note); kept as a target finding"
-    decisions["L3_stochastic_sgd_scaling"] = "DROPPED: cannot reproduce the realised parameter distances (gap 10^4-10^5)"
+    decisions["L3_stochastic_sgd_scaling"] = ("NOT APPLICABLE: AdamW updates do not depend on gradient scale, so the "
+                                               "10^4-10^5 gap holds by construction (straw man)")
+    # L4 vs L2b: on which rows do they differ?
+    r2b, r4 = out["rungs"]["L2b_linear_method_specific"]["rows"], out["rungs"]["L4_adam_noise_floor"]["rows"]
+    diff_rows = [k for k in r4 if k in r2b and abs(r4[k]["ln_err"] - r2b[k]["ln_err"]) > 1e-9]
+    same_ddpo = [k for k in r4 if k.startswith("ddpo") and k not in diff_rows]
+    out["rungs"]["L4_adam_noise_floor"]["rows_differing_from_L2b"] = diff_rows
+    out["rungs"]["L4_adam_noise_floor"]["n_ddpo_rows_identical_to_L2b"] = len(same_ddpo)
+    if decisions.get("L4_adam_noise_floor", "").startswith("KEPT"):
+        n_test_nft = len([k for k in diff_rows if not k.startswith("nft_s42") and not k.endswith("@200")])
+        decisions["L4_adam_noise_floor"] = ("KEPT PROVISIONALLY (" + decisions["L4_adam_noise_floor"][5:] +
+                                            f"); identical to L2b on all {len(same_ddpo)} DDPO rows, so the gain rests on "
+                                            f"{n_test_nft} NFT early-round test rows")
+    if "L3b_adam_preconditioned_covariance" in out["rungs"]:
+        e = out["rungs"]["L3b_adam_preconditioned_covariance"]
+        decisions["L3b_adam_preconditioned_covariance"] = (
+            f"KEPT on its own target (parameter level, no fitted constant): mean |ln err| of d^2/d_n^2 on the "
+            f"noise-dominated runs {e['mean_abs_ln_err_noise_runs_L4_pure_noise']:.3f} (white-noise floor) -> "
+            f"{e['mean_abs_ln_err_noise_runs']:.3f}; does not address Y (needs the Jacobian)")
     decisions["L4h_heavy_tail_noise"] = "DROPPED: c_n changes <= 6%, test errors unchanged"
     decisions["L6_off_policy"] = "NOT ADDED: no seed-varying observable (not identifiable)"
     out["decisions"] = decisions

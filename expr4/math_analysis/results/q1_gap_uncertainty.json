@@ -276,7 +276,7 @@
    "p_below_ceiling": 0.9984
   }
  },
- "label": "REAL (paired bootstrap over the fixed bank; descriptive). The bank is one fixed set of 4 prompts; prompt-level resampling with P = 4 is coarse and its CI is itself uncertain.",
+ "label": "REAL (paired bootstrap over the fixed bank; descriptive). Seed-level resampling with 3 NFT seeds understates between-seed variance; the primary run-level interval is the log-scale Welch t interval. R04 is excluded by the NUMERICAL_AUDIT rule (same-seed replicate, B3 linearity FAIL) and appears only as a sensitivity row. Prompt-level resampling with P = 4 is coarse.",
  "nft_s42_replicate_note": "Only R03 has a bank value. The formal s42 run and R03 share seed and data order; their r200 displacements have cosine .906 and distances 8.466 vs 8.364 (drift_geometry_slim.json). Scaling Y with the coherent part d^2 - d_n^2 (Q1 L4) gives Y_formal / Y_R03 = 1.03; the log values of 4 same-seed replicates spread +-14%.",
  "per_run_Y": {
   "cluster": {
@@ -519,8 +519,16 @@
    "same_seed_s44": 2.29313
   }
  },
- "seconds": 30.99,
+ "seconds": 11.71,
  "seeds_plus_cluster": {
+  "SENSITIVITY_ONLY_mean3_over_mean6_withR04": {
+   "ci95": [
+    1.10734,
+    10.0835
+   ],
+   "note": "R04 is a same-seed replicate of DDPO s42 with a B3 linearity FAIL (.107); excluded by the NUMERICAL_AUDIT rule, not an independent seed; sensitivity row only",
+   "point": 3.83064
+  },
   "mean3_over_mean5": {
    "ci95": [
     4.36904,
@@ -529,13 +537,19 @@
    "p_below_ceiling": 0.02855,
    "point": 7.30798
   },
-  "mean3_over_mean6_withR04": {
-   "ci95": [
-    1.10734,
-    10.0835
-   ],
-   "p_below_ceiling": 0.40175,
-   "point": 3.83064
-  }
+  "note": "3 NFT seeds give only 10 distinct resamples; this percentile interval understates between-seed variance. The primary run-level interval is welch_log_t."
+ },
+ "welch_log_t": {
+  "ci95": [
+   2.5275,
+   19.0767
+  ],
+  "df": 2.36793,
+  "log_sd_ddpo": 0.174774,
+  "log_sd_nft": 0.450467,
+  "n_ddpo": 5,
+  "n_nft": 3,
+  "p_one_sided_below_ceiling": 0.112295,
+  "ratio_geo_means": 6.9438
  }
 }
