@@ -119,14 +119,18 @@ def mem_mb(x) -> int | None:
     return int(float(m.group(1)) * {"K": 1 / 1024, "": 1, "M": 1, "G": 1024, "T": 1024 * 1024}[m.group(2).upper()])
 
 
-def gres_gpus(g: str) -> int:
-    """scontrol Gres ('gpu:1', 'gpu:rtx:2(S:0)', '(null)') -> number of GPUs (0 when none)."""
-    n = 0
+def gres_gpus(g: str, strict: bool = False) -> int | None:
+    """scontrol Gres / GresUsed ('gpu:1', 'gpu:rtx:2(S:0)', 'gpu:(null):1(IDX:0)', 'gpu:0(IDX:N/A)', '(null)') -> number
+    of GPUs (0 when none). strict: None when a gpu entry is present but unparsable (callers then fall back)."""
+    n, unparsed = 0, False
     for part in str(g).split(","):
-        m = re.match(r"^gpu(?::[^:(]+)?:(\d+)", part.strip())
+        part = part.strip()
+        m = re.match(r"^gpu(?::(?:\(null\)|[^:(]+))?:(\d+)", part)
         if m:
             n += int(m.group(1))
-    return n
+        elif part.startswith("gpu"):
+            unparsed = True
+    return None if strict and unparsed else n
 
 
 def expand_hostlist(s) -> list[str]:
@@ -294,7 +298,7 @@ class Slurm:
                     - int(kv.get("AllocMem", 0)),
                     "partitions": [x for x in kv.get("Partitions", "").split(",") if x],
                     "gpus": gres_gpus(kv.get("Gres", "")),
-                    "gpus_used": gres_gpus(kv["GresUsed"]) if "GresUsed" in kv else None}
+                    "gpus_used": gres_gpus(kv["GresUsed"], strict=True) if "GresUsed" in kv else None}
         except (TypeError, ValueError):
             return None
 

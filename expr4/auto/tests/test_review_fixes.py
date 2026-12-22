@@ -299,6 +299,10 @@ class TestHeadroom(XMBase):
         self.assertEqual(info["mem_free_mb"], 110000 - 2048 - 49152)
         self.assertEqual(info["cpus_free"], 8)
         self.assertEqual((info["gpus"], info["gpus_used"]), (1, 0))
+        self.assertEqual(RN.gres_gpus("gpu:(null):1(IDX:0)", strict=True), 1)
+        self.assertEqual(RN.gres_gpus("gpu:a100:1(IDX:0),gpu:t4:0(IDX:N/A)", strict=True), 1)
+        self.assertIsNone(RN.gres_gpus("gpu:weird", strict=True))        # unparsable: fall back to running jobs
+        self.assertEqual(RN.gres_gpus("(null)", strict=True), 0)
 
     def test_release_credit_only_for_gpu_jobs(self):
         self.slurm.node = {"state": "MIXED", "cpus_free": 12, "mem_free_mb": 60848, "gpus": 1, "partitions": []}
