@@ -396,3 +396,25 @@ Phase 2 已完成 item 實耗(STATUS started→updated 加總，12/20 18:40):35.
   1. After P3E S4/S5 validation for s43/s44, apply plan §1.
   2. After each seed's test items all end, rebuild the Phase 3 tables (the report pipeline does not include P3E).
   3. Freeze the listening data (pair1 / pick1 / pick2) as PRELIMINARY.
+
+## 24. 2026-12-22 01:00Z (09:00 Taiwan): convergence decisions, three-layer criteria, third GPU (in progress)
+
+- **User decisions (12/22):**
+  - No R1 s45/s46.
+  - P3E R0–R3 × s42–s44 × u200 as preregistered; EMA primary, raw secondary.
+  - V1C: independent confirmation of the finished v1 NFT checkpoints on the frozen test100, on the third GPU, no retraining.
+  - Reuse existing listening audio; generate only P3E R1 u200 (P3EL).
+  - Keep v1 DDPO / XM / Rubric-LoRA and their gates.
+  - No new AR / RSF / RSL directions or sweeps.
+  - Test results never pick a checkpoint or add a seed.
+- **Report revision:** commit 2a84be4 (pushed).
+  - Report §0.5 has the three layers: reward ≠ success; A = GQ PASS, with CLAP-only marked A(CLAP) because CLAP shares the M3 encoder; B = non-inferior, and NONINF ≠ improvement; C = human, per the pair1 preregistered Holm rule.
+  - Report §0.6 records the decisions above. Plan V2 is in `RESEARCH_CONVERGENCE_PLAN.md`.
+  - Independent review `review/REVIEW_CRITERIA_20261222.md` came back ADOPT WITH FIXES, and the fixes were applied.
+- **Third GPU (ws3, 5070 Ti, lane 2), wave 27a: NOT deployed at the time of writing.**
+  - Slurm on this cluster does not enforce `--mem` (no cgroup memory limit).
+  - The wave adds a per-job software watchdog: tree RSS sampled every 0.5 s (warning at 14 GiB, own job stopped at 16 GiB), GPU memory ≥ 85 % stops the own job, node MemAvailable < 6 GiB stops it. No retry.
+  - Items: P3EL first (after `P3E_R1_s42_S5`), then V1C. Prereg `expr4/phase3/docs/V1C_PREREG.md` must be committed before the jobs start.
+  - Build: branch `codex/w27-ws3`, tools in `tmp/expr4_phase3_wave27a/`.
+  - If this section is not followed by a deploy record, the wave was not deployed. In that case ws3 stays idle and lanes 0/1 are unaffected.
+- **Lanes 0/1** (08:31 Taiwan snapshot): P3E test results all in by 12/23 00:41 (range 12/22 21:27 – 12/23 09:24). Lane 0 ends 12/23 15:10, lane 1 ends 12/23 02:56.
