@@ -8,13 +8,15 @@ TRADEOFF_TABLE
 讀法：
 - **seed 42 的 NFT 臂大致落在 ΔFAD ≈ 2.2–2.9 × ΔM3:** dose .3 / .6、c=1(兩張卡)、低 LR 強參考、AR-prop、600 輪 c=1(例外：低 LR 弱參考 1.85、AR-pi 0.88)。在 s42 上，調參考強度或 LR 主要是沿這個比例前後移動。
 - **這不是所有 seed 都成立的「一條線」。** s43 / s44 的 c=1、低 LR、AR 臂比值多在 −1.6 到 +2.0(AR-dual s44 為 −9.3),其中 c1_90_s44、c1_70_s44、q4_lw_s44、q4_ls_s44 是「M3 上升、FAD 點估計下降」(GQ NONINF)。但這些臂的 FAD CI 都包含 0,而且都是單次 dev 評估。
-- NONINF 的臂共 8 個:c=1 s44(兩張卡)、低 LR s44 兩臂、AR-pi s42、AR-dual s42、dose 3、600 輪 c=3(5070 Ti)。**沒有任何 NFT 臂達到 PASS。**
+- NONINF 的臂共 8 個:c=1 s44(兩張卡)、低 LR s44 兩臂、AR-pi s42、AR-dual s42、dose 3、600 輪 c=3(5070 Ti)。**Phase 2 D100 上沒有任何 NFT 臂達到 PASS。**
 - 塌縮區的臂(原版 s42 重跑、ts_70)ΔM3 接近 0、FAD 大幅上升，比值 28–140,代表它們不是在「換取」M3。
 - DDPO 臂的比值 ≤ 1,多數 < 0:FAD 點估計下降，方向不是低通。ΔM3 為 +0.013 到 +0.141。GQ PASS 的 4 臂(β .04 s43 / s44、β .02 s42 / s43)主要靠 KL-PaSST 或 CLAP 改善。
 
 ## 2. 關鍵問題：證據式回答
 
 ### Q1 為什麼 DiffusionNFT 聽起來比 Base 差?
+
+> 本節只回答自動指標上的差異；聽感未經盲聽驗證(§0 C 層)。
 
 **回答：原版配方的參考正則太弱(c_ref 1e-4),模型在 200 次更新內漂離 Base 很遠，並沿 M3 可被利用的方向(壓暗、低通)走，形成 reward hacking。**
 
@@ -43,6 +45,8 @@ TRADEOFF_TABLE
 - 唯一 1 位聽者在 pair1 S1 反而偏好 NFT(3/4 題),但只有 4 題、p = 1,不能當成反證。
 
 ### Q2 為什麼 DDPO 聽起來和 Base 差不多?
+
+> 本節只回答自動指標上的差異；聽感未經盲聽驗證(§0 C 層)。
 
 **回答:DDPO 在 800 個 rollouts 內移動得少(同單位漂移約為原版 NFT 的 1/4–1/10),而且沒有沿一致的 reward 方向累積。目前最一致的解釋是「每輪梯度訊號弱(1 prompt × 4 clips × 4 timesteps),Adam 正規化後每步都在動但方向雜訊大」,加上 KL(β .04)往回拉。這個訊雜比解釋是推論，沒有直接量測。**
 - 「步長太小」已否證：提高 LR 會崩縮，不會學到 M3。
@@ -84,7 +88,7 @@ TRADEOFF_TABLE
 
 ### Q3 ACE-Step v1 真的比 1.5 更適合我們的微調嗎?
 
-**回答：相對自己的 Base:是;絕對品質：否。**
+**回答：相對自己的 Base,在開發集上是(A 層，伴隨強烈低通；正式測試待 V1C);絕對 FAD / CLAP:否。**
 
 1. **相對。** v1 原版 NFT(c_ref 1e-4)三個 seed GQ 全部 PASS:
    - ΔM3 +0.75 / +0.88 / +1.06;
@@ -99,8 +103,8 @@ TRADEOFF_TABLE
 4. **尚未完成。** v1 DDPO(smoke + 3 seeds)排程中，點估計 12/23 00:28–02:32(台灣)。v1 系列沒有任何真人資料。
 
 結論:
-- 如果目標是「對自己的 Base 有可重現的正面效果」,v1 + 原版 NFT 是目前唯一 3/3 seed GQ PASS 的組合。
-- 如果目標是「產出聽起來最好的音樂」,1.5 Base 仍是較高的起點。
+- 如果目標是「對自己的 Base 有可重現的正面效果」,v1 + 原版 NFT 是目前唯一 3/3 seed GQ PASS 的組合(A 層，只限開發集;正式測試由 V1C 在凍結的 test100 上確認;沒有真人資料)。
+- 如果目標是「自動指標上絕對最好的輸出」,1.5 Base 仍是較高的起點(聽感未經盲聽驗證)。
 - 報告中兩種說法都要明寫，不能只寫前者。
 
 ### Q4 M3 適合繼續當 reward 嗎?
@@ -110,14 +114,14 @@ TRADEOFF_TABLE
 證據:
 1. **可被利用。** M3 會獎勵低通(X05 +0.304),而且 best-of-N 只靠 M3 就能大幅提高(X06)。原版 NFT、official-like、Rubric 近似都出現「M3 升或不變、其他指標崩」的型態。
 2. **P3E 驗證(s42,VAL20,u100 raw)。** 只用 M3 的 R0 給出最大的 ΔM3(+0.121),但 centroid 下降最多(1645 → 1565 Hz)。
-   - 加入 Audiobox 的 R1(平均)與 R2(取小)ΔM3 稍小(+0.098 / +0.086),但 CLAP(+0.008 / +0.010)、PQ(+0.087 / +0.069)點估計較好，centroid 下降較少(1588 / 1603 Hz)。
+   - 加入 Audiobox 的 R1(平均)與 R2(取小)ΔM3 稍小(+0.098 / +0.086),CLAP 點估計 +0.008 / +0.010(部分獨立，CI 含 0),PQ +0.087 / +0.069(在 R1 / R2 的 reward 內，不算獨立證據),centroid 下降較少(1588 / 1603 Hz)。
    - 單一 seed、CI 重疊，這只是方向性證據。三臂的 ΔKL 上界都 > +0.05,依 GQ 規則還不能說不劣。
 3. **只用 Audiobox 的 R3。** 到 u50 仍 ≈ Base(ΔM3 −0.010、ΔCE +0.027、ΔPQ +0.021),表示 Audiobox 單獨的訊號在此預算下很弱。
 4. **test100 的 B3(c_ref 1)。** M3 +0.21 同時 PQ/CE 上升、CLAP 不降，但 FAD +0.46。強參考可以大幅減輕 hacking,但沒有完全消除。
 
 建議:
 - 繼續用 M3 時，以 R1 或 R2 型合成 reward 為主，並固定監測 centroid / rolloff。
-- 以 FAD、CLAP、KL-PaSST 的 GQ 加真人偏好作為成功標準，不以 M3 本身作為成功標準。
+- 成功標準分三層(`COMPLETE_RESEARCH_REPORT.md` §0.5):A 客觀指標改善(GQ PASS;只靠 CLAP 的標 A(CLAP))、B 品質不劣(PASS 或 NONINF;NONINF 不等於改善)、C 真人偏好。M3 或 z_AB 上升本身不是成功。
 
 ### Q5 瓶頸是 LoRA 容量、更新強度，還是參考正則?
 
@@ -147,7 +151,7 @@ TRADEOFF_TABLE
 | GPU 型號差異造成結果差異 | **推論層面很小、訓練層面無法排除** | 推論:同一 checkpoint 在兩張卡上生成,DDPO 的 FAD DiD +0.101 [+0.010, +0.187],量級小但 CI 不含 0。訓練:c=1 的 DiD ≈ 0(s42 FAD +0.016);但 DDPO R04 / R02 的 M3 DiD −0.249 [−0.357, −0.150]、原版 NFT 3 次平均的 FAD DiD +0.928 [+0.324, +1.537]。訓練層面的卡別差異和 seed / 混沌無法分開 |
 | 對齊名目 LR 後 DDPO 與 NFT 行為相近 | **否證**(s42) | `matched_lr_cross_method.csv`:LR 1e-4 時 DDPO − NFT 弱參考 ΔM3 +0.556、ΔFAD −11.3(NFT 塌縮),DDPO − NFT c=1 ΔM3 −0.188;LR 6e-4 時 NFT 弱參考 − DDPO(R04)ΔM3 −2.612、ΔFAD +11.07 |
 | Phase 3 的 50 次更新(EMA u50)能產生有意義的改善 | **效果可量測、但量級可忽略** | test100:R0 EMA u50 s42 為 GQ PASS(KL-PaSST −0.008 [−0.015, −0.001]、z_AB +0.009 [+0.001, +0.018]、FAD 0.00 [−0.04, +0.04]),但 ΔM3 只有 +0.005。依 A4 規則判為 replicated 的效果:R0 EMA 的 z_AB 與 KL-PaSST;raw u50 的 M3(R0、R2)與 z_AB(R0–R2);raw u50 的 FAD 變差(R0、R1,+0.04 到 +0.06)也判為 replicated。合併 ΔM3:EMA +0.002 到 +0.004、raw +0.011 到 +0.014 |
-| 只增加參考強度就能得到 GQ PASS 的 1.5 + NFT | **不支持** | 沒有任何 NFT 臂達到 PASS;s42 劑量曲線 c .3 / .6 / 1 的 ΔFAD / ΔM3 為 2.7 / 2.5 / 2.4,c=3 為 5.4(ΔM3 只有 +0.05,NONINF)。c=1 在 s44 為 NONINF |
+| 只增加參考強度就能得到 GQ PASS 的 1.5 + NFT | **不支持** | Phase 2 D100 上沒有任何 NFT 臂達到 PASS;s42 劑量曲線 c .3 / .6 / 1 的 ΔFAD / ΔM3 為 2.7 / 2.5 / 2.4,c=3 為 5.4(ΔM3 只有 +0.05,NONINF)。c=1 在 s44 為 NONINF |
 | 更多 timestep 或分層抽樣能減輕 NFT 退化 | **不支持**(單 seed,沒有改善的證據) | T43(16 ts,legacy runtime,塌縮區)ΔFAD +13.2;分層 TS − ctrl ΔFAD +1.30 [−0.45, +3.52],不顯著 |
 | rolloff 門檻的頻譜修正(RC)能擋住低通 hacking | **否證**(離線 gate) | O2 在原版 NFT u200 不通過;M3 的帶內變暗偏好只從 +.304 降到 +.277 |
 | NFT 退化來自實作或數值錯誤 | **否證** | NFT loss 與官方逐行一致；各項 parity 通過；不是 logging bug |
@@ -164,12 +168,12 @@ EARLY_REFUTED
 
 | 優先 | 項目 | 剩餘 GPU-h(點估計) | 理由 |
 |---|---|---|---|
-| 1 | **P3E 全部完成**:S4 / S5 / test100 / CK,R0–R3 × 3 seeds | 約 24.6(S4 4.5 + S5 13.6 + test 3.8 + CK/gate 2.6 + 統計 0.1) | 唯一的正面候選；預註冊的 test100 與 3 seed 複驗都在這裡 |
-| 2 | **真人盲聽**:P3E 最佳臂 vs Base、B3 vs Base | GPU 只需生成十幾分鐘 | 現在完全沒有真人證據；是報告最大的缺口，也是關鍵路徑 |
+| 1 | **P3E 全部完成**:S4 / S5 / test100 / CK,R0–R3 × 3 seeds | 約 24.6(S4 4.5 + S5 13.6 + test 3.8 + CK/gate 2.6 + 統計 0.1) | 唯一預註冊的主候選(目前只有 reward 層證據);預註冊的 test100 與 3 seed 複驗都在這裡 |
+| 2 | **真人盲聽**:P3E R1 EMA u200(頭條在 test 解封前已固定)vs 同卡 Base、B3 vs Base | GPU 只需生成十幾分鐘 | 現在完全沒有真人證據；是報告最大的缺口，也是關鍵路徑 |
 | 3 | v1 DDPO(smoke + 3 seeds) | 2.0 | 回答 Q3 是否只對 NFT 成立 |
 | 4 | XM(cross-matched 參考強度)s42–s44 | 3.5 | 回答 Q2「KL 強度是不是主因」(clip 在單一 inner epoch 下不起作用，不需要檢驗) |
 | 5 | Rubric port(含 LoRA r32 / α64) | 8.0 | 唯一的容量測試(Q5);r32 規劃 3 seeds,s43 / s44 以 s42 PASS 為條件 |
 | 6 | REG(matched-shape 正則)與複驗 | 6.9 | 解釋性 |
 | 7 | AR2 剩餘、RSF s43/s44、RSL | 4.6 + 11.4 + 4.0 | 解釋性，且 AR 與 Rubric 的主結論已經成立 |
 
-依本次任務規定，以上只是建議，**沒有變更任何排程**。若要讓 1–2 更早完成，需要使用者決定是否暫停或調後 5–7(見 `RESEARCH_CONVERGENCE_PLAN.md`)。
+依本次任務規定，以上只是建議，**沒有變更任何排程**。12/22 的收斂決定已取代這段建議，見 `RESEARCH_CONVERGENCE_PLAN.md` §0 與 §6。

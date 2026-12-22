@@ -1,121 +1,143 @@
-# RESEARCH_CONVERGENCE_PLAN — 24 / 48 / 72 小時收斂計畫
+# RESEARCH_CONVERGENCE_PLAN — 研究收斂計畫 V2(2026-12-22 修正)
 
-**結論。** 最後一段時間只押一條正面主線:Phase 3 延長(P3E)的 R1 / R2(M3 + Audiobox 合成 reward、c_ref 1、LR 4e-5)。依預註冊，主結果是最終 update(u200)的 EMA,raw 是次要結果。另外補上真人盲聽，這是報告最大的缺口。其他排程中的實驗都是解釋性的，可以照跑，但不應佔用關鍵路徑。
+**結論。** 研究進入收斂階段：不新增方向、不新增 seed、不做新的 hyperparameter sweep,只完成已預註冊的工作，再補兩項確認性工作。
+- **主線不變：**P3E R0–R3 × 3 seeds × u200。依預註冊,最終 update 的 EMA 是主結果,raw 是次要結果。
+- **確認 1(V1C):**用凍結的 test100 獨立確認 ACE-Step v1 已完成的 NFT checkpoint。在第三張 GPU 上執行，不重新訓練。
+- **確認 2(P3EL):**生成 P3E R1 u200 的公開盲聽音檔，其餘比較重用既有音檔。
+- **成功標準改為三層：**A 客觀指標改善、B 品質不劣、C 真人偏好。reward 上升不算成功,NONINF 不等於改善(§1)。
 
 前提:
-- 時間以台灣時間為準。
-- 「目前」= 12/22 01:07 的叢集快照。
-- 排程時間取自 `GPU_STATUS_AND_ETA.md` 的點估計，括號內為樂觀–保守範圍。
-- 本文件不改動任何排程；需要變更的地方都標成「需使用者決定」。
+- 時間為台灣時間。
+- 時間估計見 `GPU_STATUS_AND_ETA.md`(以最新快照為準)。
+- 括號內是樂觀–保守範圍。
 
-## 0. 主候選與備案
+## 0. 使用者的收斂決定(12/22)
 
-| 角色 | 模型 | 現有證據 | 還缺什麼 |
-|---|---|---|---|
-| **主候選 A** | P3E **R1**(mean(z_M3, z_AB)),test 用最終 update(S5 跑了就是 u200)的 EMA(主)與 raw(次) | VAL20 s42 raw u100:ΔM3 +0.098 [+0.041, +0.166]、ΔCE +0.210、ΔPQ +0.087、ΔCLAP +0.008 [−0.004, +0.020]、ΔKL −0.034 [−0.223, +0.158]、FAD 8.96 vs 9.31(n = 19、沒有 CI)、centroid −57 Hz。點估計沒有變差，但 KL 上界超過 GQ 門檻，不劣尚未證明。EMA u100 仍近 Base | s43/s44 驗證、test100 三個 seed、真人 |
-| 主候選 A′ | P3E **R2**(min(z_M3, z_AB))raw | VAL20 s42 u100:ΔM3 +0.086、ΔCLAP +0.010、ΔPQ +0.069、centroid −42 Hz(低通最少) | 同上 |
-| 對照 | P3E R0(只用 M3)raw | ΔM3 最大(+0.121),centroid 下降最多(−80 Hz) | 同上；用來證明「加 Audiobox 減少 hacking」 |
-| 備案 B | NFT c_ref 1 r200(B3,已有權重) | test100:M3 +0.21、CE +0.28、PQ +0.13、CLAP +0.007、FAD +0.46;開發集 3 seed ΔM3 > 0,GQ 1/3 NONINF | 真人；FAD 未過 GQ |
-| 備案 C | v1 原版 NFT | 相對 v1 Base 三 seed GQ PASS | 絕對品質低於 1.5 Base;沒有 test100、沒有真人 |
-
-選擇規則(事先寫定，避免看 test 後挑選):
-- **test 要評估哪個 checkpoint 已由 P3E prereg §7 固定:**
-  - 最終 update 的 EMA 與 raw:S5 gate 打開就是 u200;prereg 自己寫明此 gate「幾乎必然打開」。
-  - 另加一個由驗證集選出的 EMA checkpoint。
-  - **S5 gate 打開時,u100 不會在 test100 上評估**(gate 關閉才改測 u100)。上表 u100 的數字只是驗證證據。
-- 依 prereg §10:每個 seed 分開報告對 B0 與對 R0 的差；三個 seed 同號且 s42 的 CI 不含 0 才叫「複驗」。test 結果不決定任何 checkpoint、延長或後續 run。
-- **頭條候選:R1 EMA u200**(PHASE3 預註冊 §7:EMA 是 primary,raw 是「also reported」;P3E 沒有改這條)。選 R1 的理由：驗證集上 R1 在 reward 增益與獨立指標之間最平衡，而且 R1 是隊友規格的合成 reward。這個決定在 test 解封前寫下(12/22 01:xx)。
-- 驗證集上目前移動的是 raw;EMA u200 對初始權重的殘留是 0.99^200 ≈ .134(P-E1),預期會比 u100 更接近 raw,但尚未量測。**若要改以 raw u200 當頭條，屬於偏離預註冊主 checkpoint,需使用者在 test 解封前決定並寫明為 deviation。**
-- 若 R1 的 GQ 為 FAIL、R2 為 PASS / NONINF,R2 只能以探索性結果報告。
-- **意外結果要明寫:** P3E prereg 預測 (P-E4)「R0 在 u100 仍維持 |ΔM3| ≤ .02 的近 Base 狀態，除非 raw 漂移超線性成長」。s42 驗證的 R0 raw u100 ΔM3 為 +0.121,超過這個範圍(EMA u100 為 −0.010,仍近 Base)。
-
-## 1. 成功標準與停止條件(主候選 A)
-
-**不以 reward 分數為唯一標準。** 必須同時看獨立品質指標與真人偏好。
-
-| 層級 | 成功標準 | 停止 / 降級條件 |
+| # | 決定 | 本計畫的處理 |
 |---|---|---|
-| 驗證(VAL20,s43/s44,u100–u200 raw 與 EMA) | 對 Base 的 ΔM3 > 0 且 ΔCE 或 ΔPQ > 0;centroid 下降 < 150 Hz;FAD 不上升超過 +0.5(n = 19,只當粗略警示) | 任一 seed ΔM3 CI 上界 < 0,或 centroid 下降 ≥ 150 Hz → 該 seed 標為「未複驗」;兩個 seed 都未複驗 → 主線降為「單 seed 探索性結果」 |
-| 正式測試(test100,3 seeds,u200 raw 與 EMA) | 預註冊 GQ:CLAP 下界 ≥ −0.01、FAD 上界 ≤ +0.50、KL 上界 ≤ +0.05,且至少一項獨立改善 → PASS;另外 ΔM3 三個 seed 同號且 s42 的 CI 不含 0 | GQ 在 ≥ 2/3 seed 為 FAIL → 報告為「reward 上升但品質未保持」,不再宣稱正面 |
-| 頻譜監測 | test100 的 centroid / rolloff 下降 < 5 % | 下降 ≥ 10 % → 在報告中標示低通風險 |
-| 真人 | 主比較「候選 vs Base」的偏好分數((勝 + ½ 平手)/ n)點估計 ≥ 0.5,且聽者層級 CI 下界 ≥ 0.40(不劣) | 納入聽者 < 10 位 → 只能寫「初步」;點估計 < 0.45 → 不宣稱聽感改善 |
+| 1 | 不新增 R1 seed 45、46 | 已從計畫移除；P3E 只有 s42–s44 |
+| 2 | 完成 P3E R0–R3 × 3 seeds × u200;EMA 為主、raw 為次 | 已排程，不變更(§3) |
+| 3 | v1 已完成 NFT checkpoint 的獨立確認測試，使用凍結且未參與選擇的資料，不重訓 | V1C,第三張 GPU(§2、§3) |
+| 4 | 確認 v1 NFT、P3E R1、Base 是否有可公開的匹配盲聽音檔，優先重用 | §4 |
+| 5 | 保留已部署的 v1 DDPO、XM、Rubric / LoRA 容量實驗及其 gate | 不變更 |
+| 6 | 不再增加 AR、RSF、RSL 等延伸方向或新的 sweep | 不新增。已排入但尚未開始的項目怎麼處理，列在 §6 |
+| 7 | test 結果不用來臨時挑選 checkpoint 或增加 seed | checkpoint 與複驗定義由 P3E prereg §7 / §10 固定;V1C 的規則寫在 `V1C_PREREG.md`(提交 job 前 commit);下面的「≥ 2/3 seed」報告規則由本計畫在 test 解封前寫定 |
 
-真人樣本規模:
-- 依現行 protocol,pair1 的 SAMPLE_MET 門檻是 ≥ 20 位聽者、每對 ≥ 60 題。在剩下的時間內不一定達得到。
-- 所以報告需要事先寫明：未達門檻時只報描述統計，標成 PRELIMINARY。
+## 1. 成功標準(三層，分開判定)
 
-## 2. 24 小時內(12/22 01:00 → 12/23 01:00)
+定義見 `COMPLETE_RESEARCH_REPORT.md` §0.5。摘要如下。
 
-GPU 上已排定的工作(不需要任何變更):
+| 層 | 判定 | 主候選 A(P3E R1)需要的證據 | 不足時怎麼寫 |
+|---|---|---|---|
+| reward(不算成功) | M3、z_AB 對 Base 上升 | test100 ΔM3 三個 seed 同號，且 s42 的 CI 不含 0(prereg §10 的複驗定義) | 「reward 沒有可複驗的上升」 |
+| A 客觀指標改善 | GQ PASS:不劣三界全過，且 FAD / KL-PaSST / CLAP 至少一項顯著改善。只靠 CLAP 的標 A(CLAP),因為 CLAP 和 M3 共用編碼器；R1 的 reward 含 CE 與 PQ,它們不算獨立指標 | test100 EMA u200 GQ PASS 在 ≥ 2/3 seed。「A 且複驗」= 另外，帶來改善的那項指標三個 seed 同號且 s42 CI 不含 0 | 只有 NONINF →「reward 上升，客觀指標不劣」,不能寫改善 |
+| B 品質不劣 | 不劣三界全過(PASS 或 NONINF) | test100 EMA u200 在 ≥ 2/3 seed 不劣 | GQ FAIL 在 ≥ 2/3 seed →「reward 上升但品質未保持」 |
+| 頻譜監測 | centroid / rolloff 對 Base 的下降 | < 5 % 不註記 | 5–10 % 註記數值;≥ 10 % 在結果旁標示低通風險 |
+| C 真人偏好 | 依 pair1 事先登記的分析(`analyze_pairs.py`):聽者層級 Wilcoxon,Holm 校正 p < .05 才判方向；不顯著且 95% CI 在 0.5 ± 0.10 內判「差不多」;其餘「無定論」 | 主比較「R1 EMA u200 vs 同卡 Base」 | 未達 SAMPLE_MET(≥ 20 位納入聽者、每對 ≥ 60 題)一律標 PRELIMINARY,只報描述統計 |
 
-| 項目 | 必做 / 保留 | 點估計完成 | GPU-h | 成功標準 | 停止條件 |
-|---|---|---|---|---|---|
-| P3E S4 全部(R0–R3 × s42–s44) | 必做 | 12/22 14:49(13:37–19:21) | 4.5 | 每臂到 u100、有 CK 驗證 | 預註冊的停止規則(guards)觸發 → 該臂標 stopped,不上 test |
-| P3E S5 s42/s43 | 必做 | 12/22 14:15 | 約 9.1 | 到 u200 | S5 gate 關閉 → 自動跳過，test 改用 u100 |
-| P3E test100 s42/s43 + 統計 | 必做 | 12/22 17:39(15:49 – 12/23 10:16) | 約 2.5 | §1 正式測試層 | §1 |
-| P3E S5 s44 + test s44 | 必做 | 12/23 02:02(12/22 20:41 – 12/23 10:20) | 約 5.8 | 同上 | 同上 |
-| 5070 Ti:AR2 對照、Rubric port、RSF s43/s44 | 保留 | 依佇列，部分超過 24 小時 | 約 24 | 各自預註冊的 GQ | 各自的 gate(不放行則下游自動不跑) |
+補充:
+- 「≥ 2/3 seed」是本計畫在 test 解封前寫定的報告規則，**不是預註冊的一部分**。P3E prereg §10 只規定逐 seed 報告，跨 seed 合併只做描述。
+- V1C 用同一套標準，比較對象改為 v1 Base(同卡、同 backbone)。v1 與 1.5 的絕對值只作描述。
 
-**必做(人或 session):**
-1. **立刻**:以 P3E s42 的 R1(u200 完成後用 u200)與 Base,準備真人盲聽音檔。
-   - 只能用非 test 的 prompt(D100 dev 或 VAL20),不能用 test 集。
-   - 交給盲聽平台 session 上線。
-   - 生成方式有兩種：一是走 controller 的新 plan 項目，在 D100 上生成(**需使用者決定**,因為是新增排程;12 prompts × 2 臂，約十幾分鐘 GPU);二是直接使用 CK 驗證時產生的 VAL20 音檔(不耗 GPU,但音檔是否仍保存**未驗證**,而且 prompt 是 VAL20 不是 D100)。
-   - 成功標準 / 停止條件：見 §1 真人層。
-2. 12/22 約 15:00 後:s42/s43 的驗證結果出來，依 §1 判定是否複驗(0 GPU-h,只讀 CK 結果)。
-3. 12/22 約 17:40 後:s42/s43 test100 解封(prereg §7:每個 seed 的 test 項目全部結束才看)。重建 Phase 3 表(報告管線不含 P3E;CPU)。成功 / 停止:§1 正式測試層。
-4. 凍結並分析已有的真人資料(pair1 / pick1 / pick2),產出一版 PRELIMINARY 報告(0 GPU-h)。聽者 < 10 位 → 只報描述統計。
+## 2. 主候選與備案
 
-**保留(照排程跑，不需要動):** 5090 上 P3E 之後的 XM、v1 DDPO;5070 Ti 上的 AR2、Rubric port。
+| 角色 | 模型 | 目前證據(層級) | 還缺什麼 |
+|---|---|---|---|
+| **主候選 A** | P3E **R1**(mean(z_M3, z_AB))。test 評估 **EMA u200**(主)、raw u200(次)與驗證集選出的 EMA checkpoint(也會測，但不當頭條)。頭條在 test 解封前固定為 EMA u200 | VAL20 s42 raw u100:ΔM3 +0.098 [+0.041, +0.166](reward 層);ΔCLAP +0.008 [−0.004, +0.020] 含 0;ΔKL 上界超過 +0.05;FAD 沒有 CI → A、B 都未判定 | test100 三個 seed;真人 |
+| 主候選 A′ | P3E **R2**(min(z_M3, z_AB)) | VAL20 s42 u100:ΔM3 +0.086、ΔCLAP +0.010、centroid −42 Hz | 同上；若 R1 FAIL、R2 PASS,R2 只能寫成探索性結果 |
+| 對照 | P3E R0(只用 M3) | ΔM3 +0.121、centroid −80 Hz(低通最多) | 用來檢驗「加 Audiobox 是否減少 hacking」 |
+| 備案 B | NFT c_ref 1 r200(B3,已在 test100) | M3 +0.21,但 GQ FAIL(FAD +0.46 [+0.14, +0.73];KL-PaSST 上界 +0.073)→ 只到 reward 層 | 真人 |
+| 備案 C | v1 原版 NFT | 開發集 3/3 seed GQ PASS(A 層，只限開發集)。改善來自 FAD / KL-PaSST,伴隨 centroid 下降約 30–38 %(推算值，低通警示) | **V1C 正式測試**;真人 |
 
-**延後 / 放棄(建議，需使用者決定)。** 如果要讓真人音檔生成或 P3E 更早完成，可以 `touch after10/HOLD` 暫停 controller、改 priority 之後再恢復。注意:HOLD 會暫停**整個** controller 的新提交(執行中的 job 不受影響),這是排程變更，本盤點沒有做。候選有:
-- RSL × 9(4.0 GPU-h);
-- RSF s43/s44(11.4 GPU-h,含兩個 161 分鐘的 p8bstd);
-- REG 複驗。
+## 3. 三張 GPU 的工作分配與時間表
 
-這些是解釋性實驗，不影響主結論。
+| GPU | 角色 | 主要工作 | 點估計完成 |
+|---|---|---|---|
+| RTX 5090(lane 0) | P3E 主線(關鍵路徑) | P3E S5 剩 11 臂(1 個執行中，各約 68 分)→ P3E test100 12 項(各約 19 分)→ XM、v1 DDPO、REG、Rubric full pilot | 最後一個 P3E test 12/23 00:38(12/22 21:16 – 12/23 08:42);全部 12/23 15:10(12/23 07:43 – 12/24 05:36) |
+| RTX 5070 Ti(lane 1,ws2) | P3E CK 驗證 + 已在佇列的解釋性實驗 | P3E CK S5、RSF s43/s44、Rubric 容量 s44、RSL × 9、P3E 統計 | P3E 統計 12/23 00:41(12/22 21:27 – 12/23 09:24);全部 12/23 02:56(12/23 01:26 – 11:56) |
+| RTX 5070 Ti(lane 2,ws3) | **確認性評估與盲聽音檔**(新) | 依序：P3EL(R1 s42 S5 結束後最優先)→ V1C | WS3_LANE2_END |
 
-## 3. 48 小時內(→ 12/24 01:00)
+以上 lane 0 / 1 時間取自 12/22 08:31 快照的模擬。
 
-| 項目 | 必做 / 保留 / 延後 / 放棄 | GPU 成本 | 成功標準 | 停止條件 |
+**為什麼第三張卡不分擔 P3E:**
+- P3E 的訓練與 test 都必須和既有的 5090 Base / B0 在同一張卡上；同 seed 在不同卡上會得到不同音訊(`ARM_INVENTORY`:median |Δ| 0.08)。
+- 搬到 ws3 會引入卡別混淆。關鍵路徑因此仍是 5090 上的 P3E S5 序列(約 11 × 68 分)。
+
+**為什麼 ws3 先做 P3EL:**
+- 真人資料要累積到 SAMPLE_MET,是整份報告最慢的依賴。
+- P3EL 只要十幾分鐘 GPU,它的前置(R1 s42 S5)約 09:20 結束。
+- 依「整體完成時間優先、短的下游依賴先做」的排程原則,P3EL 的優先權高於 V1C 的各個 seed 項目。
+
+**第三張卡的記憶體防護(詳見 `GPU_STATUS_AND_ETA.md` §1):**
+- **這是軟體防護，不是 cgroup 硬限制。** 這個叢集的 Slurm 不強制 `--mem`(沒有 cgroup 記憶體限制)。
+- job 自己的 watchdog 每 0.5 秒取樣一次 process tree RSS(含子程序),每 1 秒取樣一次 GPU 記憶體：
+  - RSS ≥ 14 GiB → 寫入預警；
+  - RSS ≥ 16 GiB → 終止自己的 process group;
+  - GPU 記憶體 ≥ 85 % → 終止自己的 process group,不碰其他使用者的程序；
+  - 節點 MemAvailable < 6 GiB → 終止自己的 process group。
+- 終止時保存進度與錯誤紀錄，結果為 FAIL,不自動重試，不降低 batch。
+- 生成可續跑：已寫出且 sha256 驗證過的 clip 會被重用。
+- 若 smoke test 顯示防護不可靠，ws3 只執行實測記憶體餘裕充足的 inference / evaluation(V1C 與 P3EL 都屬於這一類)。
+
+### 24 小時內(→ 12/23 08:30)
+
+| 項目 | 必做 / 保留 | 點估計完成 | 成功標準 | 停止條件 |
 |---|---|---|---|---|
-| P3E s44 test 解封 + 三 seed 合併統計 | **必做** | 已排程(點估計 12/23 02:02) | §1 正式測試層 | §1 |
-| 主候選的真人盲聽(R1 vs Base、B3 vs Base) | **必做** | B3 vs Base:0(pair1 S2 已部署);R1:約十幾分鐘(新增生成項目，需使用者決定),或 0(重用 VAL20 CK 音檔，是否保存未驗證) | §1 真人層 | 聽者 < 10 → PRELIMINARY |
-| v1 DDPO 三 seed(5090) | 保留 | 2.0 | 回答 Q3:v1 的耐受是否只限 NFT;GQ 對 v1 Base | smoke FAIL → 停止(controller 自動) |
-| XM s42–s44(5090) | 保留 | 3.5 | 回答 Q2:DDPO 在 NFT 強度(β 9.03e-4)下是否開始移動 | s42 FAIL → s43/s44 自動不跑 |
-| Rubric port(含 r32 / α64,3 seeds 條件式) | 保留，報告標描述性 | 8.0 | Q5 容量：r32 對 r8 的漂移與 GQ | full pilot gate 不放行 → 停止;r32 s42 未 PASS → s43 / s44 不跑 |
-| REG 主臂 s42 | 保留 | 約 3 | 解釋 | REG smoke FAIL → 停止 |
-| AR2 複驗、REG 複驗、RSF s43/s44、RSL | **延後**(建議) | 4.6 + 3.9 + 11.4 + 4.0 | 只為解釋性完整 | 主結論已成立，不需要等 |
-| 報告整合 | **必做** | 0 | 所有數字可回溯到 `ALL_EXPERIMENTS.csv` 與來源表 | — |
+| P3EL:R1 EMA / raw u200 + ws3 Base 的 D100 音檔(s42) | **必做** | WS3_P3EL_END | 12 個盲聽 prompt 都有可驗證的 wav 與 sha256 | R1 S5 不是 PASS → 不生成；watchdog 觸發 → FAIL |
+| V1C:v1 Base + v1 NFT formal s42–s44 + c=1 s42–s44 的 test100,同卡 | **必做** | WS3_V1C_END | §1(對 v1 Base) | watchdog 觸發 → FAIL,不自動重試；備援依 `V1C_PREREG.md`(整組同卡重跑一次) |
+| P3E S5 全部 + test100 + 統計 | 必做 | 12/23 00:41 | §1 | 預註冊停止規則 |
+| 真人：凍結並分析既有資料(pair1 / pick1 / pick2) | 必做 | 0 GPU | §1 C 層 | 未達 SAMPLE_MET → PRELIMINARY |
+| ws2 已在佇列的 RSF / RSL / Rubric 容量 | 已排入(見 §6) | 12/23 02:56 | 各自預註冊的 GQ | 各自的 gate |
 
-## 4. 72 小時內(→ 12/25 01:00)
+### 48 小時內(→ 12/24 08:30)
 
-- 叢集上所有已部署的工作，點估計在 12/23 13:49 結束(保守 12/24 05:03)。
-- 72 小時內主要是**收尾與報告**,不建議再部署新的訓練線。
+| 項目 | 決定 | 成功標準 | 停止條件 |
+|---|---|---|---|
+| P3E 三 seed 合併判讀 | **必做** | §1;每個 seed 分開報告對 B0 與對 R0 的差 | — |
+| V1C 判讀 | **必做** | §1(對 v1 Base) | — |
+| 盲聽上線:R1 u200 vs 1.5 Base(ws3 同卡)、v1 NFT vs v1 Base(既有) | **必做**(交給盲聽平台 session) | §1 C 層 | 未達 SAMPLE_MET → PRELIMINARY |
+| v1 DDPO、XM、REG、Rubric full pilot(5090) | 保留 | 各自的 gate | 各自的 gate |
+| 報告整合(依三層重寫結論) | **必做** | 每個結論標明資料級與層級 | — |
 
-| 項目 | 決定 | GPU 成本 | 理由 | 成功標準 | 停止條件 |
-|---|---|---|---|---|---|
-| 新的 3 seed × u300 以上延長 | **放棄** | (不做)約 3 × 3 h | 600 輪臂 6 個中 5 個 FAIL、1 個 NONINF(LR 1e-4、dev 單 seed);P3E u200 的結果還沒出來；時間不足以複驗 | — | — |
-| 新的 reward(例如 CLAP 合成) | **放棄** | — | 沒有時間做預註冊與 3 seed 複驗 | — | — |
-| LoRA 容量完整掃描 | **延後**(未來工作) | — | 只有 Rubric port 的 r32(3 seeds 條件式) | — | — |
-| 補 1–2 個 seed(s45/s46)的 R1 | **需使用者決定**,而且**必須在 test 解封前(12/22 約 17:00 前)決定**,不論 test 結果如何都要跑 | 每個 seed 約 2.6 GPU-h(4 × 34 分鐘訓練 + 19 分鐘 test) | P3E prereg §10 規定 test 結果不得決定後續 run | 與 s42–s44 同一套 §1 標準 | 預註冊的停止規則 |
-| 若主候選 test GQ FAIL:報告以「可控的負面結果 + 機制分析」為主軸 | 條件式 | 0 | 劑量反應、低通、漂移量級、v1 對照都已經足夠構成完整故事 | 每個結論都有 dev / test 的出處 | — |
-| 最終凍結：真人資料 `--final` 加 SHA-256、Phase 3 表重建、報告 PDF | **必做** | 0(CPU) | 可重現性 | 所有數字可回溯到 `ALL_EXPERIMENTS.csv` 與來源表 | — |
+### 72 小時內(→ 12/25 08:30)
 
-## 5. 報告的兩種結局(事先寫定)
+- 72 小時內以收尾與報告為主。
+- **放棄：**新的延長(u300 以上)、新的 reward、新的 sweep、新的 seed。
+- **最終凍結：**真人資料 `--final`(加 SHA-256)、Phase 3 / P3E / V1C 表重建、報告 PDF。
 
-1. **主候選成立。** 條件:test100 GQ PASS / NONINF ≥ 2/3 seed,且 ΔM3 三 seed 同號，且真人不劣。
-   - 主張:「在強參考與合成 reward 下,DiffusionNFT 可以在不損失獨立品質指標的前提下提升 M3 / Audiobox。」
-   - 附上原版 NFT 的 reward hacking 機制作為對照。
-2. **主候選不成立。** 主張:「在 ACE-Step 1.5 + M3 下,reward 上升通常伴隨 FAD 上升(seed 42 上約 2.2–2.9 × ΔM3;其他 seed 有不劣的臂，但沒有 PASS);DDPO 在此預算下移動少,NFT 沿低通方向移動;v1 的耐受可能來自不同起點(假設)。」
-   - 附上所有否證與不支持的假設(`FINAL_RESULTS_SUMMARY.md` Q6)。
+## 4. 公開盲聽音檔(重用優先)
 
-兩種結局都不能只用 reward 當成功證據。
+12 個盲聽 prompt 全部取自 D100 開發集(MusicCaps 公開 caption,不是 test 集):
+`x_dev_001 004 008 010 026 030 048 061 066 074 077 079`。
+每個 prompt 的 seed 都由同一規則產生:`seed_for("expr4x_gen", pid, "0")`。
 
-## 6. 需要使用者決定的事項
+| 比較 | 音檔 | 卡 | 狀態 |
+|---|---|---|---|
+| v1 NFT formal / c=1(s42 r200)vs v1 Base | `ext/P2_V1_*`(12/12,sha256 已核對) | 5090 | **已有，重用**;pair1 S3 已用這些檔案建題(12/21),盤點時沒有可推論的回應。目前線上版本以盲聽平台 session 為準 |
+| v1 NFT formal s43 / s44、c=1 s43 / s44 | 同上(12/12 each) | 5090 | 已有，可加入 |
+| P3 R1 EMA u50 vs 1.5 Base(X01) | P3D_EVD_s42 交付包(12 primary + 60 optional) | 5090 | **已有，重用**;但 u50 ≈ Base,不是主候選的 checkpoint |
+| **P3E R1 EMA u200(主)/ raw u200 vs 1.5 Base** | 無 | — | **新生成:P3EL**(ws3,同卡 Base 一起生成；並和 ws2 的 Base 比對 sha256,檢查 ws2 / ws3 是否一致) |
 
-1. 是否新增「真人盲聽音檔生成」的排程項目(或改用已有的 CK 驗證音檔)。
-2. 是否暫停或調後 RSL / RSF s43/s44 / 複驗類實驗，讓關鍵路徑更早完成。
-3. 是否加跑 s45/s46:要在 test 解封前決定，且不論結果都跑(prereg §10)。
-4. 頭條用 EMA u200(預註冊主結果，本計畫的預設)還是 raw u200(偏離預註冊，要寫明 deviation)。要在 test 解封前決定。
-5. 真人盲聽未達樣本門檻時，報告是否以 PRELIMINARY 形式納入。
+規則:
+- 每個模型只和同 backbone、同一張卡的 Base 比較。
+- v1 組與 1.5 組分開出題。
+- v1 未做峰值限制(peak 0.42–0.62),所以要保留音量正規化。
+
+## 5. 報告的結局(事先寫定，依三層)
+
+1. **A 成立：**R1 EMA u200 在 test100 ≥ 2/3 seed GQ PASS,且 ΔM3 三 seed 同號。
+   - 可以寫「〈某指標〉改善，其他不劣，reward 上升」,並寫明改善指標是 FAD / KL-PaSST,還是只有 CLAP(A(CLAP))。
+   - 「A 且複驗」另需改善指標三 seed 同號且 s42 CI 不含 0。
+   - 真人資料另外報告。
+2. **只有 B:**≥ 2/3 seed NONINF 或 PASS,但沒有達到 A。只能寫「reward 上升，在三項客觀指標上不劣」,不能寫改善。
+3. **B 不成立：**≥ 2/3 seed GQ FAIL。寫「reward 上升但品質未保持」,並以原版 NFT 的 hacking 機制、劑量反應、低通作為主軸。
+4. **V1C:**依同樣三層分開報告，只對 v1 Base;不和 1.5 Base 做結論性比較。
+5. 不論哪種結局，只要沒有 C 層資料，就不能寫「聽起來更好」。
+
+## 6. 仍需使用者決定的事項
+
+1. 真人盲聽未達 SAMPLE_MET 時，報告是否以 PRELIMINARY 形式納入。
+2. **已排入、尚未開始的解釋性項目要照跑還是取消?**(RSF s44 與 RSL × 9,約 4–8 GPU-h,在 ws2)
+   - 預設照跑，因為它們不在關鍵路徑上，而且使用者要求不擅自改變排程。
+   - 取消要改 plan,屬於排程變更。
+3. 若 P3EL 證實 ws2 / ws3 對同一 Base 的輸出完全一致，是否把 ws2 佇列中的解釋性實驗移到 ws3,讓 ws2 更早結束。這是排程變更，本次沒有做。

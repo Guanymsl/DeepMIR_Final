@@ -27,7 +27,7 @@ for r in rows:
     human={'B0':'0 可推論;pair1 S1 1 人(每對 4 題)、pick1 1 人完成(未分析)','B1':'0 可推論;pair1 S1 1 人(每對 4 題)、pick1 1 人完成(未分析)','B2':'0 可推論;pair1 S1 1 人(每對 4 題)、pick1 1 人完成(未分析)','B3':'0(pair1 S2 已部署，無作答)'}.get(a,'0')
     if a=='R1' and w=='ema' and str(r['checkpoint_update'])=='50' and str(r['seed'])=='42': human='pick2 收集中(未分析)'
     out.append(f"| {a} | {c[0]} | {c[1]} | {c[2]} | {r['seed']} | {c[3]} | {c[4]} | {c[5]} | {c[6]} | {r['checkpoint_update']} | {c[8] if a!='B0' else 0} | {c[9]} | {w} | {float(r['m3']):.3f} | {float(r['ce']):.3f} | {float(r['pq']):.3f} | {float(r['clap']):.4f} | {float(r['fad']):.2f} | {float(r['kl_passt']):.3f} | {float(r['spectral_centroid_hz']):.0f} | {human} |")
-out.append('\n來源:`research_data_20261221/phase3/tables/table04_final_test_metrics.csv`、`table04c_raw.csv`、設定 `table01_training_config.csv`。M3/CE/PQ 是訓練用或相關 reward;CLAP/FAD/KL-PaSST 是獨立品質指標。R0–R2 在 u50 的 rollouts = 50×4×4 = 800,與 B1–B3 的 200×1×4 相同。真人 n:這些模型在任何問卷都沒有可推論的作答(pair1 S1 只有 1 位聽者看 Base/B1/B2,每對 4 題;pick1 有 1 人完成但未分析;pick2 含 R1 EMA u50,收集中)。\n')
+out.append('\n來源:`research_data_20261221/phase3/tables/table04_final_test_metrics.csv`、`table04c_raw.csv`、設定 `table01_training_config.csv`。M3/CE/PQ 是訓練用或相關 reward;FAD/KL-PaSST 是獨立指標;CLAP 和 M3 共用編碼器，只算部分獨立(`COMPLETE_RESEARCH_REPORT.md` §0.5)。R0–R2 在 u50 的 rollouts = 50×4×4 = 800,與 B1–B3 的 200×1×4 相同。真人 n:這些模型在任何問卷都沒有可推論的作答(pair1 S1 只有 1 位聽者看 Base/B1/B2,每對 4 題;pick1 有 1 人完成但未分析;pick2 含 R1 EMA u50,收集中)。\n')
 # ---------- G2: D100 dev, abs + delta vs same-card Base ----------
 absd={r['key']:r for r in rd(os.path.join(RL,'absolute_metrics.csv'))}
 mvb={r['key']:r for r in rd(os.path.join(RL,'master_vs_base.csv'))}
