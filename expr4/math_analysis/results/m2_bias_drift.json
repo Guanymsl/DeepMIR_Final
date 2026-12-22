@@ -1,0 +1,339 @@
+{
+ "A_stein": {
+  "finite_difference": [
+   1.27644,
+   1.10018,
+   0.600615
+  ],
+  "label": "THEOREM (Stein's lemma); MC n = 4e5, finite differences with common random numbers",
+  "max_abs_err": 0.00485171,
+  "stein_estimate": [
+   1.28046,
+   1.09533,
+   0.598859
+  ]
+ },
+ "B_feature_slope": {
+  "cases": [
+   {
+    "abs_err": 0.00245214,
+    "corr_mc": 0.14901,
+    "kappa2": 1.0,
+    "share_of_step_cos": 0.146756,
+    "slope_df_over_dR": 0.146558,
+    "theory_corr_over_kappa": 0.14901,
+    "theory_corr_over_kappa2": 0.14901
+   },
+   {
+    "abs_err": 0.00277625,
+    "corr_mc": 0.129058,
+    "kappa2": 0.7,
+    "share_of_step_cos": 0.152126,
+    "slope_df_over_dR": 0.181593,
+    "theory_corr_over_kappa": 0.154254,
+    "theory_corr_over_kappa2": 0.184369
+   },
+   {
+    "abs_err": 0.00594415,
+    "corr_mc": 0.376791,
+    "kappa2": 0.4,
+    "share_of_step_cos": 0.601445,
+    "slope_df_over_dR": 0.947921,
+    "theory_corr_over_kappa": 0.595758,
+    "theory_corr_over_kappa2": 0.941976
+   }
+  ],
+  "label": "THEOREM (Gaussian mean shift, linear R); MC n = 4e5",
+  "max_abs_err": 0.00594415,
+  "max_abs_err_share": 0.00568711
+ },
+ "C_scale_invariance": {
+  "affine_invariance_max_abs": 1.11022e-16,
+  "label": "THEOREM (invariances) + SIM (d = 64, G = 4, T = 200, Adam lr 1e-2, 16 seeds; mean, 95% CI)",
+  "rows": [
+   {
+    "bias_kappa": 0.0,
+    "corr_R_e": 0.0,
+    "drift_e": {
+     "hi": 0.00876368,
+     "lo": -0.171289,
+     "mean": -0.0812625,
+     "n": 16
+    },
+    "drift_u": {
+     "hi": 1.87682,
+     "lo": 1.82292,
+     "mean": 1.84987,
+     "n": 16
+    },
+    "share_e": -0.0420802
+   },
+   {
+    "bias_kappa": 0.1,
+    "corr_R_e": 0.0995037,
+    "drift_e": {
+     "hi": 0.303593,
+     "lo": 0.136555,
+     "mean": 0.220074,
+     "n": 16
+    },
+    "drift_u": {
+     "hi": 1.87414,
+     "lo": 1.8202,
+     "mean": 1.84717,
+     "n": 16
+    },
+    "share_e": 0.106457
+   },
+   {
+    "bias_kappa": 0.3,
+    "corr_R_e": 0.287348,
+    "drift_e": {
+     "hi": 0.842519,
+     "lo": 0.721841,
+     "mean": 0.78218,
+     "n": 16
+    },
+    "drift_u": {
+     "hi": 1.85205,
+     "lo": 1.79759,
+     "mean": 1.82482,
+     "n": 16
+    },
+    "share_e": 0.300031
+   },
+   {
+    "bias_kappa": 1.0,
+    "corr_R_e": 0.707107,
+    "drift_e": {
+     "hi": 1.60921,
+     "lo": 1.55265,
+     "mean": 1.58093,
+     "n": 16
+    },
+    "drift_u": {
+     "hi": 1.61084,
+     "lo": 1.54341,
+     "mean": 1.57712,
+     "n": 16
+    },
+    "share_e": 0.500603
+   },
+   {
+    "bias_kappa": 3.0,
+    "corr_R_e": 0.948683,
+    "drift_e": {
+     "hi": 1.81478,
+     "lo": 1.775,
+     "mean": 1.79489,
+     "n": 16
+    },
+    "drift_u": {
+     "hi": 0.936323,
+     "lo": 0.818037,
+     "mean": 0.87718,
+     "n": 16
+    },
+    "share_e": 0.671723
+   },
+   {
+    "bias_kappa": 10.0,
+    "corr_R_e": 0.995037,
+    "drift_e": {
+     "hi": 1.84518,
+     "lo": 1.80473,
+     "mean": 1.82496,
+     "n": 16
+    },
+    "drift_u": {
+     "hi": 0.35862,
+     "lo": 0.195395,
+     "mean": 0.277008,
+     "n": 16
+    },
+    "share_e": 0.868215
+   }
+  ]
+ },
+ "D_shared_vs_specific": {
+  "label": "THEOREM (E|sum|^2 = T^2 c^2 + T s^2) + SIM (d = 256, T = 200, 200 reps)",
+  "max_abs_err": 0.000149398,
+  "rows": [
+   {
+    "cos": 0.2,
+    "mc_share": 0.893007,
+    "theory": 0.892857
+   },
+   {
+    "cos": 0.45,
+    "mc_share": 0.980707,
+    "theory": 0.980689
+   },
+   {
+    "cos": 0.6,
+    "mc_share": 0.991197,
+    "theory": 0.991189
+   }
+  ]
+ },
+ "E_kl_optimum": {
+  "label": "THEOREM (closed form; numerical optimisation check)",
+  "max_abs_err": 9.27907e-08,
+  "rows": [
+   {
+    "hack_offset_along_e": 0.0,
+    "half_hQh": 0.0,
+    "kappa": 0.0,
+    "lambda": 0.1,
+    "max_abs_err_closed_form": 9.27907e-08,
+    "true_reward_loss_from_bias": 0.0
+   },
+   {
+    "hack_offset_along_e": 0.0,
+    "half_hQh": 0.0,
+    "kappa": 0.0,
+    "lambda": 0.3,
+    "max_abs_err_closed_form": 2.41043e-08,
+    "true_reward_loss_from_bias": 0.0
+   },
+   {
+    "hack_offset_along_e": 0.0,
+    "half_hQh": 0.0,
+    "kappa": 0.0,
+    "lambda": 1.0,
+    "max_abs_err_closed_form": 9.90479e-09,
+    "true_reward_loss_from_bias": 0.0
+   },
+   {
+    "hack_offset_along_e": 0.0,
+    "half_hQh": 0.0,
+    "kappa": 0.0,
+    "lambda": 3.0,
+    "max_abs_err_closed_form": 1.14616e-08,
+    "true_reward_loss_from_bias": 0.0
+   },
+   {
+    "hack_offset_along_e": 1.9693,
+    "half_hQh": -0.00551505,
+    "kappa": 0.2,
+    "lambda": 0.1,
+    "max_abs_err_closed_form": 1.49521e-08,
+    "true_reward_loss_from_bias": -0.00551505
+   },
+   {
+    "hack_offset_along_e": 0.662293,
+    "half_hQh": -0.00616748,
+    "kappa": 0.2,
+    "lambda": 0.3,
+    "max_abs_err_closed_form": 7.67525e-08,
+    "true_reward_loss_from_bias": -0.00616748
+   },
+   {
+    "hack_offset_along_e": 0.199521,
+    "half_hQh": -0.00272276,
+    "kappa": 0.2,
+    "lambda": 1.0,
+    "max_abs_err_closed_form": 1.52993e-08,
+    "true_reward_loss_from_bias": -0.00272276
+   },
+   {
+    "hack_offset_along_e": 0.0666075,
+    "half_hQh": -0.000464429,
+    "kappa": 0.2,
+    "lambda": 3.0,
+    "max_abs_err_closed_form": 1.17783e-08,
+    "true_reward_loss_from_bias": -0.000464429
+   },
+   {
+    "hack_offset_along_e": 4.92324,
+    "half_hQh": -0.00496518,
+    "kappa": 0.5,
+    "lambda": 0.1,
+    "max_abs_err_closed_form": 2.04834e-08,
+    "true_reward_loss_from_bias": -0.00496518
+   },
+   {
+    "hack_offset_along_e": 1.65573,
+    "half_hQh": -0.0141118,
+    "kappa": 0.5,
+    "lambda": 0.3,
+    "max_abs_err_closed_form": 5.79267e-08,
+    "true_reward_loss_from_bias": -0.0141118
+   },
+   {
+    "hack_offset_along_e": 0.498803,
+    "half_hQh": -0.00664967,
+    "kappa": 0.5,
+    "lambda": 1.0,
+    "max_abs_err_closed_form": 2.88276e-08,
+    "true_reward_loss_from_bias": -0.00664967
+   },
+   {
+    "hack_offset_along_e": 0.166519,
+    "half_hQh": -0.00114049,
+    "kappa": 0.5,
+    "lambda": 3.0,
+    "max_abs_err_closed_form": 1.42435e-08,
+    "true_reward_loss_from_bias": -0.00114049
+   }
+  ]
+ },
+ "F_real_ratios": {
+  "1.5": {
+   "implied_sd_centroid_upper_hz": [
+    1203.98,
+    1236.94
+   ],
+   "median": -872.449,
+   "ratios_hz_per_m3": {
+    "c1_s42": -872.449,
+    "c1_s43": -885.522,
+    "c1_s44": -611.511,
+    "dose_c0.3_s42": -876.894,
+    "dose_c0.6_s42": -870.968,
+    "dose_c3_s42": -882.353,
+    "formal_s43": -748.718,
+    "formal_s44": -592.322,
+    "lr4e-5_weak_s42": -1027.47,
+    "lr4e-5_weak_s43": -891.738,
+    "lr4e-5_weak_s44": -909.091,
+    "u600_c1_s42": -598.639,
+    "u600_c3_s42": -688.889
+   }
+  },
+  "1.5_p3e_val20": {
+   "implied_sd_centroid_upper_hz": [
+    802.653,
+    824.626
+   ],
+   "median": -581.633,
+   "ratios_hz_per_m3": {
+    "R0_raw_u100": -661.157,
+    "R1_raw_u100": -581.633,
+    "R2_raw_u100": -488.372
+   }
+  },
+  "dose_ray_s42": {
+   "max_abs_resid_hz": 1.29593,
+   "r2_through_origin": 0.999991,
+   "slope_hz_per_m3": -875.148
+  },
+  "label": "REAL (numbers from the report tables, file/line in MATH_RESULTS.md) + APPROX (part B, first order)",
+  "v1": {
+   "implied_sd_centroid_upper_hz": [
+    1497.81,
+    1538.81
+   ],
+   "median": -1085.37,
+   "ratios_hz_per_m3": {
+    "c1_s42": -1328.86,
+    "c1_s43": -1030.77,
+    "c1_s44": -1124.46,
+    "formal_s42": -1252.67,
+    "formal_s43": -1003.41,
+    "formal_s44": -1046.27
+   }
+  }
+ },
+ "seconds": 11.75
+}
