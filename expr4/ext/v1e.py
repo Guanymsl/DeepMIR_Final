@@ -171,10 +171,11 @@ def calibration_for(cfg: dict, generator=None) -> str:
     return CAL_PATH if V1.is_v1(cfg) else P3_CAL_PATH
 
 
-def resolve_reward(cfg: dict, spec, flags: dict, *, backend=None, generator=None) -> tuple[dict, dict]:
+def resolve_reward(cfg: dict, spec, flags: dict, *, backend="acestep_v1", generator=None) -> tuple[dict, dict]:
     """reward: {calibration: <the generator's calibration>} -> (settings for the override, loaded calibration).
-    backend acestep_v1 -> ext/V1E_CAL (V1E_PREREG §3); wave 28: the 1.5 Base -> ext/P3_CAL (pinned sha256), the 1.5 SFT
-    generator -> ext/SFT_CAL (ext/sft.py frozen_calibration)."""
+    backend acestep_v1 (the default, as in wave 27b) -> ext/V1E_CAL (V1E_PREREG §3); wave 28: backend None = the 1.5
+    train section: the 1.5 Base -> ext/P3_CAL (pinned sha256), the 1.5 SFT generator -> ext/SFT_CAL (ext/sft.py
+    frozen_calibration)."""
     from ext import p3_reward as PR
     from ext import train_variant as TV
     base = TV.formal_base(cfg)
