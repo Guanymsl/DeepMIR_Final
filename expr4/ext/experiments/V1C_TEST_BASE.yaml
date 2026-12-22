@@ -1,8 +1,10 @@
 # V1C (phase3/docs/V1C_PREREG.md, wave 27a): independent TEST confirmation of the finished ACE-Step v1 NFT checkpoints.
 # This item: v1 Base = the v1 policy with its initial LoRA (B = 0), on the 100 TEST prompts, CFG 1, 50 steps, 10 s, seed rule
 # formal_test, scored by the Phase 3 test evaluator against the existing Phase 3 test references. Third GPU (lane 2, ws3),
-# one GPU job at a time (chain BASE -> P3EL -> s42 -> s43 -> s44 -> STATS). minutes_estimate from the ws3 smoke (BUILD_REPORT_27A);
-# controller.minutes = 3 x estimate. The launcher enforces RSS 16 GiB / GPU 85 % / node MemAvailable 6 GiB (no retry).
+# one GPU job at a time (chain P3EL -> BASE -> s42 -> s43 -> s44 -> STATS -> DDPO s42 -> s43 -> s44 -> DDPO stats).
+# Estimate (ws3 smoke): 1 v1 model, 4 prompts 82 s cold, about 2 s per further clip incl. scoring -> 100 clips about
+# 5 min; estimate 10, controller.minutes = 3 x estimate. The launcher stops at process-tree memory (RSS + swap) 16 GiB,
+# card memory 85 % or node MemAvailable 6 GiB (no retry).
 # ws2_shared_clap: the CLAP extractor reads the shared, parity-checked CLAP cache (ws3 has no node-local copy); p24 allows
 # it on lanes 1 and 2 (wave 27a).
 id: V1C_TEST_BASE
@@ -17,13 +19,14 @@ calibration_sha256: null
 test_refs_dir: ext/P3_TEST_shared
 seed_rule: formal_test
 reuse_formal: false
-minutes_estimate: 30
+minutes_estimate: 10
 controller:
   lane: 2
-  priority: 10
-  minutes: 90
+  priority: 12
+  minutes: 30
   mem_gb: 16
   cpus: 8
   ws2_shared_clap: true
   after: []
-  after_ended: []
+  after_ended:
+  - P3EL_R1_s42_u200

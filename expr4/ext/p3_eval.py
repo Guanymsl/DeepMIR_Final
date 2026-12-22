@@ -44,7 +44,7 @@ TEST_KEYS = {"id", "type", "question", "arm", "seed", "picks", "baselines", "reu
 SEED_RULES = {"formal_test": lambda sid: C.seed_for("expr4_test", sid),          # the formal outputs/<model> clips
               "evd_k0": lambda sid: C.seed_for("expr4x_gen", sid, "0")}          # ext gen_set / EVD clip k = 0
 STATS_KEYS = {"id", "type", "question", "items", "test_refs_dir", "minutes_estimate", "controller", "expected",
-              "notes", "comparator", "groups"}
+              "notes", "comparator", "groups", "pairs"}
 PICKS = ("ema_u50", "raw_u50", "valsel")
 FORMAL_BASELINES = {"B0": "baseline", "B1": "ddpo", "B2": "diffusion_nft"}
 INIT_SPEC = "init"                                                  # wave 27a: the initial LoRA (B = 0) of the built policy
@@ -412,6 +412,10 @@ def run_test_stats(cfg: dict, exp: dict, out, log=None) -> dict:
     bad = sorted(set(exp) - STATS_KEYS)
     if bad:
         raise ValueError(f"{exp.get('id')}: unknown keys {bad}")
+    pairs = exp.get("pairs") or []
+    if not isinstance(pairs, list) or any(not isinstance(q, list) or len(q) != 2 or not all(isinstance(x, str) for x in q)
+                                          or q[0] == q[1] for q in pairs):
+        raise ValueError(f"{exp.get('id')}: pairs must be a list of [record, reference] name pairs")
     out = Path(out)
     log = log or C.Log(out / "p3_test_stats.log")
     base = _base_cfg(cfg)
@@ -449,30 +453,41 @@ def run_test_stats(cfg: dict, exp: dict, out, log=None) -> dict:
         notes.append("test reference features not found: FAD differences not computed")
     bs = {"seed": 42, "fad_n": 1000}
     comps = {}
+
+    def compare(name, ref_name, gate, layer):
+        r = recs[name]
+        d = PM.paired_vs(recs[ref_name], r, n_boot=4000, seed=42)
+        fa, fb = _vggish(r["dir"]), _vggish(recs[ref_name]["dir"])
+        if refs is not None and fa is not None and fb is not None:
+            d["fad_delta"] = S.fad_paired(fa, [x["prompt_id"] for x in r["per_clip"]], fb,
+                                          [x["prompt_id"] for x in recs[ref_name]["per_clip"]], refs, bs)
+        if gate:
+            d["gq"] = M.gq_gate((d.get("clap") or {}).get("ci95"), (d.get("fad_delta") or {}).get("ci95"),
+                                (d.get("kl_passt") or {}).get("ci95"))
+            if layer:                                  # wave 27a (V1C_PREREG §5): the success layer of this comparison
+                d["layer"] = success_layer(d["gq"], (d.get("fad_delta") or {}).get("ci95"),
+                                           (d.get("kl_passt") or {}).get("ci95"))
+        return d
     for ref_name in (("B0", f"R0_ema_u{int(M.STAGES['S3'])}") if primary == "B0" else (primary,)):
         if ref_name not in recs:
             notes.append(f"reference {ref_name} not available")
             continue
-        for name, r in recs.items():
+        for name in recs:
             if name == ref_name:
                 continue
-            d = PM.paired_vs(recs[ref_name], r, n_boot=4000, seed=42)
-            fa, fb = _vggish(r["dir"]), _vggish(recs[ref_name]["dir"])
-            if refs is not None and fa is not None and fb is not None:
-                d["fad_delta"] = S.fad_paired(fa, [x["prompt_id"] for x in r["per_clip"]], fb,
-                                              [x["prompt_id"] for x in recs[ref_name]["per_clip"]], refs, bs)
-            if ref_name == primary:
-                d["gq"] = M.gq_gate((d.get("clap") or {}).get("ci95"), (d.get("fad_delta") or {}).get("ci95"),
-                                    (d.get("kl_passt") or {}).get("ci95"))
-                if exp.get("comparator"):              # wave 27a (V1C_PREREG §5): the success layer of this comparison
-                    d["layer"] = success_layer(d["gq"], (d.get("fad_delta") or {}).get("ci95"),
-                                               (d.get("kl_passt") or {}).get("ci95"))
-            comps[f"{name}__vs__{ref_name}"] = d
+            comps[f"{name}__vs__{ref_name}"] = compare(name, ref_name, ref_name == primary, bool(exp.get("comparator")))
+    for name, ref_name in pairs:                   # wave 27a (V1C_PREREG rev 3 §9): named pairs, the reference as comparator
+        if name not in recs or ref_name not in recs:
+            notes.append(f"pair {name} vs {ref_name}: record not available")
+            continue
+        comps.setdefault(f"{name}__vs__{ref_name}", compare(name, ref_name, True, True))
     rep = {"gpu": sorted(gpus), "records": sorted(recs), "comparisons": comps, "notes": notes,
            "labels": ["single training seed: CIs are prompt uncertainty, not seed variability",
                       "optimised rewards (M3, CE, PQ, AB, R1, R2) are not independent quality evidence"]}
     if exp.get("comparator"):
         rep["comparator"] = primary
+    if pairs:
+        rep["pairs"] = [list(q) for q in pairs]
     if exp.get("groups"):
         rep["replication"] = replication_summary(comps, exp["groups"], primary)
     C.write_json(out / "p3_test_stats.json", rep)
@@ -496,11 +511,13 @@ REPL_METRICS = ("clap", "kl_passt", "m3", "ce", "pq", "centroid_hz", "rolloff85_
 def replication_summary(comps: dict, groups: dict, primary: str) -> dict:
     """Wave 27a (V1C_PREREG §3): per group (records in seed order) and metric, the mean deltas vs `primary`, whether all
     are present and of one strict sign, whether the first record's CI excludes 0 (replicated = both), and the GQ labels.
-    FAD uses the paired FAD difference (`fad_delta`: diff / ci95). Pure; missing records count as not replicated."""
+    FAD uses the paired FAD difference (`fad_delta`: diff / ci95). Pure; missing records count as not replicated.
+    A group entry [record, reference] (rev 3 §9) takes the comparison of that pair instead of record vs `primary`."""
     out = {}
     for g, names in groups.items():
-        rows = [comps.get(f"{n}__vs__{primary}") for n in names]
-        ent = {"records": list(names), "missing": [n for n, r in zip(names, rows) if r is None],
+        rows = [comps.get(f"{n[0]}__vs__{n[1]}" if isinstance(n, (list, tuple)) else f"{n}__vs__{primary}") for n in names]
+        ent = {"records": [list(n) if isinstance(n, (list, tuple)) else n for n in names],
+               "missing": [n if isinstance(n, str) else list(n) for n, r in zip(names, rows) if r is None],
                "gq": [((r or {}).get("gq") or {}).get("gq") for r in rows], "metrics": {}}
         ent["gq_pass"] = sum(1 for x in ent["gq"] if x == "PASS")
         ent["layer"] = [(r or {}).get("layer") for r in rows]

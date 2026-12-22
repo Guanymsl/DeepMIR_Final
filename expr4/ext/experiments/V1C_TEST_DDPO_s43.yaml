@@ -1,0 +1,31 @@
+# V1C-DDPO (phase3/docs/V1C_PREREG.md rev 3 §9, wave 27a): the finished v1 DDPO formal checkpoint of training seed 43
+# (A1 recipe, kl_beta .04; ext/experiments/P2_V1D_ddpo_formal_s43.yaml) at round 200, on the 100 TEST prompts with the V1C
+# protocol (CFG 1, 50 steps, 10 s, seed rule formal_test, Phase 3 test evaluator, test refs / calibration of V1C), on the
+# same card (lane 2, ws3) as the comparator V0 = V1C_TEST_BASE. No retraining. after_ended (not after) on the training item,
+# so this item always ends: p3_eval.ext_state refuses unless the training item is STATUS PASS with a complete round_200
+# checkpoint trained from the same v1 LoRA init. One GPU job at a time on ws3 (after V1C_TEST_DDPO_s42 ENDED). Estimate: one v1
+# model x 100 clips as V1C_TEST_BASE, about 5 min; estimate 10, controller.minutes = 3 x estimate.
+id: V1C_TEST_DDPO_s43
+type: p3_test
+backend: acestep_v1
+question: 'V1C TEST: v1 DDPO formal (A1, kl_beta .04), seed 43, r200, on the 100 TEST prompts
+  (V1C_PREREG rev 3 §9)'
+baselines:
+  D_s43: ext:P2_V1D_ddpo_formal_s43:r200
+calibration: ext/P3_CAL/calibration.json
+calibration_sha256: null
+test_refs_dir: ext/P3_TEST_shared
+seed_rule: formal_test
+reuse_formal: false
+minutes_estimate: 10
+controller:
+  lane: 2
+  priority: 18
+  minutes: 30
+  mem_gb: 16
+  cpus: 8
+  ws2_shared_clap: true
+  after: []
+  after_ended:
+  - V1C_TEST_DDPO_s42
+  - P2_V1D_ddpo_formal_s43

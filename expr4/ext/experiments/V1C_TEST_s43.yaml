@@ -15,11 +15,11 @@ calibration_sha256: null
 test_refs_dir: ext/P3_TEST_shared
 seed_rule: formal_test
 reuse_formal: false
-minutes_estimate: 60
+minutes_estimate: 15
 controller:
   lane: 2
-  priority: 13
-  minutes: 180
+  priority: 14
+  minutes: 45
   mem_gb: 16
   cpus: 8
   ws2_shared_clap: true

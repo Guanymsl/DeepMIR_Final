@@ -5,10 +5,10 @@
 # Models p3e:<S5 item>:<pick> (ext/gen.resolve_p3e): item STATUS PASS and not skipped by its gate, complete round_200,
 # META fingerprint == the resolved extended training config, lora_<tag>.pt sha256 == WEIGHTS.json, LoRA rank / alpha equal.
 # sha_vs (informational): ws3 Base clip sha256 vs the ws2 Base clip of X01b_ctrl_5070 on the 12 listening prompts.
-# Estimate: P3D_EVD_s42 6 models x 100 clips in 1024 s on the 5090 -> 3 x 100 clips ~ 512 s x 1.3 (5070 Ti) ~ 11 min + model
-# load / scoring ~ 9 min = 20 min; controller.minutes = 3 x estimate. Lane 2, critical path first: after V1C_TEST_BASE
-# and P3E_R1_s42_S5 ENDED and before the V1C seed items (V1C_TEST_s42 waits for this item to end). after_ended (not after)
-# on S5 so this item always ends: the resolver refuses unless S5 is STATUS PASS, not gate-skipped, round_200 complete.
+# Estimate (ws3 smoke, the S5 u200 checkpoints on 2 / 6 prompts): 1.5 s per clip + scoring, 18 clips in 64 s -> 300 clips
+# about 11 min; estimate 15, controller.minutes = 3 x estimate. Lane 2, critical path: the FIRST lane-2 item (after
+# P3E_R1_s42_S5 ENDED; V1C_TEST_BASE waits for this item to end). after_ended (not after) on S5 so this item always ends:
+# the resolver refuses unless S5 is STATUS PASS, not gate-skipped, round_200 complete.
 id: P3EL_R1_s42_u200
 type: gen_eval
 gpu_contains: '5070'
@@ -65,16 +65,15 @@ compare:
   - p3el|p3e:P3E_R1_s42_S5:ema_u200|cfg1|s50
 expected:
   clips: 300
-minutes_estimate: 20
+minutes_estimate: 15
 controller:
   lane: 2
   priority: 11
-  minutes: 60
+  minutes: 45
   mem_gb: 16
   cpus: 8
   ws2_shared_clap: true
   after:
   - X00_devset
   after_ended:
-  - V1C_TEST_BASE
   - P3E_R1_s42_S5

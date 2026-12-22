@@ -25,9 +25,10 @@ from ext import run_ext as R  # noqa: E402
 HERE = Path(__file__).resolve().parent
 EXP = HERE.parent / "ext" / "experiments"
 V1C = ["V1C_TEST_BASE", "V1C_TEST_s42", "V1C_TEST_s43", "V1C_TEST_s44", "V1C_TEST_STATS"]
+DDPO = ["V1C_TEST_DDPO_s42", "V1C_TEST_DDPO_s43", "V1C_TEST_DDPO_s44", "V1C_STATS_DDPO"]
 P3EL = "P3EL_R1_s42_u200"
-NEW = V1C + [P3EL]
-CHAIN = ["V1C_TEST_BASE", P3EL, "V1C_TEST_s42", "V1C_TEST_s43", "V1C_TEST_s44", "V1C_TEST_STATS"]
+NEW = V1C + DDPO + [P3EL]
+CHAIN = [P3EL, "V1C_TEST_BASE", "V1C_TEST_s42", "V1C_TEST_s43", "V1C_TEST_s44", "V1C_TEST_STATS"] + DDPO
 LISTEN = ["x_dev_001", "x_dev_004", "x_dev_008", "x_dev_010", "x_dev_026", "x_dev_030", "x_dev_048", "x_dev_061",
           "x_dev_066", "x_dev_074", "x_dev_077", "x_dev_079"]
 FORBIDDEN = ("bach" + "elor1", "icc" + "id")              # cluster account / host names (spelled split on purpose)
@@ -55,7 +56,7 @@ def test_v1c_and_p3el_yamls():
         txt = (EXP / f"{i}.yaml").read_text(encoding="utf-8")
         assert not any(w in txt.lower() for w in FORBIDDEN) and "/shared/" not in txt and "/home/" not in txt
         assert not re.search(r"/scratch/|/mnt/|[A-Za-z]:\\\\|youtube|ytid", txt, re.I)
-    for i in V1C[:4]:                    # v1 backend, the TEST protocol of the Phase 3 test
+    for i in V1C[:4] + DDPO[:3]:         # v1 backend, the TEST protocol of the Phase 3 test
         e = items[i]
         assert e["type"] == "p3_test" and e["backend"] == "acestep_v1" and not e.get("arm")
         assert set(e) <= PE.TEST_KEYS and e["seed_rule"] == "formal_test" and e["reuse_formal"] is False
@@ -65,13 +66,28 @@ def test_v1c_and_p3el_yamls():
     for s in (42, 43, 44):
         assert items[f"V1C_TEST_s{s}"]["baselines"] == {f"F_s{s}": f"ext:P2_V1_nft_formal_s{s}:r200",
                                                         f"S_s{s}": f"ext:P2_V1_nft_strong_s{s}:r200"}
-    # one strict chain (one lane-2 job at a time on ws3); critical path: the listening audio right after V1C Base
+    # one strict chain (one lane-2 job at a time on ws3); critical path: the listening audio first (wave 27a rev 2);
+    # priorities below the wave-27p deferral band (900+)
     pr = [items[i]["controller"]["priority"] for i in CHAIN]
-    assert pr == sorted(pr) and len(set(pr)) == len(pr)
-    assert items["V1C_TEST_BASE"]["controller"]["after"] == [] and items["V1C_TEST_BASE"]["controller"]["after_ended"] == []
+    assert pr == sorted(pr) and len(set(pr)) == len(pr) and max(pr) < 900
     for prev, cur in zip(CHAIN, CHAIN[1:]):
         assert prev in items[cur]["controller"]["after_ended"], (prev, cur)
-    assert all(items[P3EL]["controller"]["priority"] < items[i]["controller"]["priority"] for i in V1C[1:])
+    assert all(items[P3EL]["controller"]["priority"] < items[i]["controller"]["priority"] for i in V1C + DDPO)
+    for s in (42, 43, 44):                # V1C-DDPO: ends whatever the training did (ext_state refuses non-PASS)
+        e = items[f"V1C_TEST_DDPO_s{s}"]
+        assert e["baselines"] == {f"D_s{s}": f"ext:P2_V1D_ddpo_formal_s{s}:r200"}
+        assert f"P2_V1D_ddpo_formal_s{s}" in e["controller"]["after_ended"] and e["controller"]["after"] == []
+        tr = R.load_experiment(f"P2_V1D_ddpo_formal_s{s}")
+        assert tr["method"] == "ddpo" and tr["overrides"]["backend"] == "acestep_v1" and tr["expected"]["rounds"] == 200
+        assert 200 in tr["expected"]["checkpoints"] and tr["expected"]["evd"] is True
+        assert {k: v for k, v in e.items() if k not in ("id", "question", "baselines", "controller")} == \
+            {k: v for k, v in items["V1C_TEST_BASE"].items() if k not in ("id", "question", "baselines", "controller")}
+    sd = items["V1C_STATS_DDPO"]
+    assert sd["type"] == "p3_test_stats" and set(sd) <= PE.STATS_KEYS and sd["comparator"] == "V0"
+    assert sd["items"] == V1C[:4] + DDPO[:3] and sorted(sd["controller"]["after_ended"]) == sorted(V1C[:4] + DDPO[:3])
+    assert sd["pairs"] == [[f"D_s{s}", f"F_s{s}"] for s in (42, 43, 44)]
+    assert sd["groups"]["ddpo_vs_nft_formal"] == sd["pairs"] and sd["groups"]["ddpo_a1"] == ["D_s42", "D_s43", "D_s44"]
+    assert sd["test_refs_dir"] == items["V1C_TEST_STATS"]["test_refs_dir"]
     st = items["V1C_TEST_STATS"]
     assert st["type"] == "p3_test_stats" and set(st) <= PE.STATS_KEYS and st["items"] == V1C[:4]
     assert st["comparator"] == "V0" and sorted(st["controller"]["after_ended"]) == sorted(V1C[:4])
@@ -88,7 +104,7 @@ def test_v1c_and_p3el_yamls():
     assert e["checks"]["sha_vs"] == {"item": "X01b_ctrl_5070", "model": "base", "prompts": LISTEN}
     assert "base" in R.load_experiment("X01b_ctrl_5070")["grid"][0]["models"]
     assert e["controller"]["after"] == ["X00_devset"]
-    assert e["controller"]["after_ended"] == ["V1C_TEST_BASE", "P3E_R1_s42_S5"]
+    assert e["controller"]["after_ended"] == ["P3E_R1_s42_S5"]
     keys = {f"p3el|{m}|cfg1|s50" for m in g["models"]}
     assert all(a in keys and b in keys for a, b in e["compare"])
 
@@ -167,6 +183,15 @@ def test_replication_summary():
     assert c["missing"] == ["C2", "C3"] and not c["metrics"]["clap"]["replicated"] and c["gq"] == ["PASS", None, None]
     zero = PE.replication_summary({"Z1__vs__V0": _cmp(0.0, [0.1, 0.2])}, {"z": ["Z1"]}, "V0")
     assert not zero["z"]["metrics"]["clap"]["same_sign"]                         # a zero mean has no sign
+    # rev 3 §9: [record, reference] entries take that pair's comparison, not record vs primary
+    comps["D1__vs__F1"] = _cmp(-0.2, [-0.3, -0.1], layer="FAIL", gq="FAIL")
+    comps["D2__vs__F2"] = _cmp(-0.1, [-0.3, 0.1])
+    comps["D1__vs__V0"] = _cmp(0.5, [0.4, 0.6])
+    pr = PE.replication_summary(comps, {"p": [["D1", "F1"], ["D2", "F2"], ["D3", "F3"]], "d": ["D1"]}, "V0")
+    assert pr["p"]["records"] == [["D1", "F1"], ["D2", "F2"], ["D3", "F3"]] and pr["p"]["missing"] == [["D3", "F3"]]
+    assert pr["p"]["metrics"]["clap"]["means"] == [-0.2, -0.1, None] and pr["p"]["gq"] == ["FAIL", "PASS", None]
+    assert pr["p"]["layer"] == ["FAIL", None, None] and not pr["p"]["metrics"]["clap"]["replicated"]
+    assert pr["d"]["metrics"]["clap"]["means"] == [0.5]
 
 
 def test_success_layer():
@@ -508,6 +533,22 @@ def test_v1_test_items_end_to_end(tree):
     assert rep["comparisons"]["F_s42__vs__V0"]["gq"]["gq"] == "NA"                # no FAD reference in the fake tree
     assert rep["comparisons"]["F_s42__vs__V0"]["layer"] == "NA"
     assert rep["replication"]["nft"]["missing"] == ["F_s43"] and not rep["replication"]["nft"]["metrics"]["m3"]["replicated"]
+    # rev 3 §9: a DDPO-like record and the named pair D vs F (the reference as comparator), pair groups
+    td = _texp("V1C_TEST_DDPO_s42", {"D_s42": "ext:V1_e2e:r002"}, backend="acestep_v1")
+    st = PE.run_test(v1, td, root / "ext" / td["id"], policy=pol, scorer=sc, evaluator=FakeEval())
+    assert _ok(st), (st["failed"], st["notes"])
+    sp = dict(ss, id="V1C_STATS_DDPO", items=["V1C_TEST_BASE", "V1C_TEST_s42", "V1C_TEST_DDPO_s42"],
+              pairs=[["D_s42", "F_s42"], ["D_s43", "F_s43"]], groups={"p": [["D_s42", "F_s42"], ["D_s43", "F_s43"]]})
+    st = PE.run_test_stats(cfg, sp, root / "ext" / sp["id"])
+    assert _ok(st), st["notes"]
+    rep = C.read_json(root / "ext" / sp["id"] / "p3_test_stats.json")
+    assert list(rep["comparisons"]) == ["F_s42__vs__V0", "D_s42__vs__V0", "D_s42__vs__F_s42"]
+    assert rep["comparisons"]["D_s42__vs__F_s42"]["gq"]["gq"] == "NA" and rep["comparisons"]["D_s42__vs__F_s42"]["layer"] == "NA"
+    assert rep["pairs"] == sp["pairs"] and any("D_s43 vs F_s43" in n for n in rep["notes"])
+    assert rep["replication"]["p"]["missing"] == [["D_s43", "F_s43"]]
+    for bad in ([["D_s42"]], [["D_s42", "D_s42"]], "D_s42,F_s42", [["D_s42", 3]]):
+        with pytest.raises(ValueError, match="pairs"):
+            PE.run_test_stats(cfg, dict(sp, id="S3", pairs=bad), root / "ext" / "S3")
     # one backend per statistics item
     C.write_json(root / "ext" / "FAKE15" / "p3_test_index.json", {"gpu": idx["gpu"], "seed_rule": "formal_test",
                                                                    "records": {}})

@@ -25,7 +25,7 @@ test_refs_dir: ext/P3_TEST_shared
 minutes_estimate: 10
 controller:
   lane: 2
-  priority: 15
+  priority: 16
   minutes: 30
   mem_gb: 16
   cpus: 4
