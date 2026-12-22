@@ -1,0 +1,25 @@
+# V1E (phase3/docs/V1E_PREREG.md §3, wave 27b): the normalisation statistics of the Mean Ensemble reward, from ACE-Step v1
+# Base outputs on TRAIN prompts only: the first 200 prompts of data/train.csv in the formal order, one clip each, seed
+# seed_for("expr4_p3_cal", sample_id), initial LoRA (B = 0, init seed 42) = v1 Base, CFG 1, 50 steps, 10 s, the pinned v1
+# sampler; scored by P3Scorer.raw (M3 + official Audiobox); population mean / std (ddof 0) of M3, CE, PQ and AB_raw. VAL
+# and TEST audio are never used; the item refuses any other split and checks the ids are disjoint from VAL / TEST.
+# Card: the 5090 (lane 0, the V1E training card), priority 114 = after the v1 DDPO items (110-113), before V1E_smoke.
+# FAIL (no V1E training) on a non-finite score or a std < 1e-3. Needs the Phase 3 site file (Audiobox paths) as P3_CAL.
+# Estimate: v1 load + 200 clips (v1 Base EVD: 100 clips in 3.5 min on the 5090) + M3 / Audiobox scoring, about 8 min;
+# estimate 10, controller.minutes = 3 x estimate.
+id: V1E_CAL
+type: v1e_calibration
+backend: acestep_v1
+split: train
+question: 'V1E reward calibration: 200 ACE-Step v1 Base TRAIN-prompt clips scored by M3 + official
+  Audiobox (V1E_PREREG §3)'
+n_prompts: 200
+batch: 8
+minutes_estimate: 10
+controller:
+  lane: 0
+  priority: 114
+  minutes: 30
+  mem_gb: 40
+  cpus: 6
+  after: []

@@ -1,0 +1,31 @@
+# V1E (phase3/docs/V1E_PREREG.md §5, wave 27b): the V1E checkpoint of training seed 42 at round 200 (the only formal V1E
+# checkpoint; trained `lora`, no EMA) on the 100 TEST prompts with the V1C protocol unchanged (backend acestep_v1, CFG 1,
+# 50 steps, 10 s, seed rule formal_test, Phase 3 test evaluator, test refs and calibration of V1C for the descriptive
+# z / R columns), on ws3 (lane 2), the card of the comparators V0 (V1C_TEST_BASE) and F_s42 (V1C_TEST_s42). Strict lane-2
+# chain (one GPU job at a time on ws3): after V1C_STATS_DDPO ENDED; after_ended (not after) on the training item, so this
+# item always ends: p3_eval.ext_state refuses unless the training item is STATUS PASS with a complete round_200 checkpoint
+# trained from its own LoRA init (run_init_seed). Estimate as V1C_TEST_DDPO_s4X: 10, controller.minutes = 3 x estimate.
+id: V1E_TEST_s42
+type: p3_test
+backend: acestep_v1
+question: 'V1E TEST: v1 NFT formal + Mean Ensemble R1, seed 42, r200, on the 100 TEST prompts
+  (V1E_PREREG §5)'
+baselines:
+  E_s42: ext:V1E_nft_mean_s42:r200
+calibration: ext/P3_CAL/calibration.json
+calibration_sha256: null
+test_refs_dir: ext/P3_TEST_shared
+seed_rule: formal_test
+reuse_formal: false
+minutes_estimate: 10
+controller:
+  lane: 2
+  priority: 21
+  minutes: 30
+  mem_gb: 16
+  cpus: 8
+  ws2_shared_clap: true
+  after: []
+  after_ended:
+  - V1C_STATS_DDPO
+  - V1E_nft_mean_s42

@@ -1,0 +1,22 @@
+# Wave 27b (phase3/docs/V1E_PREREG.md §7): analysis-only figures of finished TEST statistics, ACE-Step v1 Base vs NFT formal / c_ref 1 vs DDPO formal (V1C test statistics).
+# ext/figs27b.py: forest plots (mean paired delta and 95 % CI per record, per reference and metric) + comparisons.csv +
+# FIGURES.md. Reads the listed statistics files only, writes only ext/FIGS_V1C/; selects nothing, no decision. CPU only.
+# Lane 1 (ws2), priority 84, after the statistics item(s) ENDED; a missing source is listed and ends this item FAIL.
+# Estimate 5 (matplotlib, a few dozen PNGs); controller.minutes 15.
+id: FIGS_V1C
+type: figs_report
+question: 'Figures (analysis only): ACE-Step v1 Base vs NFT formal / c_ref 1 vs DDPO formal (V1C test statistics)'
+sources:
+- ext/V1C_TEST_STATS/p3_test_stats.json
+- ext/V1C_STATS_DDPO/p3_test_stats.json
+minutes_estimate: 5
+controller:
+  lane: 1
+  priority: 84
+  minutes: 15
+  mem_gb: 8
+  cpus: 2
+  after: []
+  after_ended:
+  - V1C_TEST_STATS
+  - V1C_STATS_DDPO

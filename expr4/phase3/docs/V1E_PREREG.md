@@ -3,10 +3,13 @@
 Written 2026-12-22 (~12:00 TW), wave 27b. No V1E calibration clip, training round, generation or score exists at this
 point. Direction: the user's 2026-12-22 instruction, which asks for the Mean Ensemble first with three seeds. The run must
 use the same LR, reference coefficient, LoRA, updates, rollouts, EMA and seeds as v1 single-reward NFT. Reward
-normalisation may use train / validation data only. The work must end in a formal evaluation, statistics and public
-listening audio. Nothing in this document may change after the first V1E record (calibration, training or test) is
-written. The one exception is a dated amendment appended at the end that states it was written after results; such an
-amendment is descriptive only.
+normalisation may use train / validation data only. The work must end in a formal evaluation, statistics and listening
+audio for the 12 public prompts. Nothing in this document may change after the first V1E record (calibration, training
+or test) is written. The one exception is a dated amendment appended at the end that states it was written after
+results; such an amendment is descriptive only.
+
+Revision 2 (2026-12-22, before any V1E record): the listening audio is for local listening by the user first; whether it
+goes onto the listening website is the user's decision (§5). No design value changed.
 
 ## 1. Question
 
@@ -136,12 +139,12 @@ therefore uses the same prompt, the same initial weights and the same noise, and
   - < 5 %: no note;
   - 5–10 %: noted;
   - ≥ 10 %: flagged.
-- **D100 and public listening audio.** Each training item writes its own D100 EVD of round 200 on the 5090 with the same
+- **D100 and listening audio.** Each training item writes its own D100 EVD of round 200 on the 5090 with the same
   code and seed rule as v1 Base EVD and v1 NFT formal: `seed_for("expr4x_gen", prompt_id, "0")`, CFG 1, 50 steps. The 12
-  public listening prompts (x_dev_001 004 008 010 026 030 048 061 066 074 077 079) are therefore generated directly for
-  E_s42–s44 and can be placed beside the existing v1 Base / NFT clips. They are D100 clips, never TEST clips. After
-  training, each item's `EVD_COMPLETE.json` / `per_clip.csv` is checked to confirm the 12 clips exist. Uploading to the
-  listening site is a separate human step.
+  public prompts (x_dev_001 004 008 010 026 030 048 061 066 074 077 079) are therefore generated directly for
+  E_s42–s44 and can be placed beside the existing v1 Base / NFT clips for local listening. They are D100 clips, never
+  TEST clips. After training, each item's `EVD_COMPLETE.json` / `per_clip.csv` is checked to confirm the 12 clips exist.
+  Whether the clips go onto the listening website is the user's decision; this design makes no website request.
 
 ## 6. What counts as success (layers, never merged)
 

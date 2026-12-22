@@ -1,0 +1,32 @@
+# V1E (phase3/docs/V1E_PREREG.md §7, wave 27b): SMOKE - not a result. 3 real V1E rounds (v1 NFT formal recipe, reward R1 =
+# (z_M3 + z_AB) / 2 with the V1E_CAL statistics) on ACE-Step v1 3.5B through ExtTrainer, with the resume test after round
+# 2, no EVD, RTX 5090. Gates: run verified, counts, gradient finite and > 0, rewards finite, one optimizer step per round,
+# resume restores the state, trainer reserved VRAM / card memory within the 5090 limits. Needs V1E_CAL PASS.
+# Estimate: v1 load (~2-3 min) + M3 / Audiobox load, own round-0 validation (20 clips), 3 rounds, round-3 validation;
+# estimate 10, controller.minutes = 3 x estimate.
+id: V1E_smoke
+type: v1e_train
+question: 'SMOKE (not a result): 3 real V1E rounds (v1 NFT formal + Mean Ensemble R1) on ACE-Step v1 3.5B with
+  checkpoint restore, RTX 5090, no EVD; V1E_PREREG.md.'
+reward:
+  calibration: ext/V1E_CAL/calibration.json
+limits:
+  trainer_vram_reserved_gb: 30.0
+  gpu_used_gb: 31.5
+variants:
+- name: v1e_mean3
+  method: diffusion_nft
+  resume_test: true
+  resume_after: 2
+  overrides:
+    backend: acestep_v1
+    rounds: 3
+expected: {}
+minutes_estimate: 10
+controller:
+  lane: 0
+  priority: 114
+  minutes: 30
+  mem_gb: 48
+  cpus: 8
+  after: [V1E_CAL]

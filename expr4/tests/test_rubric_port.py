@@ -25,8 +25,11 @@ BARRIER = ["P3X_TEST_R0_s44", "P3X_TEST_R1_s44", "P3X_TEST_R2_s44"]
 # sha256 of the two files every existing method path records. The Rubric port edits neither (git diff b1ba8eb
 # codex/x-rubric is empty for both). policy.py is still the b1ba8eb file; train_variant.py is the wave-26i tree
 # (AR2 + v1 DDPO + matched-regularization edits, merged before the port), so the pin is that tree's file.
+# Wave 27b then added the V1E Mean Ensemble reward hook (override `reward`, ext/v1e.py; the wave-26i file was
+# 96c2ee01aae88388958431abf9d872bb953cf4dc624f5554a1a4421339f88748); test_w27b_v1e::test_old_behaviour_unchanged and
+# test_v1e_config_differs_from_v1_nft_formal_only_in_the_reward guard the paths without it, so the pin is the 27b file.
 B1BA8EB_SHA256 = {"algorithms/policy.py": "3ceb8c7a08521320a7a48808fb6d259e8a90f8f72fac8acc9980be304fff4b9a",
-                  "ext/train_variant.py": "96c2ee01aae88388958431abf9d872bb953cf4dc624f5554a1a4421339f88748"}
+                  "ext/train_variant.py": "8f83b031baf41379c9a02297be80e84da58b4e39fa010a29e138eb46edeb79db"}
 W26I_PRIORITY = {"P2X_REG_smoke": 180,
                  "P2X_REG_ddpo_kl_s42": 181,
                  "P2X_REG_ddpo_mse_s42": 182,

@@ -119,7 +119,7 @@ def test_code_lists():
     for p in sorted(EXP.glob("*.yaml")):
         if p.stem != P3EL:
             assert R.p3e_gen_models(yaml.safe_load(p.read_text(encoding="utf-8")) or {}) == [], p.stem
-    assert R.BACKEND_TYPES == ("gen_eval", "p3_test")
+    assert R.BACKEND_TYPES[:2] == ("gen_eval", "p3_test")       # wave 27b appends v1e_calibration (test_w27b_v1e)
 
 
 def test_resolve_applies_the_v1_section_only_where_asked(tmp_path, monkeypatch):
