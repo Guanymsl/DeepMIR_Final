@@ -2,7 +2,7 @@
 
 **結論：沒有找到由 test100 推出的 wave 29 門檻或數字。** 評估集、gate 程式、YAML、所有數值門檻都追溯到 D100、VAL20 / 訓練資料、DDPO checkpoint、白雜訊 Monte Carlo,或是沒有資料來源的整數邊界。有三項文件 / 流程上的發現(F1–F3)與兩項設計觀察(O1–O2),只報告，不修改任何 wave 29 檔案。
 
-- **稽核者:** CPU 分析(與 wave 29 設計無關的另一條工作線)。這份稽核本身尚未經獨立 reviewer 核對。
+- **稽核者:** CPU 分析(與 wave 29 設計無關的另一條工作線)。獨立 subagent 已抽查時間線、祖先關係、gate 常數、YAML 與引用行號(都相符);它補出一項漏列的先驗，並更正 F2 的一個計數(fade2 63 個，原寫 66 個是含 v1 的全部 NFT arm)。實驗室 mtime 與 Phase 2 邊界的來源它無法核對。
 - **規則(使用者 12/22):** 由 test100 算出的 CPU 分析只描述 / 診斷既有結果，不得用於新方法的調參、選擇或 gate 設計。
 - **範圍:** `expr4/phase3/docs/W29_PILOT_PREREG.md`、`W29_PILOT_PREREG_AMENDMENT_1.md`、gate 程式 `expr4/ext/w29.py` 與 `w29_muq.py`、`expr4/ext/experiments/W29_*.yaml`(30 個)、設計來源 `notes/math_analysis_20261222/MATH_RESULTS.md`(§Pilot 設計、§Q3、M2、M7、M8)與 `notes/cpu_analysis_20261222/CPU_ANALYSIS_RESULTS.md`(K1–K10)。
 - **方法:** git commit 時間(UTC)與祖先關係、逐檔 grep、把每個數字對回原始表格重算或查出處。
@@ -53,6 +53,7 @@ test100 的 P0-A 結果在 wave 29 預註冊之後 63 分鐘、amendment 1 之�
 | 「dose03 驗證重心約 −26 %」(只用來說明 η) | −26.3 % | VAL20 r200(1212.1 Hz)對 VAL20 Base | 否 |
 | 「tilt −21.2」(MATH 的錨點理由，被 wave 29 修正) | −21.2 | D100(REPORT:1422,出處 RA:125) | 否 |
 | ε、η、λ_0、λ_max、c | 0.05、0.5、0、100、0.3 | MATH §Pilot 設計 / §Q3 與 dose03 配方;wave 29 §3 寫明「rough prior, not measured」 | 否 |
+| 「f 的組內 sd / mean(f_B) ≈ 0.2、M3 組內 sd ≈ 0.3」(只用來說明 η 的量級) | 0.2 / 0.3 | wave 29 §3 自己標為「rough prior, not measured」;**來源沒有追到** | 未追到;未用於任何門檻 |
 | 「訓練 prompt 間重心相對 sd ≈ 0.4 / 輪」(只用來否決常數錨點) | ≈ 0.4 | wave 29 說是訓練 prompt 的逐輪散布;**我沒有追到它的計算** | 未追到;內容指訓練資料 |
 | FOA 的 1/3 訊號損失 | 1 / 3 | 解析式 1 / (n − 1) 與單元測試的 Monte Carlo | 否 |
 | NONINF:FAD / KL / AB | +1.0 / +0.05 / 0.10 | MATH §Q3(整數邊界，無資料來源) | 否 |
@@ -70,7 +71,7 @@ test100 的 P0-A 結果在 wave 29 預註冊之後 63 分鐘、amendment 1 之�
 ## 4. 發現(只報告，不修改)
 
 - **F1(文件，低):MATH_RESULTS M2 引用了一個測試集數字當作佐證。** `MATH_RESULTS.md:192` 寫「與正式 test 上 100/100 prompt 的 centroid 下降(P1A:54)一致，但未直接檢驗」。P1A:54 在 P1A §3b(正式測試集，標「探索性，未用於任何選擇」)。這句只是 M2 玩具定理的一致性說明;wave 29 沒有任何數字或門檻用到它。同檔 PR2(:412)在 test100 上計分，是預測的評估，不是設計輸入。
-- **F2(文件，低):wave 29 列為設計來源的 CPU 文件同時含 D100 與 test100 的列。** wave 29 第 5 行與第 14 行引用 CPU K1–K10;當時(025543b)K3、K8、K10 含 test100 的描述數字(例如 K3 的 formal NFT test100:多樣性 −22.0 dB、fade2 +25.6 dB、LUFS +3.2、crest −5.8 dB)。這些數字沒有一個出現在 wave 29 文件、程式或 YAML 中。wave 29 用到的 hack 方向(變大聲、crest 下降、fade 消失、多樣性下降)在 D100 上都有同樣的支持(K3:D100 的 1.5 NFT arm 中 LUFS 上升 68 個、crest 下降 89 個、fade2 上升 66 個、多樣性代理下降 103 個 NFT arm)。CPU 文件現已把所有 test100 列標成「〔test100:僅描述〕」。
+- **F2(文件，低):wave 29 列為設計來源的 CPU 文件同時含 D100 與 test100 的列。** wave 29 第 5 行與第 14 行引用 CPU K1–K10;當時(025543b)K3、K8、K10 含 test100 的描述數字(例如 K3 的 formal NFT test100:多樣性 −22.0 dB、fade2 +25.6 dB、LUFS +3.2、crest −5.8 dB)。這些數字沒有一個出現在 wave 29 文件、程式或 YAML 中。wave 29 用到的 hack 方向(變大聲、crest 下降、fade 消失、多樣性下降)在 D100 上都有同樣的支持(D100 的 105 個 1.5 NFT arm 中,CI 不含 0 的:LUFS 上升 68 個、crest 下降 89 個、fade2 上升 63 個、多樣性代理下降 103 個;CPU K3 / K16)。CPU 文件現已把所有 test100 列標成「〔test100:僅描述〕」。
   - §Q3 旗標的軸(響度、crest、HF、淡出、多樣性)沒有寫出資料來源。可追到的前例都不是 test100:REPORT / SUMMARY(12/21)中 P1 的響度上升(test553,較早階段的正式測試集，不是 Expr4 test100)、P2 temporal NFT 的淡出與 MuQ 多樣性(開發集)、使用者經主 session 轉達的指令(CPU D8,09:57Z,要求檢查 hack 是否轉移到響度、壓縮、淡出、多樣性)。D8 也不是 42fe42d 的祖先，所以從 D8 到 §Q3 的資訊流只能經由對話，沒有 git 紀錄。
 - **F3(流程，低):test100 的中間檔在 wave 29 預註冊之前就已在實驗室共享儲存區。** t6 在 12:12–12:16Z 寫出 test100 干預音檔的 Audiobox 分數與特徵(M3 與 hypotheses 要到 14:15Z)。這些中間檔沒有 commit、沒有彙整;wave 29 沒有任何數字對應到 Audiobox 干預結果。列出只是為了完整。
 
@@ -82,5 +83,5 @@ test100 的 P0-A 結果在 wave 29 預註冊之後 63 分鐘、amendment 1 之�
 ## 6. 沒有檢查的項目
 
 - 實驗室上 wave 29 item 的執行紀錄(只查了 repo 中的設計與程式)。
-- 「訓練 prompt 間重心相對 sd ≈ 0.4」的計算(§3 表中標為未追到)。
+- 「訓練 prompt 間重心相對 sd ≈ 0.4」與「組內 sd ≈ 0.2 / 0.3」兩個先驗的計算(§3 表中標為未追到)。
 - 數學線 phase 2 其他段落中與 wave 29 無關的 test100 引用。
