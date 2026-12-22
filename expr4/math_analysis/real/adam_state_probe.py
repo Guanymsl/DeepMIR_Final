@@ -6,6 +6,7 @@ For every run (same list as drift_geometry.py) and checkpoint r in {50, 100, 150
   u = m_hat / (sqrt(v_hat) + eps)), the eps-shrink factor E_i[(sqrt(v_hat_i) / (sqrt(v_hat_i) + eps))^2] (the factor by
   which eps shortens a noise-driven Adam walk if the state were stationary), the per-coordinate signal estimate
   s2_i = (m_hat_i^2 / v_hat_i - b) / (1 - b), b = (1 - beta1) / (1 + beta1) (excess consistency over white noise),
+  E_i[sqrt(phi_i)] (pure-noise point prediction of kappa is .181 * E_i[sqrt(phi_i)]),
   and the same statistics per group (LoRA A / B x self / cross attention x projection) and per module.
 Nothing is written next to the runs; one JSON goes to --out.
 """
@@ -30,7 +31,8 @@ RUNS = {
     "ddpo_s43": "ext/P2_DDPO_formal_s43_u600/run", "ddpo_s44": "ext/P2_DDPO_formal_s44_u600/run",
     "ddpo_s45": "ext/P2_DDPO_b04_s45/run", "ddpo_s46": "ext/P2_DDPO_b04_s46/run",
 }
-EXTRA_GLOBS = ["ext/P2_Q4_*strong*/run", "ext/P2_XM_*/run", "ext/P2X_REG_*/run", "ext/P2_V1D_*/run"]
+# XM and REG are excluded on purpose until their pre-registered predictions are scored (XM_EPS_PREREG.md, Q2-pre).
+EXTRA_GLOBS = ["ext/P2_Q4_*strong*/run", "ext/P2_V1D_*/run"]
 QS = [0.01, 0.1, 0.25, 0.5, 0.75, 0.9, 0.99]
 
 
@@ -62,6 +64,7 @@ def summarize(sv, u, eps, b):
             "frac_sqrtv_lt_10eps": float((sv < 10 * eps).float().mean()),
             "frac_abs_u_lt_.01": float((au < 0.01).float().mean()),
             "eps_shrink": float(((sv / (sv + eps)) ** 2).mean()),
+            "E_sqrt_phi": float((sv / (sv + eps)).mean()),
             "sqrt_v_quantiles": dict(zip(map(str, QS), qsv)),
             "abs_u_mean": float(au.mean()), "abs_u_median": float(torch.quantile(au[idx], 0.5)),
             "abs_u_mean_active": float(au[act].mean()) if bool(act.any()) else None,

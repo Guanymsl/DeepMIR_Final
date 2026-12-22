@@ -33,7 +33,7 @@
 | M5 | $\min(z_1,z_2)=\text{mean}-\text{std}_2$（$\text{std}_2$ 為兩值的母體標準差，ddof=0），所以 R2 就是 E2 取 $k=1$（若 ddof=1 則對應 $k=1/\sqrt2$）。Clark 公式：校準點上 min 與 mean 的一階漂移相同。第二個 RM 對 hack 方向沒有反向偏差時，只能把 hack 降到 63–76% | 定理＋模擬 | 強 |
 | M6 | tilt 的一階效應是 $\mathrm{Cov}_{p_0}(s,b)$，高斯情形漂移為 $\kappa v/\beta$，臨界 $\beta_{crit}=b_B/\log\frac{1-p_0}{p_0}$。FAD 對均值位移有一階項 $2\langle\delta,\mu_b-\mu_r\rangle$。v1 formal NFT 的 centroid 降 0.88–1.11 kHz，1.5 s43/s44 降 0.65–0.88 kHz（跨 backbone 頻譜不可比） | 定理＋實證 | 定理強；v1/1.5 解釋弱 |
 | M7 | 只有改「方向」的方法能離開 trade-off 射線：Lagrangian 頻譜約束、PCGrad、FOA、帶反向偏差的第二 RM。改「大小」的方法只在射線上移動：$c$、LR、trust region、AR、grad-norm 平衡、EMA | 模擬（玩具） | 中 |
-| P0-B | DDPO 動得少的機制（假說，由玩具 Adam 模擬推得）：KL 拉力（×0.30）可能比每步訊號弱（÷4）更重要。**Phase 2 實測修正：** M1-D 的 DDPO 拉力 $k=26.9$ 讓隨機漫步只剩自由漫步的 15%，真實 checkpoint 是 74–76%（5 seed），所以 M1-D 的等向 KL 拉力強度（$k=26.9$）與資料不符（較弱的等向拉力未被排除）；這 24% 的收縮可由 AdamW 的 eps 無擬合地解釋（見 Phase 2 Q1-A3）。這與 REPORT 第 4 部 §6（:1715, :1722）及 SUMMARY 結論 5（SUMMARY:12）的「SNR 為主」讀法衝突，由 XM DDPO（PR3）裁決。ratio clip 在構造上不會 bind；梯度範數本身因 Adam 尺度不變而影響小；每座標步長 NFT 實測 $0.27$–$0.31\eta$，DDPO r200 checkpoint 的 Adam 狀態步長 .215–.289η（Phase 2 Q1-A；定義與 NFT 的 log 平均步長不同） | 假說＋近似＋實證 | 弱–中 |
+| P0-B | DDPO 動得少的機制（假說，由玩具 Adam 模擬推得）：KL 拉力（×0.30）可能比每步訊號弱（÷4）更重要。**Phase 2 實測修正：** M1-D 的 DDPO 拉力 $k=26.9$ 讓隨機漫步只剩自由漫步的 15%，真實 checkpoint 是 74–76%（5 seed），所以 M1-D 的等向 KL 拉力強度（$k=26.9$）與資料不符（較弱的等向拉力未被排除）；這 24% 的收縮與 AdamW 的 eps 一致（審查後事後提出的無擬合機制檢查，1.5 DDPO 吻合到幾 %；未預註冊，XM 待檢驗，預測見 XM_EPS_PREREG.md；見 Phase 2 Q1-A3）。這與 REPORT 第 4 部 §6（:1715, :1722）及 SUMMARY 結論 5（SUMMARY:12）的「SNR 為主」讀法衝突，由 XM DDPO（PR3）裁決。ratio clip 在構造上不會 bind；梯度範數本身因 Adam 尺度不變而影響小；每座標步長 NFT 實測 $0.27$–$0.31\eta$，DDPO r200 checkpoint 的 Adam 狀態步長 .215–.289η（Phase 2 Q1-A；定義與 NFT 的 log 平均步長不同） | 假說＋近似＋實證 | 弱–中 |
 | P0-C | 列出 6 個假說。現有資料不支持 H4（弱證據：v1 頻譜移動並沒有比較少，但跨 backbone 頻譜不可比）。依文獻，1.5 本身做過 NFT post-training，是混淆因子 | 假說 | 弱 |
 | P1-B | $0.99^{50}=.605$、$0.99^{200}=.134$。ramp 比 .218/.372/.571。Adam 軌跡模型預測 u50 為 .22–.28，實測 .207–.238（9 runs 中 4 個低於下緣）。預測 u100 為 .39–.42、u200 為 .58–.60（PR1 容忍帶 [.36, .43] / [.55, .62]）。EMA 主要是延遲，加上初值殘留 | 定理＋模擬＋實證 | 中 |
 | P1-C | GPU pilot 排序：① Lagrangian 頻譜約束（E1）② FOA（新）③ data-reg（E3）。AR、grad-norm、trust region 與 2-RM 的 E2 排在後面 | 模擬＋實證 | 中 |
@@ -521,7 +521,7 @@ OMP_NUM_THREADS=4 python -m pytest math_analysis/tests -q           # 11 passed
 | L2w 權重空間等向，$Y=a\lVert BA-B_0A_0\rVert_F^2$ | LoRA 雙線性（$B_0=0$ 時 ΔA 看不見） | ±2.21 | 2.13／1.31 | 捨棄。**雙線性假說被否證**：DDPO 的 $\lVert\Delta W\rVert^2$ 為 88.8–93.5，NFT 只有 4.4–12.6 |
 | L2b 各法各自的敏感度 $a_m$ | 描述性，沒有機制 | 0（恰好識別） | .162／.804；$a_{NFT}/a_{DDPO}=48.5$ | 保留（作為描述性基準） |
 | L3 隨機模型，SGD 尺度（梯度共變異決定位移） | 位移 ∝ 實測梯度大小 | — | 實現的參數距離比 SGD 上界大 $10^{4.0}$–$10^{5.0}$ 倍 | 不適用（AdamW 的更新與梯度尺度無關，結果由構造決定）；含梯度共變異且經 Adam 預條件的模型見 L3b |
-| L3b 隨機模型，經 AdamW 預條件、座標異質（目標：參數層級） | 每座標雜訊尺度取自 checkpoint 的真實 exp_avg_sq；eps 使 $\sqrt{\hat v_i}\lesssim\epsilon$ 的座標幾乎不動；每座標訊號以超額一致性 $s_i^2=(u_i^2-b)/(1-b)$ 估計。純雜訊預測 $d^2/d_n^2=\overline{E_i[(\sqrt{\hat v_i}/(\sqrt{\hat v_i}+\epsilon))^2]}$（r50–r200 平均），無擬合常數 | — | 雜訊主導 run（1.5 DDPO 6 個、V1D 3 個）的 $d^2/d_n^2$：平均 \|ln 誤差\| 由白雜訊地板的 .300 降到 **.083**；1.5 DDPO 6 個 run 全在 ±2% 內（預測 .751–.762，實測 .743–.762）；V1D 低估（.58 對 .72／.85；s44 只到 r150：.54 對 .59） | **保留**（參數層級；不處理 $Y$：跨座標共變異只影響函數空間，需要 Jacobian，未建立） |
+| L3b 隨機模型，經 AdamW 預條件、座標異質（目標：參數層級） | 每座標雜訊尺度取自 checkpoint 的真實 exp_avg_sq；eps 使 $\sqrt{\hat v_i}\lesssim\epsilon$ 的座標幾乎不動；每座標訊號以超額一致性 $s_i^2=(u_i^2-b)/(1-b)$ 估計。純雜訊預測 $d^2/d_n^2=\overline{E_i[(\sqrt{\hat v_i}/(\sqrt{\hat v_i}+\epsilon))^2]}/.980$（r50–r200 平均；.980 是白雜訊 MC 本身含的 eps 收縮），無擬合常數；審查後事後提出，是 run 內一致性檢查 | — | $d^2/d_n^2$ 的平均 \|ln 誤差\|：1.5 DDPO（5 seed＋同 seed replicate R04）由白雜訊地板的 .281 降到 **.021**（預測 .766–.777，實測 .743–.762，6 個全部偏高 0.6–3.9%）；V1D 由 .336 降到 .208，且低估（.60 對 .72、.59 對 .85；s44 只到 r150：.56 對 .59） | **保留**（參數層級；1.5 DDPO 吻合到幾 %，V1D 不吻合；不處理 $Y$：跨座標共變異經 Jacobian 進入函數空間，未建立） |
 | **L4 AdamW 雜訊地板＋相干分量** | $d_n^2=c_n\eta^2TN$（MC，真實 β1/β2/eps/wd），$d_c^2=d^2-d_n^2$，$Y=a_cd_c^2+a_nd_n^2$，兩法共用 $a_c$、$a_n$ | 0（恰好識別）；$a_c/a_n=57.6$ | **.164／.673**；比值預測 s43 9.98（實測 6.88）、s44 3.89（3.32）。r200 預測只有 DDPO s45 落在 bank CI 內 | 暫時保留（依次要規則；對 15 列 DDPO 與 L2b 代數相同，只靠 4 列 NFT 早期資料） |
 | L4h 重尾雜訊（每輪尺度 lognormal、t3、timestep 混合） | 雜訊分布非高斯 | $c_n(200)$ 為 1.00–1.06 | .163–.166 | 捨棄（無改善） |
 | L5 timestep 加權 | 每個 timestep 各自的 $a_c$、$a_n$（8 個常數） | — | 加總後與 L4 **代數上完全相同** | 不影響總體擬合；但**目標本身**強烈依賴 timestep（Q1-5） |
@@ -561,7 +561,7 @@ OMP_NUM_THREADS=4 python -m pytest math_analysis/tests -q           # 11 passed
   - $\bar\kappa$ 與每步 rms 都在白雜訊值附近。若以均勻 SNR 讀 consistency 曲線，SNR ≤ .15；但這個解析度分不出 $\rho=.017$ 與 0。單一 checkpoint 的 $\bar\kappa$ 取決於最後約 10 輪的梯度尺度；5 seed 的 .165–.222 遠大於白雜訊抽樣誤差，應與 MC 每個實現的分布（含每輪尺度變異）比較。
   - 相鄰 50 輪位移幾乎正交（cos ≤ .09）。
   - DDPO 的梯度 rms 比 NFT 小 9–73 倍，每座標步長卻比 NFT 大 1.6–4.9 倍（r200 單一時刻的 Adam 狀態）。**梯度大小不等於 AdamW 的實際更新。**
-- **【實證】DDPO 的漫步比 AdamW 白雜訊地板短 24–26%（$d^2/d_n^2$ = .743–.762），審查時來源未識別；M1-D 的等向拉力（$k=26.9$）會縮到 15%，與資料不符。** 較弱的等向拉力（約 M1-D 的 1/11）即可產生 .75，未被排除；KL 只是候選之一。審查後補做的量測（Q1-A3）給出無擬合的非 KL 候選：AdamW 的 eps 使 $\sqrt{\hat v}$ 接近 eps 的座標少走，預測 .751–.762（6 個 run 全在 ±2% 內）。所以這 24% 不需要任何拉力即可解釋，但 KL 是否另有貢獻仍待 XM 檢驗。XM DDPO 的 $d$ 可直接檢驗：若 $d$ 仍約 17.6，24% 不是 KL 造成。NFT c=1 的 reference 係數（以 matched-strength 換算）是 DDPO 平均 KL 權重的 225 倍，但其 $d^2/d_n^2=1.16$–$1.18$ 混有相干分量（相鄰段 cos 到 .29），雜訊部分是否縮短**無法從現有資料分離**；且 AdamW 下有效拉力取決於 reference 梯度相對 policy 梯度的比例（NFT c=1 的梯度 rms 為 DDPO 的 5–8 倍），不是係數本身。
+- **【實證】DDPO 的漫步比 AdamW 白雜訊地板短 24–26%（$d^2/d_n^2$ = .743–.762），審查時來源未識別；M1-D 的等向拉力（$k=26.9$）會縮到 15%，與資料不符。** 較弱的等向拉力（約 M1-D 的 1/11）即可產生 .75，未被排除；KL 只是候選之一。審查後補做的量測（Q1-A3）給出事後提出、無擬合的非 KL 候選：AdamW 的 eps 使 $\sqrt{\hat v}$ 接近 eps 的座標少走，預測與實測相差幾 %（校正 MC 的 eps 後 6 個 run 全部偏高 0.6–3.9%）。所以這 24% 在幾 % 的近似誤差內不需要拉力即可解釋（事後提出），留給 KL 或其他額外收縮的空間約 ≤ 4%；KL 是否另有貢獻仍待 XM 檢驗（數字預測見 XM_EPS_PREREG.md）。XM DDPO 的 $d$ 可直接檢驗：若 $d$ 仍約 17.6，24% 不是 KL 造成。NFT c=1 的 reference 係數（以 matched-strength 換算）是 DDPO 平均 KL 權重的 225 倍，但其 $d^2/d_n^2=1.16$–$1.18$ 混有相干分量（相鄰段 cos 到 .29），雜訊部分是否縮短**無法從現有資料分離**；且 AdamW 下有效拉力取決於 reference 梯度相對 policy 梯度的比例（NFT c=1 的梯度 rms 為 DDPO 的 5–8 倍），不是係數本身。
   - 【假說】reference／KL 拉力只作用在一個小的、輸出敏感的子空間（非等向回復），所以總參數距離幾乎不受影響。這是 M1-D 等向 $k$ 為何錯的一個可能解釋，但不是唯一的（較弱的等向拉力、eps，見 Q1-A3）。
   - 梯度尺度在訓練中略升（.0011 → .0015），所以那 24% 不是 $\hat v$ 落後造成的；eps 的解釋見 Q1-A3。
 - **【實證】方向。**
@@ -582,30 +582,33 @@ OMP_NUM_THREADS=4 python -m pytest math_analysis/tests -q           # 11 passed
 
 ### Q1-A3. 審查後補充：AdamW 狀態的逐座標分布（eps 主導座標）
 
-起因是審查 M4：V1D 的 $\bar\kappa$（.127／.143）低於所有雜訊 MC 變體（≥ .175），審查建議檢驗「一部分座標幾乎不更新」。程式 `real/adam_state_probe.py`，在實驗室 CPU 上執行（2 核、≤ 3 GiB、nice 19，唯讀既有 state.pt，19 個 run × r50–r200，約 130 秒）。輸出 `real/data/adam_state_probe.json`。
+起因是審查 M4：V1D 的 $\bar\kappa$（.127／.143）低於所有雜訊 MC 變體（≥ .175），審查建議檢驗「一部分座標幾乎不更新」。程式 `real/adam_state_probe.py`，在實驗室 CPU 上執行（2 核、≤ 3 GiB、nice 19，唯讀既有 state.pt，18 個 run × r50–r200，約 130 秒；XM、REG 刻意排除，待其預註冊預測計分）。輸出 `real/data/adam_state_probe.json`。
 
-- **【定理】** AdamW 是逐座標（對角）的。所以 $E\lVert\Delta\theta\rVert^2=\sum_iE[\Delta\theta_i^2]$，跨座標的梯度共變異不進入參數距離，只透過 Jacobian 進入 $Y$。
+- **【定理】（條件：global gradient clipping 不作用——本研究 max_grad_norm 1.0、梯度範數 ≤ .043，從不作用）** 給定各座標的梯度序列，AdamW 的 $\Delta\theta_i$ 只取決於座標 $i$ 自己的序列（動量、二階矩、decoupled wd 都逐座標）。所以 $\lVert\Delta\theta\rVert^2=\sum_i\Delta\theta_i^2$ 只取決於各座標梯度序列的邊際分布；跨座標共變異不直接進入，只能透過動態回饋（θ 改變 → 其他座標的梯度改變）間接改變這些邊際分布，並透過 Jacobian 進入 $Y$。L3b 使用實測的邊際尺度，所以回饋效應已含在輸入中；同一座標的時間相關不在此定理內，L3b 假設時間上為白雜訊。
 - **【近似】** 第 $i$ 個座標若為純雜訊、梯度尺度 $\sigma_i$ 近似穩定，則 $u_i\approx\frac{\sigma_i}{\sigma_i+\epsilon}\times$（單位尺度的雜訊更新）。由此：
-  $$\frac{d^2}{d_n^2}\approx\overline{E_i\Big[\Big(\tfrac{\sqrt{\hat v_i}}{\sqrt{\hat v_i}+\epsilon}\Big)^2\Big]},\qquad \bar\kappa\le .181\sqrt{E_i\Big[\Big(\tfrac{\sqrt{\hat v_i}}{\sqrt{\hat v_i}+\epsilon}\Big)^2\Big]}$$
-  上橫線表示 r50、r100、r150、r200 四個 checkpoint 的平均。這個式子沒有擬合常數，所有 run 都是測試資料。
+  $$\frac{d^2}{d_n^2}\approx\frac{\overline{E_i[\phi_i]}}{\phi_{MC}},\qquad \bar\kappa\approx\kappa_0\,E_i[\sqrt{\phi_i}],\qquad \phi_i=\Big(\tfrac{\sqrt{\hat v_i}}{\sqrt{\hat v_i}+\epsilon}\Big)^2$$
+  - 上橫線表示 r50、r100、r150、r200 四個 checkpoint 的平均。
+  - $\phi_{MC}=(1/1.01)^2=.980$ 是白雜訊 MC（梯度尺度 1e-6、eps 1e-8）本身已含的 eps 收縮。$\kappa_0=.1815/\sqrt{\phi_{MC}}=.183$ 是去掉這個收縮後的白雜訊 consistency。
+  - $\kappa_0\sqrt{E_i[\phi_i]}$ 只是點預測的 Jensen 上包絡，不是實測的上界。
+  - 這個式子沒有擬合常數；但 $\hat v$ 與 $d$ 來自同一個 run，所以這是 run 內的機制一致性檢查（純雜訊＋平穩尺度），不是樣本外預測。
 - **【實證】$\sqrt{\hat v}$ 的分布（r200）。**
 
-| run | $\sqrt{\hat v}$ 中位數 | $\sqrt{\hat v}<\epsilon$ | $\sqrt{\hat v}<10\epsilon$ | $\lvert u\rvert<.01$ | eps 收縮（r50→r200） | 多數座標 $<10\epsilon$ 的模組數（/384） |
+| run | $\sqrt{\hat v}$ 中位數 | $\sqrt{\hat v}<\epsilon$ | $\sqrt{\hat v}<10\epsilon$ | $\lvert u\rvert<.01$ | eps 收縮（r50→r200） | 多數座標 $<10\epsilon$ 的 LoRA 張量數（/384，A、B 分開計） |
 |---|---|---|---|---|---|---|
-| 1.5 DDPO（6 run） | 1.2–1.4e-7 | 1.9–2.6% | 40–43% | 3.2–4.3% | .68–.71 → .79–.80 | 151–160 |
+| 1.5 DDPO（5 seed＋R04） | 1.2–1.4e-7 | 1.9–2.6% | 40–43% | 3.2–4.3% | .68–.71 → .79–.80 | 151–160 |
 | V1D s42／s43／s44（s44 到 r200） | 0.6–1.0e-7 | 19–22% | 50–58% | 9.4–11.9% | .48–.52 → .62–.67 | 193–234 |
 | NFT c1e-4（4 run） | 1.1–5.0e-6 | 0 | 0.1–4.3% | 0.9–2.4% | .90–.93 → .96–.99 | 0–11 |
 | NFT 強 reference（Q4 strong 4 run＋modern s42） | 0.5–1.3e-6 | 0–0.1% | 4.6–19% | 3.0–8.2% | .83–.93 → .90–.96 | 12–63 |
 
-- **【實證】非活動座標集中在特定模組。** 1.5 DDPO s42：cross-attention 的 v／k 投影的 A 矩陣有 95–96% 的座標 $<10\epsilon$，self-attention 的 o／v 投影只有 0–4%。V1D 的分布類似，但 self-attention q／k 的 A 矩陣也有 79–80%。
-- **【近似＋實證】L3b 的結果。** 雜訊主導的 9 個 run 中：
-  - 1.5 DDPO 的 6 個 run 預測 .751–.762，實測 .743–.762，全在 ±2% 內；
-  - V1D 被低估（.58 對 .72、.58 對 .85；s44 到 r150：.54 對 .59）。
-  平均 |ln 誤差| 由白雜訊地板的 .300 降到 .083。$\bar\kappa$ 上界：V1D .145／.148（實測 .127／.143），1.5 DDPO .162（實測 .165–.222，略高，與 $s^2$ 的小正值 −.005–.045 一致）。
-- **【實證＋假說】V1D 為何被低估。** V1D 的梯度範數中位數由前 50 輪到後 50 輪上升 2.8 倍（s42）與 7.0 倍（s43）；1.5 DDPO 約 1.2 倍（`train_log_stats.json`）。由 $\hat v$（全歷史平均）算出的收縮會高估後期 eps 的作用；而且 $\hat v$ 落後於當前尺度時，$|u|$ 會大於穩態值。兩者都會讓實測高於預測。偏差大小的排序（s43 > s42）與成長倍數的排序一致，但只有 2 個 run，屬【假說】。
+- **【實證】非活動座標偏向 cross-attention。** 1.5 DDPO s42：cross-attention 各投影的 A／B 矩陣多數座標 $<10\epsilon$（最高為 v／k 的 A 矩陣 95–96%，兩者合計約佔全部非活動座標的 32%），self-attention q／k 的 A 約 41–43%，self o／v 只有 0–4%。V1D 的分布類似，但 self-attention q／k 的 A 矩陣也有 79–80%。
+- **【近似＋實證】L3b 的結果（依方法選 run，不依結果；兩組分開報告）。**
+  - 1.5 DDPO 的 5 個 seed＋1 個 replicate：未校正預測 .751–.762，實測 .743–.762。白雜訊 MC 的 $c_n$ 本身含 eps 收縮 $(1/1.01)^2=.980$（MC 梯度尺度 1e-6），校正後預測 .766–.777，6 個全部偏高 0.6–3.9%（殘差比 .962–.994）。另有兩個同量級、方向相反的近似誤差（r50–r200 四點平均漏掉 φ 最低的前 49 步；$\hat v$ 落後）。所以吻合程度是「幾 %」，留給 KL 或其他額外收縮的空間約 ≤ 4%。平均 |ln 誤差|：白雜訊地板 .281 → 未校正 .010 → 校正後 .021。
+  - V1D 被低估：校正後 .60 對 .72、.59 對 .85；s44 到 r150 為 .56 對 .59（殘差比 1.07–1.45）。平均 |ln 誤差| .336 → .208。
+  - 純雜訊下 $\bar\kappa$ 的點預測為 $\kappa_0E_i[\sqrt{\phi_i}]$（probe 直接算 $E_i[\sqrt{\phi_i}]$；$\kappa_0\sqrt{E_i[\phi_i]}$ 只是它的 Jensen 上包絡，不是實測的上界）：V1D .137／.140（實測 .127／.143；用未校正的 .181 為 .135／.139），1.5 DDPO .162–.163（實測 .165–.222，超出部分與正的 $s^2$ 相符，但 s46 的 $s^2\le0$ 仍高 2%）。未解釋：NFT modern s42 的 $\bar\kappa$ .135（預測 .179，非活動座標只有 5.8%），以及 V1D 活動座標的 $\bar\kappa$ .16 < .183；所以 eps 不能解釋所有低於白雜訊的 $\bar\kappa$。
+- **【實證＋假說】V1D 為何被低估。** V1D 的梯度範數中位數由前 50 輪到後 50 輪上升 2.8 倍（s42）與 7.0 倍（s43）；1.5 DDPO 1.0–1.8 倍（中位 1.3；`train_log_stats.json`）。由 $\hat v$（全歷史平均）算出的收縮會高估後期 eps 的作用；而且 $\hat v$ 落後於當前尺度時，$|u|$ 會大於穩態值。兩者都會讓實測高於預測。偏差大小的排序（s43 > s42）與成長倍數的排序一致，但只有 2 個 run，屬【假說】。
 - **意義。**
-  - 1.5 DDPO 那 24% 的收縮有了無擬合、跨 6 個 run 吻合的非 KL 解釋。M1-D 的另一個錯誤輸入是「所有座標都以 $\eta$ 移動」：實際上 40–43% 的座標被 eps 壓住。
-  - 這不排除 KL：在此機制下 KL 的額外貢獻必須很小，否則預測會偏高。XM（β/44）是直接檢驗。
+  - 1.5 DDPO 那 24% 的收縮有了事後提出、無擬合、在 5 個 seed＋1 個 replicate 上吻合到幾 % 的非 KL 機制。M1-D 的另一個錯誤輸入是「所有座標都以 $\eta$ 移動」：實際上 40–43% 的座標被 eps 壓住。
+  - 這不排除 KL：校正後預測全部偏高 0.6–3.9%，留給 KL 或其他額外收縮的空間約 ≤ 4%。XM（β/44）是直接檢驗；數字預測與判定門檻已在任何 XM 結果存在前另行 commit（XM_EPS_PREREG.md）。
   - 對 $Y$ 沒有新的預測力；那需要 Jacobian（未建立）。
 
 ### Q1-5. timestep：差距不是一個數
@@ -624,8 +627,8 @@ OMP_NUM_THREADS=4 python -m pytest math_analysis/tests -q           # 11 passed
 
 | 假說 | 現有證據 | 目前判定 | XM DDPO | XM NFT | REG | V1D（v1 DDPO） |
 |---|---|---|---|---|---|---|
-| KL 拉力（M1-D 等向版本，$k=26.9$） | 等向 $k$ 預測漫步收縮 .149，實測 .743–.762（較弱的等向拉力未被排除；但 eps 已無擬合地解釋 .75，Q1-A3）；NFT c=1 的雜訊部分是否縮短無法分離 | **與資料不符**（只針對 $k=26.9$） | 待決 | — | 待決（mse／wmse 的 per-timestep $Y$） | — |
-| eps 主導座標（審查 M4 後**事後**提出，不在 Q2-pre，不計分） | L3b：無擬合預測 1.5 DDPO 的 $d^2/d_n^2$ .751–.762（實測 .743–.762）；V1D 的 $\sqrt{\hat v}<10\epsilon$ 比例 50–58%（1.5 DDPO 40–43%，NFT ≤ 4%）；V1D 的 $d^2/d_n^2$ 低估（.58 對 .72／.85） | 與 1.5 DDPO 吻合；V1D 部分不符 | 可檢驗：XM DDPO 的 eps 收縮應與 formal 相近，$d$ 約 17.6 | — | 待決 | 事後，不計分 |
+| KL 拉力（M1-D 等向版本，$k=26.9$） | 等向 $k$ 預測漫步收縮 .149，實測 .743–.762（較弱的等向拉力未被排除；eps 的事後一致性檢查與 .75 吻合到幾 %，Q1-A3）；NFT c=1 的雜訊部分是否縮短無法分離 | **與資料不符**（只針對 $k=26.9$） | 待決 | — | 待決（mse／wmse 的 per-timestep $Y$） | — |
+| eps 主導座標（審查 M4 後**事後**提出，不在 Q2-pre，不計分） | L3b：無擬合一致性檢查，1.5 DDPO 的 $d^2/d_n^2$ 校正後預測 .766–.777（實測 .743–.762，全部偏高 0.6–3.9%）；V1D 的 $\sqrt{\hat v}<10\epsilon$ 比例 50–58%（1.5 DDPO 40–43%，NFT ≤ 4%）；V1D 的 $d^2/d_n^2$ 低估（.58 對 .72／.85） | 與 1.5 DDPO 吻合到幾 %；V1D 不符 | 數字預測見 XM_EPS_PREREG.md（主要：殘差比 ∈ [.93, 1.02]） | — | 待決 | 事後，不計分 |
 | KL 拉力（只作用於敏感子空間） | 與上兩項一致；未直接檢驗 | 假說 | 待決（若 $Y>.01$ 則支持） | — | 待決 | — |
 | 每步 SNR | DDPO 的 $\bar\kappa$ 在白雜訊值；NFT 弱 reference 明顯高於；分不出 ρ = .017 與 0 | 一致，不具決定性 | 待決 | 待決 | — | 部分：s42/s43 的 $\bar\kappa$ = .127/.143（比白雜訊更低）；Q2-pre 的「v1 相干訊號較多」預測（$\bar\kappa>.25$、$d^2/d_n^2>.9$）2/2 未命中 → 不支持 |
 | Adam 預條件（雜訊地板） | DDPO $d^2/d_n^2$ = .75（5 seed）；（SGD 尺度模型在構造上不適用）；L4 依次要規則暫時保留 | **部分支持**（參數距離；依 V1D 計分降一級：$\bar\kappa$ 2/2 未命中）；對 $Y$ 的預測力與 L2b 相同 | 待決（預測 $d\in[19.5,21.9]$） | 待決 | 待決 | 部分：$d$ 命中 2/2，seg-cos 命中 2/2，$\bar\kappa$ 未命中 2/2 |
@@ -637,17 +640,17 @@ OMP_NUM_THREADS=4 python -m pytest math_analysis/tests -q           # 11 passed
 - **V1D 部分計分（非乾淨預註冊）。** 時間順序只部分可驗證：git 只證明 6f97c34（18:20:11 +0800 = 10:20:11 UTC）早於 42fe42d、且預測未改。實驗室唯讀 `stat`（2026-12-22 補）：
   - V1D r200 checkpoint 建立於 08:58:51（s42）與 09:46:15 UTC（s43），都早於 commit；s44 的 r200 在 10:28:43，晚於 commit。
   - Q2-pre 所引數字來自 10:05–10:07 UTC 那次 `drift_geometry` 執行；它的 log 沒有任何 V1D 列，因為當時的 glob 還不含 `P2_V1D_*`。
-  - 第一個含 V1D 的輸出寫於 10:20:07 UTC（叢集時鐘）。同晚量得叢集與筆電的時鐘差在 [−0.8, +8.8] 秒內（叢集 NTP 已同步），所以這個輸出最多比 commit 早約 13 秒。在此之前，叢集上沒有任何 V1D 預測量（$d$、$\bar\kappa$、$d^2/d_n^2$）的計算紀錄。
+  - 第一個含 V1D 的輸出寫於 10:20:07 UTC（叢集時鐘）。同晚量得叢集與筆電的時鐘差在 [−0.8, +8.8] 秒內（叢集 NTP 已同步），所以這個輸出比 commit 早 3.2–12.8 秒（在整個時鐘差範圍內都早於 commit）。在此之前，叢集上沒有任何 V1D 預測量（$d$、$\bar\kappa$、$d^2/d_n^2$）的計算紀錄。
   - 共用檔案系統以 noatime 掛載，讀取時間無法證明。commit 時間由作者機器產生，也不是獨立證據。
-  - 結論：叢集紀錄支持「預測先寫」，沒有證據顯示先看過 V1D 的預測量，但仍無法獨立證明。所以 V1D 一格標為「非乾淨預註冊（叢集紀錄支持，未獨立驗證）」。XM、REG 不受影響（當時目錄不存在）。
+  - 結論：叢集紀錄與「預測先寫」一致：Q2-pre 引用的數字來自不含 V1D 的 10:05–10:07 執行，且找不到更早計算 V1D 預測量的紀錄；但 V1D s42／s43 的 r200 checkpoint 在 commit 前 81／34 分鐘已存在，含 V1D 的輸出比 commit 早 3–13 秒，讀取時間（noatime）與 commit 時間都不是獨立證據。V1D 一格標為「非乾淨預註冊（叢集紀錄與預測先寫一致，未獨立驗證）」。之後的 XM／REG 預測 commit 要在結果存在前推到遠端，取得伺服器時間戳。XM、REG 不受影響（當時目錄不存在）。
   - $N_{v1}$ 實測為 7,864,320，與預估相同。
   - Q2-pre 寫的 $c_n(200)=1.027$ 來自較早的 MC；計分用 1.035，$d_n$ 由 24.11 變 24.21，不改變任何命中／未命中。
   - s42：$d=20.53$（命中 [18.7, 23.5]），$d^2/d_n^2=.719$；$\bar\kappa=.127$（**未命中** [.16, .23]）；seg-cos .05–.10（命中）。
   - s43：$d=22.37$（命中），$d^2/d_n^2=.854$；$\bar\kappa=.143$（**未命中**）；seg-cos .03–.05（命中）。
   - 「與 v1 NFT 位移 cosine」一格未計分（V1D 與 v1 NFT 的 checkpoint 不在同一個 θ0 群組，`drift_geometry` 沒有算），待補。
-  - s44 只到 r150，待決。
-  - 依計分規則，「雜訊地板」欄的 $\bar\kappa$ 預測有 2 個 run 未命中，降一級。偏離方向是比白雜訊還低，不是朝相干訊號（> .25）。現有 MC 的所有雜訊變體（t3 .175、lognormal .184、timestep 混合 .178）都到不了 .127–.143，所以重尾**不能**解釋這個偏離。checkpoint 的 |u| 中位數／平均為 .53–.65（1.5 DDPO .79，高斯 .845），顯示大量近零更新。審查建議的替代假說（一部分座標幾乎不更新）已用既有 state.pt 檢驗（Q1-A3）：V1D 有 50–58% 的座標 $\sqrt{\hat v}<10\epsilon$（1.5 DDPO 40–43%，NFT ≤ 4%）。由 eps 收縮推得的 $\bar\kappa$ 上界 .145／.148，與實測 .127／.143 接近；同一機制也無擬合地解釋了 1.5 DDPO 的 24% 收縮。但 V1D 的 $d^2/d_n^2$ 被低估（預測 .58，實測 .72／.85）。v1 的梯度範數在訓練中上升 2.8–7.0 倍，$\hat v$ 落後當前尺度，是【假說】級的候選解釋。
-- **XM、REG。** 2026-12-22 時 run 目錄還不存在，**PENDING**。`drift_geometry.py` 的 glob（`P2_XM_*`、`P2X_REG_*`、`P2_V1D_*`）會自動納入；B3 bank 的 $Y$ 需要另跑 B3。
+  - s44 的 $d$ 只到 r150，待決。（probe 在 r200 量到 s44 的 $\bar\kappa=.176$，落在 [.16, .23] 內；$d$ 待 `drift_geometry` 重跑後一起計分，不改變「2 個 run 未命中」。）
+  - 依計分規則，「雜訊地板」欄的 $\bar\kappa$ 預測有 2 個 run 未命中，降一級。偏離方向是比白雜訊還低，不是朝相干訊號（> .25）。現有 MC 的所有雜訊變體（t3 .175、lognormal .184、timestep 混合 .178）都到不了 .127–.143，所以重尾**不能**解釋這個偏離。checkpoint 的 |u| 中位數／平均為 .53–.65（1.5 DDPO .79，高斯 .845），顯示大量近零更新。審查建議的替代假說（一部分座標幾乎不更新）已用既有 state.pt 檢驗（Q1-A3）：V1D 有 50–58% 的座標 $\sqrt{\hat v}<10\epsilon$（1.5 DDPO 40–43%，NFT ≤ 4%）。由 eps 收縮推得的 $\bar\kappa$ 點預測 .137／.140，與實測 .127／.143 相差 −7%／+2%；同一機制也與 1.5 DDPO 的 24% 收縮一致（事後）。但 V1D 的 $d^2/d_n^2$ 被低估（校正後預測 .60／.59，實測 .72／.85），而且 NFT modern s42 的低 $\bar\kappa$ 不能用 eps 解釋。v1 的梯度範數在訓練中上升 2.8–7.0 倍，$\hat v$ 落後當前尺度，是【假說】級的候選解釋。
+- **XM、REG。** 2026-12-22T11:31:43Z 唯讀檢查時 run 目錄還不存在，**PENDING**。XM DDPO 的 eps／KL 數字預測已另行 commit（XM_EPS_PREREG.md）。`drift_geometry.py` 的 glob（`P2_XM_*`、`P2X_REG_*`、`P2_V1D_*`）會自動納入；B3 bank 的 $Y$ 需要另跑 B3。
 
 ### Q3. Pilot 的預註冊次要終點與停止規則（預算不變：確定 3.6 + 條件式 8.4 GPU-h，排在 wave 27/28 之後）
 
@@ -676,7 +679,7 @@ OMP_NUM_THREADS=4 python -m pytest math_analysis/tests -q           # 11 passed
   三項都通過才擴到多 seed。這樣可以避免把「頻譜改善」誤讀成「品質改善」，或把 hack 推到響度、動態、淡出、多樣性等方向。
 - **由 Q1 新增的候選（只提出，不部署）：隨機方向擾動檢驗。**
   - 只做前向，不訓練：5 個隨機方向＋1 個 NFT 方向，各一次 bank 前向，約 0.5 GPU-h，可放進條件式預算。
-  - 做法：把 $\theta_0$ 加上隨機擾動；逐模組範數與 A/B 比例都對齊 DDPO s42（DDPO 的模組 PR 為 137–157/192），並把 eps 主導座標的比例納入（Q1-A3），測 bank $Y$。
+  - 做法：把 $\theta_0$ 加上隨機擾動；逐模組範數與 A/B 比例都對齊 DDPO s42（DDPO 的模組 PR 為 137–157/192），每座標擾動標準差 ∝ $\sqrt{\phi_i}$（取自 probe 的 r50–r200 平均），再整體縮放到 DDPO 的逐模組範數（Q1-A3），測 bank $Y$。
   - 預測與判讀（數字門檻先定）：用 ≥ 5 個隨機方向的 bank $Y$ 平均，計算 $Y_{rand}/Y_{DDPO}$。
     - 落在 [0.8, 1.25]：與 L4（DDPO = 等向雜訊）一致。
     - \> 1.5：DDPO 位移避開敏感方向。原因可能是 KL 子空間拉力，**也可能**是梯度雜訊本身的非等向，需要 XM 區分：子空間假說預測 XM DDPO 的 $Y$ 會升向 $Y_{rand}$。
@@ -693,4 +696,4 @@ python expr4/math_analysis/real/extract_b3.py --b3 <B3 JSON 目錄> --dg <OUT>/d
 python expr4/math_analysis/q1_gap_uncertainty.py   # 約 35 秒
 python expr4/math_analysis/q1_ladder.py            # 約 20 秒
 ```
-`run_all.py` 已加入 `q1_gap_uncertainty` 與 `q1_ladder`（只讀已 commit 的 `real/data/`；`adam_state_probe.json` 直接複製自實驗室輸出）。pytest 需要同一 commit 的 `temporal_nft/`（Phase 1 的 NFT loss 測試會 import）。
+`run_all.py` 已加入 `q1_gap_uncertainty` 與 `q1_ladder`（只讀已 commit 的 `real/data/`；`adam_state_probe.json` 直接複製自實驗室輸出；它需要實驗室的 state.pt，無法在本機重新產生，約 130 秒、≤ 3 GiB）。pytest 需要同一 commit 的 `temporal_nft/`（Phase 1 的 NFT loss 測試會 import）。

@@ -240,9 +240,16 @@ def main(quick=False):
     # ---------------- L3b: gradient covariance under Adam preconditioning, heterogeneous coordinates (no fit)
     # Per coordinate, the noise-driven AdamW walk is shortened by phi_i = (sqrt(v_i) / (sqrt(v_i) + eps))^2 (eps-dominated
     # or inactive coordinates barely move); with per-coordinate scales taken from the real exp_avg_sq at r50-r200,
-    # the pure-noise prediction is d^2 / d_n^2 = time-average of E_i[phi_i]. Cross-coordinate covariance does not enter
-    # ||dtheta||^2 because AdamW is diagonal. The heterogeneous per-coordinate signal enters through the excess
-    # consistency s2 = (u^2 - b) / (1 - b).
+    # the pure-noise prediction is d^2 / d_n^2 = time-average of E_i[phi_i] / phi_MC, where phi_MC = (1e-6 / (1e-6 + eps))^2
+    # = .980 is the eps shrink already inside c_n (the MC uses gradients of 1e-6; review rev 2, N1). This is a within-run
+    # consistency check of the pure-noise mechanism (v_hat and d come from the same run), not an out-of-sample forecast.
+    # Given the gradient sequences, AdamW is coordinate-wise (global clipping never binds here: max_grad_norm 1.0 against
+    # gradient norms <= .043), so cross-coordinate covariance enters ||dtheta||^2 only through the dynamics, which the
+    # measured per-coordinate scales already contain. Temporal correlation within a coordinate is assumed white.
+    # The pure-noise point prediction of kappa is kappa_0 * E_i[sqrt(phi_i)], kappa_0 = MC consistency / sqrt(phi_MC);
+    # kappa_0 * sqrt(E_i[phi_i]) is only its Jensen envelope (not a bound on the measurement).
+    PHI_MC = (1e-6 / (1e-6 + EPS)) ** 2
+    kappa0 = float(mc["white"]["consistency"]) / math.sqrt(PHI_MC)
     probe_p = DATA / "adam_state_probe.json"
     if probe_p.exists():
         probe = json.load(open(probe_p, encoding="utf-8"))["runs"]
@@ -255,20 +262,37 @@ def main(quick=False):
             if not rr:
                 continue
             phi = [rec[r]["global"]["eps_shrink"] for r in rr]
-            l3b[run] = {"rounds_averaged": [int(r) for r in rr], "pred_d2_over_dn2_pure_noise": float(np.mean(phi)), "measured_d2_over_dn2": out["data"][run]["d2_over_dn2"],
+            g_last = rec[rr[-1]]["global"]
+            l3b[run] = {"rounds_averaged": [int(r) for r in rr],
+                        "pred_d2_over_dn2_uncorrected": float(np.mean(phi)),
+                        "pred_d2_over_dn2_pure_noise": float(np.mean(phi)) / PHI_MC,
+                        "measured_d2_over_dn2": out["data"][run]["d2_over_dn2"],
                         "frac_sqrtv_lt_10eps_r200": rec[rr[-1]]["global"]["frac_sqrtv_lt_10eps"],
                         "frac_abs_u_lt_.01_r200": rec[rr[-1]]["global"]["frac_abs_u_lt_.01"],
                         "kappa_measured_r200": rec[rr[-1]]["global"]["abs_u_mean"],
-                        "kappa_pred_pure_noise_r200": float(mc["white"]["consistency"] * math.sqrt(rec[rr[-1]]["global"]["eps_shrink"])),
+                        "kappa_point_pred_r200": (float(kappa0 * g_last["E_sqrt_phi"]) if "E_sqrt_phi" in g_last else None),
+                        "kappa_jensen_envelope_r200": float(kappa0 * math.sqrt(g_last["eps_shrink"])),
                         "kappa_active_only_r200": rec[rr[-1]]["global"]["abs_u_mean_active"],
                         "s2_excess_active_r200": rec[rr[-1]]["global"]["s2_mean_active"],
                         "modules_mostly_inactive_r200": rec[rr[-1]]["modules_frac_inactive_gt_.5"]}
             l3b[run]["ln_err_d2"] = math.log(l3b[run]["pred_d2_over_dn2_pure_noise"] / l3b[run]["measured_d2_over_dn2"])
+            l3b[run]["ln_err_d2_uncorrected"] = math.log(l3b[run]["pred_d2_over_dn2_uncorrected"] / l3b[run]["measured_d2_over_dn2"])
+            l3b[run]["residual_ratio_measured_over_pred"] = l3b[run]["measured_d2_over_dn2"] / l3b[run]["pred_d2_over_dn2_pure_noise"]
         noise_runs = [r for r in l3b if r.startswith("ddpo") or "V1D" in r]
+        groups = {"ddpo_1.5_5seeds_plus_R04": [r for r in l3b if r.startswith("ddpo")], "V1D": [r for r in l3b if "V1D" in r]}
+        by_group = {}
+        for gname, rs in groups.items():
+            if rs:
+                by_group[gname] = {"runs": rs,
+                                   "mean_abs_ln_err_corrected": float(np.mean([abs(l3b[r]["ln_err_d2"]) for r in rs])),
+                                   "mean_abs_ln_err_uncorrected": float(np.mean([abs(l3b[r]["ln_err_d2_uncorrected"]) for r in rs])),
+                                   "mean_abs_ln_err_white_floor": float(np.mean([abs(math.log(1.0 / l3b[r]["measured_d2_over_dn2"])) for r in rs])),
+                                   "residual_ratio_range": [float(min(l3b[r]["residual_ratio_measured_over_pred"] for r in rs)),
+                                                            float(max(l3b[r]["residual_ratio_measured_over_pred"] for r in rs))]}
         out["rungs"]["L3b_adam_preconditioned_covariance"] = {
             "assumption": "per-coordinate noise scale from the real exp_avg_sq; AdamW diagonal preconditioning with eps; "
                           "pure-noise prediction of d^2/d_n^2 (no fitted constant); targets are parameter-level",
-            "runs": l3b,
+            "phi_MC": PHI_MC, "kappa0": kappa0, "runs": l3b, "by_group": by_group,
             "mean_abs_ln_err_noise_runs": float(np.mean([abs(l3b[r]["ln_err_d2"]) for r in noise_runs])) if noise_runs else None,
             "mean_abs_ln_err_noise_runs_L4_pure_noise": float(np.mean([abs(math.log(1.0 / l3b[r]["measured_d2_over_dn2"])) for r in noise_runs])) if noise_runs else None}
 
@@ -440,10 +464,15 @@ def main(quick=False):
                                             f"{n_test_nft} NFT early-round test rows")
     if "L3b_adam_preconditioned_covariance" in out["rungs"]:
         e = out["rungs"]["L3b_adam_preconditioned_covariance"]
+        bg = e["by_group"]
+        dd, vv = bg.get("ddpo_1.5_5seeds_plus_R04"), bg.get("V1D")
         decisions["L3b_adam_preconditioned_covariance"] = (
-            f"KEPT on its own target (parameter level, no fitted constant): mean |ln err| of d^2/d_n^2 on the "
-            f"noise-dominated runs {e['mean_abs_ln_err_noise_runs_L4_pure_noise']:.3f} (white-noise floor) -> "
-            f"{e['mean_abs_ln_err_noise_runs']:.3f}; does not address Y (needs the Jacobian)")
+            "KEPT on its own target (parameter level, no fitted constant; post hoc, within-run consistency check): "
+            f"mean |ln err| of d^2/d_n^2, 1.5 DDPO (5 seeds + R04) {dd['mean_abs_ln_err_white_floor']:.3f} (white floor) -> "
+            f"{dd['mean_abs_ln_err_corrected']:.3f} (eps-corrected; all over-predicted, residual ratio "
+            f"{dd['residual_ratio_range'][0]:.3f}-{dd['residual_ratio_range'][1]:.3f}); V1D "
+            f"{vv['mean_abs_ln_err_white_floor']:.3f} -> {vv['mean_abs_ln_err_corrected']:.3f} (under-predicted); "
+            "does not address Y (needs the Jacobian)")
     decisions["L4h_heavy_tail_noise"] = "DROPPED: c_n changes <= 6%, test errors unchanged"
     decisions["L6_off_policy"] = "NOT ADDED: no seed-varying observable (not identifiable)"
     out["decisions"] = decisions
