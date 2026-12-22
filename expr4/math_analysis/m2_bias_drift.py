@@ -202,7 +202,12 @@ def part_f() -> dict:
     slope = float(x @ y / (x @ x))
     resid = y - slope * x
     out["dose_ray_s42"] = {"slope_hz_per_m3": slope, "r2_through_origin": float(1 - resid @ resid / (y @ y)),
-                           "max_abs_resid_hz": float(np.max(np.abs(resid)))}
+                           "max_abs_resid_hz": float(np.max(np.abs(resid))), "ratios": (y / x).tolist(),
+                           "caveat": "4 points, one seed (s42); 3 of 4 are c1_s42 + a paired contrast (shared error)"}
+    others = {k: v[0] / v[1] for k, v in REAL_ARMS["1.5"].items() if not k.startswith("dose_") and k != "c1_s42"}
+    out["cross_run_1.5"] = {"ratios": others, "min": min(others.values()), "max": max(others.values())}
+    corr_ci = (-0.67, -0.20)            # P1A:47 CI of the within-prompt corr(M3, centroid)
+    out["implied_sd_centroid_upper_hz_corr_ci"] = [abs(slope) * 0.63 / abs(corr_ci[0]), abs(slope) * 0.63 / abs(corr_ci[1])]
     return {"label": "REAL (numbers from the report tables, file/line in MATH_RESULTS.md) + APPROX (part B, "
                      "first order)", **out}
 

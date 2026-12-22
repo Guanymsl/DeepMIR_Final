@@ -107,12 +107,24 @@ def part_c() -> dict:
     # FAD c-sweep vs f(a1T c): fit x1 = a(c=1) T on the points with 0 < c <= 1 normalised by the weak-c plateau
     weak = np.mean([CSWEEP_FAD[c] - BASE_FAD for c in (1e-4, 1e-3, 1e-2)])
     pts = {c: (CSWEEP_FAD[c] - BASE_FAD) / weak for c in (1e-1, 1.0)}
-    grid = np.logspace(-1, 2, 4000)
+    grid = np.logspace(-2, 2, 8000)
     x1 = {}
     for c, v in pts.items():
         fv = suppress(grid * c)
         x1[c] = float(grid[np.argmin(np.abs(fv - v))])
     x1_range = sorted(x1.values())
+    # alpha uncertainty from the c = 3 point's prompt CI only (SUMMARY:101: +0.051 [+0.029, +0.073])
+    alpha_ci = []
+    for v3 in (0.029, 0.073):
+        y = np.log(np.array([DOSE[c][0] if c != 3.0 else v3 for c in cs]))
+        alpha_ci.append(float(-np.linalg.lstsq(A, y, rcond=None)[0][1]))
+    # c_crit range from the c = .1 point with the run-to-run FAD SD 2.31 at weak c (REPORT:1311)
+    v01 = pts[1e-1]
+    band = [max(v01 - 2.31 / weak, 1e-3), min(v01 + 2.31 / weak, 0.999)]
+    ccrit_noise = []
+    for v in band:
+        xx = float(grid[np.argmin(np.abs(suppress(grid * 0.1) - v))])
+        ccrit_noise.append(1 / xx)
     return {"label": "REAL inputs (report tables, single seed s42 / legacy c-sweep) + fitted APPROX",
             "power_law_alpha": float(alpha), "power_law_pred": pred, "measured": dm3,
             "one_over_c_coef": a1, "one_over_c_pred": pred_1c,
@@ -122,6 +134,9 @@ def part_c() -> dict:
             "csweep_weak_plateau_dFAD": float(weak), "csweep_normalised": pts,
             "x1_aT_at_c1_from_each_point": x1, "tau_c1_rounds_range": [200 / x1_range[1], 200 / x1_range[0]],
             "c_crit_range": [1 / x1_range[1], 1 / x1_range[0]],
+            "alpha_range_c3_ci": sorted(alpha_ci), "c01_normalised_band_fad_sd": band,
+            "c_crit_range_fad_sd": sorted(ccrit_noise),
+            "u600_growth": {"c1": (0.196, 0.294), "c3": (0.051, (0.090, 0.100))},
             "long_run_c1": {"u200": (0.196, 0.464), "u600": (0.294, 0.861),
                             "single_timescale_prediction_u600_over_u200_if_tau_le_20": 1.0}}
 

@@ -313,11 +313,37 @@
     "R2_raw_u100": -488.372
    }
   },
+  "cross_run_1.5": {
+   "max": -592.322,
+   "min": -1027.47,
+   "ratios": {
+    "c1_s43": -885.522,
+    "c1_s44": -611.511,
+    "formal_s43": -748.718,
+    "formal_s44": -592.322,
+    "lr4e-5_weak_s42": -1027.47,
+    "lr4e-5_weak_s43": -891.738,
+    "lr4e-5_weak_s44": -909.091,
+    "u600_c1_s42": -598.639,
+    "u600_c3_s42": -688.889
+   }
+  },
   "dose_ray_s42": {
+   "caveat": "4 points, one seed (s42); 3 of 4 are c1_s42 + a paired contrast (shared error)",
    "max_abs_resid_hz": 1.29593,
    "r2_through_origin": 0.999991,
+   "ratios": [
+    -876.894,
+    -870.968,
+    -872.449,
+    -882.353
+   ],
    "slope_hz_per_m3": -875.148
   },
+  "implied_sd_centroid_upper_hz_corr_ci": [
+   822.901,
+   2756.72
+  ],
   "label": "REAL (numbers from the report tables, file/line in MATH_RESULTS.md) + APPROX (part B, first order)",
   "v1": {
    "implied_sd_centroid_upper_hz": [
@@ -335,5 +361,5 @@
    }
   }
  },
- "seconds": 11.23
+ "seconds": 16.42
 }

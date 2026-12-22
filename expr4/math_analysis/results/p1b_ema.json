@@ -134,13 +134,15 @@
   },
   "ema_weight_on_last_25": 0.222179,
   "ema_weight_on_theta0_and_first_50": 0.605006,
+  "history_weighted_minus_offset_R0": 0.01236,
+  "history_weighted_prediction_R0": 0.02236,
   "label": "REAL (P3E VAL20, single seed s42) + APPROX (linear response in displacement)",
   "linear_ramp_prediction": {
    "R0": 0.045057,
    "R1": 0.0364925,
    "R2": 0.032024
   },
-  "reading": "measured EMA ~0 (CI upper ~.002) < linear prediction .03-.045: response is convex/thresholded in displacement, or raw dM3 grew super-linearly (u75 .040 -> u100 .121); EMA is mostly delayed, not a different direction (Phase 3 ema/raw ratio .21-.24 matches the Adam trajectory model)"
+  "reading": "history-weighted linear response gives about +.02 (+.01 after the -.01 offset) vs measured CI upper ~.002: the gap is small; convex response and super-linear raw growth cannot be told apart"
  },
- "seconds": 2.17
+ "seconds": 12.06
 }

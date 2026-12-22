@@ -1,7 +1,11 @@
 {
  "A_snr": {
-  "label": "THEOREM (formulas; batch-std formula exact as P -> inf) + SIM (n = 200000 batches, r = .3)",
+  "label": "APPROX (small r; group-std formula has a persistent 2-3% MC gap; batch-std exact as P -> inf) + SIM (n = 200000 batches, r = .3)",
   "max_rel_err_P_ge_4": 0.0488729,
+  "mc_ratio_4x4_batch_over_1x4_group": [
+   2.04292,
+   2.12062
+  ],
   "phase3_vs_phase2_snr_ratio_theory": 2.1708,
   "real_label": "REAL (expr4/phase3/tables/training_stability.csv, column adv_e_a2, 9 runs x 50 updates)",
   "real_phase3_E_A2": {
@@ -232,5 +236,5 @@
    }
   ]
  },
- "seconds": 31.44
+ "seconds": 128.67
 }

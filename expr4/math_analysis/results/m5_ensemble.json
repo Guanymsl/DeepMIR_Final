@@ -336,11 +336,11 @@
    "B2_s43": 0.254,
    "B2_s44": 0.618
   },
-  "label": "REAL (report: COMPLETE_RESEARCH_REPORT part 4 §6, §12; FINAL_RESULTS_SUMMARY Q5)",
-  "lpf6k_delta": {
-   "AB_CE": -0.517,
-   "AB_PQ": -0.698,
-   "M3": 0.131
+  "label": "REAL (expr4/phase3/docs/offline_report.md LPF table; COMPLETE_RESEARCH_REPORT §12; FINAL_RESULTS_SUMMARY Q5)",
+  "lpf_delta": {
+   "AB_z_4kHz": -0.698,
+   "AB_z_6kHz": -0.517,
+   "M3_6kHz": 0.131
   },
   "per_clip_lpf_bias_spearman": [
    -0.06,
@@ -348,5 +348,5 @@
    -0.08
   ]
  },
- "seconds": 4.04
+ "seconds": 30.83
 }

@@ -96,12 +96,17 @@ def part_d():
     ema = {"R0": -0.010, "R1": -0.007, "R2": -0.014}
     w = ema_weights(100)
     lin = {a: ramp_ratio(100) * raw[a][100] for a in raw}
+    # history-weighted: raw dM3(s) ~ 0 up to u50, .040 at u75, .121 at u100 (R0; linear interpolation)
+    s_ = np.arange(101)
+    hist = np.interp(s_, [0, 50, 75, 100], [0.0, 0.0, 0.040, 0.121])
+    pred_hist = float(w @ hist)
+    offset = -0.01                        # EMA offset at u5-u25 with ~95% weight on theta_0 (REPORT:258-264)
     return {"label": "REAL (P3E VAL20, single seed s42) + APPROX (linear response in displacement)",
-            "ema_measured": ema, "linear_ramp_prediction": lin, "ema_weight_on_last_25": float(w[76:].sum()),
+            "ema_measured": ema, "linear_ramp_prediction": lin,
+            "history_weighted_prediction_R0": pred_hist, "history_weighted_minus_offset_R0": pred_hist + offset, "ema_weight_on_last_25": float(w[76:].sum()),
             "ema_weight_on_theta0_and_first_50": float(w[:51].sum()),
-            "reading": "measured EMA ~0 (CI upper ~.002) < linear prediction .03-.045: response is convex/thresholded "
-                       "in displacement, or raw dM3 grew super-linearly (u75 .040 -> u100 .121); EMA is mostly delayed, "
-                       "not a different direction (Phase 3 ema/raw ratio .21-.24 matches the Adam trajectory model)"}
+            "reading": "history-weighted linear response gives about +.02 (+.01 after the -.01 offset) vs measured CI "
+                       "upper ~.002: the gap is small; convex response and super-linear raw growth cannot be told apart"}
 
 
 def main(quick=False):

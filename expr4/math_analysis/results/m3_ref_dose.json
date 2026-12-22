@@ -141,9 +141,21 @@
   ]
  },
  "C_real_fit": {
+  "alpha_range_c3_ci": [
+   0.864908,
+   1.27462
+  ],
+  "c01_normalised_band_fad_sd": [
+   0.353523,
+   0.938096
+  ],
   "c_crit_range": [
-   0.0605962,
-   0.105319
+   0.0606175,
+   0.105348
+  ],
+  "c_crit_range_fad_sd": [
+   0.038113,
+   0.773991
   ],
   "csweep_normalised": {
    "0.1": 0.645809,
@@ -201,29 +213,42 @@
    0.0557618
   ],
   "tau_c1_rounds_range": [
-   12.1192,
-   21.0637
+   12.1235,
+   21.0697
   ],
+  "u600_growth": {
+   "c1": [
+    0.196,
+    0.294
+   ],
+   "c3": [
+    0.051,
+    [
+     0.09,
+     0.1
+    ]
+   ]
+  },
   "x1_aT_at_c1_from_each_point": {
-   "0.1": 9.49499,
-   "1.0": 16.5027
+   "0.1": 9.49232,
+   "1.0": 16.4969
   }
  },
  "D_predictions": {
   "label": "PREDICTION (from the fitted APPROX)",
   "xm_nft_c4.428e-3": {
    "tau_long": {
-    "aT_at_c_xm": 0.0420438,
-    "pred_dFAD_vs_weak_plateau": 7.73938,
-    "suppression_f": 0.97927
+    "aT_at_c_xm": 0.042032,
+    "pred_dFAD_vs_weak_plateau": 7.73942,
+    "suppression_f": 0.979275
    },
    "tau_short": {
-    "aT_at_c_xm": 0.0730739,
-    "pred_dFAD_vs_weak_plateau": 7.62136,
-    "suppression_f": 0.964337
+    "aT_at_c_xm": 0.0730482,
+    "pred_dFAD_vs_weak_plateau": 7.62146,
+    "suppression_f": 0.964349
    }
   },
   "xm_rule": "XM NFT at c = 4.428e-3 lies in the free-drift regime: Delta FAD within the weak-reference rerun range (abs FAD >= 13.6 on 5090 D100) and centroid <= 0.6 x Base. Falsified if Delta FAD < +4 (half the weak plateau) with centroid >= 0.8 x Base."
  },
- "seconds": 9.97
+ "seconds": 11.24
 }

@@ -61,7 +61,11 @@ def part_a(quick: bool) -> dict:
     base = real["R0"]["rms_A"]
     for a in real:
         real[a]["ref_strength_vs_R0"] = base / real[a]["rms_A"]
-    return {"label": "THEOREM (formulas; batch-std formula exact as P -> inf) + SIM (n = %d batches, r = .3)" % n,
+    g14 = [q["group_sim"] for q in rows if q["P"] == 1 and q["G"] == 4]
+    b44 = [q["batch_sim"] for q in rows if q["P"] == 4 and q["G"] == 4]
+    return {"label": "APPROX (small r; group-std formula has a persistent 2-3%% MC gap; batch-std exact as P -> inf) "
+                     "+ SIM (n = %d batches, r = .3)" % n,
+            "mc_ratio_4x4_batch_over_1x4_group": [min(b44) / g14[0], max(b44) / g14[0]],
             "rows": rows, "max_rel_err_P_ge_4": max(max(q["rel_err_group"], q["rel_err_batch"]) for q in rows
                                                        if q["P"] >= 4),
             "phase3_vs_phase2_snr_ratio_theory": math.sqrt(4 * 3 / (4 * C.c_G(4) ** 2)),

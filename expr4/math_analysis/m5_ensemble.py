@@ -97,9 +97,9 @@ def part_d(seeds=range(8)):
 
 
 def part_e():
-    return {"label": "REAL (report: COMPLETE_RESEARCH_REPORT part 4 §6, §12; FINAL_RESULTS_SUMMARY Q5)",
+    return {"label": "REAL (expr4/phase3/docs/offline_report.md LPF table; COMPLETE_RESEARCH_REPORT §12; FINAL_RESULTS_SUMMARY Q5)",
             "corr_M3_AB": {"base_pool": 0.29, "all_arms": 0.55, "bon_within_prompt": 0.56},
-            "lpf6k_delta": {"M3": 0.131, "AB_CE": -0.517, "AB_PQ": -0.698},
+            "lpf_delta": {"M3_6kHz": 0.131, "AB_z_6kHz": -0.517, "AB_z_4kHz": -0.698},
             "hack_candidates_AB_delta": {"B2_s43": 0.254, "B2_s44": 0.618},
             "per_clip_lpf_bias_spearman": [-0.06, -0.13, -0.08]}
 
