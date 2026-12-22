@@ -143,6 +143,7 @@ def main():
     ap.add_argument("--manifest", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--families", default="d100,within,test100,val20,valtraj,valround")
+    ap.add_argument("--tag", default="", help="suffix for the output file names (e.g. val)")
     a = ap.parse_args()
     c2, out = Path(a.c2), Path(a.out)
     fams = set(a.families.split(","))
@@ -225,12 +226,12 @@ def main():
             base = (it, "base", None, None, None)
             add(f"val20:{it}:{sb}", "val20", (it, sb, None, None, None), base, prompt_set="VAL", card=card(it, "5090"),
                 key=sb, group=it, label=f"{it} {sb}", seed=mseed.group(1) if mseed else "42",
-                generator="1.5 Base", method="diffusion_nft", base_key=f"{it}/base", arm=marm.group(1) if marm else "")
+                generator="1.5 Base", method="diffusion_nft", base_key=f"{it}/base", reward_arm=marm.group(1) if marm else "")
             if sb.startswith("ema_u") and (it, "raw_u" + sb[5:]) in listings:
                 add(f"val20:{it}:{sb}-vs-raw", "val20", (it, sb, None, None, None), (it, "raw_u" + sb[5:], None, None,
                     None), prompt_set="VAL", card=card(it, "5090"), key=f"{sb}-raw", group=it,
                     label=f"{it} ema-raw u{sb[5:]}", seed=mseed.group(1) if mseed else "42", generator="1.5 Base",
-                    method="diffusion_nft", base_key=f"{it}/raw_u{sb[5:]}", arm=marm.group(1) if marm else "")
+                    method="diffusion_nft", base_key=f"{it}/raw_u{sb[5:]}", reward_arm=marm.group(1) if marm else "")
     if "valtraj" in fams:
         for (it, sb) in sorted(listings):
             mm = re.match(r"^run/val/round_(\d+)(?:/(ema|raw))?/p3$", sb)
@@ -265,7 +266,7 @@ def main():
         bi, bsb, bm, bst, bcf = c["base"]
         ar, br = store.rows(ai, asb, am, ast, acf), store.rows(bi, bsb, bm, bst, bcf)
         lab = {k: c.get(k, "") for k in ("comp_id", "family", "prompt_set", "card", "key", "group", "label", "seed",
-                                         "generator", "method", "base_key", "arm", "round", "variant")}
+                                         "generator", "method", "base_key", "reward_arm", "round", "variant")}
         if not ar or not br:
             wide_rows.append({**lab, "n_prompts": 0, "n_arm_clips": len(ar), "n_base_clips": len(br),
                               "status": "missing arm" if not ar else "missing base"})
@@ -282,18 +283,19 @@ def main():
             lt_rows.append({**lab, **{v: lr_[v]["delta"] for v in LT_VARS if v in lr_},
                             **{f"base_{v}": lr_[v]["base_mean"] for v in LT_VARS if v in lr_}})
     lab_cols = ["comp_id", "family", "prompt_set", "card", "key", "group", "label", "seed", "generator", "method",
-                "base_key", "arm", "round", "variant"]
-    with open(out / "c2_pairs_long.csv", "w", newline="") as f:
+                "base_key", "reward_arm", "round", "variant"]
+    sfx = f"_{a.tag}" if a.tag else ""
+    with open(out / f"c2_pairs_long{sfx}.csv", "w", newline="") as f:
         w = csv.DictWriter(f, lab_cols + ["var", "n", "base_mean", "arm_mean", "delta", "lo", "hi"])
         w.writeheader()
         w.writerows(long_rows)
     wcols = lab_cols + ["n_prompts", "n_arm_clips", "n_base_clips", "status"] + \
         [f"{p}_{v}" for v in variables for p in ("d", "lo", "hi")]
-    with open(out / "c2_pairs_wide.csv", "w", newline="") as f:
+    with open(out / f"c2_pairs_wide{sfx}.csv", "w", newline="") as f:
         w = csv.DictWriter(f, wcols, extrasaction="ignore")
         w.writeheader()
         w.writerows(wide_rows)
-    with open(out / "c2_ltas.csv", "w", newline="") as f:
+    with open(out / f"c2_ltas{sfx}.csv", "w", newline="") as f:
         w = csv.DictWriter(f, lab_cols + LT_VARS + [f"base_{v}" for v in LT_VARS], extrasaction="ignore")
         w.writeheader()
         w.writerows(lt_rows)

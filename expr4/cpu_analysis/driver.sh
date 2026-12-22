@@ -74,8 +74,22 @@ for st in "$@"; do
     features_val) run features_val 12 env OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 "$E4CPU_PY" "$CA/run_features.py" --root "$EXPR4_ROOT" \
                 --clips "$OUT/c2/clips.csv" --out "$OUT/c2/features.csv" --workers 3 --tier 2 ;;
     pairs)    run pairs 8 "$E4CPU_PY" "$CA/pairs.py" --root "$EXPR4_ROOT" --c2 "$OUT/c2" --manifest "$OUT/c1/RUN_MANIFEST.csv" \
-                --out "$OUT/c2" ;;
-    analysis) run analysis 8 "$E4CPU_PY" "$CA/analysis.py" --root "$EXPR4_ROOT" --out "$OUT" ;;
+                --out "$OUT/c2" --families d100,within,test100,val20,valtraj ;;
+    pairs_val) run pairs_val 8 "$E4CPU_PY" "$CA/pairs.py" --root "$EXPR4_ROOT" --c2 "$OUT/c2" \
+                --manifest "$OUT/c1/RUN_MANIFEST.csv" --out "$OUT/c2" --families valround --tag val ;;
+    analysis) run analysis 8 "$E4CPU_PY" "$CA/analysis.py" --root "$EXPR4_ROOT" --out "$OUT" --part main ;;
+    p2)       run p2 8 "$E4CPU_PY" "$CA/analysis.py" --root "$EXPR4_ROOT" --out "$OUT" --part p2 ;;
+    p0a_test_m3) GPU_CAP=5 run p0a_test_m3 24 "${M3ENV[@]}" "$E4CPU_M3PY" "$CA/score_rm.py" --rm m3 \
+                --sources "$OUT/p0a/sources_test100_base.csv" --out "$OUT/p0a/test100_m3.csv" ;;
+    p0a_test_ab) run p0a_test_ab 24 "$E4CPU_PY" "$CA/score_rm.py" --rm audiobox \
+                --sources "$OUT/p0a/sources_test100_base.csv" --out "$OUT/p0a/test100_ab.csv" \
+                --ab-pylib "$(ab_arg EXPR4_AUDIOBOX_PYLIB)" --ab-snapshot "$(ab_arg EXPR4_AUDIOBOX_SNAPSHOT)" ;;
+    sources_test) run sources_test 4 "$E4CPU_PY" "$CA/make_sources.py" --root "$EXPR4_ROOT" --set test100_base \
+                --out "$OUT/p0a/sources_test100_base.csv" ;;
+    p0a_test_feat) run p0a_test_feat 12 "$E4CPU_PY" "$CA/p0a_features.py" --sources "$OUT/p0a/sources_test100_base.csv" \
+                --out "$OUT/p0a/test100_features.csv" ;;
+    p0a_test_fit) run p0a_test_fit 8 "$E4CPU_PY" "$CA/p0a_fit.py" --p0a "$OUT/p0a" --c2 "$OUT/c2" --out "$OUT/p0a" \
+                --set test100 ;;
     p0a_m3)   GPU_CAP=5 run p0a_m3 24 "${M3ENV[@]}" "$E4CPU_M3PY" "$CA/score_rm.py" --rm m3 \
                 --sources "$OUT/p0a/sources_d100_base.csv" --out "$OUT/p0a/d100_m3.csv" ;;
     p0a_ab)   run p0a_ab 24 "$E4CPU_PY" "$CA/score_rm.py" --rm audiobox \
