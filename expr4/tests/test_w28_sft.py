@@ -309,7 +309,13 @@ def test_code_lists_and_types():
     assert R.BACKEND_TYPES[:3] == ("gen_eval", "p3_test", "v1e_calibration") and "v1p3_train" in R.BACKEND_TYPES
     assert "v1e_train" in SFT.GENERATOR_TYPES and "v1p3_train" not in SFT.GENERATOR_TYPES
     assert "ext/sft.py" in R.optional_code(load("SFT_NFT_s42")) and "ext/sft.py" in R.optional_code(load("V1_TEST_R0_s42"))
-    assert R.optional_code(load("W28B_TEST_NFT")) == []
+    assert "ext/sft.py" in R.optional_code(load("LST_V1_R0_s42")) and "ext/sft.py" in R.optional_code(load("CARD_TEST_P3E"))
+    assert R.optional_code(load("W28B_TEST_NFT")) == [] and R.optional_code(load("CARD_TEST_B12")) == []
+    for i in NEW:                                         # what tests/test_p3_evd + test_reg_match skip for wave 28
+        e = load(i)
+        sft = bool(e.get("generator")) or any(str(v).startswith(("sftp3:", "p3e:")) for v in (e.get("baselines") or {}).values()) \
+            or any(str(m).startswith("sftp3:") for g in e.get("grid") or [] for m in g.get("models") or [])
+        assert R.optional_code(e) == (R.SFT_CODE if sft else []), i
     assert R.TRAINER_CODE["train_variant"] == ["ext/train_variant.py"]
 
 

@@ -197,12 +197,21 @@ def p3e_gen_models(exp: dict | None) -> list[str]:
 def optional_code(exp: dict | None) -> list[str]:
     """Extra code files of a train_variant experiment whose overrides (or any variant's) use an opt-in module
     (OPTIONAL_TRAINER_CODE), of a gen_eval experiment with p3:<ID>:<pick> models (P3_GEN_CODE) or with
-    p3e:<ID>:<pick> models (P3E_GEN_CODE, wave 27a); wave 28: any experiment with a top-level `generator` or a
-    p3e: / sftp3: spec among its p3_test baselines / gen_eval models (SFT_CODE); [] for every other experiment."""
-    if exp and (exp.get("generator") or any(str(v).startswith(("sftp3:", "p3e:")) for v in
-                                            (exp.get("baselines") or {}).values() if exp.get("type") == "p3_test")):
-        base = optional_code({k: v for k, v in exp.items() if k != "generator"}) if exp.get("type") == "gen_eval" else []
+    p3e:<ID>:<pick> models (P3E_GEN_CODE, wave 27a); wave 28: plus SFT_CODE for any experiment with a top-level
+    `generator`, a p3e: / sftp3: spec among its p3_test baselines or an sftp3: gen_eval model; [] otherwise."""
+    base = _optional_code_pre28(exp)
+    if not exp:
+        return base
+    sftp3_models = [m for g in exp.get("grid") or [] for m in g.get("models") or []
+                    if str(m).startswith("sftp3:")] if exp.get("type") == "gen_eval" else []
+    loaders = [v for v in (exp.get("baselines") or {}).values()
+               if str(v).startswith(("sftp3:", "p3e:"))] if exp.get("type") == "p3_test" else []
+    if exp.get("generator") or sftp3_models or loaders:
         return base + [f for f in SFT_CODE if f not in base]
+    return base
+
+
+def _optional_code_pre28(exp: dict | None) -> list[str]:
     if p3e_gen_models(exp):
         return list(P3E_GEN_CODE)
     if p3_gen_models(exp):

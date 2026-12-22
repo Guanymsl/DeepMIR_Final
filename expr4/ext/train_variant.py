@@ -707,6 +707,7 @@ class ExtTrainer(T.Trainer):
         self.P = int(cfg["train"]["prompts_per_round"])
         self.ema_cfg = self.x.get("ema")
         self.rw = self.x.get("reward")                              # wave 27b V1E (None: the formal M3 reward)
+        self.dit_pin = (cfg["train"].get("acestep") or {}).get("weights_sha256")   # wave 28 generator override (ext/sft.py)
         self.use_batch_path = self.P > 1 or (self.x.get("advantage") or {}).get("name") == "batch_std"
         if self.rc is not None:
             self.LOG_FIELDS = type(self).LOG_FIELDS + RC_FIELDS     # RC columns only in RC runs
@@ -792,7 +793,7 @@ class ExtTrainer(T.Trainer):
         if ar and ar.get("controller") in AR_V2_CONTROLLERS:        # V2 controllers: record the module (only then)
             f = HERE / "adaptive_ref_v2.py"
             rec[C._code_name(f)] = hashlib.sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
-        if self.cfg["train"]["acestep"].get("weights_sha256") is not None:   # wave 28: the generator override module
+        if getattr(self, "dit_pin", None) is not None:              # wave 28: the generator override module
             f = HERE / "sft.py"
             rec[C._code_name(f)] = hashlib.sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
         if self.x.get("reward") is not None:                        # V1E runs: the reward modules (only then)
