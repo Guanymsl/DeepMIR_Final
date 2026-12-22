@@ -12,6 +12,13 @@ Revision 2 (2026-12-22, before any V1E record): the listening audio is for local
 goes onto the listening website is the user's decision (§5); §3 states exactly how the lane-0 order after V1D works
 (priority, not a dependency). No design value changed.
 
+Revision 3 (2026-12-22, before any V1E record; independent review of wave 27b, blocker B1): no V1E item may depend on a
+v1 DDPO item, directly or through another item. A V1D failure leaves `V1C_STATS_DDPO` without a record, so the earlier
+lane-2 order (`V1E_TEST_s42` after `V1C_STATS_DDPO`) could have stalled the V1E evaluation forever. `V1E_TEST_s42` now
+waits for `V1C_TEST_STATS` and its own training (§7), and the figures of the V1C DDPO statistics are their own item
+(`FIGS_V1D`), so `FIGS_V1C` waits for the NFT statistics only. §7 also lists the two listening-audio items of the same
+wave (1.5 R0 / R2, not V1E) and corrects the EVD-phase memory estimate. No design value changed.
+
 ## 1. Question
 
 Take the v1 NFT formal recipe (ACE-Step v1 3.5B, DiffusionNFT arm A3, c_ref 1e-4). Replace its single reward M3 with the
@@ -69,7 +76,8 @@ it.
   the trained model's own Base, and v1 Base scores come from a different distribution.
 - **Card and time.** The 5090 (lane 0, the V1E training card), at priority 114: ordered after the v1 DDPO items
   (110–113) by priority and before `V1E_smoke` (which needs `V1E_CAL` PASS). The order after V1D is a priority, not a
-  dependency, so that a V1D failure cannot block V1E. The controller keeps up to two jobs per lane in Slurm, so
+  dependency, so that a V1D failure cannot block V1E (rev 3: the same holds for every V1E item, evaluation included,
+  §7). The controller keeps up to two jobs per lane in Slurm, so
   `V1E_CAL` / `V1E_smoke` can take the second slot while a V1D item still waits for its own predecessor (V1D smoke or
   s42); they may therefore run between V1D items, delaying V1D by about their 20–30 min. V1D reads nothing V1E writes,
   so this changes no result. All parameters are fixed here, before any V1E result. The item writes a manifest of its
@@ -181,18 +189,33 @@ therefore uses the same prompt, the same initial weights and the same noise, and
 | `V1E_CAL` | 0 / 5090 | 114 | (priority only: after v1 DDPO 110–113, §3) | 10 / 30 | 40 GB / 6 |
 | `V1E_smoke` (3 rounds, resume test, no EVD; not a result) | 0 / 5090 | 114 | `V1E_CAL` PASS | 10 / 30 | 48 GB / 8 |
 | `V1E_nft_mean_s42`, `_s43`, `_s44` | 0 / 5090 | 115 / 116 / 117 | `V1E_CAL` and `V1E_smoke` PASS | 47 / 105 | 40 GB / 6 |
-| `V1E_TEST_s42` → `_s43` → `_s44` | 2 / ws3 | 21 / 22 / 23 | previous lane-2 item ENDED and own training ENDED | 10 / 30 | 16 GB / 8 |
-| `V1E_TEST_STATS` (CPU) | 2 / ws3 | 24 | `V1E_TEST_s44` ENDED | 10 / 30 | 16 GB / 4 |
+| `V1E_TEST_s42` | 2 / ws3 | 21 | `V1C_TEST_STATS` ENDED and own training ENDED | 10 / 30 | 16 GB / 8 |
+| `V1E_TEST_s43` → `_s44` | 2 / ws3 | 22 / 23 | previous V1E test ENDED and own training ENDED | 10 / 30 | 16 GB / 8 |
+| `V1E_TEST_STATS` (CPU) | 2 / ws3 | 24 | `V1C_TEST_BASE`, `V1C_TEST_s42`–`s44` and `V1E_TEST_s42`–`s44` ENDED | 10 / 30 | 16 GB / 4 |
 
-- **Lane 2.** One GPU job at a time on ws3, kept by the strict ENDED chain. `V1E_TEST_s42` waits for the last wave-27a
-  lane-2 item (`V1C_STATS_DDPO`).
+- **Lane 2 (rev 3).** `V1E_TEST_s42` waits for `V1C_TEST_STATS`, the last lane-2 item that does not depend on v1 DDPO, and
+  for its own training. The V1E chain itself stays strict (s43 after s42, s44 after s43, STATS after all seven tests). One
+  GPU job at a time on ws3 is kept by Slurm: every controller job asks `--gres=gpu:1` and the node has `Gres=gpu:1`.
+  Priorities 17–20 < 21 put the V1C DDPO tests first whenever both are ready; with two jobs per lane in Slurm, a ready
+  V1E test can also take the free slot between two DDPO tests. No V1E item depends on `P2_V1D_*`, `V1C_TEST_DDPO_*` or
+  `V1C_STATS_DDPO`, directly or transitively.
 - **Estimates.**
   - v1 NFT formal measured 42.0–43.5 min on the 5090 (peak RSS 7.2 GB, card 13.1 GB). V1E adds Audiobox scoring of 4 clips
-    per round and one model load. Expected peaks: RSS 8.5–9.5 GB, card 14.5–15.5 GB of 32 GB (the 85 % stop is 27.2 GB).
+    per round and one model load. Expected peaks: training phase RSS 8.5–9.5 GB, card 14.5–15.5 GB of 32 GB (the 85 %
+    stop is 27.2 GB). The training reward stays loaded during the D100 EVD, so the EVD phase is the highest: card up to
+    about 15.8 GB, RSS up to about 11 GiB (rev 3; `V1E_smoke` has no EVD, so this phase is first measured by s42).
   - The calibration is 200 v1 clips plus scoring; v1 Base EVD (100 clips) took 3.5 min on the 5090.
   - Test items: one model × 100 clips, as `V1C_TEST_DDPO_s4X`.
-- **Analysis-only items (no decision).** `FIGS_P3E`, `FIGS_V1C` and `FIGS_V1E` (lane 1, CPU, priority 84) draw PNG + CSV +
-  md summaries from the existing statistics files. They read results only and write only their own folders.
+- **Analysis-only items (no decision).** `FIGS_P3E`, `FIGS_V1C`, `FIGS_V1D` and `FIGS_V1E` (lane 1, CPU, priority 84) draw
+  PNG + CSV + md summaries from the existing statistics files. They read results only and write only their own folders.
+  Each waits only for the statistics it draws: `FIGS_P3E` for `P3E_TEST_STATS_s42`–`s44`, `FIGS_V1C` for
+  `V1C_TEST_STATS`, `FIGS_V1D` for `V1C_STATS_DDPO`, `FIGS_V1E` for `V1E_TEST_STATS` (rev 3: the DDPO figures were split
+  out of `FIGS_V1C`).
+- **Listening audio of the same wave, not V1E (rev 3).** `P3EL_R0_s42_u200` and `P3EL_R2_s42_u200` (lane 2, ws3, priority
+  25, 15 / 45 min, 16 GB / 8) are exact mirrors of `P3EL_R1_s42_u200` (V1C_PREREG §8): ACE-Step 1.5 R0 / R2 seed 42 at
+  u200, EMA (primary) and raw, plus the same-card 1.5 Base, on D100 (which contains the 12 public prompts), CFG 1, 50
+  steps, seed `seed_for("expr4x_gen", pid, k)`. Each waits for `X00_devset` PASS and its own `P3E_*_s42_S5` ENDED. For
+  local listening by the user (no website request); they select nothing and feed no decision.
 
 ## 8. Failure handling
 

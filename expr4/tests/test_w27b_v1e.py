@@ -27,9 +27,11 @@ HERE = Path(__file__).resolve().parent
 EXP = HERE.parent / "ext" / "experiments"
 TRAIN = ["V1E_nft_mean_s42", "V1E_nft_mean_s43", "V1E_nft_mean_s44"]
 TESTS = ["V1E_TEST_s42", "V1E_TEST_s43", "V1E_TEST_s44"]
-FIGS = ["FIGS_P3E", "FIGS_V1C", "FIGS_V1E"]
-NEW = ["V1E_CAL", "V1E_smoke"] + TRAIN + TESTS + ["V1E_TEST_STATS"] + FIGS
-CHAIN = ["V1C_STATS_DDPO"] + TESTS + ["V1E_TEST_STATS"]           # lane 2: after the last wave-27a item
+FIGS = ["FIGS_P3E", "FIGS_V1C", "FIGS_V1D", "FIGS_V1E"]
+P3EL = ["P3EL_R0_s42_u200", "P3EL_R2_s42_u200"]                   # 1.5 R0 / R2 listening audio (mirrors of P3EL_R1)
+NEW = ["V1E_CAL", "V1E_smoke"] + TRAIN + TESTS + ["V1E_TEST_STATS"] + FIGS + P3EL
+CHAIN = ["V1C_TEST_STATS"] + TESTS + ["V1E_TEST_STATS"]           # lane 2 (rev 3): after the last 27a item without V1D
+V1D = ("P2_V1D_", "V1C_TEST_DDPO_", "V1C_STATS_DDPO")              # the v1 DDPO chain (may end with no record)
 FORBIDDEN = ("bach" + "elor1", "icc" + "id")                       # cluster account / host names (split on purpose)
 CAL15 = {"stats": {"m3": {"mean": 0.0, "std": 1.0}, "ce": {"mean": 5.0, "std": 0.5}, "pq": {"mean": 6.0, "std": 0.5},
                    "ab_raw": {"mean": 0.0, "std": 1.0}}, "n": 200, "problems": []}
@@ -74,8 +76,9 @@ def test_v1e_yamls():
     cal = items["V1E_CAL"]
     assert cal["type"] == "v1e_calibration" and cal["backend"] == "acestep_v1" and cal["split"] == "train"
     assert cal["n_prompts"] == V1E.CAL_N and set(cal) <= V1E.CAL_KEYS
-    # lane 2 (ws3): one strict ENDED chain after the last wave-27a lane-2 item, priorities above 27a's (11-20)
-    c27a = R.load_experiment("V1C_STATS_DDPO")["controller"]["priority"]
+    # lane 2 (ws3): the V1E chain after V1C_TEST_STATS (rev 3, not after the V1D chain), priorities above 27a's (11-20)
+    assert max(R.load_experiment(i)["controller"]["priority"] for i in ("V1C_TEST_DDPO_s44", "V1C_STATS_DDPO")) < pr[TESTS[0]]
+    c27a = R.load_experiment("V1C_TEST_STATS")["controller"]["priority"]
     chain_pr = [c27a] + [pr[i] for i in CHAIN[1:]]
     assert chain_pr == sorted(chain_pr) and len(set(chain_pr)) == len(chain_pr)
     for prev, cur in zip(CHAIN, CHAIN[1:]):
@@ -97,6 +100,44 @@ def test_v1e_yamls():
         e = items[f]
         assert e["type"] == "figs_report" and e["controller"]["lane"] == 1 and e["controller"]["priority"] == 84
         assert {s.split("/")[1] for s in e["sources"]} == set(e["controller"]["after_ended"])
+    assert items["FIGS_V1C"]["controller"]["after_ended"] == ["V1C_TEST_STATS"]       # rev 3: DDPO figures split out
+    assert items["FIGS_V1D"]["controller"]["after_ended"] == ["V1C_STATS_DDPO"]
+
+
+def _closure(i, seen=None):
+    """Every experiment id an item waits for (after + after_ended), transitively, over the YAML controller blocks."""
+    seen = set() if seen is None else seen
+    c = (R.load_experiment(i).get("controller") or {}) if (EXP / f"{i}.yaml").is_file() else {}
+    for d in list(c.get("after", [])) + list(c.get("after_ended", [])):
+        if d not in seen:
+            seen.add(d)
+            _closure(d, seen)
+    return seen
+
+
+def test_no_v1e_item_waits_for_v1_ddpo():
+    """Review B1 (rev 3): a v1 DDPO failure leaves V1C_STATS_DDPO without a record (pending forever), so no 27b item but
+    the DDPO figures may depend on that chain, directly or transitively."""
+    for i in NEW:
+        hit = sorted(d for d in _closure(i) if d.startswith(V1D))
+        if i == "FIGS_V1D":
+            assert "V1C_STATS_DDPO" in hit
+        else:
+            assert hit == [], (i, hit)
+    assert "V1C_TEST_STATS" in _closure("V1E_TEST_s42") and "V1E_nft_mean_s42" in _closure("V1E_TEST_s42")
+
+
+def test_p3el_r0_r2_mirror_p3el_r1():
+    """The two 27b listening items are P3EL_R1_s42_u200 (wave 27a) with only the arm, the id and the priority changed."""
+    r1 = R.load_experiment("P3EL_R1_s42_u200")
+    for arm, i in zip(("R0", "R2"), P3EL):
+        want = json.loads(json.dumps(r1).replace("P3E_R1_s42_S5", f"P3E_{arm}_s42_S5"))
+        want["id"], want["controller"]["priority"] = i, 25
+        e = R.load_experiment(i)
+        assert e == want, i
+        assert R.p3e_gen_models(e) == [f"p3e:P3E_{arm}_s42_S5:ema_u200", f"p3e:P3E_{arm}_s42_S5:raw_u200"]
+        assert R.optional_code(e) == R.P3E_GEN_CODE and R.load_experiment(f"P3E_{arm}_s42_S5")["stage"] == "S5"
+        assert e["controller"]["after"] == ["X00_devset"] and e["controller"]["after_ended"] == [f"P3E_{arm}_s42_S5"]
 
 
 def test_v1e_train_yaml_is_v1_nft_formal_plus_reward():

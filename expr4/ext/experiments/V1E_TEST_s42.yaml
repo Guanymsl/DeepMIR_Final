@@ -1,10 +1,13 @@
 # V1E (phase3/docs/V1E_PREREG.md §5, wave 27b): the V1E checkpoint of training seed 42 at round 200 (the only formal V1E
 # checkpoint; trained `lora`, no EMA) on the 100 TEST prompts with the V1C protocol unchanged (backend acestep_v1, CFG 1,
 # 50 steps, 10 s, seed rule formal_test, Phase 3 test evaluator, test refs and calibration of V1C for the descriptive
-# z / R columns), on ws3 (lane 2), the card of the comparators V0 (V1C_TEST_BASE) and F_s42 (V1C_TEST_s42). Strict lane-2
-# chain (one GPU job at a time on ws3): after V1C_STATS_DDPO ENDED; after_ended (not after) on the training item, so this
-# item always ends: p3_eval.ext_state refuses unless the training item is STATUS PASS with a complete round_200 checkpoint
-# trained from its own LoRA init (run_init_seed). Estimate as V1C_TEST_DDPO_s4X: 10, controller.minutes = 3 x estimate.
+# z / R columns), on ws3 (lane 2), the card of the comparators V0 (V1C_TEST_BASE) and F_s42 (V1C_TEST_s42). Lane 2 (prereg
+# rev 3, §7): after V1C_TEST_STATS ENDED (the last lane-2 item that does not depend on v1 DDPO, so a V1D failure cannot
+# block V1E) and after its own training ENDED; one GPU job at a time on ws3 is kept by Slurm (every controller job asks
+# --gres=gpu:1, the node has Gres=gpu:1); priorities 17-20 < 21 put the V1C DDPO tests first when both are ready.
+# after_ended (not after) on the training item, so this item always ends: p3_eval.ext_state refuses unless the training
+# item is STATUS PASS with a complete round_200 checkpoint trained from its own LoRA init (run_init_seed). Estimate as
+# V1C_TEST_DDPO_s4X: 10, controller.minutes = 3 x estimate.
 id: V1E_TEST_s42
 type: p3_test
 backend: acestep_v1
@@ -27,5 +30,5 @@ controller:
   ws2_shared_clap: true
   after: []
   after_ended:
-  - V1C_STATS_DDPO
+  - V1C_TEST_STATS
   - V1E_nft_mean_s42

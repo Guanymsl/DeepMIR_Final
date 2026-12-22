@@ -1,0 +1,22 @@
+# Wave 27b (phase3/docs/V1E_PREREG.md §7, rev 3): analysis-only figures of finished TEST statistics, ACE-Step v1 Base vs
+# DDPO formal (V1C_STATS_DDPO). Own item (named FIGS_V1D, not a prefix-extension of FIGS_V1C, so ORDER matching stays
+# unambiguous); it waits for the DDPO statistics only, so FIGS_V1C does not wait for v1 DDPO.
+# ext/figs27b.py: forest plots (mean paired delta and 95 % CI per record, per reference and metric) + comparisons.csv +
+# FIGURES.md. Reads the listed statistics files only, writes only ext/FIGS_V1D/; selects nothing, no decision. CPU only.
+# Lane 1 (ws2), priority 84, after the statistics item(s) ENDED; a missing source is listed and ends this item FAIL.
+# Estimate 5 (matplotlib, a few dozen PNGs); controller.minutes 15.
+id: FIGS_V1D
+type: figs_report
+question: 'Figures (analysis only): ACE-Step v1 Base vs DDPO formal (V1C DDPO test statistics)'
+sources:
+- ext/V1C_STATS_DDPO/p3_test_stats.json
+minutes_estimate: 5
+controller:
+  lane: 1
+  priority: 84
+  minutes: 15
+  mem_gb: 8
+  cpus: 2
+  after: []
+  after_ended:
+  - V1C_STATS_DDPO
