@@ -39,7 +39,10 @@ readouts. It keeps running when the laptop is off or no Claude session is open. 
 * **(a) pairing audit**: when a watched item (`*STATS*`, `MATRIX_*`, `*_TEST_R0..R3*`, `CARD_TEST_*`, `*_TEST_BASE`)
   changes state or its index / stats files change. Child process. Out: `out/pairing/PAIRING_AUDIT.{json,md}`,
   `history/`, and `out/ALERT_PAIRING.txt` while the verdict is `UNMATCHED_UPDATE` or `UNKNOWN`.
-* **(b) XM scoring**: when an `ext/P2_XM_ddpo_*` item is PASS and the set of PASS / terminal-failed XM items changed
+* **(b) XM scoring**: **off by default** (`E4AUTO_XM_SCORING=1` in `config.env` turns it on). Off, the runner is a
+  pairing-audit / W29-readout tool that makes no Slurm call at all (no sbatch, squeue or scancel): one controller, no
+  second submission system. (If it is switched off while a job of its own is still recorded, that job is only watched
+  until it ends.) When on: when an `ext/P2_XM_ddpo_*` item is PASS and the set of PASS / terminal-failed XM items changed
   (other state changes, e.g. WAITING -> RUNNING or a newly listed unfinished item, do not count). Runs
   `expr4/math_analysis/xm_score.py --root <EXPR4_ROOT> --out ... [--formal-check]` from the code copy as one CPU-only
   Slurm job (`e4auto-xm`). Skips, with the reason in `INDEX.json`, when: the scorer is absent, lacks `--root / --out`,
@@ -87,11 +90,16 @@ readouts. It keeps running when the laptop is off or no Claude session is open. 
   submissions.)
 * Bounded: at most 6 submissions per input hash (every sbatch counts, whatever its outcome) and 3 failed runs (no
   receipt, or any rc other than 0 / 98, including the RSS guard's 97); then BLOCKED until the inputs change or the
-  operator touches `<SHARED>/expr4_auto/RETRY_XM` (clears the counters of the current inputs once). Transient outcomes
+  operator touches `<SHARED>/expr4_auto/RETRY_XM` (clears the counters of the current inputs once, and only after the
+  file was removed; a RETRY_XM that cannot be removed, e.g. a directory, BLOCKS instead). Transient outcomes
   (guard rc 98 = node memory low at start, still pending, yielded, sbatch failure) back off for poll x 2^min(n, 4).
   Leftovers are pruned: newest 3 `out/xm/*.tmp` dirs, newest 20 job scripts and 20 slurm logs.
-* Loop: a tick that raises (e.g. ESTALE / EIO on the share) is logged with heartbeat phase `error` and the loop goes
-  on; 12 failed ticks in a row end it (phase `failed`). The pairing audit is deferred while the login node's
+* Fail safe while our job is queued: a pending job (or squeue line) that does not parse, a node Gres that does not
+  parse, or 2 failed Slurm checks in a row cancel our job (transient). Before running, the job re-checks the scorer
+  against the pin (rc 96 = not run). Under HOLD a recorded job is still watched (yield / collect); when the loop ends
+  (DONE, `E4AUTO_UNTIL`, `stop`, give-up) it cancels its own job, since nobody would watch it.
+* Loop: the poll is at least 60 s. A tick that raises (e.g. ESTALE / EIO on the share) is logged with heartbeat phase
+  `error` and the loop goes on; 12 failed ticks in a row end it (phase `failed`). The pairing audit is deferred while the login node's
   MemAvailable < 25 % of MemTotal, and its child runs with a 2 GiB address-space limit.
 * Never touches the experiment controller, its files or crontab lines, or any job but its own. It holds no list of
   controller lanes or nodes, so a lane added later (for example a fourth GPU node) needs no change here.
@@ -111,7 +119,8 @@ readouts. It keeps running when the laptop is off or no Claude session is open. 
    the build refuses a scorer or pre-registration that differs from the pins in runner.py)
 2. copy the bundle to `<SHARED>/expr4_auto/incoming/` (through ssh, not the login node's home or /tmp).
 3. on the login node: `E4AUTO_BASE=<SHARED>/expr4_auto bash -s -- <bundle> < expr4/auto/deploy_unpack.sh`
-4. write `<SHARED>/expr4_auto/config.env` from `config.env.example` (set `E4AUTO_NODE`).
+4. write `<SHARED>/expr4_auto/config.env` from `config.env.example` (as is = pairing audit + W29 readout only; for XM
+   scoring set `E4AUTO_XM_SCORING=1` and `E4AUTO_NODE`).
 5. `bash <SHARED>/expr4_auto/code/expr4/auto/expr4_auto.sh start`, then `... status` after a minute.
 6. optional, persistent: `bash .../install_cron.sh` (dry run), then `--yes` if the operator decides to.
 

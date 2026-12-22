@@ -98,7 +98,8 @@ class RunnerBase(unittest.TestCase):
         self.slurm = FakeSlurm()
         self.now = [1_800_000_000.0]
         self.env = {"E4AUTO_BASE": str(self.base), "EXPR4_ROOT": str(self.t.root), "E4AUTO_REQUIRE_MANIFEST": "0",
-                    "E4AUTO_UNTIL": "2099-01-01T00:00:00Z", "E4AUTO_POLL_S": "600"}
+                    "E4AUTO_UNTIL": "2099-01-01T00:00:00Z", "E4AUTO_POLL_S": "600",
+                    "E4AUTO_XM_SCORING": "1"}
         self._pin = (RN.XM_PREREG_SHA256, RN.XM_SCORER_SHA256)
 
     def tearDown(self):

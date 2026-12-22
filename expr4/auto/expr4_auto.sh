@@ -2,7 +2,8 @@
 # expr4_auto control script (login node). Usage:
 #   expr4_auto.sh start     start the polling loop detached (setsid + nohup, nice 19) unless one already runs
 #   expr4_auto.sh ensure    same as start, quiet; for the optional cron lines (install_cron.sh)
-#   expr4_auto.sh stop      SIGTERM the loop started on this host (it finishes the current step first)
+#   expr4_auto.sh stop      SIGTERM the loop started on this host (it finishes the current step first and cancels its
+#                           own XM job, if one is queued)
 #   expr4_auto.sh restart   stop, wait for the lock, start (after a code redeploy)
 #   expr4_auto.sh tick      one pass in the foreground (takes the same lock)
 #   expr4_auto.sh status    heartbeat age + task states (no lock)
@@ -63,5 +64,5 @@ case "${1:-status}" in
            start; exit $? ;;
   tick)    "$PY" -B "$HERE/runner.py" tick ;;
   status)  "$PY" -B "$HERE/runner.py" status ;;
-  *) sed -n '2,14p' "$0"; exit 2 ;;
+  *) sed -n '2,15p' "$0"; exit 2 ;;
 esac
