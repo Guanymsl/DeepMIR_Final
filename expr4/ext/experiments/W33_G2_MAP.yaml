@@ -16,8 +16,9 @@ conditions:
 - scale050
 - scale075
 - scale025
+- scale0125
 expected:
-  folders: 27
+  folders: 30
 minutes_estimate: 2
 requires_pass:
 - W33_G2_CTL_s42

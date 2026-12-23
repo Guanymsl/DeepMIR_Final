@@ -8,13 +8,17 @@ Item types (ext/run_ext.HANDLERS):
 Conditions (50 steps, t_k = 1 - k/50):
   base                 the Base model (B = 0) through the stock path, no hook
   full | none | lowXX | highXX      ext/lora_gate.LoraGate, refresh="always"
-  scaleXXX             all steps, LoRA output x 0.XX: every lora_B tensor of the state is multiplied (B A x is linear in B);
+  scale0XX | scale0XXX all steps, LoRA output x 0.XX(X): every lora_B tensor of the state is multiplied (B A x is linear in B);
                        policy.use_state restores the previous tensors exactly; runs through the `full` gate for the counts.
                        The state that is PASSED IN is scaled: policy.generate(caption, seed, state) overwrites the live
                        parameters with it, so scaling the live parameters before the call would have no effect
 Every hooked clip checks, at its first decoder call, that the live LoRA parameters are the intended (scaled) state, and the
 manifest records the sha256 of that state (lora_state_sha256).
-ext/lora_gate.py is a byte copy of the reference implementation of the spec's author (sha256 in REFERENCE_SHA256).
+The checkpoints are pinned: an item names the sha256 of every checkpoint state it uses (checkpoint_sha256, taken from the
+evaluations that already exist) and stops before the first clip if the state on disk is another one.
+Every clip record names its condition and the sha256 of lora_gate.py and this file; an attempt that finds clips of another
+condition or code stops (gen.gen_set compares seed, caption, checkpoint and wav, but does not know about conditions).
+ext/lora_gate.py is a byte copy of the reference implementation of the spec's author (REFERENCE_SHA256, compared at run time).
 Nothing here is imported by an existing item type: gen.py / score.py / train_variant.py are used unchanged.
 """
 from __future__ import annotations
@@ -24,6 +28,7 @@ import os
 import re
 import time
 from contextlib import contextmanager
+from itertools import combinations
 from pathlib import Path
 
 import numpy as np
@@ -36,23 +41,74 @@ REFERENCE_SHA256 = "7e6ff39d91213226a88d08c24d76b12170ecb941f1bd46705410e3d8e0bb
 STEPS = 50
 GATE_FIELDS = ["gate_calls", "on_calls", "cache_refreshes", "t_on_max", "t_on_min", "t_dev_max"]
 STATE_FIELD = "lora_state_sha256"                # sha256 of the adapter state a clip really ran with (after scaling)
+CODE_FIELD = "gate_code_sha256"                 # sha256 of the code that made the clip (code_identity)
 T_TOL = 0.004                                   # bf16 rounding of t in (0, 1] is at most 2^-9 = 0.00195
 LORA_NAME = re.compile(r"^decoder\.(?:[\w]+\.)*?layers\.\d+\.(self_attn|cross_attn)\.([qkvo])_proj\.lora_[AB](\.|$)")
-SCALE = re.compile(r"^scale(\d{3})$")
+SCALE = re.compile(r"^scale0(\d\d|\d\d[1-9])$")  # the digits after the leading 0 are decimals; one name per number
+# Steps with the LoRA on, largest and smallest t of them. Written by hand from the table in the preregistration (section 3) and
+# deliberately NOT computed with lora_gate.gate_steps(): the gate itself uses that function, so a mistake there would agree.
+EXPECTED_ON = {"none": (0, None, None),
+               "full": (50, 1.00, 0.02),       # k = 0..49
+               "low04": (20, 0.40, 0.02),      # k >= 30
+               "low06": (30, 0.60, 0.02),      # k >= 20
+               "low08": (40, 0.80, 0.02),      # k >= 10
+               "high06": (20, 1.00, 0.62)}     # k < 20
+S7_SCALES = ("scale025", "scale050", "scale075")
+S7_DIFFERENT = 1e-2                             # spec 2.3: relative rms from which two clips count as different
 
 
 # ------------------------------------------------------------------------------------------------------ conditions
-def parse_condition(name: str, steps: int = STEPS) -> dict:
+def parse_condition(name: str) -> dict:
     """{"name", "gate" (None = no hook), "scale", "on_steps"} of a condition name; unknown names raise."""
     if name == "base":
         return {"name": name, "gate": None, "scale": 1.0, "on_steps": 0}
     m = SCALE.match(name)
     if m:
-        s = int(m.group(1)) / 100.0
+        s = float("0." + m.group(1))
         if not 0 < s < 1:
             raise ValueError(f"condition {name!r}: the scale must be between 0 and 1")
-        return {"name": name, "gate": "full", "scale": s, "on_steps": steps}
-    return {"name": name, "gate": name, "scale": 1.0, "on_steps": len(LG.gate_steps(name, steps))}
+        return {"name": name, "gate": "full", "scale": s, "on_steps": EXPECTED_ON["full"][0]}
+    if name not in EXPECTED_ON:
+        raise ValueError(f"unknown condition {name!r} (base | {' | '.join(EXPECTED_ON)} | scale0XX | scale0XXX)")
+    return {"name": name, "gate": name, "scale": 1.0, "on_steps": EXPECTED_ON[name][0]}
+
+
+def gate_problems(name: str, rec: dict, refreshes: int = STEPS) -> list[str]:
+    """The fields of a clip's gate record that differ from EXPECTED_ON (S3). k = 19 / 20 is seen by both the number of active
+    steps and the t of the first / last active step (one step is 0.02, the tolerance 0.004)."""
+    gate = parse_condition(name)["gate"]
+    on, hi, lo = EXPECTED_ON[gate] if gate is not None else (0, None, None)
+    calls = STEPS if gate is not None else 0
+    want = {"gate_calls": calls, "on_calls": on, "cache_refreshes": refreshes if calls else 0}
+    bad = [f for f, v in want.items() if int(rec[f]) != v]
+    for f, v in (("t_on_max", hi), ("t_on_min", lo)):
+        empty = rec[f] in ("", None)
+        if not (empty if v is None else not empty and abs(float(rec[f]) - v) <= T_TOL):
+            bad.append(f)
+    return bad
+
+
+def assert_reference_gate() -> None:
+    sha = C.sha256_file(Path(LG.__file__))
+    if sha != REFERENCE_SHA256:
+        raise RuntimeError(f"ext/lora_gate.py has sha256 {sha}, not the pinned reference {REFERENCE_SHA256}")
+
+
+def code_identity() -> str:
+    """The code that decides under which condition a clip is made."""
+    return f"lora_gate.py:{C.sha256_file(Path(LG.__file__))} w33.py:{C.sha256_file(Path(__file__))}"
+
+
+def pinned_state(cfg: dict, exp: dict, spec: str, policy) -> dict:
+    """gen.resolve_model() of a checkpoint whose state sha256 is the one written in the item; anything else raises."""
+    from ext import gen as G
+    pin = str((exp.get("checkpoint_sha256") or {}).get(spec))
+    if not re.fullmatch(r"[0-9a-f]{64}", pin):
+        raise RuntimeError(f"{spec}: the item names no expected state sha256 (checkpoint_sha256)")
+    mdl = G.resolve_model(cfg, spec, policy)
+    if mdl["state_sha256"] != pin:
+        raise RuntimeError(f"{spec}: the checkpoint state has sha256 {mdl['state_sha256']}, the item expects {pin}")
+    return mdl
 
 
 def scaled_state(state: dict, scale: float) -> dict:
@@ -71,15 +127,21 @@ def scale_facts(state: dict, scaled: dict, scale: float) -> dict:
     return {"lambda": float(scale), "lora_A_identical": same_a, "lora_B_norm_ratio": norm(scaled) / max(norm(state), 1e-300)}
 
 
+def scale_ok(f: dict) -> bool:
+    return bool(f["lora_A_identical"]) and abs(f["lora_B_norm_ratio"] / f["lambda"] - 1) <= 1e-5
+
+
 def s7_verdicts(s7: dict) -> dict:
     """The S7 decision of spec v2.2 section 2.3 from the recorded numbers: {check name: bool}."""
     pairs, need = s7["pairs"], s7["different_prompts_needed"]
+    all_pairs = {f"{a}|{b}" for a, b in combinations([*s7["scales"], "full"], 2)}               # 3 scales: 6 pairs, 4 scales: 10
     return {
         "S7_lambda0_equals_base": all(x <= s7["same_tolerance"] for x in s7["lambda0_vs_base"]),
         "S7_lambda1_equals_full": all(x <= s7["same_tolerance"] for x in s7["lambda1_vs_full"]),
-        "S7_scales_differ": len(pairs) == 6 and all(sum(x >= s7["different_from"] for x in v) >= need for v in pairs.values()),
-        "S7_scaled_states": len(s7["states"]) == 3 and all(
-            f["lora_A_identical"] and abs(f["lora_B_norm_ratio"] / f["lambda"] - 1) <= 1e-5 for f in s7["states"].values())}
+        "S7_same_limit_below_different_limit": s7["same_tolerance"] < s7["different_from"],     # a noisy card must not blur (i)-(iii)
+        "S7_scales_differ": len(s7["scales"]) >= 3 and set(pairs) == all_pairs and all(
+            sum(x >= s7["different_from"] for x in v) >= need for v in pairs.values()),
+        "S7_scaled_states": set(s7["states"]) == set(s7["scales"]) and all(scale_ok(f) for f in s7["states"].values())}
 
 
 def gate_record(gate, ts) -> dict:
@@ -110,10 +172,10 @@ def assert_live_state(policy, state: dict) -> None:
 
 
 @contextmanager
-def condition(policy, name: str, *, steps: int = STEPS, refresh: str = "always", sink=None, gate_factory=None):
+def condition(policy, name: str, *, refresh: str = "always", sink=None, gate_factory=None):
     """Run policy.generate(caption, seed, state) under a condition. sink(seed, record) is called after every clip
     (before the wav is written). On exit the stock generate is back, the hook is gone and the adapters are enabled."""
-    spec = parse_condition(name, steps)
+    spec = parse_condition(name)
     if "generate" in vars(policy):
         raise RuntimeError("policy.generate is already wrapped (nested conditions are not supported)")
     stock = policy.generate
@@ -121,7 +183,7 @@ def condition(policy, name: str, *, steps: int = STEPS, refresh: str = "always",
     if spec["gate"] is not None:
         assert_lora_in_decoder(policy)
         make = gate_factory or LG.LoraGate
-        gate = make(policy.model.decoder, policy.lora_toggles(), LG.gate_steps(spec["gate"], steps), steps, refresh=refresh)
+        gate = make(policy.model.decoder, policy.lora_toggles(), LG.gate_steps(spec["gate"], STEPS), STEPS, refresh=refresh)
 
     memo: dict = {}                                     # the states of one arm are the same object for every clip
 
@@ -174,8 +236,8 @@ def _npz_atomic(p: Path, **arrays) -> None:
     os.replace(tmp, p)
 
 
-def latent_sink(policy, cfg, folder: Path, seeds: dict):
-    """sink: folder/<prompt_id>_k<k>.npz with the final latent (float16) and the gate record of that clip."""
+def latent_sink(policy, folder: Path, seeds: dict, cond: str, code: str):
+    """sink: folder/<prompt_id>_k<k>.npz with the final latent (float16), the gate record, the condition and the code of that clip."""
     def sink(seed, rec):
         pid, k = seeds[seed]
         lat = policy.last_clean
@@ -186,7 +248,7 @@ def latent_sink(policy, cfg, folder: Path, seeds: dict):
             raise RuntimeError("non-finite final latent")
         _npz_atomic(folder / f"{pid}_k{k}.npz", latent=lat.astype(np.float16), seed=np.int64(seed),
                     **{f: np.array("" if rec[f] == "" else float(rec[f])) for f in GATE_FIELDS},
-                    **{STATE_FIELD: np.array(rec[STATE_FIELD])})
+                    **{STATE_FIELD: np.array(rec[STATE_FIELD]), "condition": np.array(cond), CODE_FIELD: np.array(code)})
     return sink
 
 
@@ -195,8 +257,27 @@ def read_latent(p: Path) -> tuple[np.ndarray, int, dict]:
         rec = {f: ("" if z[f].dtype.kind == "U" else float(z[f])) for f in GATE_FIELDS}
         for f in ("gate_calls", "on_calls", "cache_refreshes"):
             rec[f] = int(rec[f])
-        rec[STATE_FIELD] = str(z[STATE_FIELD])
+        rec.update({f: str(z[f]) if f in z.files else None for f in (STATE_FIELD, "condition", CODE_FIELD)})
         return z["latent"], int(z["seed"]), rec
+
+
+def assert_same_origin(p: Path, rec: dict, cond: str, code: str) -> None:
+    for f, want in (("condition", cond), (CODE_FIELD, code)):
+        if rec[f] != want:
+            raise RuntimeError(f"{p.parent.parent.name}/{p.name}: this clip was made with {f} {rec[f]!r}, the item now asks for {want!r}. "
+                               "It is neither reused nor overwritten; a person has to move the old clips away")
+
+
+def check_previous(d: Path, cond: str, code: str) -> int:
+    """Before anything is generated: every clip that an earlier attempt left in this arm has a record of the same condition and
+    the same code. Raises otherwise. Returns the number of records."""
+    recs = {p.stem: p for p in sorted((d / "latents").glob("*.npz")) if not p.name.endswith(".tmp.npz")}      # .tmp = killed write
+    for p in recs.values():
+        assert_same_origin(p, read_latent(p)[2], cond, code)
+    for r in C.read_csv(d / "manifest.csv") if (d / "manifest.csv").is_file() else []:
+        if f"{r['prompt_id']}_k{int(r['k'])}" not in recs:
+            raise RuntimeError(f"{d.name}: no latent / gate record for {r['prompt_id']} k{r['k']}, which an earlier attempt finished")
+    return len(recs)
 
 
 # ------------------------------------------------------------------------------------------------------ evaluation item
@@ -220,11 +301,51 @@ def arm_label(arm: dict) -> str:
     return "base" if arm["model"] == "base" else f"{arm['model']}@{arm['condition']}"
 
 
+def scaled_arms(arms: list[dict], states: dict) -> dict:
+    """S7 (iv) for every scale arm, on the state that condition() will apply. Raises before anything is generated."""
+    facts = {}
+    for a in arms:
+        if a["spec"]["scale"] != 1.0:
+            st = states[a["model"]]
+            facts[a["name"]] = f = scale_facts(st, scaled_state(st, a["spec"]["scale"]), a["spec"]["scale"])
+            if not scale_ok(f):
+                raise RuntimeError(f"{a['name']}: the scaled state is wrong: {f}")
+    return facts
+
+
+def s7_audio(cfg: dict, s: dict, arms: list[dict], per_arm: dict, dev: list[dict]) -> dict:
+    """S7 (iii) from the clips of this item: s = {arm, against, prompts, limit, record_vs}. Relative rms of the difference between the
+    clips of `arm` and of each arm in `against` (denominator: the latter, which must have the larger scale), first `prompts` prompts.
+    limit true: >= S7_DIFFERENT on at least 9 of 10 prompts for every pair; false: recorded. The same file twice always fails.
+    record_vs: the Base arm of the same item; its numbers (denominator: Base) never decide anything, a tiny effect is a result."""
+    import torch
+    from ext import score as S
+    scale = {a["name"]: a["spec"]["scale"] for a in arms}
+    if (set(s) != {"arm", "against", "prompts", "limit", "record_vs"} or not s["against"] or any(scale[b] <= scale[s["arm"]] for b in s["against"])
+            or {a["name"]: a["condition"] for a in arms}.get(s["record_vs"]) != "base" or s["record_vs"] in s["against"]):
+        raise ValueError(f"s7_audio: {s}")
+    ids = [r["sample_id"] for r in dev[:int(s["prompts"])]]
+    rows = {n: {r["prompt_id"]: r for r in per_arm[n] if int(r["k"]) == 0} for n in [s["arm"], *s["against"], s["record_vs"]]}
+    wave = lambda r: torch.from_numpy(S.load_wave(C.root(cfg) / r["path"])[0])                                      # noqa: E731
+    first, need, pairs, same = {i: wave(rows[s["arm"]][i]) for i in ids}, math.ceil(0.9 * len(ids) - 1e-9), {}, []
+    for b in s["against"]:
+        pairs[f"{s['arm']}|{b}"] = [rel_rms(first[i], wave(rows[b][i])) for i in ids]
+        same += [f"{b}:{i}" for i in ids if rows[b][i]["sha256"] == rows[s["arm"]][i]["sha256"]]
+    apart = {n: sum(x >= S7_DIFFERENT for x in v) for n, v in pairs.items()}
+    own = [rel_rms(first[i], wave(rows[s["record_vs"]][i])) for i in ids]
+    return {"record_only_vs_own_base": {"pair": f"{s['arm']}|{s['record_vs']}", "relative_rms": own, "threshold": S7_DIFFERENT,
+                                        "prompts_at_or_above_threshold": sum(x >= S7_DIFFERENT for x in own), "prompts": len(ids)},
+            "pairs": pairs, "different_from": S7_DIFFERENT, "different_prompts": apart, "different_prompts_needed": need,
+            "limit": bool(s["limit"]), "same_file": same, "ok": not same and (not s["limit"] or all(n >= need for n in apart.values()))}
+
+
 def run_eval(cfg: dict, exp: dict, out: Path, log, policy=None) -> dict:
     from ext import devset as DV
     from ext import gen as G
     from ext import score as S
     out = Path(out)
+    assert_reference_gate()
+    code = code_identity()
     paths = exp.get("_dev_paths") or DV.dev_paths(cfg)
     dev = limit_rows(cfg, DV.load_dev(paths), exp.get("prompts"))
     arms, ks = _arms(exp), [int(k) for k in exp.get("k", [0])]
@@ -237,7 +358,15 @@ def run_eval(cfg: dict, exp: dict, out: Path, log, policy=None) -> dict:
     if want and want.lower() not in str(gpu).lower():
         raise RuntimeError(f"this item needs a {want} card, got {gpu!r}")
     sha0, columns = policy.lora_sha256(), G.MANIFEST + ["condition", "lora_scale", "checkpoint_spec"] + GATE_FIELDS + [
-        STATE_FIELD, "latent_path", "latent_sha256"]
+        STATE_FIELD, CODE_FIELD, "latent_path", "latent_sha256"]
+    models, pins = {a["model"] for a in arms} - {"base"}, exp.get("checkpoint_sha256") or {}
+    if set(pins) - models:
+        raise ValueError(f"checkpoint_sha256 names checkpoints that no arm uses: {sorted(set(pins) - models)}")
+    s7_facts = scaled_arms(arms, {m: pinned_state(cfg, exp, m, policy)["state"] for m in sorted(models)})
+    states = {**pins, "base": G.resolve_model(cfg, "base", policy)["state_sha256"]}                # what every manifest row must name
+    old = {a["name"]: check_previous(out / "gen" / a["name"], a["condition"], code) for a in arms}
+    if any(old.values()):
+        log(f"clips of an earlier attempt, same condition and code: {old}")
     combined, per_arm = [], {}
     for arm in arms:
         d = out / "gen" / arm["name"]
@@ -248,7 +377,7 @@ def run_eval(cfg: dict, exp: dict, out: Path, log, policy=None) -> dict:
             raise RuntimeError("two clips share a generation seed")
         log(f"arm {arm['name']}: {arm['model']} under {arm['condition']}, {len(items)} clips")
         lat = d / "latents"
-        with condition(policy, arm["condition"], sink=latent_sink(policy, cfg, lat, seeds)):
+        with condition(policy, arm["condition"], sink=latent_sink(policy, lat, seeds, arm["condition"], code)):
             man = G.gen_set(cfg, items, d, policy=policy, log=log)
         rows, stack, keys = G.manifest_rows(man, items), [], []
         for r in rows:
@@ -258,9 +387,10 @@ def run_eval(cfg: dict, exp: dict, out: Path, log, policy=None) -> dict:
             z, seed, rec = read_latent(p)
             if seed != int(r["seed"]):
                 raise RuntimeError(f"{p.name}: seed {seed}, manifest {r['seed']}")
+            assert_same_origin(p, rec, arm["condition"], code)
             stack.append(z)
             keys.append(f"{r['prompt_id']}|k{int(r['k'])}")
-            r.update(rec, condition=arm["condition"], lora_scale=arm["spec"]["scale"], checkpoint_spec=arm["model"],
+            r.update(rec, lora_scale=arm["spec"]["scale"], checkpoint_spec=arm["model"],
                      model=arm_label(arm), latent_path=C.rel(cfg, p), latent_sha256=C.sha256_file(p))
         e = out / "evd" / arm["name"]
         e.mkdir(parents=True, exist_ok=True)
@@ -270,21 +400,24 @@ def run_eval(cfg: dict, exp: dict, out: Path, log, policy=None) -> dict:
         combined += rows
     man = out / "manifest.csv"
     C.write_csv(man, combined, columns)
-    checks = {"gpu": gpu, "arms": {}}
+    checks = {"gpu": gpu, "gate_code_sha256": code, "arms": {}, "S7_scaled_states": s7_facts}
     for arm in arms:
-        rows, hooked = per_arm[arm["name"]], arm["spec"]["gate"] is not None
-        bad = [r["prompt_id"] for r in rows if not G.dit_ok(r) or int(r["on_calls"]) != (arm["spec"]["on_steps"] if hooked else 0)
-               or int(r["gate_calls"]) != (STEPS if hooked else 0) or int(r["cache_refreshes"]) != (STEPS if hooked else 0)]
+        rows = per_arm[arm["name"]]
+        bad = [r["prompt_id"] for r in rows if not G.dit_ok(r) or gate_problems(arm["condition"], r)]
         checks["arms"][arm["name"]] = {"clips": len(rows), "bad": bad[:5], "on_steps": arm["spec"]["on_steps"],
                                        "state_sha256": sorted({r["checkpoint_sha256"] for r in rows}),
                                        "applied_state_sha256": sorted({r[STATE_FIELD] for r in rows})}
-        check(failed, f"S3_{arm['name']}", rows and not bad and len({r["checkpoint_sha256"] for r in rows}) == 1
+        check(failed, f"S3_{arm['name']}", rows and not bad and {r["checkpoint_sha256"] for r in rows} == {states[arm["model"]]}
               and len({r[STATE_FIELD] for r in rows}) == 1)
     by_state: dict = {}                                 # one applied state per (checkpoint, scale), a different one per scale
     for arm in arms:
         by_state.setdefault((arm["model"], arm["spec"]["scale"]), set()).update(r[STATE_FIELD] for r in per_arm[arm["name"]])
     shas = [x for v in by_state.values() for x in v]
     check(failed, "S7_applied_states", all(len(v) == 1 for v in by_state.values()) and len(set(shas)) == len(shas))
+    if exp.get("s7_audio"):
+        checks["S7_audio"] = s7_audio(cfg, exp["s7_audio"], arms, per_arm, dev)
+        log(f"S7 {checks['S7_audio']}")
+        check(failed, "S7_audio_differs", checks["S7_audio"]["ok"])
     check(failed, "adapter_state_restored", policy.lora_sha256() == sha0)
     outputs = [man] + [out / "evd" / a["name"] / f for a in arms for f in ("manifest.csv", "latents.npz")]
     if scored:
@@ -295,6 +428,7 @@ def run_eval(cfg: dict, exp: dict, out: Path, log, policy=None) -> dict:
         s4 = exp.get("s4")
         if s4 and not (len(dev) < 100):
             checks["S4"] = run_s4(cfg, exp, out, s4)
+            log(f"S4 {checks['S4']}")
             check(failed, "S4_full_vs_existing", checks["S4"]["ok"])
         elif s4:
             notes.append("S4 skipped: limited prompts")
@@ -364,7 +498,7 @@ def run_s4(cfg: dict, exp: dict, out: Path, s4: dict) -> dict:
     return info
 
 
-# ------------------------------------------------------------------------------------------------------ S0-S6
+# ------------------------------------------------------------------------------------------------------ S0-S7
 class Capture:
     """Forward hook on the decoder: at the grid steps `at`, the input latent, timestep and output of the sampler's call,
     plus (every call) whether the decoder returned the cache object it was given."""
@@ -440,11 +574,17 @@ def velocity_gap(policy, cap: Capture, state: dict, on_steps, cond) -> dict:
 
 
 def run_checks(cfg: dict, exp: dict, out: Path, log, policy=None) -> dict:
-    """S0-S7 (spec 2.3). exp: checkpoint, prompts (10), s6_steps [20, 30], s6_tol (relative RMS), gpu_contains."""
+    """S0-S7 (spec 2.3). exp: checkpoint, checkpoint_sha256, prompts (10), s6_steps [20, 30], s6_tol (relative RMS), s7_scales
+    (default S7_SCALES), gpu_contains, expected.clips = (12 + number of scales) x prompts + 2."""
     import torch
     from ext import devset as DV
     from ext import gen as G
     out = Path(out)
+    assert_reference_gate()
+    lams = {str(n): parse_condition(str(n)) for n in exp.get("s7_scales", S7_SCALES)}
+    lams = {n: c["scale"] for n, c in sorted(lams.items(), key=lambda x: x[1]["scale"])}     # ascending: a pair is (smaller, larger)
+    if 1.0 in lams.values() or len(lams) < 3:
+        raise ValueError(f"s7_scales {list(lams)}: at least three scaleXXX conditions are needed")
     dev = limit_rows(cfg, DV.load_dev(exp.get("_dev_paths") or DV.dev_paths(cfg)), int(exp.get("prompts", 10)))
     failed, notes, R = [], [], {}
     if policy is None:
@@ -452,7 +592,7 @@ def run_checks(cfg: dict, exp: dict, out: Path, log, policy=None) -> dict:
     gpu, want = policy.gpu_name(), exp.get("gpu_contains")
     if want and want.lower() not in str(gpu).lower():
         raise RuntimeError(f"this item needs a {want} card, got {gpu!r}")
-    mdl, base = G.resolve_model(cfg, exp["checkpoint"], policy), G.resolve_model(cfg, "base", policy)
+    mdl, base = pinned_state(cfg, exp, exp["checkpoint"], policy), G.resolve_model(cfg, "base", policy)
     state, sha0, at = mdl["state"], policy.lora_sha256(), [int(k) for k in exp.get("s6_steps", (20, 30))]
     dec, cap_of, clips, t0 = policy.model.decoder, {}, 0, time.time()
     facts: dict = {}
@@ -491,7 +631,10 @@ def run_checks(cfg: dict, exp: dict, out: Path, log, policy=None) -> dict:
     n_cross = watch["cross"] // STEPS
     check(failed, "fact_self_attention_uncached", watch["self"] > 0 and watch["self_with_cache"] == 0)
     check(failed, "fact_decoder_returns_its_cache", len(first[1].same_cache) == STEPS and all(first[1].same_cache))
-    facts["cross_attention_warm_cache_calls"] = {"seen": watch["cross_warm"], "if_reused_after_the_first_step": n_cross * (STEPS - 1)}
+    warm = {"seen": watch["cross_warm"], "if_reused_after_the_first_step": n_cross * (STEPS - 1), "gated": {}}
+    facts["cross_attention_warm_cache_calls"] = warm
+    check(failed, "fact_cross_attention_reuses_its_cache_without_a_hook", n_cross > 0 and watch["cross"] == n_cross * STEPS
+          and watch["cross_warm"] == n_cross * (STEPS - 1))
     again = [gen(i, state)[0] for i in idx]
     floor = max(diff(plain, again))
     R["S0"] = {"max_abs_diff": floor, "per_prompt": diff(plain, again), "relative_rms": rms(again, plain)}
@@ -516,7 +659,12 @@ def run_checks(cfg: dict, exp: dict, out: Path, log, policy=None) -> dict:
         waves = {}
         for mode in ("always", "flip"):
             with condition(policy, g, refresh=mode, sink=lambda s, r, m=mode: recs.append({"gate": g, "refresh": m, **r})):
-                a = gen(0, state, True)
+                w: dict = {}
+                with attention_facts(dec, w):
+                    a = gen(0, state, True)
+                if mode == "always":                                # a new cache at every step: no call may find old keys / values
+                    warm["gated"][g] = {"cross": w["cross"], "cross_warm": w["cross_warm"]}
+                    check(failed, f"fact_{g}_never_reuses_a_cache", n_cross > 0 and w["cross"] == n_cross * STEPS and w["cross_warm"] == 0)
                 waves[mode] = [a[0]] + [gen(i, state)[0] for i in idx if i]
             if mode == "always":
                 cap_of[g] = (a, state, LG.gate_steps(g, STEPS))
@@ -528,7 +676,7 @@ def run_checks(cfg: dict, exp: dict, out: Path, log, policy=None) -> dict:
                       "stale_cache_vs_always_first_prompt": diff([stale[0]], waves["always"][:1])[0]}
         check(failed, f"S5_{g}_flip_equals_always", R["S5"][g]["flip_vs_always"] <= floor)
     # S7 (thresholds of spec v2.2): the scaling acts on the state that is passed in (generate() overwrites the live parameters)
-    lams, waves7, sha7 = {n: parse_condition(n)["scale"] for n in ("scale025", "scale050", "scale075")}, {}, {}
+    waves7, sha7 = {}, {}
     ends = {lam: [gen(i, scaled_state(state, lam))[0] for i in idx] for lam in (0.0, 1.0)}
     for name in lams:
         with condition(policy, name, sink=lambda s, r, n=name: sha7.setdefault(n, set()).add(r[STATE_FIELD])):
@@ -537,18 +685,16 @@ def run_checks(cfg: dict, exp: dict, out: Path, log, policy=None) -> dict:
     pairs = {f"{a}|{b}": rms(x, y) for i, (a, x) in enumerate(order) for b, y in order[i + 1:]}
     same_tol, need = max(2.0 * max(R["S0"]["relative_rms"]), 1e-3), math.ceil(0.9 * len(dev) - 1e-9)       # 9 of 10
     states7 = {n: scale_facts(state, scaled_state(state, lam), lam) for n, lam in lams.items()}
-    R["S7"] = {"lambda0_vs_base": rms(ends[0.0], zero), "lambda1_vs_full": rms(ends[1.0], plain), "same_tolerance": same_tol,
-               "pairs": pairs, "different_from": 1e-2, "different_prompts_needed": need, "states": states7,
+    R["S7"] = {"scales": list(lams), "lambda0_vs_base": rms(ends[0.0], zero), "lambda1_vs_full": rms(ends[1.0], plain),
+               "same_tolerance": same_tol, "pairs": pairs, "different_from": S7_DIFFERENT, "different_prompts_needed": need,
+               "states": states7,
                "applied_state_sha256": {n: sorted(v) for n, v in sha7.items()},
                "max_abs_diff": {"lambda0_vs_base": max(diff(ends[0.0], zero)), "lambda1_vs_full": max(diff(ends[1.0], plain))}}
     for name, ok in s7_verdicts(R["S7"]).items():
         check(failed, name, ok)
-    check(failed, "S7_state_sha", len({x for v in sha7.values() for x in v}) == 3 and all(
+    check(failed, "S7_state_sha", len({x for v in sha7.values() for x in v}) == len(lams) and all(
         sha7[n] == {f"lora:{policy.lora_sha256(scaled_state(state, lam))}"} for n, lam in lams.items()))
-    want_on = {g: len(LG.gate_steps(g, STEPS)) for g in ("low06", "high06")}
-    want_ref = {"always": STEPS, "flip": 1}
-    bad = [r for r in recs if r["on_calls"] != want_on[r["gate"]] or r["gate_calls"] != STEPS
-           or r["cache_refreshes"] != want_ref[r["refresh"]]]
+    bad = [{**r, "differs": p} for r in recs for p in [gate_problems(r["gate"], r, {"always": STEPS, "flip": 1}[r["refresh"]])] if p]
     R["S3"] = {"clips": len(recs), "bad": bad[:3], "t_dev_max": max(r["t_dev_max"] for r in recs)}
     check(failed, "S3_steps_grid_and_refreshes", len(recs) == 4 * len(dev) and not bad)
     gaps = {n: velocity_gap(policy, w[1], st, on, w[2]) for n, (w, st, on) in cap_of.items()}
@@ -560,13 +706,16 @@ def run_checks(cfg: dict, exp: dict, out: Path, log, policy=None) -> dict:
     for g in ("low06", "high06"):
         v = gaps[g]
         check(failed, f"S6_{g}", sorted(v) == sorted(at) and all(x["gap"] <= tol for x in v.values()))
-        check(failed, f"S6_{g}_has_power", all(x["gap_wrong_state"] > x["gap"] for x in v.values()))
+        check(failed, f"S6_{g}_has_power", all(x["gap_wrong_state"] > max(tol, x["gap"]) for x in v.values()))
     check(failed, "adapter_state_restored", policy.lora_sha256() == sha0)
+    n_clips = (12 + len(lams)) * len(dev) + 2
+    want_n = (exp.get("expected") or {}).get("clips")
+    if want_n is not None and not (cfg.get("ext_run") or {}).get("limited"):
+        check(failed, "design_matches_prereg", n_clips == int(want_n))
     C.write_json(out / "s_checks.json", {"checkpoint": exp["checkpoint"], "state_sha256": mdl["state_sha256"], "gpu": gpu,
                                          "prompts": [r["sample_id"] for r in dev], "facts": facts, "results": R, "failed": failed,
-                                         "reference_implementation_sha256": REFERENCE_SHA256, "seconds": time.time() - t0})
-    n = len(dev)
-    return result({"clips": clips}, {"clips": 15 * n + 2}, failed, notes, [out / "s_checks.json"], results=R, facts=facts)
+                                         "gate_code_sha256": code_identity(), "seconds": time.time() - t0})
+    return result({"clips": clips}, {"clips": n_clips}, failed, notes, [out / "s_checks.json"], results=R, facts=facts)
 
 
 # ------------------------------------------------------------------------------------------------------ E1 decision
@@ -580,7 +729,10 @@ def evd_map(root: Path, items: dict, *, relative: bool = False) -> dict:
             cond = {r["condition"] for r in C.read_csv(m)}
             if len(cond) != 1:
                 raise RuntimeError(f"{m}: {sorted(cond)} conditions in one arm")
-            folders[cond.pop()] = m.parent.relative_to(root).as_posix() if relative else str(m.parent)
+            c = cond.pop()
+            if c in folders:
+                raise RuntimeError(f"{item}: two arms with condition {c!r} ({folders[c]} and {m.parent.name})")
+            folders[c] = m.parent.relative_to(root).as_posix() if relative else str(m.parent)
         out[name] = {"item": item, "folders": folders}
     return out
 

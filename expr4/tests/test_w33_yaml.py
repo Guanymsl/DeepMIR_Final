@@ -21,7 +21,10 @@ HEADER = "# wave 33a (phase3/docs/W33_MECHANISM_PREREG.md)"
 CKPT = {"W33_G2_CTL_s42": ("ctl_s42", "ext:W29_CTL_s42:r200", 1), "W33_G2_WEAK_s43": ("weak_s43", "ext:P2_Q4_high_weak_s43_u200:r200", 2),
         "W33_G2_WEAK_s44": ("weak_s44", "ext:P2_Q4_high_weak_s44_u200:r200", 1)}
 NEW = ["W33_CHECK", *CKPT, "W33_G2_MAP"]
-CONDS = ["full", "low04", "low06", "low08", "high06", "scale050", "scale075", "scale025"]
+CONDS = ["full", "low04", "low06", "low08", "high06", "scale050", "scale075", "scale025", "scale0125"]
+PIN = {"W33_G2_CTL_s42": "056a695a10eeb393eca97588a527a5d9efbd654f4c32ae54c755666b1227bab1",                # from the existing evaluations
+       "W33_G2_WEAK_s43": "c6d4b18939770c8d675914ce90729e96d98e415b4c99cfd6d5a3bbb49a2c8b2d",
+       "W33_G2_WEAK_s44": "8c70801a77626d6a95f9c41676ddfe6157ae6bca5620b4ca801de875e68dc5f8"}
 FORBIDDEN = ("bach" + "elor1", "icc" + "id", "/shared/", "/home/", "c:" + "/users", "app" + "data")   # split on purpose
 load = R.load_experiment
 
@@ -47,8 +50,11 @@ def test_g2_items(i):
     assert e["type"] == "w33_eval" and e["dev_n"] == 100 and e["k"] == [0] and e["gpu_contains"] == "5070"
     arms = W._arms(e)
     assert [a["condition"] for a in arms] == ["base", *CONDS] == [a["name"] for a in arms]
-    assert [a["model"] for a in arms] == ["base"] + [ck] * 8
-    assert e["expected"] == {"clips": 900} and e.get("score", True) is True
+    assert [a["model"] for a in arms] == ["base"] + [ck] * 9
+    assert e["expected"] == {"clips": 1000} and e.get("score", True) is True
+    assert e["checkpoint_sha256"] == {ck: PIN[i]}
+    assert e["s7_audio"] == {"arm": "scale0125", "against": ["scale025", "scale050", "scale075", "full"], "prompts": 10,
+                             "limit": i == "W33_G2_CTL_s42", "record_vs": "base"}
     s4 = e["s4"]
     assert ck in s4["select"].values()
     if i == "W33_G2_CTL_s42":                                                    # evaluated on the same card type before
@@ -63,8 +69,10 @@ def test_check_and_map_items():
     c, m = load("W33_CHECK"), load("W33_G2_MAP")
     assert c["type"] == "w33_checks" and c["checkpoint"] == CKPT["W33_G2_CTL_s42"][1] and c["prompts"] == 10
     assert c["s6_steps"] == [20, 30] and c["s6_tol"] == 0.01 and c["expected"] == {"clips": 152}
+    assert c["s7_scales"] == ["scale025", "scale050", "scale075"]                                 # no extra clips for scale0125
+    assert c["checkpoint_sha256"] == {c["checkpoint"]: PIN["W33_G2_CTL_s42"]}
     assert m["type"] == "w33_map" and m["items"] == {n: i for i, (n, _, _) in CKPT.items()}
-    assert sorted(m["conditions"]) == sorted(CONDS) and m["expected"] == {"folders": 27}
+    assert sorted(m["conditions"]) == sorted(CONDS) and m["expected"] == {"folders": 30}
 
 
 def test_controller_settings_and_dependencies():
@@ -92,5 +100,7 @@ def test_the_document_states_the_limits():
               "may be rerun **once**", "5 items", "with its new sha256, before the first G2 metric is read", "the script decides",
               "94fb3bfc94a22b98551f172275ff25de25f25e90b244347a4218f269c0df49ed",                      # GPU_SPEC.md v2.2
               "b63a72124ba3724bbdd11882a0e9dfcb2ff2455d732163e6e0207d19d8544ca4",                      # g2_analyze.py
-              "max(2 x the relative rms of S0, 1e-3) for all 10 prompts", "at least 9 of the 10 prompts", "in all six pairs"):
+              "max(2 x the relative rms of S0, 1e-3) for all 10 prompts", "at least 9 of the 10 prompts", "in all six pairs",
+              "**not** the final version of the rules", "v2.3", "`scale0125`", "approved by the project owner on 2026-12-24",
+              "counts as untestable", *PIN.values()):
         assert w in t, w

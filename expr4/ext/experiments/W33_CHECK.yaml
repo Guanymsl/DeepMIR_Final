@@ -7,7 +7,13 @@ question: 'W33 S0-S7: the gate and the LoRA scaling behave as specified on the r
 gpu_contains: '5070'
 dev_n: 100
 checkpoint: ext:W29_CTL_s42:r200
+checkpoint_sha256:
+  ext:W29_CTL_s42:r200: 056a695a10eeb393eca97588a527a5d9efbd654f4c32ae54c755666b1227bab1
 prompts: 10
+s7_scales:
+- scale025
+- scale050
+- scale075
 s6_steps:
 - 20
 - 30

@@ -2,7 +2,7 @@
 id: W33_G2_CTL_s42
 type: w33_eval
 question: 'W33 G2: which noise levels of the LoRA of W29_CTL_s42 produce its M3 gain and its spectral damage (Base
-  + 8 conditions, D100, k = 0, CFG 1, 50 steps; no training)'
+  + 9 conditions, D100, k = 0, CFG 1, 50 steps; no training)'
 gpu_contains: '5070'
 dev_n: 100
 k:
@@ -35,6 +35,11 @@ arms:
 - name: scale025
   checkpoint: ext:W29_CTL_s42:r200
   condition: scale025
+- name: scale0125
+  checkpoint: ext:W29_CTL_s42:r200
+  condition: scale0125
+checkpoint_sha256:
+  ext:W29_CTL_s42:r200: 056a695a10eeb393eca97588a527a5d9efbd654f4c32ae54c755666b1227bab1
 s4:
   file: W29_EV_CTL_s42/per_clip.csv
   select:
@@ -42,9 +47,19 @@ s4:
     model: ext:W29_CTL_s42:r200
   mode: same_card
   tol: 0.001
+s7_audio:
+  arm: scale0125
+  against:
+  - scale025
+  - scale050
+  - scale075
+  - full
+  prompts: 10
+  limit: true
+  record_vs: base
 expected:
-  clips: 900
-minutes_estimate: 32
+  clips: 1000
+minutes_estimate: 36
 requires_pass:
 - W33_CHECK
 controller:

@@ -1,7 +1,8 @@
 # Wave 33: where in the noise schedule the damage comes from (preregistration)
 
 Written 2026-12-23/24, before any wave-33 job has run. The project owner approved the three experiments below on 2026-12-23
-("run all three"), at low priority, on ws2 and ws3 only.
+("run all three"), at low priority, on ws2 and ws3 only. The ninth G2 condition, `scale0125`, was approved by the project owner on 2026-12-24
+("add 12.5 %, 300 more clips"), before any wave-33 item existed on the cluster and before any score.
 
 ## 1. Scope
 
@@ -14,13 +15,13 @@ Written 2026-12-23/24, before any wave-33 job has run. The project owner approve
 - These are **exploratory development-set runs** (「探索性結果」): D100 prompts, k = 0. **No test100 evaluation**, no formal claim.
 - No further seed, checkpoint, condition or gate position without a new decision of the project owner.
 - Lowest priority: every wave-33 item comes after all items that were in the plan before. No 5090 and no ws4 job.
-- The scientific specification is `GPU_SPEC.md` of the reward-hacking theory notes, **v2.2**, sha256
-  `94fb3bfc94a22b98551f172275ff25de25f25e90b244347a4218f269c0df49ed`. The decisions are produced mechanically by `g2_analyze.py`,
-  sha256 `b63a72124ba3724bbdd11882a0e9dfcb2ff2455d732163e6e0207d19d8544ca4`. Both were time-stamped on the cluster on
-  2026-12-23T16:10:55Z, before any wave-33 job existed (`hack_theory_20261223/SHA256SUMS_20261223T161055Z_specv22.txt`).
-- An independent review of the rules and of the script is still running. A corrected version counts **only if it is time-stamped,
-  with its new sha256, before the first G2 metric is read.** Runs, conditions, metrics and stored files are fixed here and do not
-  depend on it.
+- The scientific specification is `GPU_SPEC.md` of the reward-hacking theory notes. Version **v2.2** (sha256
+  `94fb3bfc94a22b98551f172275ff25de25f25e90b244347a4218f269c0df49ed`, with `g2_analyze.py`
+  `b63a72124ba3724bbdd11882a0e9dfcb2ff2455d732163e6e0207d19d8544ca4`) was time-stamped on the cluster on 2026-12-23T16:10:55Z, before any
+  wave-33 job existed (`hack_theory_20261223/SHA256SUMS_20261223T161055Z_specv22.txt`). It is **not** the final version of the rules:
+  the independent review of the rules asked for corrections (§5). The corrected version, **v2.3**, counts only if it is time-stamped
+  on the cluster, with its new sha256, before the first G2 metric is read. The decisions are produced mechanically by its script.
+- Runs, conditions, metrics and stored files are fixed here and do not depend on v2.3.
 
 ## 2. G2 runs (5 items)
 
@@ -32,7 +33,7 @@ Written 2026-12-23/24, before any wave-33 job has run. The project owner approve
 | `W33_G2_WEAK_s44` | ws2 | `P2_Q4_high_weak_s44_u200`, update 200 (c_ref 1e-4) |
 | `W33_G2_MAP` | CPU work, ws2 | table (checkpoint, condition) -> evaluation folder with sha256; needs the three PASSes |
 
-Each G2 item: Base + 8 conditions x D100 x k = 0 = 900 clips, CFG 1, 50 steps, shift 1, 10 s, the seeds of the existing D100
+Each G2 item: Base + 9 conditions x D100 x k = 0 = 1000 clips, CFG 1, 50 steps, shift 1, 10 s, the seeds of the existing D100
 evaluations. Metrics: the standard evaluation (M3, CLAP, FAD, KL-PaSST, centroid, rolloff, hf_ratio, bandwidth, rms) and the per-clip
 features. The audio and the final latents (float16) are kept. Audiobox scores are not part of these items.
 
@@ -45,46 +46,71 @@ Sampling times are t_k = 1 - k / 50, k = 0..49. "Active" = the LoRA branches of 
 | `full` | always | 50 | 1 |
 | `low04` / `low06` / `low08` | t <= 0.4 / 0.6 / 0.8 | 20 / 30 / 40 | 1 |
 | `high06` | t > 0.6 | 20 | 1 |
-| `scale025` / `scale050` / `scale075` | always | 50 | 0.25 / 0.5 / 0.75 |
+| `scale0125` / `scale025` / `scale050` / `scale075` | always | 50 | 0.125 / 0.25 / 0.5 / 0.75 |
 | `base` | adapters disabled, no hook | 0 | - |
 
 - The decoder keeps the keys and values of the text condition from the first step. They go through LoRA layers, so a gate
   without a new cache would mix the two models. Every call therefore gets a new, empty cache (`refresh = always`).
 - Scaling multiplies `lora_B` in the state that is handed to the sampler. The checkpoint file is not changed.
-- `scale025` is the last condition of each item and can be dropped by deleting one arm and setting `expected.clips` to 800.
+- `scale0125` was added because the review of the rules found no measured point between 0 and 0.25: a gate with a small M3 gain would
+  have been compared with an interpolated point only. It costs 100 clips per item and no training.
+- The checkpoints are pinned. Each item names the sha256 of the state file, copied from the evaluation manifests that already exist,
+  and stops before the first clip if the file on disk is another one:
+  `W29_CTL_s42` `056a695a10eeb393eca97588a527a5d9efbd654f4c32ae54c755666b1227bab1`,
+  `P2_Q4_high_weak_s43_u200` `c6d4b18939770c8d675914ce90729e96d98e415b4c99cfd6d5a3bbb49a2c8b2d`,
+  `P2_Q4_high_weak_s44_u200` `8c70801a77626d6a95f9c41676ddfe6157ae6bca5620b4ca801de875e68dc5f8`.
+- Every clip record stores its condition and the sha256 of the code that made it. After an interruption, clips are reused only if both
+  are the same; otherwise the item stops. The gate code is compared with the pinned reference sha256 at run time.
 
 ## 4. Checks that must pass (W33_CHECK; checkpoint `W29_CTL_s42`, 10 prompts)
 
 - **S0** two runs without a hook: largest waveform difference = the noise floor (the relative rms is recorded too). "Same" in
   S1, S2 and S5 means not above it. Audio that is not finite stops the item.
 - **S1** hook with `full` = no hook. **S2** hook with `none` = Base.
-- **S3** 50 decoder calls per clip, the time grid, the number of active steps and of new caches as expected (also checked on
-  every G2 clip).
+- **S3** 50 decoder calls per clip, the time grid, and the number of active steps, their largest and smallest t and the number of new
+  caches as in a table written by hand from §3, not computed by the gate code (also checked on every G2 clip).
+- **Cache facts** without a hook every cross-attention layer finds old keys / values in 49 of the 50 steps; in one `low06` and one
+  `high06` clip (clips of S5, none extra) no layer ever does.
 - **S5** `low06` and `high06`: a new cache at the switch only = a new cache at every step.
 - **S6** inside the sampler, at k = 20 and k = 30, the decoder output equals `policy.velocity()` at the same x_t and adapter
-  state (relative rms <= 0.01, or twice the difference seen without a hook if that is larger).
-- **S7** (scaling; relative rms = rms(a - b) / rms(b) of the audio, same 10 prompts):
-  (i) scale 0 = Base and (ii) scale 1 = `full`: relative rms <= max(2 x the relative rms of S0, 1e-3) for all 10 prompts;
+  state (relative rms <= 0.01, or twice the difference seen without a hook if that is larger). To show that this can fail, the
+  difference from the wrong adapter state must be larger than that tolerance.
+- **S7** (scaling; relative rms = rms(a - b) / rms(b) of the audio, b = the larger scale, same 10 prompts):
+  (i) scale 0 = Base and (ii) scale 1 = `full`: relative rms <= max(2 x the relative rms of S0, 1e-3) for all 10 prompts,
+  and this tolerance must be below the 1e-2 of (iii);
   (iii) `scale025`, `scale050`, `scale075` and `full` differ in all six pairs: relative rms >= 1e-2 for at least 9 of the 10 prompts;
   (iv) in each scaled state every `lora_A` is identical to the original, and the Frobenius norm of all `lora_B` together is
   lambda x the original (relative error <= 1e-5). Every manifest records lambda (`lora_scale`) and the sha256 of the applied state.
   If S7 fails, nothing that uses the dose line is interpreted.
+- **S7 for `scale0125`** is done inside the G2 items without any extra clip. Before the first clip: (iv) for every scale, otherwise the item
+  stops. Per clip: the sha256 of the applied state, one value per scale and all different. Afterwards, from the clips of the item: the relative
+  rms of `scale0125` against `scale025`, `scale050`, `scale075` and `full` on the first 10 prompts. In `W33_G2_CTL_s42`, the checkpoint of
+  `W33_CHECK`, the limit of (iii) applies to these four pairs. In the two weak items the numbers are recorded, and only a clip that is
+  the same file under two of these conditions is a failure. All three G2 items also record the relative rms of `scale0125` against
+  their own Base on these 10 prompts and how many are >= 1e-2 (`S7_audio.record_only_vs_own_base` in `checks.json`). This has no limit: a very
+  small effect at 12.5 % would be a result, and a missing LoRA is caught by the lora_B norm ratio and the applied-state sha.
 - **S4** is part of the G2 items: mean M3 of `full` on D100 against the evaluation that already exists. `W29_CTL_s42` was evaluated on
   the same card type: difference <= 0.001. The weak checkpoints were evaluated on the 5090: only the same sign of
   M3(full) - M3(Base) is required, and the difference is reported. The existing 5090 Base value is `X01_cfg_1v7` (block
   main, CFG 1, 50 steps).
 
-If `W33_CHECK` does not PASS, no G2 clip is generated. A G2 item that fails S3 or S4 does not PASS, and no result of it is interpreted.
+If `W33_CHECK` does not PASS, no G2 clip is generated. A G2 item that fails S3, S4 or its part of S7 does not PASS, and no result of it is interpreted.
 
-## 5. Predictions and what is read (specification v2.2, sections 1 and 2.4-2.6)
+## 5. Predictions and what is read (specification v2.2, sections 1 and 2.4-2.6; to be replaced by v2.3)
 
-This is a summary in English. **If it differs from `g2_analyze.py`, the script decides.**
+This is a summary of v2.2 in English. **If it differs from the time-stamped v2.3 of `g2_analyze.py`, the script decides.** Already decided
+for v2.3, before any G2 clip exists:
+
+- The review of the rules found that the dose line had no measured point between 0 and 0.25. `scale0125` is that point, so the line
+  has six measured points.
+- A gate whose opponent falls below the smallest measured scale (0 < lambda < 0.125) counts as untestable.
+- v2.3 is time-stamped before any G2 metric is read. The sha256 of the v2.2 script in §1 is a record, not the final one.
 
 All differences are paired with the Base of the same item (same prompts, same seeds). c = spectral centroid.
 
 - Kept share: rho_m(g) = [m(g) - m(Base)] / [m(full) - m(Base)].
-- Dose line: the five measured points lambda = 0, 0.25, 0.5, 0.75, 1, linear in between. The opponent of a gate g is the point with the
-  same M3 gain T: the smallest lambda at which the line first reaches T; if T is above all five points, the measured point with the
+- Dose line: the measured points lambda = 0, 0.125, 0.25, 0.5, 0.75, 1, linear in between. The opponent of a gate g is the point with the
+  same M3 gain T: the smallest lambda at which the line first reaches T; if T is above all points, the measured point with the
   highest M3; if T <= 0, Base.
 - Selectivity: sigma_c(g) = (centroid change of g) / (centroid change of its opponent). Below 1: less darkening than plain scaling at
   equal M3 gain.
@@ -109,7 +135,7 @@ All differences are paired with the Base of the same item (same prompts, same se
 - Known in advance: the M3 gain of `W29_CTL_s42` is small, so its `low04` / `low06` cells may be untestable. With noisy data the power
   of H4 is low even if the theory is right, so "inconclusive" is neither support nor refutation.
 
-All eight conditions are reported for all three checkpoints, whatever the outcome.
+All nine conditions are reported for all three checkpoints, whatever the outcome.
 
 ## 6. Limits and interpretations
 
@@ -117,7 +143,8 @@ All eight conditions are reported for all three checkpoints, whatever the outcom
 - Gating at inference shows which steps carry the learned change of a finished checkpoint. It does not show what a training
   run that never touches the other steps would learn; that is E1.
 - Base is generated again in every G2 item (300 clips instead of 100), so every comparison is within one job on one card.
-- S0-S2 and S5-S7 run on one checkpoint. The three LoRAs have the same layout, and S3 and the applied-state sha are checked
-  on every clip of all three.
+- `W33_CHECK` runs on ws2 and with `W29_CTL_s42` only. For ws3 and for the two weak checkpoints the evidence is S3 and the applied-state sha
+  on every clip, S4, the pinned state sha256 and the scale facts; S0-S2, S5 and S6 are not repeated there. The three LoRAs have the same
+  layout and the two cards are the same model.
 - A FAILed item is not rerun automatically. After a hardware or infrastructure failure it may be rerun **once** with the same
   settings; finished clips are reused.

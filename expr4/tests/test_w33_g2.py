@@ -44,6 +44,20 @@ def world(tmp_path_factory):
     return cfg, pol, paths, G.resolve_model(cfg, "nft_u200", pol)["state"]
 
 
+def _pin(cfg, pol):
+    return {"nft_u200": G.resolve_model(cfg, "nft_u200", pol)["state_sha256"]}
+
+
+def _check_exp(cfg, pol, paths, **kw):
+    return {"checkpoint": "nft_u200", "checkpoint_sha256": _pin(cfg, pol), "prompts": 1, "_dev_paths": paths, **kw}
+
+
+def _no_clips(monkeypatch, pol):
+    def stop(*a, **k):
+        raise AssertionError("a clip was generated")
+    monkeypatch.setattr(type(pol), "sample", stop)
+
+
 def _latent(pol, state, seed=3):
     pol.generate("calm piano", seed, state)
     return pol.last_clean.clone()
@@ -60,14 +74,47 @@ def test_reference_copy_is_byte_identical():
 def test_condition_names_and_steps():
     want = {"base": (None, 1.0, 0), "none": ("none", 1.0, 0), "full": ("full", 1.0, 50), "low04": ("low04", 1.0, 20),
             "low06": ("low06", 1.0, 30), "low08": ("low08", 1.0, 40), "high06": ("high06", 1.0, 20),
-            "scale025": ("full", 0.25, 50), "scale050": ("full", 0.5, 50), "scale075": ("full", 0.75, 50)}
+            "scale025": ("full", 0.25, 50), "scale050": ("full", 0.5, 50), "scale075": ("full", 0.75, 50), "scale0125": ("full", 0.125, 50)}
     for n, (g, s, on) in want.items():
         c = W.parse_condition(n)
         assert (c["gate"], c["scale"], c["on_steps"]) == (g, s, on)
     assert min(LG.gate_steps("low06", 50)) == 20 and max(LG.gate_steps("high06", 50)) == 19
-    for bad in ("scale000", "scale100", "lowish", "scale5"):
-        with pytest.raises(Exception):
+    for bad in ("scale000", "scale0000", "scale100", "scale0", "scale05", "scale5", "scale1125", "scale0250", "scale01255", "scale0.5",
+                "scale025 ", "Scale025", "lowish", "low02", "low4", "", "scale"):
+        with pytest.raises(ValueError):
             W.parse_condition(bad)
+
+
+def test_expected_steps_are_literal_and_match_the_time_grid():
+    """The table in w33.py is written by hand; here it is compared with the grid t = 1 - k / 50 and with the reference gate."""
+    ks = {"none": [], "full": range(50), "low04": range(30, 50), "low06": range(20, 50), "low08": range(10, 50), "high06": range(20)}
+    assert set(ks) == set(W.EXPECTED_ON)
+    for g, on in ks.items():
+        ts = [1 - k / 50 for k in on]
+        n, hi, lo = W.EXPECTED_ON[g]
+        assert n == len(ts) and (not ts or (abs(hi - max(ts)) < 1e-9 and abs(lo - min(ts)) < 1e-9)) and sorted(LG.gate_steps(g, 50)) == list(on)
+    src = (HERE / "ext/w33.py").read_text(encoding="utf-8")
+    assert "gate_steps" not in src[src.index("def gate_problems("):src.index("def assert_reference_gate(")]
+
+
+def _rec(name, **kw):
+    on, hi, lo = W.EXPECTED_ON[name]
+    return {"gate_calls": 50, "on_calls": on, "cache_refreshes": 50, "t_on_max": hi if on else "", "t_on_min": lo if on else "", **kw}
+
+
+def test_gate_problems_sees_one_step():
+    for g in W.EXPECTED_ON:
+        assert W.gate_problems(g, _rec(g)) == []
+    assert W.gate_problems("scale0125", _rec("full")) == [] and W.gate_problems("low06", _rec("low06", cache_refreshes=1), 1) == []
+    # k = 19 / 20: boundary moved by one step, or the window shifted with the same number of steps, or low and high swapped
+    assert W.gate_problems("low06", _rec("low06", on_calls=31, t_on_max=0.62)) == ["on_calls", "t_on_max"]
+    assert W.gate_problems("low06", _rec("low06", t_on_max=0.62, t_on_min=0.04)) == ["t_on_max", "t_on_min"]
+    assert W.gate_problems("high06", _rec("high06", on_calls=21, t_on_min=0.60)) == ["on_calls", "t_on_min"]
+    assert set(W.gate_problems("low06", _rec("high06"))) == {"on_calls", "t_on_max", "t_on_min"}
+    assert W.gate_problems("full", _rec("full", cache_refreshes=1)) == ["cache_refreshes"]
+    assert W.gate_problems("none", _rec("none", t_on_max=0.6)) == ["t_on_max"] and W.gate_problems("low04", _rec("low04", t_on_min="")) == ["t_on_min"]
+    base = {"gate_calls": 0, "on_calls": 0, "cache_refreshes": 0, "t_on_max": "", "t_on_min": ""}
+    assert W.gate_problems("base", base) == [] and W.gate_problems("base", _rec("full")) and W.gate_problems("full", base)
 
 
 def test_scaled_state_only_touches_B_and_refuses_other_tensors(world):
@@ -192,7 +239,7 @@ def test_checks_item_passes_on_the_fake_and_counts(world, tmp_path):
     paths = world[2]
     out = tmp_path / "chk"
     out.mkdir()
-    r = W.run_checks(cfg, {"checkpoint": "nft_u200", "prompts": 2, "_dev_paths": paths}, out, QUIET, policy=pol)
+    r = W.run_checks(cfg, _check_exp(cfg, pol, paths, prompts=2, expected={"clips": 32}), out, QUIET, policy=pol)
     s = C.read_json(out / "s_checks.json")
     assert r["failed"] == [] and r["counts"] == r["expected"], (r["failed"], s["results"])
     assert s["results"]["S0"]["max_abs_diff"] == 0 and s["results"]["S6"]["unhooked_reference"] < 0.01
@@ -203,7 +250,11 @@ def test_checks_item_passes_on_the_fake_and_counts(world, tmp_path):
                                 "scale075|full"} and s7["different_prompts_needed"] == 2
     assert {n: round(f["lora_B_norm_ratio"], 6) for n, f in s7["states"].items()} == {"scale025": .25, "scale050": .5, "scale075": .75}
     assert s["facts"]["attention"]["self_with_cache"] == 0
-    assert s["facts"]["cross_attention_warm_cache_calls"]["seen"] == s["facts"]["cross_attention_warm_cache_calls"]["if_reused_after_the_first_step"]
+    warm, n = s["facts"]["cross_attention_warm_cache_calls"], sum(k.endswith("cross_attn") for k, _ in pol.model.decoder.named_modules())
+    assert n > 0 and warm["seen"] == n * 49 == warm["if_reused_after_the_first_step"]
+    assert warm["gated"] == {g: {"cross": n * 50, "cross_warm": 0} for g in ("low06", "high06")}
+    for g in ("low06", "high06"):
+        assert all(x["gap_wrong_state"] > s["results"]["S6"]["tolerance"] >= 0.01 for x in s["results"]["S6"]["relative_rms"][g].values())
     assert all(v["stale_cache_vs_always_first_prompt"] >= 0 for v in s["results"]["S5"].values())
 
 
@@ -218,9 +269,12 @@ def test_scale_facts_notice_a_wrong_state():
     assert abs(W.scale_facts(st, one, 0.25)["lora_B_norm_ratio"] / 0.25 - 1) > 1e-2
 
 
+PAIRS = ["scale025|scale050", "scale025|scale075", "scale025|full", "scale050|scale075", "scale050|full", "scale075|full"]
+
+
 def _s7(**change):
     ok = {"lambda0_vs_base": [0.0] * 10, "lambda1_vs_full": [0.0] * 10, "same_tolerance": 1e-3, "different_from": 1e-2,
-          "different_prompts_needed": 9, "pairs": {f"p{i}": [0.5] * 10 for i in range(6)},
+          "different_prompts_needed": 9, "scales": ["scale025", "scale050", "scale075"], "pairs": {p: [0.5] * 10 for p in PAIRS},
           "states": {n: {"lambda": x, "lora_A_identical": True, "lora_B_norm_ratio": x}
                      for n, x in (("scale025", .25), ("scale050", .5), ("scale075", .75))}}
     return {**ok, **change}
@@ -233,10 +287,12 @@ def _s7(**change):
     ({"lambda0_vs_base": [0.0] * 9 + [float("nan")]}, "S7_lambda0_equals_base"),
     ({"lambda1_vs_full": [0.0] * 9 + [1e-3]}, None),
     ({"lambda1_vs_full": [1.01e-3] + [0.0] * 9}, "S7_lambda1_equals_full"),
-    ({"lambda1_vs_full": [1.9e-2] * 10, "same_tolerance": 2e-2}, None),                                  # tolerance from S0
-    ({"pairs": {**{f"p{i}": [0.5] * 10 for i in range(5)}, "p5": [1e-2] * 9 + [0.0]}}, None),            # 9 of 10
-    ({"pairs": {**{f"p{i}": [0.5] * 10 for i in range(5)}, "p5": [1e-2] * 8 + [0.0099] * 2}}, "S7_scales_differ"),      # 8 of 10
-    ({"pairs": {f"p{i}": [0.5] * 10 for i in range(5)}}, "S7_scales_differ"),                            # a pair is missing
+    ({"lambda1_vs_full": [0.9e-2] * 10, "same_tolerance": 0.95e-2}, None),                               # tolerance from S0
+    ({"lambda1_vs_full": [1.9e-2] * 10, "same_tolerance": 2e-2}, "S7_same_limit_below_different_limit"),    # "same" would mean "different"
+    ({"same_tolerance": 1e-2}, "S7_same_limit_below_different_limit"),
+    ({"pairs": {**{p: [0.5] * 10 for p in PAIRS}, PAIRS[5]: [1e-2] * 9 + [0.0]}}, None),            # 9 of 10
+    ({"pairs": {**{p: [0.5] * 10 for p in PAIRS}, PAIRS[5]: [1e-2] * 8 + [0.0099] * 2}}, "S7_scales_differ"),      # 8 of 10
+    ({"pairs": {p: [0.5] * 10 for p in PAIRS[:5]}}, "S7_scales_differ"),                            # a pair is missing
 ])
 def test_s7_limits(change, fails):
     v = W.s7_verdicts(_s7(**change))
@@ -258,7 +314,7 @@ def test_checks_item_refuses_audio_that_is_not_finite(world, tmp_path):
     out = tmp_path / "chk"
     out.mkdir()
     with pytest.raises(RuntimeError, match="not finite"):
-        W.run_checks(cfg, {"checkpoint": "nft_u200", "prompts": 1, "_dev_paths": world[2]}, out, QUIET, policy=pol)
+        W.run_checks(cfg, _check_exp(cfg, pol, world[2]), out, QUIET, policy=pol)
 
 
 def test_checks_item_fails_when_the_scaling_is_lost(world, tmp_path, monkeypatch):
@@ -268,7 +324,7 @@ def test_checks_item_fails_when_the_scaling_is_lost(world, tmp_path, monkeypatch
     monkeypatch.setattr(W, "scaled_state", lambda s, k: real(s, k if k in (0.0, 1.0) else 1.0))
     out = tmp_path / "chk"
     out.mkdir()
-    r = W.run_checks(cfg, {"checkpoint": "nft_u200", "prompts": 1, "_dev_paths": paths}, out, QUIET, policy=pol)
+    r = W.run_checks(cfg, _check_exp(cfg, pol, paths), out, QUIET, policy=pol)
     assert {"S7_scales_differ", "S7_scaled_states", "S7_state_sha"} <= set(r["failed"]) and "S7_lambda1_equals_full" not in r["failed"]
 
 
@@ -288,8 +344,9 @@ def test_checks_item_fails_without_refresh(world, tmp_path, monkeypatch):
                                                          50 if g.refresh == "always" else 1, "t_on_max": 0, "t_on_min": 0, "t_dev_max": 0.0})
     out = tmp_path / "chk"
     out.mkdir()
-    r = W.run_checks(cfg, {"checkpoint": "nft_u200", "prompts": 1, "_dev_paths": paths}, out, QUIET, policy=pol)
+    r = W.run_checks(cfg, _check_exp(cfg, pol, paths), out, QUIET, policy=pol)
     assert any(f.startswith("S6_") for f in r["failed"]), r["failed"]
+    assert {"fact_low06_never_reuses_a_cache", "fact_high06_never_reuses_a_cache"} <= set(r["failed"])
 
 
 def test_wrong_card_is_refused_before_generation(world, tmp_path):
@@ -300,7 +357,8 @@ def test_wrong_card_is_refused_before_generation(world, tmp_path):
     assert not (tmp_path / "gen").exists()
 
 
-ARMS = [{"name": n, "checkpoint": "nft_u200", "condition": n} for n in ("base", "full", "low06", "scale050")]
+ARMS = [{"name": n, "checkpoint": "nft_u200", "condition": n} for n in ("base", "full", "low06", "scale050", "scale0125")]
+S7A = {"arm": "scale0125", "against": ["scale050", "full"], "prompts": 10, "limit": False, "record_vs": "base"}
 
 
 @pytest.fixture(scope="module")
@@ -311,7 +369,7 @@ def evaluated(world):
     cfg, pol, paths, _ = world
     out = C.path(cfg, "ext", "W33_T")
     out.mkdir(parents=True)
-    exp = {"arms": ARMS, "_dev_paths": paths, "expected": {"clips": 8}}
+    exp = {"arms": ARMS, "_dev_paths": paths, "checkpoint_sha256": _pin(cfg, pol), "s7_audio": S7A, "expected": {"clips": 10}}
     r = W.run_eval(cfg, exp, out, QUIET, policy=pol)
     yield cfg, pol, paths, out, exp, r
     mp.undo()
@@ -319,16 +377,17 @@ def evaluated(world):
 
 def test_eval_item_outputs(evaluated):
     cfg, pol, paths, out, exp, r = evaluated
-    assert r["failed"] == [] and r["counts"] == {"clips": 8, "scored": 8} == r["expected"]
+    assert r["failed"] == [] and r["counts"] == {"clips": 10, "scored": 10} == r["expected"]
     per = C.read_csv(out / "per_clip.csv")
-    on, shas = {"base": 0, "full": 50, "low06": 30, "scale050": 50}, []
+    on, shas = {"base": 0, "full": 50, "low06": 30, "scale050": 50, "scale0125": 50}, []
     for a in on:
         d = out / "evd" / a
         man = C.read_csv(d / "manifest.csv")
         assert [int(m["on_calls"]) for m in man] == [on[a]] * 2 and {m["condition"] for m in man} == {a}
         assert [int(m["cache_refreshes"]) for m in man] == [0 if a == "base" else 50] * 2
         shas.append({m["lora_state_sha256"] for m in man})
-        assert {float(m["lora_scale"]) for m in man} == {0.5 if a == "scale050" else 1.0}
+        assert {float(m["lora_scale"]) for m in man} == {{"scale050": 0.5, "scale0125": 0.125}.get(a, 1.0)}
+        assert {m["gate_code_sha256"] for m in man} == {W.code_identity()}
         p = C.read_csv(d / "per_clip.csv")
         assert p == [x for x in per if x["block"] == a] and len(p) == 2
         f = np.load(d / "_features.npz")
@@ -336,7 +395,7 @@ def test_eval_item_outputs(evaluated):
         z = np.load(d / "latents.npz")
         assert z["latents"].dtype == np.float16 and z["latents"].shape[0] == 2 and len(set(z["keys"])) == 2
         assert a in C.read_json(d / "set_metrics.json")
-    assert all(len(x) == 1 for x in shas) and shas[1] == shas[2] and len({x for v in shas for x in v}) == 3
+    assert all(len(x) == 1 for x in shas) and shas[1] == shas[2] and len({x for v in shas for x in v}) == 4
     base, full = (C.read_csv(out / "evd" / a / "manifest.csv") for a in ("base", "full"))
     assert [m["seed"] for m in base] == [m["seed"] for m in full] and base[0]["sha256"] != full[0]["sha256"]
     for f in r["outputs"]:
@@ -403,21 +462,263 @@ def test_arm_validation():
             W._arms({"arms": arms})
 
 
+# ------------------------------------------------------------------------------------------------------ review fixes
+def test_wrong_or_missing_checkpoint_sha_stops_before_the_first_clip(world, tmp_path, monkeypatch):
+    cfg, pol, paths, _ = world
+    pin = _pin(cfg, pol)
+    _no_clips(monkeypatch, pol)
+    arms = ARMS[:2]
+    for bad, msg in (({"nft_u200": "0" * 64}, "the item expects"), ({}, "names no expected"), (None, "names no expected"),
+                     ({"nft_u200": pin["nft_u200"][:12]}, "names no expected")):
+        with pytest.raises(RuntimeError, match=msg):
+            W.run_eval(cfg, {"arms": arms, "_dev_paths": paths, "checkpoint_sha256": bad}, tmp_path, QUIET, policy=pol)
+        with pytest.raises(RuntimeError, match=msg):
+            W.run_checks(cfg, _check_exp(cfg, pol, paths, checkpoint_sha256=bad), tmp_path, QUIET, policy=pol)
+    with pytest.raises(ValueError, match="no arm uses"):
+        W.run_eval(cfg, {"arms": arms, "_dev_paths": paths, "checkpoint_sha256": {**pin, "other": "0" * 64}}, tmp_path, QUIET, policy=pol)
+    with pytest.raises(AssertionError, match="was generated"):                                   # the right pin gets as far as a clip
+        W.run_eval(cfg, {"arms": arms, "_dev_paths": paths, "checkpoint_sha256": pin}, tmp_path, QUIET, policy=pol)
+
+
+def test_changed_reference_gate_is_refused_at_run_time(world, tmp_path, monkeypatch):
+    cfg, pol, paths, _ = world
+    _no_clips(monkeypatch, pol)
+    other = tmp_path / "lora_gate.py"
+    other.write_bytes(Path(LG.__file__).read_bytes() + b"\n")
+    monkeypatch.setattr(LG, "__file__", str(other))
+    for fn, exp in ((W.run_checks, _check_exp(cfg, pol, paths)), (W.run_eval, {"arms": ARMS, "_dev_paths": paths})):
+        with pytest.raises(RuntimeError, match="pinned reference"):
+            fn(cfg, exp, tmp_path, QUIET, policy=pol)
+
+
+def _files(out):
+    return {p.relative_to(out).as_posix(): C.sha256_file(p) for p in out.rglob("*") if p.is_file()}
+
+
+@pytest.mark.parametrize("old, new", [("low04", "high06"), ("scale025", "scale075")])
+def test_clips_of_another_condition_are_neither_reused_nor_regenerated(world, tmp_path, monkeypatch, old, new):
+    """gen_set alone would reuse them: same prompt, seed, checkpoint and wav."""
+    cfg, pol, paths, _ = world
+    out = C.path(cfg, "ext", f"W33_REUSE_{old}")
+    out.mkdir(parents=True)
+    exp = {"arms": [{"name": "a", "checkpoint": "nft_u200", "condition": old}], "_dev_paths": paths, "score": False,
+           "checkpoint_sha256": _pin(cfg, pol)}
+    assert W.run_eval(cfg, exp, out, QUIET, policy=pol)["failed"] == []
+    before = _files(out)
+    _no_clips(monkeypatch, pol)
+    with pytest.raises(RuntimeError, match=f"made with condition '{old}'"):
+        W.run_eval(cfg, {**exp, "arms": [{**exp["arms"][0], "condition": new}]}, out, QUIET, policy=pol)
+    with monkeypatch.context() as m:
+        m.setattr(W, "code_identity", lambda: "lora_gate.py:x w33.py:y")
+        with pytest.raises(RuntimeError, match="made with gate_code_sha256"):
+            W.run_eval(cfg, exp, out, QUIET, policy=pol)
+    assert _files(out) == before
+    p = next((out / "gen/a/latents").glob("*.npz"))                                                     # a record of the old format
+    with np.load(p) as z:
+        kept = {k: z[k] for k in z.files if k not in ("condition", W.CODE_FIELD)}
+    np.savez(p, **kept)
+    with pytest.raises(RuntimeError, match="made with condition None"):
+        W.run_eval(cfg, exp, out, QUIET, policy=pol)
+
+
+def test_killed_write_does_not_block_a_restart(evaluated):
+    cfg, pol, paths, out, exp, r = evaluated
+    lat = out / "gen/low06/latents"
+    junk = lat / "x_k0.tmp.npz"
+    junk.write_bytes(b"half a file")
+    try:
+        assert W.run_eval(cfg, exp, out, QUIET, policy=pol)["failed"] == []
+    finally:
+        junk.unlink()
+
+
+def test_a_record_with_another_seed_is_refused(evaluated):
+    cfg, pol, paths, out, exp, r = evaluated
+    p = next((out / "gen/low06/latents").glob("*.npz"))
+    keep = p.read_bytes()
+    with np.load(p) as z:
+        d = {k: z[k] for k in z.files}
+    np.savez(p, **{**d, "seed": np.array(int(d["seed"]) + 1)})
+    try:
+        with pytest.raises(RuntimeError, match="seed"):
+            W.run_eval(cfg, exp, out, QUIET, policy=pol)
+    finally:
+        p.write_bytes(keep)
+
+
+def test_eval_fails_when_the_gate_steps_are_swapped(world, monkeypatch):
+    """S3 must not ask the gate which steps it should have used."""
+    cfg, pol, paths, _ = world
+    real = LG.gate_steps
+    monkeypatch.setattr(LG, "gate_steps", lambda name, steps: real({"low06": "high06", "high06": "low06"}.get(name, name), steps))
+    arms = [a for a in ARMS if a["name"] in ("full", "low06")]
+    out = C.path(cfg, "ext", "W33_SWAP")
+    out.mkdir(parents=True)
+    exp = {"arms": arms, "_dev_paths": paths, "score": False, "checkpoint_sha256": _pin(cfg, pol), "expected": {"clips": 4}}
+    assert W.run_eval(cfg, exp, out, QUIET, policy=pol)["failed"] == ["S3_low06"]
+    chk = out / "chk"
+    chk.mkdir()
+    assert "S3_steps_grid_and_refreshes" in W.run_checks(cfg, _check_exp(cfg, pol, paths), chk, QUIET, policy=pol)["failed"]
+
+
+def test_eval_fails_on_a_wrong_number_of_clips_and_on_one_state_for_two_scales(world, monkeypatch):
+    cfg, pol, paths, _ = world
+    arms = [a for a in ARMS if a["name"] in ("full", "scale050")]
+    out = C.path(cfg, "ext", "W33_COUNT")
+    out.mkdir(parents=True)
+    exp = {"arms": arms, "_dev_paths": paths, "score": False, "checkpoint_sha256": _pin(cfg, pol)}
+    assert W.run_eval(cfg, {**exp, "expected": {"clips": 5}}, out, QUIET, policy=pol)["failed"] == ["design_matches_prereg"]
+    assert W.run_eval(_cfg(C.root(cfg), limited=True), {**exp, "expected": {"clips": 5}}, out, QUIET, policy=pol)["failed"] == []
+    real = W.read_latent
+
+    def same_sha(p):
+        z, seed, rec = real(p)
+        return z, seed, {**rec, W.STATE_FIELD: "lora:one"}
+    monkeypatch.setattr(W, "read_latent", same_sha)
+    assert W.run_eval(cfg, {**exp, "expected": {"clips": 4}}, out, QUIET, policy=pol)["failed"] == ["S7_applied_states"]
+
+
+def test_wrong_scaled_state_stops_before_the_first_clip(world, tmp_path, monkeypatch):
+    cfg, pol, paths, _ = world
+    _no_clips(monkeypatch, pol)
+    real = W.scaled_state
+    monkeypatch.setattr(W, "scaled_state", lambda s, k: real(s, 0.25 if k == 0.125 else k))
+    with pytest.raises(RuntimeError, match="scale0125: the scaled state is wrong"):
+        W.run_eval(cfg, {"arms": ARMS, "_dev_paths": paths, "checkpoint_sha256": _pin(cfg, pol)}, tmp_path, QUIET, policy=pol)
+
+
+def test_s7_audio_from_the_clips_of_the_item(evaluated):
+    cfg, pol, paths, out, exp, r = evaluated
+    s = C.read_json(out / "checks.json")
+    assert set(s["S7_scaled_states"]) == {"scale050", "scale0125"} and all(W.scale_ok(f) for f in s["S7_scaled_states"].values())
+    a = s["S7_audio"]
+    assert set(a["pairs"]) == {"scale0125|scale050", "scale0125|full"} and all(len(v) == 2 and min(v) > 0 for v in a["pairs"].values())
+    assert a["ok"] and a["different_prompts_needed"] == 2 and a["limit"] is False
+    arms, dev = W._arms(exp), DV.load_dev(paths)
+    per = {n: C.read_csv(out / "evd" / n / "manifest.csv") for n in ("base", "full", "low06", "scale050", "scale0125")}
+    x, y = (torch.from_numpy(W_load(cfg, per[n][0])) for n in ("scale0125", "full"))
+    assert abs(a["pairs"]["scale0125|full"][0] - float((x - y).pow(2).mean().sqrt() / y.pow(2).mean().sqrt())) < 1e-6     # full = denominator
+    z, own = torch.from_numpy(W_load(cfg, per["base"][0])), a["record_only_vs_own_base"]                  # recorded, never judged
+    assert own["pair"] == "scale0125|base" and own["prompts"] == 2 == len(own["relative_rms"]) and own["threshold"] == 1e-2
+    assert abs(own["relative_rms"][0] - float((x - z).pow(2).mean().sqrt() / z.pow(2).mean().sqrt())) < 1e-6              # Base = denominator
+    assert own["prompts_at_or_above_threshold"] == sum(v >= 1e-2 for v in own["relative_rms"])
+    no_effect = W.s7_audio(cfg, {**S7A, "limit": True}, arms, {**per, "base": per["scale0125"]}, dev)
+    assert no_effect["record_only_vs_own_base"]["relative_rms"] == [0, 0] and no_effect["record_only_vs_own_base"]["prompts_at_or_above_threshold"] == 0
+    assert no_effect["ok"] == W.s7_audio(cfg, {**S7A, "limit": True}, arms, per, dev)["ok"] and no_effect["same_file"] == []
+    real = W.S7_DIFFERENT
+    try:
+        W.S7_DIFFERENT = 1e-9
+        assert W.s7_audio(cfg, {**S7A, "limit": True}, arms, per, dev)["ok"]
+        W.S7_DIFFERENT = 1e9
+        assert not W.s7_audio(cfg, {**S7A, "limit": True}, arms, per, dev)["ok"] and W.s7_audio(cfg, S7A, arms, per, dev)["ok"]
+    finally:
+        W.S7_DIFFERENT = real
+    twin = {**per, "scale0125": per["scale050"]}                                                 # the same audio under two conditions
+    for limit in (False, True):
+        b = W.s7_audio(cfg, {**S7A, "limit": limit}, arms, twin, dev)
+        assert not b["ok"] and len(b["same_file"]) == 2
+    for bad in ({**S7A, "against": []}, {**S7A, "against": ["base", "scale0125"]}, {**S7A, "arm": "full"}, {**S7A, "x": 1},
+                {**S7A, "record_vs": "full"}, {k: v for k, v in S7A.items() if k != "record_vs"}):
+        with pytest.raises(ValueError):
+            W.s7_audio(cfg, bad, arms, per, dev)
+
+
+def W_load(cfg, row):
+    from ext import score as S
+    return S.load_wave(C.root(cfg) / row["path"])[0]
+
+
+def test_eval_item_fails_with_the_same_audio_and_reports_s4(evaluated, monkeypatch):
+    cfg, pol, paths, out, exp, r = evaluated
+    keep = (out / "checks.json").read_bytes()
+    monkeypatch.setattr(W, "s7_audio", lambda *a: {"ok": False})
+    lines = []
+    ref = {"file": "W33_T/per_clip.csv", "select": {"block": "full"}, "mode": "same_card"}
+    try:
+        assert W.run_eval(cfg, exp, out, lines.append, policy=pol)["failed"] == ["S7_audio_differs"]
+        monkeypatch.undo()
+        real = DV.load_dev(paths)
+        s4 = W.run_s4(cfg, {}, out, ref)
+        assert s4["same_wav_sha"] == len(real) == 2                                              # what run_eval writes to checks.json
+    finally:
+        (out / "checks.json").write_bytes(keep)
+
+
+def test_checks_item_scale_list_from_the_yaml(world, tmp_path):
+    """The number of clips and pairs follows from the list (the committed item keeps the three scales)."""
+    cfg = _cfg(tmp_path / "root")
+    pol = K.kv_policy(cfg)
+    X.fake_checkpoint(cfg, pol, "diffusion_nft", 200, scale=1.5 * STRONG)                        # 0.125 against 0.25 must be audible in the fake
+    out = tmp_path / "chk"
+    out.mkdir()
+    four = ["scale050", "scale0125", "scale075", "scale025"]
+    r = W.run_checks(cfg, _check_exp(cfg, pol, world[2], s7_scales=four, expected={"clips": 152}), out, QUIET, policy=pol)
+    s7 = C.read_json(out / "s_checks.json")["results"]["S7"]
+    assert r["counts"] == {"clips": 18} == r["expected"] and "design_matches_prereg" in r["failed"]             # (12 + 4) x 1 + 2
+    assert s7["scales"] == ["scale0125", "scale025", "scale050", "scale075"] and len(s7["pairs"]) == 10 and len(s7["states"]) == 4
+    assert W.s7_verdicts(s7) == {k: True for k in W.s7_verdicts(s7)}
+    for bad in (["scale025", "scale050"], ["scale025", "scale050", "low06"], ["scale025", "scale050", "scale100"]):
+        with pytest.raises(ValueError):
+            W.run_checks(cfg, _check_exp(cfg, pol, world[2], s7_scales=bad), out, QUIET, policy=pol)
+
+
+@pytest.mark.parametrize("what", ["S5", "S6", "cache"])
+def test_checks_item_can_fail(world, tmp_path, monkeypatch, what):
+    cfg, pol, paths, _ = world
+    out = tmp_path / "chk"
+    out.mkdir()
+    if what == "S5":                                                        # flip mode gives other audio than a new cache at every step
+        real = W.condition
+
+        def cond(policy, name, *, refresh="always", **kw):
+            return real(policy, "low04" if (name, refresh) == ("low06", "flip") else name, refresh=refresh, **kw)
+        monkeypatch.setattr(W, "condition", cond)
+        want = "S5_low06_flip_equals_always"
+    elif what == "S6":                                                      # wrong adapter state closer than the tolerance: no power
+        real = W.rel_rms
+        monkeypatch.setattr(W, "velocity_gap", lambda *a, **k: {20: {"on": True, "gap": 0.004, "gap_wrong_state": 0.009},
+                                                                30: {"on": True, "gap": 0.004, "gap_wrong_state": 0.5}})
+        want = "S6_low06_has_power"
+    else:                                                                   # the unhooked model does not reuse its cache
+        real = W.attention_facts
+        from contextlib import contextmanager
+
+        @contextmanager
+        def facts(dec, f):
+            with real(dec, f):
+                yield
+            f["cross_warm"] = 0
+        monkeypatch.setattr(W, "attention_facts", facts)
+        want = "fact_cross_attention_reuses_its_cache_without_a_hook"
+    assert want in W.run_checks(cfg, _check_exp(cfg, pol, paths), out, QUIET, policy=pol)["failed"]
+
+
+def test_map_refuses_two_arms_with_one_condition(evaluated, tmp_path):
+    cfg, _, _, src, _, _ = evaluated
+    root = tmp_path / "root"
+    item = root / "ext" / "IA"
+    for a in ("x", "y"):
+        C.write_csv(item / "evd" / a / "manifest.csv", [{"prompt_id": "p", "condition": "full"}], ["prompt_id", "condition"])
+    C.write_json(item / "STATUS.json", {"state": "PASS"})
+    with pytest.raises(RuntimeError, match="two arms with condition 'full'"):
+        W.evd_map(root, {"a": "IA"})
+
+
 # ------------------------------------------------------------------------------------------------------ mapping table
 def test_map_item(evaluated, tmp_path):
     cfg, _, _, src, _, _ = evaluated
     root = C.root(cfg)
     C.write_json(src / "STATUS.json", {"state": "PASS"})
-    exp = {"id": "W33_G2_MAP", "items": {"ctl": "W33_T"}, "conditions": ["full", "low06", "scale050"]}
+    exp = {"id": "W33_G2_MAP", "items": {"ctl": "W33_T"}, "conditions": ["full", "low06", "scale050", "scale0125"]}
     r = W.run_map(cfg, exp, tmp_path, QUIET)
     m = C.read_json(tmp_path / "g2_map.json")["checkpoints"]["ctl"]
-    assert r["failed"] == [] and r["counts"] == r["expected"] == {"folders": 4} and m["item"] == "W33_T"
-    assert m["folders"] == {c: f"ext/W33_T/evd/{c}" for c in ("base", "full", "low06", "scale050")}
+    assert r["failed"] == [] and r["counts"] == r["expected"] == {"folders": 5} and m["item"] == "W33_T"
+    assert m["folders"] == {c: f"ext/W33_T/evd/{c}" for c in ("base", "full", "low06", "scale050", "scale0125")}
     for c, folder in m["folders"].items():
         assert set(m["sha256"][c]) == set(W.MAP_FILES)
         assert all(C.sha256_file(root / folder / f) == h for f, h in m["sha256"][c].items())
         assert {x["condition"] for x in C.read_csv(root / folder / "manifest.csv")} == {c}
-    for more in (["full", "low06"], ["full", "low06", "scale050", "low08"]):                    # one too many / one missing
+    for more in (["full", "low06", "scale050"], ["full", "low06", "scale050", "scale0125", "low08"]):                    # one too many / one missing
         assert W.run_map(cfg, {**exp, "conditions": more}, tmp_path, QUIET)["failed"] == ["ctl_conditions"]
     C.write_json(src / "STATUS.json", {"state": "FAIL"})
     assert W.run_map(cfg, exp, tmp_path, QUIET)["failed"] == ["ctl_item_FAIL"]
@@ -427,7 +728,7 @@ def test_map_item(evaluated, tmp_path):
     f.rename(f.with_suffix(".gone"))
     try:
         r = W.run_map(cfg, exp, tmp_path, QUIET)
-        assert "ctl_full_files" in r["failed"] and r["counts"] == {"folders": 3}
+        assert "ctl_full_files" in r["failed"] and r["counts"] == {"folders": 4}
     finally:
         f.with_suffix(".gone").rename(f)
 
