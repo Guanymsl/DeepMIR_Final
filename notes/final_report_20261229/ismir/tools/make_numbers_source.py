@@ -1,0 +1,185 @@
+"""Write NUMBERS_SOURCE.md: main result numbers (test100, P3E, v1, dose, XM, test card) -> file, key, value.
+Values are read from the data files; each printed form is checked against report_ismir.tex.
+Usage (from ismir/): python -I -X utf8 tools/make_numbers_source.py . <math_analysis_dir>
+"""
+import json, re, sys
+from pathlib import Path
+I, M = Path(sys.argv[1]), Path(sys.argv[2])
+tex = next(p for p in (I / "report_ismir.tex", I / "report_ismir_anon.tex") if p.exists()).read_text("utf8")
+J = lambda p: json.loads((I / p).read_text("utf8"))
+P = {s: J(f"data/p3e/p3e_test_stats_s{s}.json")["comparisons"] for s in (42, 43, 44)}
+C = J("data/card/card_stats_ws3_s42.json")["comparisons"]
+X = J("data/xm/xm_eps_verdict.json")
+SEEDS, ARMS = (42, 43, 44), ("R0", "R1", "R2", "R3")
+pf = lambda s: f"data/p3e/p3e_test_stats_s{s}.json"
+cf, xf = "data/card/card_stats_ws3_s42.json", "data/xm/xm_eps_verdict.json"
+rows, missing = [], []
+def add(where, shown, file, key, value, check=None):
+    for c in ([shown] if check is None else check):
+        if c not in tex: missing.append((where, c))
+    v = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+    rows.append(f"| {where} | {shown} | `{file}` | `{key}` | {v} |")
+def head(t): rows.extend(["", f"## {t}", "", "| Where | Printed | File | Key | Value |", "|---|---|---|---|---|"])
+def get(c, m): return (c["fad_delta_point"], c["fad_delta"]["ci95"]) if m == "fad" else (c[m]["mean"], c[m]["ci95"])
+def bounds(c): return {"C": get(c, "clap")[1][0] >= -.01, "F": get(c, "fad")[1][1] <= .5, "K": get(c, "kl_passt")[1][1] <= .05}
+def flag(c):
+    b = bounds(c); ok = all(b.values()); assert ok == c["gq"]["noninferior"], "bounds disagree with gq.noninferior"
+    return {"PASS": "P", "NONINF": "N"}[c["gq"]["gq"]] if ok else r"$\times$" + "".join(k for k in "CFK" if not b[k])
+
+head("Table tab:p3e, Table tab:p3e_full, Fig. panels2(c): one block per run")
+fmt = {"m3": "+.3f", "pq": "+.3f", "clap": "+.4f", "fad": "+.2f", "kl_passt": "+.3f", "centroid_hz": "+.0f"}
+for pick in ("ema", "raw"):
+    for a in ARMS:
+        for s in SEEDS:
+            k = f"{a}e_{pick}_u200__vs__B0"; c = P[s][k]
+            for m, f in fmt.items():
+                p, ci = get(c, m); shown = f"${p:{f}}$ $[{ci[0]:{f}}, {ci[1]:{f}}]$"
+                key = f"comparisons.{k}." + ("fad_delta_point / fad_delta.ci95" if m == "fad" else f"{m}.mean / .ci95")
+                add(f"tab:p3e_full {a} {pick} s{s} {m}", shown, pf(s), key, [p, *ci])
+            pt = f"({get(c,'m3')[0]:.3f},{get(c,'fad')[1][1]:.3f})"
+            add(f"Fig. 3(c) {a} {pick} s{s}", pt, pf(s), f"comparisons.{k}.m3.mean ; fad_delta.ci95[1]", [get(c, "m3")[0], get(c, "fad")[1][1]])
+            add(f"gate {a} {pick} s{s}", flag(c), pf(s), f"comparisons.{k}.gq", c["gq"])
+
+head("Section 5.3 text: counts over the 24 runs")
+def count(pick, f): return sum(bool(f(P[s][f"{a}e_{pick}_u200__vs__B0"], a)) for a in ARMS for s in SEEDS)
+own = {"R0": "R0", "R1": "R1", "R2": "R2", "R3": "z_ab"}
+keep = lambda c, a: c["gq"]["noninferior"]
+allp = "data/p3e/p3e_test_stats_s{42,43,44}.json"
+n = {p: count(p, keep) for p in ("ema", "raw")}
+add("EMA keeps bounds", f"{n['ema']} of 12", allp, "count comparisons.R*e_ema_u200__vs__B0.gq.noninferior", n["ema"], [f"in {n['ema']} of 12 runs"])
+add("raw keeps bounds", f"{n['raw']} of 12", allp, "count comparisons.R*e_raw_u200__vs__B0.gq.noninferior", n["raw"], [f"in {n['raw']} of 12 runs", f"raw weights: {n['raw']} of 12"])
+v = count("ema", lambda c, a: c["gq"]["gq"] == "NONINF"); add("EMA NONINF", f"{v} of these are NONINF", allp, "count gq.gq == NONINF (EMA)", v)
+v = count("raw", lambda c, a: not bounds(c)["F"]); add("raw FAD bound fails", f"fail FAD in the other {v}", allp, "count fad_delta.ci95[1] > 0.5 (raw)", v)
+v = sum(count(p, lambda c, a: c["fad_delta_point"] > 0) for p in n); add("FAD point worse", f"worse than Base in all {v}", allp, "count fad_delta_point > 0", v)
+v = sum(count(p, lambda c, a: c["m3"]["ci95"][0] > 0 and c[own[a]]["ci95"][0] > 0) for p in n)
+add("M3 and own reward CI > 0", f"all {v} evaluations", allp, "count m3.ci95[0] > 0 and own reward (R0, R1, R2, z_ab for R3).ci95[0] > 0", v)
+g = {p: sum(P[s][f"{a}e_{p}_u200__vs__B0"]["m3"]["mean"] for a in ARMS for s in SEEDS) / 12 for p in n}
+add("EMA / raw M3 gain", f"{g['ema']/g['raw']:.2f} of raw", allp, "mean m3.mean (EMA) / mean m3.mean (raw)", g["ema"] / g["raw"])
+lo = P[44]["R2e_ema_u200__vs__B0"]["clap"]["ci95"][0]; add("single PASS (R2 s44)", f"${lo:+.4f}$", pf(44), "comparisons.R2e_ema_u200__vs__B0.clap.ci95[0]", lo)
+for a in ("R0", "R1"):
+    v = sum(P[s][f"{a}e_ema_u200__vs__B0"]["gq"]["noninferior"] for s in SEEDS)
+    add(f"{a} EMA keeps bounds", f"{v} of 3", allp, f"count comparisons.{a}e_ema_u200__vs__B0.gq.noninferior", v)
+k = "R1e_ema_u200__vs__R0e_ema_u200"
+v = [P[s][k]["centroid_hz"]["mean"] for s in SEEDS]; add("R1-R0 centroid", "/".join(f"${x:+.0f}$" for x in v), allp, f"comparisons.{k}.centroid_hz.mean", v)
+v = [P[s][k]["m3"]["mean"] for s in SEEDS]; add("R1-R0 M3", "/".join(f"${x:+.3f}$" for x in v), allp, f"comparisons.{k}.m3.mean", v)
+ci = {m: [get(P[s][k], m)[1] for s in SEEDS] for m in ("clap", "fad", "kl_passt")}
+assert all(a < 0 < b for x in ci.values() for a, b in x)
+pq = [[P[s][k]["pq"]["mean"], *P[s][k]["pq"]["ci95"]] for s in SEEDS]
+assert all(x[0] > 0 for x in pq) and [x[1] > 0 for x in pq] == [True, True, False]
+assert all(P[s][k]["m3"]["ci95"][1] < 0 < P[s][k]["centroid_hz"]["ci95"][0] for s in SEEDS)
+rows.append(f"| R1-R0 PQ: higher in 3 seeds, CI includes 0 at s44 | text only | `{allp}` | `comparisons.{k}.pq` | {json.dumps(pq)} |")
+rows.append(f"| CLAP, FAD, KL unresolved | all CIs include 0 | `{allp}` | `comparisons.{k}.*.ci95` | {json.dumps(ci)} |")
+
+head("Table 1, row R1 (EMA u200, seed 42)")
+for m, f in (("m3", "+.3f"), ("clap", "+.3f"), ("fad", "+.2f"), ("kl_passt", "+.3f"), ("centroid_hz", "+.0f")):
+    p, c = get(P[42]["R1e_ema_u200__vs__B0"], m); star = "^{*}" if c[0] > 0 or c[1] < 0 else ""
+    add(f"R1 {m}", f"${p:{f}}{star}$", pf(42), f"comparisons.R1e_ema_u200__vs__B0.{m}", [p, *c])
+
+head("Test-card check (Table tab:card and text)")
+shift = {}
+for a in ("R0", "R1"):
+    for gpu, d, k, file in (("5090", P[42], f"{a}e_ema_u200__vs__B0", pf(42)), ("5070 Ti", C, f"{a}w__vs__B0w", cf)):
+        c = d[k]
+        for m, i, f in (("clap", 0, "+.4f"), ("fad", 1, "+.3f"), ("kl_passt", 1, "+.3f")):
+            v = get(c, m)[1][i]; shift.setdefault((a, m), []).append(v); add(f"{a} {gpu} {m} bound", f"${v:{f}}$", file, f"comparisons.{k}.{m} CI bound [{i}]", v)
+        for m, f in (("m3", "+.3f"), ("centroid_hz", "+.0f")): add(f"{a} {gpu} {m}", f"${get(c,m)[0]:{f}}$", file, f"comparisons.{k}.{m}.mean", get(c, m)[0])
+        add(f"{a} {gpu} gate", c["gq"]["gq"], file, f"comparisons.{k}.gq.gq", c["gq"]["gq"])
+for gpu, d, k, file in (("5090", P[42], "R1e_ema_u200__vs__R0e_ema_u200", pf(42)), ("5070 Ti", C, "R1w__vs__R0w", cf)):
+    p, c = get(d[k], "m3"); add(f"R1-R0 M3 {gpu}", f"${p:+.3f}$ $[{c[0]:+.3f}, {c[1]:+.3f}]$", file, f"comparisons.{k}.m3", [p, *c])
+    v = d[k]["centroid_hz"]["mean"]; add(f"R1-R0 centroid {gpu}", f"${v:+.0f}$", file, f"comparisons.{k}.centroid_hz.mean", v)
+v = max(abs(x - y) for (a, m), (x, y) in shift.items() if m == "kl_passt"); add("largest KL bound shift", f"{v:.3f}", pf(42) + " , " + cf, "max |difference of kl_passt.ci95[1]|, R0 and R1", v, [f"moved by up to {v:.3f}"])
+miss = [x for s in SEEDS for a in ARMS for c in [P[s][f"{a}e_ema_u200__vs__B0"]] for x in (-.01 - get(c, "clap")[1][0], get(c, "fad")[1][1] - .5, get(c, "kl_passt")[1][1] - .05) if x > 0]
+add("largest EMA bound miss", f"at most {max(miss):.3f}", allp, "max excess over a gate bound, EMA runs", max(miss))
+
+head("Table 1 and text: DDPO and NFT on test100, three seeds (`W28B_STATS_ALG`)")
+W, wf = J("data/w28b/stats_alg.json"), "data/w28b/stats_alg.json"
+T1 = {"DDPO s42": "B1", "DDPO s43": "D_s43", "DDPO s44": "D_s44", "NFT 1e-4 s42": "B2", "NFT 1e-4 s43": "N_s43", "NFT 1e-4 s44": "N_s44", "NFT c_ref=1 s42": "B3"}
+star = lambda c: "^{*}" if c[0] > 0 or c[1] < 0 else ""
+texrow = {}
+for name, a in T1.items():
+    k = f"{a}__vs__B0"; c = W["comparisons"][k]; cells = []
+    for m, f in (("m3", "+.3f"), ("clap", "+.3f"), ("fad", "+.2f"), ("kl_passt", "+.3f"), ("centroid_hz", "+.0f")):
+        v, ci = get(c, m); shown = f"${v:{f}}{star(ci)}$"; cells.append(shown)
+        add(f"tab:objective {name} {m}", shown, wf, f"comparisons.{k}.{m}", [v, *ci])
+    row = " & ".join(cells)
+    if row not in tex: missing.append((name, row))
+    assert c["gq"]["gq"] == "FAIL"; add(f"{name} gate", "FAIL", wf, f"comparisons.{k}.gq.gq", c["gq"]["gq"], [])
+B = lambda a, m, i: get(W["comparisons"][f"{a}__vs__B0"], m)[1][i]
+D3, N3 = ("B1", "D_s43", "D_s44"), ("B2", "N_s43", "N_s44")
+v = [B(a, "clap", 0) for a in D3]; add("DDPO CLAP lower bounds", ", ".join(f"${x:+.4f}$" for x in v), wf, "comparisons.{B1,D_s43,D_s44}__vs__B0.clap.ci95[0]", v)
+v = [B(a, "kl_passt", 1) for a in D3]; add("DDPO KL upper bounds s42, s43", ", ".join(f"${x:+.3f}$" for x in v[:2]), wf, "comparisons.{B1,D_s43}__vs__B0.kl_passt.ci95[1]", v); assert v[2] <= .05
+v = [B(a, "fad", 1) for a in D3]; add("DDPO FAD upper bound s43", f"${v[1]:+.2f}$", wf, "comparisons.D_s43__vs__B0.fad_delta.ci95[1]", v); assert v[0] <= .5 and v[2] <= .5
+pr = ("B2__vs__B1", "N_s43__vs__D_s43", "N_s44__vs__D_s44")
+for m, f in (("m3", "+.3f"), ("fad", "+.2f")):
+    v = [get(W["comparisons"][k], m) for k in pr]; assert all(x[1][0] > 0 for x in v)
+    add(f"NFT minus DDPO, {m}", "/".join(f"${x[0]:{f}}$" for x in v), wf, "comparisons.{B2__vs__B1,N_s43__vs__D_s43,N_s44__vs__D_s44}." + m, v)
+R3 = W["replication"]
+for a, m, want in (("nft", "m3", False), ("nft", "clap", True), ("nft", "fad", True), ("nft", "kl_passt", True), ("nft", "centroid_hz", True), ("ddpo", "clap", True), ("ddpo", "m3", False), ("ddpo", "fad", False), ("ddpo", "kl_passt", False)):
+    ks = N3 if a == "nft" else D3; g3 = [get(W["comparisons"][f"{x}__vs__B0"], m) for x in ks]
+    rep = len({x[0] > 0 for x in g3}) == 1 and (g3[0][1][0] > 0 or g3[0][1][1] < 0); assert rep == want, (a, m)
+    add(f"replicated: {a} {m}", str(rep), wf, "same sign in 3 seeds and seed-42 CI excludes 0", [x[0] for x in g3], [])
+for m in ("clap", "fad", "kl_passt"): assert all((lambda ci: ci[0] > 0 or ci[1] < 0)(get(W["comparisons"][f"{x}__vs__B0"], m)[1]) for x in N3)
+v = [get(W["comparisons"][f"{x}__vs__B0"], "centroid_hz")[0] for x in N3]; add("abstract: centroid fall", f"{-max(v):.0f}--{-min(v):.0f}", wf, "comparisons.{B2,N_s43,N_s44}__vs__B0.centroid_hz.mean", v)
+
+head("Table tab:v1 and text: ACE-Step v1 on test100 (`V1C_TEST_STATS`, `V1E_TEST_STATS`)")
+V, vf = J("data/v1c/v1c_test_stats.json")["comparisons"], "data/v1c/v1c_test_stats.json"
+E, ef = J("data/v1e/v1e_test100_stats_extract.json")["comparisons"], "data/v1e/v1e_test100_stats_extract.json"
+for name, a, d, file, ok in (("NFT 1e-4", "F", V, vf, 0), ("NFT c_ref=1", "S", V, vf, 0), ("mean ensemble", "E", E, ef, 1)):
+    cs = [d[f"{a}_s{s}__vs__V0"] for s in SEEDS]
+    for m, f in (("m3", "+.2f"), ("fad", "+.2f"), ("centroid_hz", "+.0f")):
+        v = [get(c, m)[0] for c in cs]; add(f"tab:v1 {name} {m}", f"${min(v):{f}}$ to ${max(v):{f}}$", file, f"comparisons.{a}_s{{42,43,44}}__vs__V0.{m}", v)
+    n1 = sum(c["gq"]["noninferior"] for c in cs); assert n1 == ok; add(f"tab:v1 {name} gate", f"{n1}/3", file, f"count comparisons.{a}_s*__vs__V0.gq.noninferior", [c["gq"]["gq"] for c in cs])
+six = [V[f"{a}_s{s}__vs__V0"] for a in "FS" for s in SEEDS]
+v = [get(c, "clap")[1][0] for c in six]; assert all(x < -.01 for x in v); add("CLAP lower bound below -0.01", "in all six", vf, "comparisons.{F,S}_s*__vs__V0.clap.ci95[0]", v)
+v = [get(c, "kl_passt")[1][1] for c in six]; assert sum(x > .05 for x in v) == 5; add("KL upper bound above +0.05", "in five", vf, "comparisons.{F,S}_s*__vs__V0.kl_passt.ci95[1]", v)
+v = [get(c, "fad")[1] for c in six]; assert all(x[0] <= 0 for x in v); add("FAD not significantly worse", "in any of the six runs", vf, "comparisons.{F,S}_s*__vs__V0.fad_delta.ci95", v)
+EF = [E[f"E_s{s}__vs__F_s{s}"] for s in SEEDS]
+v = [-get(c, "fad")[0] for c in EF]; add("ensemble minus NFT, FAD", f"{min(v):.2f}--{max(v):.2f}", ef, "-comparisons.E_s*__vs__F_s*.fad_delta_point", v)
+v = [get(c, "centroid_hz")[0] for c in EF]; add("ensemble minus NFT, centroid", f"{min(v):.0f}--{max(v):.0f}", ef, "comparisons.E_s*__vs__F_s*.centroid_hz.mean", v)
+v = [get(c, "m3") for c in EF]; assert [x[1][1] < 0 for x in v] == [True, False, False]; add("ensemble minus NFT, M3 lower at s42 only", "with lower M3 at seed 42", ef, "comparisons.E_s*__vs__F_s*.m3", v)
+assert not any(c["gq"]["noninferior"] for c in EF); add("ensemble against NFT, gate", "without passing the gate against it in any seed", ef, "comparisons.E_s*__vs__F_s*.gq.gq", [c["gq"]["gq"] for c in EF])
+
+head("Fig. 2(b) and Mitigation I: reference-strength dose on D100 (`../../expr4_phase2_report/assets/tables/`)")
+import csv
+TB = I / "../../expr4_phase2_report/assets/tables"; tab = {}
+for f in ("master_vs_base.csv", "legacy_ext_vs_base.csv"):
+    for r in csv.DictReader((TB / f).open(encoding="utf8")): tab[r["key"]] = (f, r)
+num = lambda s: float(s.split()[0])
+for c, k in (("3", "dose_3"), ("1", "c1_90_s42"), ("0.6", "dose_06"), ("0.3", "dose_03"), ("0.1", "leg_T08"), ("1e-2", "leg_T07"), ("1e-3", "leg_T42"), ("0", "leg_T41"),
+             ("1e-4", "nft_1686"), ("1e-4", "nft_rep2_90"), ("1e-4", "nft_rep3_90"), ("1e-4, earlier runtime", "nft_r03")):
+    f, r = tab[k]; assert r["seed"] == "42" and r["rounds"] == "200"
+    add(f"Fig. 2(b) c_ref = {c}", f"({num(r['dFAD_95CI']):.3f},{num(r['dM3_95CI']):.3f})", f, f"key {k}: dFAD_95CI, dM3_95CI", f"FAD {r['dFAD_95CI']} ; M3 {r['dM3_95CI']} ; {r['GQ']}")
+for k in ("nft_s43", "nft_s44"):
+    f, r = tab[k]; add(f"D100 {k}", f"M3 {num(r['dM3_95CI']):+.3f}, FAD {num(r['dFAD_95CI']):+.2f}", f, f"key {k}", f"FAD {r['dFAD_95CI']} ; M3 {r['dM3_95CI']} ; {r['GQ']}", [f"${num(r['dM3_95CI']):+.3f}$", f"${num(r['dFAD_95CI']):+.2f}$"])
+
+head("Preregistered epsilon-versus-KL test (XM)")
+S = X["seeds"]; F = X["formal_check"]; beta = S["42"]["measured"]["kl_beta"]
+add("beta", "9.03e-4", xf, "seeds.42.measured.kl_beta", beta, [r"9.03\times10^{-4}"]); add("beta ratio", "44-fold", xf + " ; XM_EPS_PREREG.md", "0.04 / kl_beta", .04 / beta)
+rho = [S[str(s)]["measured"]["rho"] for s in SEEDS]; add("rho", "1.25, 1.46, 1.26", xf, "seeds.*.measured.rho", rho, [rf"$q = {rho[0]:.2f}$, {rho[1]:.2f} and {rho[2]:.2f}"])
+add("d, seed 43", f"$d = {S['43']['measured']['d']:.2f}$", xf, "seeds.43.measured.d", S["43"]["measured"]["d"])
+rows.append(f"| category | support, unclassified, support | `{xf}` | `seeds.*.category ; verdict.verdict` | {[S[str(s)]['category'] for s in SEEDS]} ; {X['verdict']['verdict']} |")
+v = [S[str(s)]["measured"]["R"] for s in SEEDS]; add("d2 / white noise", "1.02, 1.18, 1.01", xf, "seeds.*.measured.R", v, [f"{v[0]:.2f}, {v[1]:.2f} and {v[2]:.2f} times the white-noise"])
+v = [(S[str(s)]["measured"]["d"] / F[str(s)]["d"]) ** 2 for s in SEEDS]; add("d2 / formal", "1.35, 1.58, 1.33", xf, "(seeds.*.measured.d / formal_check.*.d)^2", v, [f"{v[0]:.2f}, {v[1]:.2f} and {v[2]:.2f} times larger"])
+def line(file, pat, base=M):
+    for i, l in enumerate((base / file).read_text("utf8").splitlines(), 1):
+        if re.search(pat, l): return i
+    raise SystemExit(f"source line not found: {file} {pat}")
+rows += ["", "## Values quoted from the reviewed math notes (`math_analysis_20261222/`)", "", "| Printed | File:line |", "|---|---|"]
+for shown, file, pat, chk in (
+    ("rho in [0.93, 1.02] supports epsilon", "XM_EPS_PREREG.md", r"^\| \[\.93, 1\.02\]", "[0.93, 1.02]"),
+    ("rho >= 1.20 and d in [19.5, 21.9] supports KL", "XM_EPS_PREREG.md", r"^\| ≥ 1\.20", "[19.5, 21.9]"),
+    ("40-43 % (DDPO)", "MATH_RESULTS.md", r"^\| 1\.5 DDPO（5 seed", "40--43"), ("0.1-4.3 % (NFT)", "MATH_RESULTS.md", r"^\| NFT c1e-4（4 run）", "0.1--4.3"),
+    ("removing epsilon: about 15 % longer (13-15 %)", "MATH_RESULTS.md", r"更新長度只增加 13–15%", r"about 15\,\%"),
+    ("halving beta: 2-7 % in d2, 5/5 (U3 ratio 1.02-1.07)", "MATH_RESULTS.md", r"U3 比值 1\.02–1\.07，5/5", r"2--7\,\%"),
+    ("about 25 % shortfall in d2", "MATH_RESULTS.md", r"還有一個約 25%", r"about 25\,\%"),
+    ("exploratory rho range 1.03-1.12", "MATH_RESULTS.md", r"範圍是 \[1\.03, 1\.12\]", "1.03--1.12")):
+    if chk not in tex: missing.append((shown, chk))
+    rows.append(f"| {shown} | `{file}:{line(file, pat)}` |")
+if missing: raise SystemExit("NOT IN TEX: " + repr(missing))
+out = ["# NUMBERS_SOURCE: main result numbers in report_ismir.tex (test100, P3E, v1, dose curve, XM, test card)", "",
+ "Generated by `tools/make_numbers_source.py`; do not edit by hand. Paths are relative to this folder.",
+ "\"Keeps the bounds\" means PASS or NONINF everywhere (`gq.noninferior`). In the card file, `gq_pass` counts the label PASS only.",
+ "R0w and R1w are the EMA u200 seed-42 checkpoints of R0 and R1, tested on an RTX 5070 Ti; no raw weights were tested there.",
+ "Not listed here: the RM probe, the feature-displacement counts and the mechanism numbers. Their sources are the reviewed notes in `../report_draft.md`, the CPU analysis and the math notes."] + rows
+(I / "NUMBERS_SOURCE.md").write_text("\n".join(out) + "\n", "utf8", newline="\n")
+print("rows", sum(r.startswith("| ") for r in rows), "all printed forms found in tex")

@@ -1,0 +1,287 @@
+{
+ "prereg": {
+  "commit": "2fab3da",
+  "path": "notes/math_analysis_20261222/XM_EPS_PREREG.md",
+  "blob_sha1": "f2aee87df608ad544559390f2185796821df3373"
+ },
+ "scored_utc": "2026-12-23T00:47:06Z",
+ "seeds": {
+  "42": {
+   "item": "P2_XM_ddpo_b903em6_s42",
+   "status": "PASS",
+   "measured": {
+    "d": 20.45907369606352,
+    "N": 5505024,
+    "d_n": 20.25424371533037,
+    "R": 1.0203281544773881,
+    "Phi": 0.8020031677669934,
+    "P_eps": 0.818370579354075,
+    "rho": 1.2467801020934972,
+    "f10": 0.26201847195625305,
+    "kappa_measured": 0.17125723646772445,
+    "E_sqrt_phi_r200": 0.9252379899275741,
+    "kappa_hat": 0.1674680761768909,
+    "per_round_eps_shrink": {
+     "50": 0.704112318472084,
+     "100": 0.7901247161107338,
+     "150": 0.8496511077990622,
+     "200": 0.8641245286860937
+    },
+    "optimizer": {
+     "eps": 1e-08,
+     "betas": [
+      0.9,
+      0.999
+     ],
+     "lr": 0.0006,
+     "step": 200.0,
+     "weight_decay": 0.01,
+     "n_state": 5505024
+    },
+    "kl_beta": 0.000903
+   },
+   "config_mismatch": [],
+   "counted": true,
+   "category": "H_KL_SUPPORTED",
+   "reading": "H_KL 支持；H_eps 被否證",
+   "secondary": {
+    "b_rho_in_[.95,1.05]": false,
+    "c_premise_Phi_within_5pct": false,
+    "c_d_in_[16.9,18.4]": null,
+    "d_Phi_le_formal+.02": false,
+    "d_f10_ge_formal-2pp": false,
+    "d_d_le_1.03_formal": false,
+    "d_all_hold": false,
+    "d_note": "(d) 不成立時只否證「每座標 KL 梯度與 policy 梯度不相關」這個前提，不否證 (a)",
+    "e_kappa_ratio": 1.0226261648030828,
+    "e_kappa_ratio_in_[.97,1.40]_report_only": true
+   }
+  },
+  "43": {
+   "item": "P2_XM_ddpo_b903em6_s43",
+   "status": "PASS",
+   "measured": {
+    "d": 21.98833826227332,
+    "N": 5505024,
+    "d_n": 20.25424371533037,
+    "R": 1.178562873111561,
+    "Phi": 0.7925996151959455,
+    "P_eps": 0.8087751175468831,
+    "rho": 1.4572195008747186,
+    "f10": 0.2634798586368561,
+    "kappa_measured": 0.19930093293852558,
+    "E_sqrt_phi_r200": 0.927520943202825,
+    "kappa_hat": 0.1678812907197113,
+    "per_round_eps_shrink": {
+     "50": 0.6967079462961427,
+     "100": 0.7764127819887302,
+     "150": 0.8296467334172365,
+     "200": 0.8676309990816724
+    },
+    "optimizer": {
+     "eps": 1e-08,
+     "betas": [
+      0.9,
+      0.999
+     ],
+     "lr": 0.0006,
+     "step": 200.0,
+     "weight_decay": 0.01,
+     "n_state": 5505024
+    },
+    "kl_beta": 0.000903
+   },
+   "config_mismatch": [],
+   "counted": true,
+   "category": "UNCLASSIFIED",
+   "reading": "ρ ≥ 1.20 但 d 不在 [19.5, 21.9]：預註冊表未涵蓋，不判讀",
+   "secondary": {
+    "b_rho_in_[.95,1.05]": false,
+    "c_premise_Phi_within_5pct": true,
+    "c_d_in_[16.9,18.4]": false,
+    "d_Phi_le_formal+.02": false,
+    "d_f10_ge_formal-2pp": false,
+    "d_d_le_1.03_formal": false,
+    "d_all_hold": false,
+    "d_note": "(d) 不成立時只否證「每座標 KL 梯度與 policy 梯度不相關」這個前提，不否證 (a)",
+    "e_kappa_ratio": 1.1871539233711956,
+    "e_kappa_ratio_in_[.97,1.40]_report_only": true
+   }
+  },
+  "44": {
+   "item": "P2_XM_ddpo_b903em6_s44",
+   "status": "PASS",
+   "measured": {
+    "d": 20.333450570935554,
+    "N": 5505024,
+    "d_n": 20.25424371533037,
+    "R": 1.00783655327529,
+    "Phi": 0.7810708171122889,
+    "P_eps": 0.7970110378696825,
+    "rho": 1.2645201953151357,
+    "f10": 0.3333929181098938,
+    "kappa_measured": 0.2622521329887832,
+    "E_sqrt_phi_r200": 0.9062289011675194,
+    "kappa_hat": 0.164027431111321,
+    "per_round_eps_shrink": {
+     "50": 0.7110000552829967,
+     "100": 0.770938762360471,
+     "150": 0.8095804677640163,
+     "200": 0.8327639830416715
+    },
+    "optimizer": {
+     "eps": 1e-08,
+     "betas": [
+      0.9,
+      0.999
+     ],
+     "lr": 0.0006,
+     "step": 200.0,
+     "weight_decay": 0.01,
+     "n_state": 5505024
+    },
+    "kl_beta": 0.000903
+   },
+   "config_mismatch": [],
+   "counted": true,
+   "category": "H_KL_SUPPORTED",
+   "reading": "H_KL 支持；H_eps 被否證",
+   "secondary": {
+    "b_rho_in_[.95,1.05]": false,
+    "c_premise_Phi_within_5pct": true,
+    "c_d_in_[16.9,18.4]": false,
+    "d_Phi_le_formal+.02": true,
+    "d_f10_ge_formal-2pp": false,
+    "d_d_le_1.03_formal": false,
+    "d_all_hold": false,
+    "d_note": "(d) 不成立時只否證「每座標 KL 梯度與 policy 梯度不相關」這個前提，不否證 (a)",
+    "e_kappa_ratio": 1.5988309468237647,
+    "e_kappa_ratio_in_[.97,1.40]_report_only": false
+   }
+  }
+ },
+ "label": "【實證】",
+ "verdict": {
+  "n_seeds": 3,
+  "counts": {
+   "H_KL_SUPPORTED": 2,
+   "UNCLASSIFIED": 1
+  },
+  "verdict": "H_KL_SUPPORTED",
+  "rule": ">= 2/3 seeds",
+  "final": true,
+  "reading": "H_KL 支持；H_eps 被否證"
+ },
+ "formal_check": {
+  "42": {
+   "d": 17.606971885424187,
+   "N": 5505024,
+   "d_n": 20.25424371533037,
+   "R": 0.755678869640231,
+   "Phi": 0.750840503869306,
+   "P_eps": 0.7661637794584756,
+   "rho": 0.9863150541707214,
+   "f10": 0.4275565445423126,
+   "kappa_measured": 0.16998606191852678,
+   "E_sqrt_phi_r200": 0.8819819046348825,
+   "kappa_hat": 0.15963872473891372,
+   "per_round_eps_shrink": {
+    "50": 0.6917674397585329,
+    "100": 0.7404608765595571,
+    "150": 0.7773551650517481,
+    "200": 0.7937785341073862
+   },
+   "optimizer": {
+    "eps": 1e-08,
+    "betas": [
+     0.9,
+     0.999
+    ],
+    "lr": 0.0006,
+    "step": 200.0,
+    "weight_decay": 0.01,
+    "n_state": 5505024
+   },
+   "kl_beta": 0.04,
+   "rho_prereg": 0.987,
+   "abs_diff_rho": 0.0006849458292785826,
+   "config_mismatch": [],
+   "category_if_scored": "H_EPS_SUPPORTED"
+  },
+  "43": {
+   "d": 17.501611897275637,
+   "N": 5505024,
+   "d_n": 20.25424371533037,
+   "R": 0.7466619757007364,
+   "Phi": 0.7546413620744015,
+   "P_eps": 0.7700422061983688,
+   "rho": 0.9696377285434021,
+   "f10": 0.42716944217681885,
+   "kappa_measured": 0.18335533390224876,
+   "E_sqrt_phi_r200": 0.8815888736877094,
+   "kappa_hat": 0.1595675861374754,
+   "per_round_eps_shrink": {
+    "50": 0.69260583843177,
+    "100": 0.7532591277763115,
+    "150": 0.7797726595933723,
+    "200": 0.7929278224961522
+   },
+   "optimizer": {
+    "eps": 1e-08,
+    "betas": [
+     0.9,
+     0.999
+    ],
+    "lr": 0.0006,
+    "step": 200.0,
+    "weight_decay": 0.01,
+    "n_state": 5505024
+   },
+   "kl_beta": 0.04,
+   "rho_prereg": 0.97,
+   "abs_diff_rho": 0.0003622714565978402,
+   "config_mismatch": [],
+   "category_if_scored": "H_EPS_SUPPORTED"
+  },
+  "44": {
+   "d": 17.651571395961877,
+   "N": 5505024,
+   "d_n": 20.25424371533037,
+   "R": 0.7595120777202466,
+   "Phi": 0.7620242950118228,
+   "P_eps": 0.7775758112365538,
+   "rho": 0.9767691673850026,
+   "f10": 0.4050096869468689,
+   "kappa_measured": 0.18293484772295257,
+   "E_sqrt_phi_r200": 0.8882167016341812,
+   "kappa_hat": 0.1607672229957868,
+   "per_round_eps_shrink": {
+    "50": 0.7052569002395848,
+    "100": 0.7523545172279134,
+    "150": 0.7871760515673687,
+    "200": 0.8033097110124245
+   },
+   "optimizer": {
+    "eps": 1e-08,
+    "betas": [
+     0.9,
+     0.999
+    ],
+    "lr": 0.0006,
+    "step": 200.0,
+    "weight_decay": 0.01,
+    "n_state": 5505024
+   },
+   "kl_beta": 0.04,
+   "rho_prereg": 0.977,
+   "abs_diff_rho": 0.00023083261499734498,
+   "config_mismatch": [],
+   "category_if_scored": "H_EPS_SUPPORTED"
+  }
+ },
+ "notes": [
+  "kappa_hat uses the prereg's literal coefficient .181 (the raw MC consistency); q1_ladder.py's kappa0 is .1833 (= .181 / sqrt(.980)). (e) is report-only, so this does not affect any verdict.",
+  "One-step-per-checkpoint statistics; Phi averages r50-r200 as written. test100 is not used."
+ ],
+ "seconds": 10.662482023239136
+}

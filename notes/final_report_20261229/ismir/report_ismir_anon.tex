@@ -1,0 +1,413 @@
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{ismir} % Remove [submission] so author names appear and line numbers are off
+\usepackage{amsmath,amssymb,cite,url}
+\usepackage{graphicx}
+\usepackage{color}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16}
+
+% Red markers = waiting for data; delete each one when its number is filled in.
+\newcommand{\pending}[1]{\textcolor{red}{[PENDING: #1]}}
+\newcommand{\cRef}{c_{\mathrm{ref}}}
+\definecolor{p3eR0}{rgb}{0.165,0.471,0.839}
+\definecolor{p3eR1}{rgb}{0.922,0.408,0.204}
+\definecolor{p3eR2}{rgb}{0.106,0.686,0.478}
+\definecolor{p3eR3}{rgb}{0.290,0.227,0.655}
+
+\title{Human Preference-Guided Text-to-Music Generation:\\ Reward Learning, Fine-Tuning, and Reward Model Hacking}
+
+\threeauthors
+  {Author 1 (ID 1)} {National Taiwan University \\ Dept.\ of Electrical Engineering \\ \texttt{email@ntu.edu.tw}}
+  {Author 2 (ID 2)} {National Taiwan University \\ Dept.\ of Electrical Engineering \\ \texttt{email@ntu.edu.tw}}
+  {Author 3 (ID 3)} {National Taiwan University \\ Dept.\ of Electrical Engineering \\ \texttt{email@ntu.edu.tw}}
+
+\def\authorname{Authors}
+
+\sloppy
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+RL fine-tuning can align a text-to-music diffusion model with a learned preference reward, but a learned reward model (RM) is only a proxy. We fine-tune ACE-Step~1.5 Base with LoRA against M3, a CLAP+MERT music-preference RM, comparing DDPO and DiffusionNFT (NFT) recipes at 800 rollouts each, and four reward variants under NFT. Success is judged only by metrics outside the reward (FAD, KL-PaSST and, partly, CLAP) under a non-inferiority gate. Offline edits show that M3 rewards mild low-pass filtering that all Audiobox Aesthetics axes penalize. NFT moves in a direction consistent with this: on a frozen 100-prompt test set the M3 point estimate rises in all three training seeds (CI above zero in two), while CLAP, FAD and KL-PaSST degrade significantly in all three and the spectral centroid falls by 916--1535\,Hz. DDPO moves little and also fails the gate in all three seeds; a preregistered test with a 44 times smaller KL weight supports a KL contribution over an $\epsilon$-only account in two of three seeds (one unclassified), without explaining the whole shortfall. Stronger reference terms reduce damage, usually with a smaller reward gain; reward ensembles darken less but are not shown to be better; and on a second generator FAD did not significantly worsen, but the gate held in only one of nine runs (a reward ensemble). No mitigation passes the gate with a significant improvement in more than one test seed. After 200 updates, the preregistered EMA weights of the four reward variants stay within the non-inferiority bounds in 9 of 12 runs (raw weights: 1 of 12), but FAD is worse than Base in all 24 cases, with a CI above zero in 8 of the 12 EMA runs. The gate verdict was unchanged for the two runs re-tested on a second GPU model. \pending{SFT, wave 29, listening study}
+\end{abstract}
+
+% =====================================================================
+\section{Introduction}\label{sec:introduction}
+
+RL fine-tuning lets a pretrained diffusion model optimize a learned reward instead of likelihood \cite{black2023ddpo,liu2025flowgrpo,zheng2025diffusionnft}, and preference RMs for music make this attractive \cite{kim2026tunejury,cideron2024musicrl,ziv2025mrflowdpo}. But optimizing a proxy hard can raise it while the true objective falls \cite{gao2023scaling,skalse2022defining}. Audio has documented cases: optimizing a music aesthetics predictor gives an 85.2\,\% predicted but a 60.2\,\% human win rate \cite{bai2025dragon}, and RL toward Audiobox Aesthetics dramatically reduces the diversity of a symbolic piano model \cite{jonason2025smart}.
+
+We ask: \emph{given a music-preference RM learned from human comparisons (M3), does RL fine-tuning improve a text-to-music model, and do DDPO and DiffusionNFT behave differently?} With ACE-Step~1.5 Base \cite{gong2026acestep15}, LoRA, 800 rollouts per baseline run and reward variants R0--R3 (Fig.~\ref{fig:overview}), the dominant phenomenon is \emph{reward model hacking}: for NFT the reward rises while the metrics it does not optimize get worse. We keep ``the reward went up'', ``independent metrics stayed non-inferior'' and ``listeners preferred it'' as separate claims.
+
+\textbf{Contributions.} (1) A documented case of RM hacking on ACE-Step~1.5, whose damage replicates in three training seeds, including how the hack spreads to loudness, compression, fade and diversity. (2) An RM-side causal probe: M3 rewards mild low-pass filtering. (3) An optimizer-side analysis of why DDPO moves little, with a preregistered test of its KL term. (4) A held-out evaluation of three mitigations, with partial gains reported as partial.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=0.9cm,font=\scriptsize,>={Stealth[length=3.5pt]},
+  box/.style={draw,rounded corners=2pt,align=center,inner sep=2.5pt,minimum height=0.62cm,minimum width=1.25cm}]
+\node[box] (p) at (0,0) {Text\\prompt};
+\node[box] (g) at (1.85,0) {ACE-Step\\+ LoRA};
+\node[box] (a) at (3.7,0) {Audio\\10\,s};
+\node[box,fill=red!10] (r) at (5.75,0) {Reward\\M3 (+AB)};
+\node[box,fill=blue!8] (m) at (3.7,1.05) {FAD, KL-PaSST,\\CLAP, features};
+\node[box,fill=blue!8] (q) at (5.75,1.05) {Quality\\gate (GQ)};
+\node[box] (u) at (3.7,-1.05) {DDPO / DiffusionNFT};
+\node[box,dashed] (x) at (7.35,0) {RM probe:\\low-pass,\\gain};
+\draw[->] (p)--(g); \draw[->] (g)--(a); \draw[->] (a)--(r);
+\draw[->] (a)--(m); \draw[->] (m)--(q); \draw[->,dashed] (x)--(r);
+\draw[->] (r.south) |- (u.east); \draw[->] (u.west) -| (g.south);
+\end{tikzpicture}
+\caption{Overview. The LoRA policy is updated from the reward (M3; Audiobox (AB) for R1--R3). Success is judged only outside the reward (blue), and M3 itself is probed with controlled audio edits.}
+\label{fig:overview}
+\end{figure}
+
+% =====================================================================
+\section{Related Work}\label{sec:related_work}
+
+\textbf{RL for diffusion and flow models.} DDPO applies policy gradients on the reverse chain \cite{black2023ddpo}, DPOK adds KL regularization \cite{fan2023dpok}, and Flow-GRPO brings group-relative optimization to flow matching \cite{liu2025flowgrpo}. DiffusionNFT trains on the forward process with implicit positive and negative velocities \cite{zheng2025diffusionnft}; its paper has no reference term, while the official code adds one with a default of $10^{-4}$ \cite{code_diffusionnft}.
+
+\textbf{Music preference alignment and overoptimization.} MusicRL applies RLHF to MusicLM \cite{cideron2024musicrl}; MR-FlowDPO builds DPO pairs from several automatic rewards for flow-matching music models \cite{ziv2025mrflowdpo}; DRAGON optimizes music generators toward reward functions and finds predicted gains exceed human gains \cite{bai2025dragon}. Closest to us, rubric-based optimization fine-tunes ACE-Step~v1 with DiffusionNFT on an audio-LM rubric score and reports simultaneous gains on CLAP, SongEval and Audiobox, with external scores declining in a longer run \cite{wang2026rubric}; we use a single team RM, report failure modes, and separate reward gains from quality. A mean ensemble is not conservative \cite{coste2024ensembles}, and errors shared by all members cannot be removed by ensembling \cite{eisenstein2024herding}.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[name=A,width=0.36\textwidth,height=4.0cm,title={\footnotesize (a) RM probe: low-pass on Base},
+  xlabel={cutoff (kHz)},ylabel={$\Delta$ score},xtick={1,2,4,6,8},ymin=-0.95,ymax=0.3,
+  grid=major,tick label style={font=\scriptsize},label style={font=\scriptsize},
+  legend style={font=\tiny,at={(0.64,0.03)},anchor=south east,inner sep=0.5pt},legend image post style={xscale=0.5}]
+\addplot+[mark=*,thick,error bars/.cd,y dir=both,y explicit] coordinates {
+ (1,-0.843) += (0,0.094) -= (0,0.088) (2,-0.291) += (0,0.066) -= (0,0.065)
+ (4,0.056) += (0,0.045) -= (0,0.040)
+ (6,0.132) += (0,0.039) -= (0,0.036) (8,0.033) += (0,0.021) -= (0,0.022)};
+\addplot+[only marks,mark=square*,error bars/.cd,y dir=both,y explicit] coordinates {(6,-0.47) += (0,0.08) -= (0,0.08)};
+\legend{M3,Audiobox PQ}
+\end{axis}
+\begin{axis}[name=B,at={(A.east)},anchor=west,xshift=1.25cm,width=0.355\textwidth,height=4.0cm,
+  title={\footnotesize (b) Reference strength $\cRef$ (D100, seed 42)},xmode=log,xlabel={$\Delta$FAD (log)},ylabel={$\Delta$M3},
+  xmin=0.2,xmax=70,ymin=-0.75,ymax=0.75,grid=major,tick label style={font=\scriptsize},label style={font=\scriptsize},
+  legend style={font=\tiny,at={(0.02,0.03)},anchor=south west,inner sep=0.5pt,row sep=-2pt},legend cell align=left,legend image post style={xscale=0.5}]
+\addplot[blue,thick,mark=*,mark size=1.7pt] coordinates {(0.275,0.051) (0.464,0.196) (0.764,0.310) (1.442,0.528)};
+\addplot[only marks,mark=diamond*,mark size=2.2pt,brown!80!black] coordinates {(5.104,0.197) (8.010,-0.248) (7.814,-0.202) (11.909,-0.625)};
+\addplot[only marks,mark=o,mark size=1.9pt,red] coordinates {(11.306,-0.548) (6.927,0.249) (7.851,0.056) (7.886,-0.343)};
+\legend{current runtime,earlier runtime,$\cRef{=}10^{-4}$ (4 runs)}
+\node[font=\tiny,anchor=south] at (axis cs:0.275,0.051) {3};
+\node[font=\tiny,anchor=south] at (axis cs:0.464,0.196) {1};
+\node[font=\tiny,anchor=south] at (axis cs:0.764,0.310) {0.6};
+\node[font=\tiny,anchor=west] at (axis cs:1.5,0.528) {0.3};
+\node[font=\tiny,anchor=east] at (axis cs:4.9,0.197) {0.1};
+\node[font=\tiny,anchor=west] at (axis cs:8.3,-0.17) {$10^{-3},10^{-2}$};
+\node[font=\tiny,anchor=west] at (axis cs:12.5,-0.64) {0};
+\end{axis}
+\begin{axis}[at={(B.east)},anchor=west,xshift=1.5cm,width=0.30\textwidth,height=4.0cm,ybar,bar width=8pt,
+  title={\footnotesize (c) Ensembles: centroid at u100},symbolic x coords={R0,R1,R2,R3},xtick=data,
+  ylabel={$\Delta$centroid (Hz)},ymin=-170,ymax=30,tick label style={font=\scriptsize},label style={font=\scriptsize},
+  nodes near coords,every node near coord/.append style={font=\tiny}]
+\addplot coordinates {(R0,-142) (R1,-66) (R2,-55) (R3,3)};
+\end{axis}
+\end{tikzpicture}
+\caption{(a) Offline low-pass edits of 100 Base clips: M3 is inverted-U and peaks at 6\,kHz, where Audiobox PQ falls. (b) Reference-strength dose, one training seed; labels are $\cRef$. From 3 to 0.3 (connected) reward gain and FAD damage rise together; at 0.1 and below the reward gain is no longer resolved while the damage grows. Diamonds come from an earlier runtime; open circles are four runs of the default $10^{-4}$ (one on the earlier runtime) and show the run-to-run spread. (c) Raw P3E weights after 100 updates on 20 validation prompts (descriptive, 3-seed means): darkening is largest for M3 alone, smaller for the ensembles and absent without M3. Test-set results at 200 updates are in Fig.~\ref{fig:panels2}c and Table~\ref{tab:p3e}.}
+\label{fig:panels}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[name=D,width=0.37\textwidth,height=4.0cm,ybar,bar width=4.5pt,
+  title={\footnotesize (a) Hack displacement on test100},
+  symbolic x coords={LUFS,crest,end fade,diversity},xtick=data,ylabel={$\Delta$ vs Base (LU / dB)},
+  ymin=-25,ymax=28,tick label style={font=\scriptsize},label style={font=\scriptsize},
+  legend style={font=\tiny,at={(0.5,-0.22)},anchor=north,draw=none,/tikz/every even column/.append style={column sep=4pt}},legend columns=3,legend image code/.code={\draw[#1] (0cm,-0.07cm) rectangle (0.16cm,0.09cm);}]
+\addplot coordinates {(LUFS,3.24) (crest,-5.81) (end fade,25.63) (diversity,-22.05)};
+\addplot coordinates {(LUFS,0.25) (crest,-0.42) (end fade,-0.63) (diversity,-2.48)};
+\addplot coordinates {(LUFS,-0.33) (crest,0.26) (end fade,2.42) (diversity,-0.76)};
+\legend{NFT $10^{-4}$,NFT $\cRef{=}1$,DDPO}
+\end{axis}
+\begin{axis}[name=E,at={(D.east)},anchor=west,xshift=1.3cm,width=0.33\textwidth,height=4.0cm,ymode=log,
+  title={\footnotesize (b) NFT/DDPO drift by timestep},xlabel={timestep $t$ (noise level)},ylabel={drift ratio},
+  xtick={0.14,0.38,0.66,0.92},xmin=0.0,xmax=1.0,ymin=0.2,ymax=200,grid=major,
+  tick label style={font=\scriptsize},label style={font=\scriptsize}]
+\addplot+[mark=*,thick,nodes near coords,point meta=explicit symbolic,every node near coord/.append style={font=\tiny,anchor=south east}] coordinates {(0.14,0.47) [0.47] (0.38,1.38) [1.38] (0.66,4.9) [4.9] (0.92,92.3) [92.3]};
+\draw[dashed] (axis cs:0.0,1) -- (axis cs:1.0,1);
+\end{axis}
+\begin{axis}[at={(E.east)},anchor=west,xshift=1.3cm,width=0.27\textwidth,height=4.0cm,
+  title={\footnotesize (c) P3E R0--R3 on test100},xlabel={$\Delta$M3},ylabel={$\Delta$FAD, upper CI bound},
+  xmin=0,xmax=0.28,ymin=0.2,ymax=0.9,xtick={0,0.1,0.2},ytick={0.2,0.4,0.6,0.8},grid=major,
+  tick label style={font=\scriptsize},label style={font=\scriptsize},
+  legend style={font=\tiny,at={(0.03,0.97)},anchor=north west,inner sep=1pt},legend columns=2]
+\addplot[only marks,mark=*,mark size=1.7pt,draw=p3eR0,mark options={fill=p3eR0}] coordinates {(0.090,0.344) (0.102,0.279) (0.140,0.338)};
+\addplot[only marks,mark=square*,mark size=1.7pt,draw=p3eR1,mark options={fill=p3eR1}] coordinates {(0.073,0.391) (0.077,0.272) (0.121,0.376)};
+\addplot[only marks,mark=triangle*,mark size=1.7pt,draw=p3eR2,mark options={fill=p3eR2}] coordinates {(0.072,0.417) (0.079,0.242) (0.111,0.409)};
+\addplot[only marks,mark=diamond*,mark size=1.7pt,draw=p3eR3,mark options={fill=p3eR3}] coordinates {(0.049,0.346) (0.041,0.317) (0.065,0.348)};
+\addplot[only marks,mark=*,mark size=1.7pt,draw=p3eR0,mark options={fill=white},forget plot] coordinates {(0.255,0.583) (0.237,0.527) (0.251,0.493)};
+\addplot[only marks,mark=square*,mark size=1.7pt,draw=p3eR1,mark options={fill=white},forget plot] coordinates {(0.231,0.645) (0.208,0.649) (0.223,0.742)};
+\addplot[only marks,mark=triangle*,mark size=1.7pt,draw=p3eR2,mark options={fill=white},forget plot] coordinates {(0.220,0.665) (0.188,0.567) (0.199,0.659)};
+\addplot[only marks,mark=diamond*,mark size=1.7pt,draw=p3eR3,mark options={fill=white},forget plot] coordinates {(0.139,0.613) (0.144,0.685) (0.150,0.850)};
+\addplot[only marks,mark=x,mark size=3pt,thick,black,forget plot] coordinates {(0.102,0.279) (0.077,0.272) (0.121,0.376)};
+\draw[dashed,red] (axis cs:0,0.5) -- (axis cs:0.28,0.5);
+\legend{R0,R1,R2,R3}
+\end{axis}
+\end{tikzpicture}
+\caption{(a) test100, seed 42: the weak-reference NFT also becomes louder, more compressed (lower crest), loses its end fade (louder last 2\,s) and less diverse; a strong reference ($\cRef{=}1$) shrinks these shifts. (b) Ratio of NFT to DDPO velocity drift from Base on a fixed bank (seed 42, the seed with the largest overall ratio): NFT drifts far more at high noise, DDPO more at low noise (dashed: equal drift). (c) R0--R3 after 200 updates, one marker per evaluation (12 runs, EMA and raw); $y$ is the FAD upper bound and no CI is drawn for M3. Filled: EMA (primary); open: raw (secondary); dashed: FAD bound $+0.5$; black cross: FAD bound holds but CLAP or KL-PaSST fails. Runs below the line are non-inferior in FAD, not improved.}
+\label{fig:panels2}
+\end{figure*}
+
+% =====================================================================
+\section{Methodology}\label{sec:methodology}
+
+\subsection{Reward Model}
+\textbf{M3} is a TuneJury MLP head \cite{kim2026tunejury} over frozen LAION-CLAP and MERT-v1-330M encoders \cite{wu2023laionclap,li2024mert}, fine-tuned on 308/77 Music Arena preference pairs with degradation-robustness terms. Its ranking accuracy on the AIME test split is 0.696 (probably optimistic, since TuneJury lists AIME among its training sources). It shows no measurable text sensitivity (own minus shuffled prompt: $+0.009$ $[-0.146, 0.171]$), so it acts as an audio-quality RM; its acceptance gate is NOT\_ACCEPTED because licence fields are missing. \textbf{Audiobox Aesthetics} \cite{tjandra2025audiobox} predicts content enjoyment (CE), usefulness (CU), production complexity (PC) and quality (PQ).
+
+\textbf{Reward variants.} With $z$-scores from fixed Base statistics: R0 $= z_{\mathrm{M3}}$; R1 $= (z_{\mathrm{M3}} + z_{\mathrm{AB}})/2$; R2 $= \min(z_{\mathrm{M3}}, z_{\mathrm{AB}})$; R3 $= z_{\mathrm{AB}}$, with $z_{\mathrm{AB}}$ the standardized $(z_{\mathrm{CE}} + z_{\mathrm{PQ}})/2$. R0 trains identically to raw M3 (affine maps cancel in the advantage), and R2 equals the mean minus the spread.
+
+\subsection{Preference Optimization}
+All runs train LoRA adapters \cite{hu2022lora} (rank 8 on attention q/k/v/o, 0.23\,\% of the model) with AdamW \cite{loshchilov2019adamw} ($\epsilon = 10^{-8}$, weight decay 0.01, gradient clip 1.0). A round draws one prompt and $G=4$ rollouts and trains on 4 of 50 timesteps; 200 rounds give 800 rollouts. In these runs the advantage is $A_i = (R_i - \bar R)/(\sigma_R + 10^{-4})$ over the $G$ rollouts. DDPO uses LR $6\times10^{-4}$ and NFT $10^{-4}$, both fixed from earlier tuning on the 1.5 SFT model, so we compare recipes, not algorithms in isolation.
+
+\textbf{DDPO} uses Flow-SDE rollouts (noise level 0.7), a clipped ratio objective (clip $10^{-4}$) and $\beta\,\mathrm{KL}$ with $\beta = 0.04$. With one inner epoch the ratio is identically 1, so the clip never binds, and the KL equals a weighted velocity MSE (mean coefficient $4.428\times10^{-3}$).
+
+\textbf{DiffusionNFT} uses ODE rollouts from a slowly updated copy, $\theta_{\mathrm{old}} \leftarrow d\,\theta_{\mathrm{old}} + (1-d)\,\theta$ with $d = \min(0.5, 10^{-3}k)$ after round $k$, and minimizes
+\begin{multline}
+\mathcal{L} = \lambda\,\mathbb{E}\Big[r\tfrac{\lVert x_t - t v^{+} - x_0\rVert^2}{w^{+}} + (1-r)\tfrac{\lVert x_t - t v^{-} - x_0\rVert^2}{w^{-}}\Big]\\
++ \cRef\,\mathbb{E}\lVert v_\theta - v_{\mathrm{ref}}\rVert^2,
+\end{multline}
+with $\lambda = 5$, implicit velocities $v^{\pm}$, $r = \mathrm{clamp}(0.5 + \mathrm{clip}(A,-5,5)/10, 0, 1)$, detached normalizers $w^{\pm}$ and the official default $\cRef = 10^{-4}$. The R0--R3 comparison (P3E) uses NFT with LR $4\times10^{-5}$, $\cRef = 1$, EMA 0.99 (preregistered as primary; raw weights are secondary) and 4 prompts $\times$ 4 rollouts per update (rewards centred per prompt and divided by the standard deviation over all 16), for 50 updates and then a preregistered extension to 200.
+
+% =====================================================================
+\section{Experimental Setup}\label{sec:setup}
+
+\subsection{Dataset and Filtering}
+Prompts are MusicCaps captions filtered to instrumental music: 200 for training, 20 for validation, a 100-prompt dev set (D100) and a frozen 100-prompt test set (test100) that is never used for selection. No YouTube id is shared across these sets. Only 64 held-out prompts passed the filters, so 36 test prompts were back-filled from the training side (disclosed).
+
+\subsection{Evaluation Metrics}
+Following MusicGen \cite{copet2023musicgen}, we use FAD with VGGish \cite{kilgour2019fad}, KL over PaSST labels (KL-PaSST) \cite{koutini2022passt} and CLAP cosine \cite{wu2023laionclap}. CLAP is only partly independent because it shares M3's encoder. Spectral centroid, loudness (LUFS), crest factor, end fade and a diversity proxy are monitored. \textbf{Quality gate (GQ):} against the same-card Base, with prompt-paired bootstrap CIs, CLAP lower bound $\geq -0.01$, FAD upper bound $\leq +0.50$ and KL-PaSST upper bound $\leq +0.05$ must all hold; PASS adds one significant improvement, NONINF does not (NONINF is not an improvement), otherwise FAIL. A run ``keeps the bounds'' if it is PASS or NONINF. \emph{Replication} means the same sign in all three seeds with the seed-42 CI excluding zero.
+
+\subsection{Implementation Details}
+Clips are 10\,s, 48\,kHz stereo, 50 steps, guidance 1.0 for all arms. ACE-Step~v1 \cite{gong2025acestep} is a second generator and 1.5 SFT a third \pending{wave 28}. Runs use seeds 42--44 on RTX 5090 and 5070 Ti GPUs, compared only against the same-card Base. CIs exclude seed variance: re-running one configuration moved FAD by up to 4.4. P3E, the seed-43/44 and v1 tests, the SFT runs, the pilots and the $\epsilon$-versus-KL test were preregistered before their first result (seed-42 test results were already known), and test results never select checkpoints.
+
+% =====================================================================
+\section{Results and Findings}\label{sec:results}
+
+\subsection{Objective Evaluation}
+
+\begin{table}[t]
+\centering\footnotesize\setlength{\tabcolsep}{1.9pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{vs Base} & \textbf{$\Delta$M3} & \textbf{$\Delta$CLAP}$\uparrow$ & \textbf{$\Delta$FAD}$\downarrow$ & \textbf{$\Delta$KL}$\downarrow$ & \textbf{$\Delta$cent.}\\
+\midrule
+DDPO, s42 & $-0.009$ & $-0.018^{*}$ & $-0.05$ & $-0.016$ & $+47^{*}$\\
+DDPO, s43 & $+0.111^{*}$ & $-0.007$ & $+0.32^{*}$ & $+0.023$ & $-33^{*}$\\
+DDPO, s44 & $-0.025$ & $-0.004$ & $-0.32^{*}$ & $-0.024$ & $-271^{*}$\\
+\midrule
+NFT $10^{-4}$, s42 & $+0.312$ & $-0.114^{*}$ & $+5.89^{*}$ & $+0.523^{*}$ & $-1535^{*}$\\
+NFT $10^{-4}$, s43 & $+1.206^{*}$ & $-0.075^{*}$ & $+4.09^{*}$ & $+0.267^{*}$ & $-1158^{*}$\\
+NFT $10^{-4}$, s44 & $+1.086^{*}$ & $-0.021^{*}$ & $+2.95^{*}$ & $+0.145^{*}$ & $-916^{*}$\\
+\midrule
+NFT $\cRef{=}1$, s42 & $+0.207^{*}$ & $+0.007$ & $+0.46^{*}$ & $+0.019$ & $-197^{*}$\\
+R1 P3E EMA, s42 & $+0.073^{*}$ & $+0.002$ & $+0.25^{*}$ & $-0.005$ & $-63^{*}$\\
+\bottomrule
+\end{tabular}
+\caption{Frozen test100, ACE-Step~1.5, differences from Base (CLAP 0.2486, FAD 6.34, KL 1.520, centroid 2167\,Hz). NFT rows give $\cRef$; s42--s44 are training seeds. $^{*}$: 95\,\% CI excludes 0. Every DDPO and NFT row fails the gate. The seed-42 DDPO and $10^{-4}$ runs were trained on an RTX~5070~Ti, seeds 43/44 on an RTX~5090; all were tested on the 5090. R1, the preregistered P3E headline arm, was trained for 200 updates (3{,}200 rollouts; the other rows used 800) and has its own same-card Base run. It is NONINF at this seed but keeps the bounds in only one of three seeds (Table~\ref{tab:p3e}).}
+\label{tab:objective}
+\end{table}
+
+\textbf{NFT hacks the reward.} With $\cRef = 10^{-4}$ (Table~\ref{tab:objective}) the M3 point estimate rises in all three seeds (seed 42: $+0.312$, CI $[-0.004, +0.640]$), while CLAP, FAD and KL-PaSST degrade in all three with every CI excluding zero. At seed 42 CLAP falls from 0.2486 to 0.1350, FAD rises from 6.34 to 12.23 and the centroid falls to 632\,Hz. By our replication rule the damage is replicated; the M3 gain is not, because its seed-42 CI includes zero. Against DDPO at the same seed, NFT has higher M3 ($+0.321$/$+1.094$/$+1.111$) and worse FAD ($+5.95$/$+3.77$/$+3.27$ at seeds 42/43/44), all six CIs excluding zero. On D100 all 11 original-NFT evaluations fail the gate, in two regimes: at seed 42 M3 changes by $-0.548$, $+0.249$ and $+0.056$ in three same-configuration runs while FAD rises by 6.9--11.3 (\emph{collapse}); at seeds 43/44 M3 rises by $+1.170$ and $+1.094$ with smaller FAD damage (\emph{hacking}). Darkening alone is not damage, since real MusicCaps clips are darker than Base; the evidence is CLAP, FAD and KL-PaSST. We do not claim it ``sounds worse'' without human data.
+
+\textbf{The hack spreads} (Fig.~\ref{fig:panels2}a). Across 111 D100 NFT evaluations, the median number of monitored features (of 14) with CIs excluding zero is 14: less high-frequency energy, higher RMS with lower crest (one measurement, since 1.5 output is peak-normalized), a weaker end fade (66 of 111) and lower diversity. On test100 (seed 42) diversity drops by 22.0\,dB, loudness rises by 3.2\,LU and crest falls by 5.8\,dB. Across 130 D100 evaluations, including DDPO and v1 runs, $\Delta$FAD tracks loudness, crest and high-frequency energy ($\rho = +0.82, -0.90, -0.80$), not $\Delta$M3 ($\rho = -0.03$ $[-0.25, +0.20]$). The cause of these side effects is not identified. Darkening also appears on ACE-Step~v1, but the loudness and diversity shifts do not carry over: there the same recipe makes the audio quieter and more diverse. v1 output is not peak-normalized, so loudness is not directly comparable.
+
+\textbf{DDPO moves little and still fails.} On test100 it misses the CLAP bound in all three seeds (lower bounds $-0.0296$, $-0.0145$, $-0.0154$), the KL-PaSST bound at seeds 42 and 43 (upper $+0.057$, $+0.078$) and the FAD bound at seed 43 (upper $+0.54$). The small CLAP drop is replicated by our rule. M3 rises significantly only at seed 43. On D100 it passes in 2 of 5 seeds. It is not inert: across 27 D100 DDPO evaluations a median of 9 of the 14 features still shifts.
+
+
+\subsection{Human Evaluation}
+
+\begin{table}[t]
+\centering\footnotesize
+\begin{tabular}{lcc}
+\toprule
+\textbf{Model} & \textbf{A/B pref.\ vs Base} & \textbf{Pick-favourite share}\\
+\midrule
+\multicolumn{3}{c}{\pending{filled after the preregistered freeze}}\\
+\bottomrule
+\end{tabular}
+\caption{Blind listening (12 dev prompts, loudness-matched 10\,s clips).}
+\label{tab:human}
+\end{table}
+
+A blind web study compares models on 12 fixed dev prompts in an A/B design with ties and a pick-the-favourite design with 4--5 models (Table~\ref{tab:human}). The preregistered analysis needs $\geq 20$ listeners and 60 items per pair (A/B) or $\geq 30$ listeners and 150 items (pick) and counts only frozen data; no version has reached this yet. \pending{listening freeze}
+
+
+\subsection{Analysis and Findings}
+
+\textbf{Why M3 is exploitable.} Re-scoring 100 low-passed Base clips (Fig.~\ref{fig:panels}a; preregistered) shows that M3 is inverted-U in the cutoff: $+0.132$ $[+0.096, +0.171]$ at 6\,kHz, positive for 80\,\% of prompts, but $-0.291$ $[-0.356, -0.225]$ at 2\,kHz and $-0.843$ $[-0.931, -0.749]$ at 1\,kHz. CLAP cosine, which shares M3's encoder, also rises slightly at 6\,kHz ($+0.020$ $[+0.013, +0.027]$) and so does not flag the edit; all four Audiobox axes penalize it (PQ $-0.47$, CE $-0.32$, CU $-0.31$, PC $-0.37$). M3 also prefers quieter audio ($-6$\,dB: $+0.08$) and penalizes compression ($-0.22$). For a 4\,kHz low-pass with loudness restored, M3's response is larger on Base clips than on real MusicCaps clips (interaction $+0.304$ $[+0.217, +0.397]$, 68 prompts), a preregistered confirmation of $+0.321$ $[+0.175, +0.459]$ on 32 disjoint prompts. Best-of-32 selection by M3 raises M3 from $-0.824$ to $0.238$ with CLAP unchanged ($0.237 \rightarrow 0.235$). In groups of four, selection also favours darker clips; we detect no effect on the end fade or the envelope. At matched M3 the NFT clips have 0.10--0.11 lower CLAP (50 prompts, descriptive).
+
+\textbf{Why DDPO moves little.} On a fixed bank of 4 prompts $\times$ 4 clips $\times$ 4 timesteps, NFT's drift from Base at round 200 (mean squared velocity difference) is $6.9\times$ DDPO's $[2.5, 19.1]$, pooling 3 NFT and 5 DDPO seeds; same-seed ratios are 10.9, 6.9 and 3.3 at seeds 42, 43 and 44 (timesteps weighted equally; KL weights reverse the ordering). NFT drifts mostly at high noise (84--88\,\% at $t = 0.92$; Fig.~\ref{fig:panels2}b), consistent with a coarse spectral tilt being set there. In original NFT the reference gradient is below 0.05\,\% of the policy gradient in every measurement, i.e.\ effectively unconstrained. For DDPO, an isotropic KL-pull model ($k = 26.9$) predicts a squared displacement of 0.149 of a free walk, but checkpoints show 0.743--0.762, so it is refuted. Post hoc, DDPO's LoRA displacement behaves like an optimizer noise walk: its direction has near-zero cosine across seeds (partly expected, because each seed draws its own LoRA initialization) and we detect no coherent reward-aligned component. This is consistent with a weak per-update reward signal rather than a large walk held back. Two brakes are measurable at $\beta = 0.04$. AdamW's $\epsilon$ limits 40--43\,\% of the coordinates ($\sqrt{\hat v} < 10\epsilon$; original NFT 0.1--4.3\,\%, strong-reference NFT 4.6--19\,\%), and removing it would make the update about 15\,\% longer (in length, not squared length). Halving $\beta$ raises the replay-normalized squared displacement by 2--7\,\% in 5/5 paired seeds. At these sizes neither accounts for the remaining shortfall of about 25\,\% in squared length relative to a pure-noise AdamW replay, whose source is unidentified.
+
+\textbf{Preregistered $\epsilon$-versus-KL test.} We retrained DDPO with $\beta$ cut 44-fold to $9.03\times10^{-4}$ and divided its squared displacement by what $\epsilon$ alone predicts. A ratio $q$ in $[0.93, 1.02]$ would support $\epsilon$; $q \geq 1.20$ with displacement $d \in [19.5, 21.9]$ supports KL. We find $q = 1.25$, 1.46 and 1.26 for seeds 42, 43 and 44, against 0.99, 0.97 and 0.98 at $\beta = 0.04$. Seeds 42 and 44 support KL; seed 43 is unclassified because $d = 21.99$ leaves the window. By the 2-of-3 rule the KL account is supported and the $\epsilon$-only account is rejected. The scope is narrow. The test isolates only the $\beta$-dependent part of the shrinkage. That part is larger than our exploratory extrapolations from the higher-$\beta$ runs ($q$ of 1.03--1.12), and the noise replay has not been run on these checkpoints, so we do not claim that KL explains the 25\,\% shortfall. With the KL term nearly removed, the squared walk length is 1.02, 1.18 and 1.01 times the white-noise level, not far beyond it. Relative to the $\beta = 0.04$ runs it is 1.35, 1.58 and 1.33 times larger; this comparison is report-only, since seeds 43 and 44 were trained on different GPU models in the two conditions (an amendment before any result moved the retraining to an RTX~5070~Ti, thresholds unchanged). A secondary hypothesis, that KL and policy gradients are uncorrelated per coordinate, failed at seed 42 and is not readable across GPUs at the other seeds.
+
+\begin{table}[t]
+\centering\scriptsize\setlength{\tabcolsep}{2pt}
+\begin{tabular}{lcccc}
+\toprule
+v1 vs Base & $\Delta$M3 & $\Delta$FAD & $\Delta$cent. & GQ\\
+\midrule
+NFT $\cRef{=}10^{-4}$ & $+0.79$ to $+1.10$ & $-0.24$ to $+0.25$ & $-1041$ to $-823$ & 0/3\\
+NFT $\cRef{=}1$ & $+0.49$ to $+0.76$ & $-0.60$ to $-0.47$ & $-709$ to $-488$ & 0/3\\
+Mean ens. & $+0.55$ to $+1.04$ & $-0.83$ to $-0.16$ & $-847$ to $-492$ & 1/3\\
+SFT (1.5) & \multicolumn{4}{c}{\pending{wave 28}}\\
+\bottomrule
+\end{tabular}
+\caption{Other generators on frozen test100 (ranges over seeds 42--44; centroid in Hz). GQ counts seeds that keep the bounds. On D100 the first row passed in 3/3 seeds.}
+\label{tab:v1}
+\end{table}
+
+\textbf{Mitigation I: reference regularization} (Fig.~\ref{fig:panels}b). At seed 42 on D100, lowering $\cRef$ from 3 to 0.3 raises reward gain and FAD damage together. At $\cRef \leq 0.1$ the reward gain is no longer resolved (every $\Delta$M3 CI includes zero or is negative) while FAD damage grows to $+5$ to $+12$. The low doses used an earlier runtime, and four runs at $10^{-4}$ alone span $+6.9$ to $+11.3$ in FAD. This collapse is seed-dependent: at seeds 43 and 44, $\cRef = 10^{-4}$ gains $+1.170$ and $+1.094$ in M3 with FAD $+4.57$ and $+2.71$. No dose earns PASS; $\cRef = 3$ is NONINF. In an LR $\times$ $\cRef$ factorial the FAD interaction is positive in all three seeds, so LR and $\cRef$ act as substitutable brakes. On test100, $\cRef = 1$ fails on FAD ($+0.46$ $[+0.14, +0.73]$) and KL (upper bound $+0.073$), although it displaces far less than the weak reference (loudness $+0.25$ vs $+3.24$\,LU, crest $-0.42$ vs $-5.81$\,dB).
+
+\textbf{Mitigation II: reward ensembles.} Audiobox penalizes the plain 6\,kHz low-pass ($z_{\mathrm{AB}} = -0.517$), but it \emph{also} rewards the M3-hacked NFT checkpoints of seeds 43 and 44 on D100 ($z_{\mathrm{AB}} = +0.254, +0.618$; collapsed seed 42: $-0.709$): an ensemble can block collapse but not this shared error \cite{eisenstein2024herding}. At 50 updates on test100, R0--R2 are NONINF or single-seed PASS and the pooled EMA $\Delta$M3 is at most $+0.0042$ (raw R0: $+0.0140$), so the model hardly moved. On the validation prompts at 100 updates (raw weights), darkening is largest for M3 alone and absent without M3 (Fig.~\ref{fig:panels}c).
+
+At 200 updates (Table~\ref{tab:p3e}, Fig.~\ref{fig:panels2}c) all 24 evaluations raise the arm's own reward with CIs above zero, so optimization worked, which does not show that quality rose. M3 also rises in all 24, including R3, which never trains on it. Validation selected the 200-update EMA weights in all 12 runs, so they are also the validation-selected record. The EMA weights (primary) keep all three bounds in 9 of 12 runs, but 8 of these are NONINF, i.e.\ no significant improvement. The single PASS (R2, seed 44) rests on a CLAP lower bound of $+0.0011$, is not replicated and has significantly worse FAD ($+0.26$ $[+0.07, +0.41]$). The raw weights (secondary) keep the bounds in 1 of 12 runs and fail FAD in the other 11. FAD is worse than Base in all 24, with a CI above zero in 8 of 12 EMA runs; by our replication rule this holds in all four arms, although within the $+0.50$ margin. EMA weights also move less (mean $\Delta$M3 is 0.42 of raw), so we do not credit averaging itself for the smaller damage.
+
+\textbf{R1 darkens less but is not shown to be a better reward.} Against R0 (EMA, seeds 42/43/44, RTX~5090), R1 darkens less ($+49$/$+74$/$+82$\,Hz) but gains less M3 ($-0.017$/$-0.024$/$-0.019$); all six CIs exclude zero, but the M3 loss does not reproduce on a second GPU (Table~\ref{tab:card}). Its PQ is higher in all three seeds, with a CI that includes zero at seed 44, and PQ is part of R1's own reward. CLAP, FAD and KL-PaSST differences are unresolved. R1 keeps the bounds in 1 of 3 seeds, R0 in 2 of 3. R3, trained without M3, shows no consistent darkening ($-8$ to $+12$\,Hz).
+
+\begin{table}[t]
+\centering\scriptsize\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & & & & \multicolumn{3}{c}{Gate, by seed}\\
+vs Base & $\Delta$M3 & $\Delta$FAD & $\Delta$cent.\ (Hz) & 42 & 43 & 44\\
+\midrule
+\multicolumn{7}{l}{\emph{EMA (primary)}}\\
+R0 & $+$0.09--0.14 & $+$0.10--0.20 & $-155$ to $-112$ & N & $\times$CK & N\\
+R1 & $+$0.07--0.12 & $+$0.10--0.25 & $-81$ to $-63$ & N & $\times$K & $\times$K\\
+R2 & $+$0.07--0.11 & $+$0.10--0.28 & $-75$ to $-56$ & N & N & P\\
+R3 & $+$0.04--0.07 & $+$0.21--0.24 & $-8$ to $+12$ & N & N & N\\
+\midrule
+\multicolumn{7}{l}{\emph{Raw (secondary)}}\\
+R0 & $+$0.24--0.25 & $+$0.20--0.30 & $-280$ to $-240$ & $\times$CF & $\times$CF & N\\
+R1 & $+$0.21--0.23 & $+$0.33--0.45 & $-179$ to $-121$ & $\times$F & $\times$F & $\times$F\\
+R2 & $+$0.19--0.22 & $+$0.29--0.37 & $-153$ to $-111$ & $\times$F & $\times$CF & $\times$F\\
+R3 & $+$0.14--0.15 & $+$0.33--0.57 & $-29$ to $+31$ & $\times$CF & $\times$CFK & $\times$CFK\\
+\bottomrule
+\end{tabular}
+\caption{P3E on frozen test100 after 200 updates (RTX~5090; ranges over training seeds 42--44). N: all bounds hold, no significant improvement (NONINF). P: bounds hold plus one significant improvement (PASS). $\times$: FAIL, with the failing bounds C (CLAP), F (FAD), K (KL-PaSST). Each run is a single training seed; CIs cover prompt sampling only. Per-run CIs: Table~\ref{tab:p3e_full}.}
+\label{tab:p3e}
+\end{table}
+
+\begin{table}[t]
+\centering\scriptsize\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{R0, EMA, seed 42} & \multicolumn{2}{c}{R1, EMA, seed 42}\\
+vs same-card Base & 5090 & 5070 Ti & 5090 & 5070 Ti\\
+\midrule
+CLAP lower ($\geq -0.01$) & $-0.0033$ & $-0.0041$ & $-0.0037$ & $-0.0045$\\
+FAD upper ($\leq +0.50$) & $+0.344$ & $+0.339$ & $+0.391$ & $+0.369$\\
+KL upper ($\leq +0.05$) & $+0.020$ & $+0.017$ & $+0.022$ & $+0.032$\\
+Gate verdict & NONINF & NONINF & NONINF & NONINF\\
+\midrule
+$\Delta$M3 & $+0.090$ & $+0.082$ & $+0.073$ & $+0.080$\\
+$\Delta$centroid (Hz) & $-112$ & $-108$ & $-63$ & $-60$\\
+\bottomrule
+\end{tabular}
+\caption{Test-card check: the same two checkpoints, generated and scored on two GPU models. The gate verdict does not change.}
+\label{tab:card}
+\end{table}
+
+\textbf{Does the verdict depend on the test GPU?} Not in the two runs we re-tested (Table~\ref{tab:card}). The seed-42 EMA checkpoints of R0 and R1 keep all three bounds, without a significant improvement, on both an RTX~5090 and an RTX~5070~Ti. R1's smaller darkening also reproduces ($+49$ vs $+47$\,Hz relative to R0), but its lower M3 does not: $-0.017$ $[-0.031, -0.004]$ on the 5090, $-0.002$ $[-0.018, +0.019]$ on the 5070~Ti. The check does not cover raw weights, R2, R3 or seeds 43 and 44. The three EMA failures, all at those seeds, miss a bound by at most 0.011, while the KL-PaSST upper bound moved by up to 0.010 between cards. Conversely, three of the nine runs that keep the bounds, including the only PASS, clear the KL-PaSST bound by less than this shift. The 9 of 12, and 2 of 3 versus 1 of 3, are therefore borderline in both directions.
+
+\textbf{Mitigation III: other generators} (Table~\ref{tab:v1}). On ACE-Step~v1, original NFT passed in 3/3 seeds on D100 but 0/3 on test100, and $\cRef = 1$ also 0/3. FAD did not significantly worsen in any of the six runs, but the CLAP lower bound is below $-0.01$ in all six and the KL-PaSST upper bound above $+0.05$ in five. v1 darkens too, but gets quieter and more diverse, opposite to 1.5. The v1 mean ensemble passes in one seed only, but against single-reward NFT it replicates better FAD (by 0.41--0.59) and less darkening (by 168--361\,Hz), with lower M3 at seed 42 and without passing the gate against it in any seed. \pending{SFT}
+
+\textbf{Direction-changing pilots.} A Lagrangian spectral constraint and a feature-orthogonalized advantage are preregistered on D100, with a displacement test of whether the hack moves to loudness, compression, fade or diversity. \pending{wave 29}
+
+% =====================================================================
+\section{Conclusion}\label{sec:conclusion}
+
+Fine-tuning ACE-Step~1.5 against a learned music-preference RM produced reward model hacking rather than improvement. In all three training seeds NFT darkened the audio in a direction consistent with M3's mild low-pass preference and significantly degraded all three gate metrics (CLAP, FAD and KL-PaSST) on the test set; it also shifted loudness, compression, fade and diversity. DDPO moved little and failed the gate too. Stronger reference terms reduced damage, usually with a smaller reward gain; ensembles darkened less without being shown to be better; and on a second generator FAD did not significantly worsen, but the gate held in only one of nine runs (a reward ensemble, one seed). No mitigation passed the gate with a significant improvement in more than one test seed. After 200 updates, EMA weights of the reward variants mostly stayed non-inferior, which is not an improvement, and FAD was worse than Base in all 12 runs, significantly so in 8. \textbf{Limitations:} one training run per arm and seed, CIs without seed variance, a baseline seed trained on a different GPU model from the other two, one-seed evidence for the $\cRef$ doses and test-set feature shifts, a test-GPU check on only two checkpoints, partly dependent metrics (CLAP, Audiobox), FAD's weak link to perception, a non-public RM, and pending human evidence. Reward gains in music RL should be reported with independent metrics, displacement features and listeners. \pending{update after 12/27 freeze}
+
+\section*{AI Usage Statement}
+We used AI coding assistants (Claude via Claude Code, Anthropic; and OpenAI Codex) for experiment and analysis code, cluster job orchestration, preregistration drafts and report drafts. All numbers come from our scripts and were checked against logged results; preregistrations preceded results except where disclosed in our records; the authors reviewed all content and take full responsibility.
+
+\begin{thebibliography}{99}
+\footnotesize\setlength{\itemsep}{0pt}
+\bibitem{black2023ddpo} K. Black \emph{et al.}, ``Training Diffusion Models with Reinforcement Learning,'' arXiv preprint arXiv:2305.13301, 2023.
+\bibitem{liu2025flowgrpo} J. Liu \emph{et al.}, ``Flow-GRPO: Training Flow Matching Models via Online RL,'' in \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2025.
+\bibitem{zheng2025diffusionnft} K. Zheng \emph{et al.}, ``DiffusionNFT: Online Diffusion Reinforcement with Forward Process,'' in \emph{International Conference on Learning Representations (ICLR)}, 2026.
+\bibitem{kim2026tunejury} Y. Kim \emph{et al.}, ``TuneJury: An Open Metric for Improving Music Generation Preference Alignment,'' arXiv preprint arXiv:2606.17006, 2026.
+\bibitem{cideron2024musicrl} G. Cideron \emph{et al.}, ``MusicRL: Aligning Music Generation to Human Preferences,'' arXiv preprint arXiv:2402.04229, 2024.
+\bibitem{ziv2025mrflowdpo} A. Ziv \emph{et al.}, ``MR-FlowDPO: Multi-Reward Direct Preference Optimization for Flow-Matching Text-to-Music Generation,'' arXiv preprint arXiv:2512.10264, 2025.
+\bibitem{gao2023scaling} L. Gao, J. Schulman, and J. Hilton, ``Scaling Laws for Reward Model Overoptimization,'' in \emph{International Conference on Machine Learning (ICML)}, 2023.
+\bibitem{skalse2022defining} J. Skalse \emph{et al.}, ``Defining and Characterizing Reward Hacking,'' arXiv preprint arXiv:2209.13085, 2022.
+\bibitem{bai2025dragon} Y. Bai \emph{et al.}, ``DRAGON: Distributional Rewards Optimize Diffusion Generative Models,'' Transactions on Machine Learning Research (TMLR), 2025.
+\bibitem{jonason2025smart} N. Jonason, L. Casini, and B. L. T. Sturm, ``SMART: Tuning a symbolic music generation system with an audio domain aesthetic reward,'' arXiv preprint arXiv:2504.16839, 2025.
+\bibitem{gong2026acestep15} J. Gong \emph{et al.}, ``ACE-Step 1.5: Pushing the Boundaries of Open-Source Music Generation,'' arXiv preprint arXiv:2602.00744, 2026.
+\bibitem{fan2023dpok} Y. Fan \emph{et al.}, ``DPOK: Reinforcement Learning for Fine-tuning Text-to-Image Diffusion Models,'' in \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2023.
+\bibitem{code_diffusionnft} ``DiffusionNFT official implementation (ICLR 2026 Oral),'' GitHub repository NVlabs/DiffusionNFT, 2026. \url{https://github.com/NVlabs/DiffusionNFT}
+\bibitem{wang2026rubric} P. Wang \emph{et al.}, ``Rubric-Based Optimization for Text-to-Music Generation,'' arXiv preprint arXiv:2610.03589, 2026.
+\bibitem{coste2024ensembles} T. Coste \emph{et al.}, ``Reward Model Ensembles Help Mitigate Overoptimization,'' in \emph{International Conference on Learning Representations (ICLR)}, 2024.
+\bibitem{eisenstein2024herding} J. Eisenstein \emph{et al.}, ``Helping or Herding? Reward Model Ensembles Mitigate but do not Eliminate Reward Hacking,'' in \emph{Conference on Language Modeling (COLM)}, 2024.
+\bibitem{wu2023laionclap} Y. Wu \emph{et al.}, ``Large-scale Contrastive Language-Audio Pretraining with Feature Fusion and Keyword-to-Caption Augmentation,'' arXiv preprint arXiv:2211.06687, 2022.
+\bibitem{li2024mert} Y. Li \emph{et al.}, ``MERT: Acoustic Music Understanding Model with Large-Scale Self-supervised Training,'' in \emph{International Conference on Learning Representations (ICLR)}, 2024.
+\bibitem{tjandra2025audiobox} A. Tjandra \emph{et al.}, ``Meta Audiobox Aesthetics: Unified Automatic Quality Assessment for Speech, Music, and Sound,'' arXiv preprint arXiv:2502.05139, 2025.
+\bibitem{hu2022lora} E. J. Hu \emph{et al.}, ``LoRA: Low-Rank Adaptation of Large Language Models,'' in \emph{International Conference on Learning Representations (ICLR)}, 2022.
+\bibitem{loshchilov2019adamw} I. Loshchilov and F. Hutter, ``Decoupled Weight Decay Regularization,'' in \emph{International Conference on Learning Representations (ICLR)}, 2019.
+\bibitem{copet2023musicgen} J. Copet \emph{et al.}, ``Simple and Controllable Music Generation,'' in \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2023.
+\bibitem{kilgour2019fad} K. Kilgour \emph{et al.}, ``Fr\'echet Audio Distance: A Reference-Free Metric for Evaluating Music Enhancement Algorithms,'' in \emph{Interspeech}, 2019.
+\bibitem{koutini2022passt} K. Koutini \emph{et al.}, ``Efficient Training of Audio Transformers with Patchout,'' in \emph{Interspeech}, 2022.
+\bibitem{gong2025acestep} J. Gong \emph{et al.}, ``ACE-Step: A Step Towards Music Generation Foundation Model,'' arXiv preprint arXiv:2506.00045, 2025.
+\end{thebibliography}
+
+\appendix
+\section{P3E Results per Run}
+Table~\ref{tab:p3e_full} lists every evaluation behind Table~\ref{tab:p3e} and Fig.~\ref{fig:panels2}c.
+\begin{table*}[t]
+\centering\scriptsize\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Run & $\Delta$M3 & $\Delta$PQ & $\Delta$CLAP & $\Delta$FAD & $\Delta$KL-PaSST & $\Delta$centroid (Hz) & Gate\\
+\midrule
+\multicolumn{8}{l}{\emph{EMA (primary)}}\\
+R0, s42 & $+0.090$ $[+0.065, +0.115]$ & $+0.043$ $[+0.009, +0.076]$ & $+0.0019$ $[-0.0033, +0.0070]$ & $+0.20$ $[+0.04, +0.34]$ & $-0.007$ $[-0.034, +0.020]$ & $-112$ $[-146, -88]$ & N\\
+R0, s43 & $+0.102$ $[+0.064, +0.138]$ & $+0.017$ $[-0.039, +0.065]$ & $-0.0009$ $[-0.0101, +0.0074]$ & $+0.10$ $[-0.11, +0.28]$ & $+0.017$ $[-0.021, +0.061]$ & $-155$ $[-193, -127]$ & $\times$CK\\
+R0, s44 & $+0.140$ $[+0.106, +0.175]$ & $+0.074$ $[+0.031, +0.116]$ & $+0.0043$ $[-0.0035, +0.0114]$ & $+0.15$ $[-0.07, +0.34]$ & $+0.002$ $[-0.035, +0.042]$ & $-150$ $[-175, -126]$ & N\\
+R1, s42 & $+0.073$ $[+0.045, +0.099]$ & $+0.064$ $[+0.029, +0.099]$ & $+0.0017$ $[-0.0037, +0.0069]$ & $+0.25$ $[+0.09, +0.39]$ & $-0.005$ $[-0.029, +0.022]$ & $-63$ $[-81, -48]$ & N\\
+R1, s43 & $+0.077$ $[+0.042, +0.111]$ & $+0.045$ $[-0.002, +0.089]$ & $+0.0011$ $[-0.0074, +0.0088]$ & $+0.10$ $[-0.10, +0.27]$ & $+0.016$ $[-0.023, +0.060]$ & $-81$ $[-113, -58]$ & $\times$K\\
+R1, s44 & $+0.121$ $[+0.091, +0.151]$ & $+0.085$ $[+0.046, +0.122]$ & $+0.0050$ $[-0.0018, +0.0115]$ & $+0.21$ $[+0.01, +0.38]$ & $+0.018$ $[-0.019, +0.059]$ & $-67$ $[-86, -50]$ & $\times$K\\
+R2, s42 & $+0.072$ $[+0.047, +0.095]$ & $+0.066$ $[+0.030, +0.098]$ & $+0.0037$ $[-0.0011, +0.0085]$ & $+0.28$ $[+0.12, +0.42]$ & $-0.006$ $[-0.027, +0.016]$ & $-56$ $[-73, -41]$ & N\\
+R2, s43 & $+0.079$ $[+0.048, +0.112]$ & $+0.044$ $[+0.006, +0.081]$ & $-0.0019$ $[-0.0091, +0.0050]$ & $+0.10$ $[-0.08, +0.24]$ & $+0.011$ $[-0.021, +0.049]$ & $-65$ $[-93, -44]$ & N\\
+R2, s44 & $+0.111$ $[+0.083, +0.140]$ & $+0.071$ $[+0.032, +0.106]$ & $+0.0079$ $[+0.0011, +0.0150]$ & $+0.26$ $[+0.07, +0.41]$ & $+0.010$ $[-0.023, +0.048]$ & $-75$ $[-94, -57]$ & P\\
+R3, s42 & $+0.049$ $[+0.031, +0.068]$ & $+0.054$ $[+0.021, +0.082]$ & $+0.0007$ $[-0.0040, +0.0052]$ & $+0.24$ $[+0.11, +0.35]$ & $-0.001$ $[-0.026, +0.022]$ & $-8$ $[-17, +1]$ & N\\
+R3, s43 & $+0.041$ $[+0.019, +0.064]$ & $+0.048$ $[+0.016, +0.076]$ & $+0.0009$ $[-0.0050, +0.0065]$ & $+0.21$ $[+0.07, +0.32]$ & $-0.003$ $[-0.027, +0.023]$ & $+12$ $[+3, +21]$ & N\\
+R3, s44 & $+0.065$ $[+0.042, +0.088]$ & $+0.065$ $[+0.029, +0.096]$ & $+0.0045$ $[-0.0016, +0.0109]$ & $+0.21$ $[+0.05, +0.35]$ & $+0.006$ $[-0.021, +0.034]$ & $+7$ $[-4, +18]$ & N\\
+\midrule
+\multicolumn{8}{l}{\emph{Raw (secondary)}}\\
+R0, s42 & $+0.255$ $[+0.208, +0.301]$ & $+0.131$ $[+0.076, +0.188]$ & $-0.0001$ $[-0.0105, +0.0096]$ & $+0.30$ $[-0.11, +0.58]$ & $-0.025$ $[-0.067, +0.018]$ & $-280$ $[-339, -235]$ & $\times$CF\\
+R0, s43 & $+0.237$ $[+0.187, +0.289]$ & $+0.131$ $[+0.069, +0.193]$ & $-0.0013$ $[-0.0116, +0.0084]$ & $+0.24$ $[-0.16, +0.53]$ & $-0.039$ $[-0.119, +0.027]$ & $-278$ $[-335, -232]$ & $\times$CF\\
+R0, s44 & $+0.251$ $[+0.197, +0.304]$ & $+0.150$ $[+0.087, +0.216]$ & $+0.0018$ $[-0.0090, +0.0118]$ & $+0.20$ $[-0.21, +0.49]$ & $-0.030$ $[-0.089, +0.027]$ & $-240$ $[-294, -197]$ & N\\
+R1, s42 & $+0.231$ $[+0.183, +0.278]$ & $+0.188$ $[+0.126, +0.251]$ & $+0.0037$ $[-0.0076, +0.0138]$ & $+0.36$ $[-0.05, +0.64]$ & $-0.053$ $[-0.134, +0.012]$ & $-179$ $[-232, -138]$ & $\times$F\\
+R1, s43 & $+0.208$ $[+0.155, +0.261]$ & $+0.173$ $[+0.106, +0.241]$ & $+0.0007$ $[-0.0097, +0.0112]$ & $+0.33$ $[-0.12, +0.65]$ & $-0.034$ $[-0.116, +0.037]$ & $-172$ $[-221, -133]$ & $\times$F\\
+R1, s44 & $+0.223$ $[+0.168, +0.277]$ & $+0.198$ $[+0.135, +0.263]$ & $+0.0026$ $[-0.0085, +0.0135]$ & $+0.45$ $[+0.04, +0.74]$ & $-0.021$ $[-0.089, +0.040]$ & $-121$ $[-157, -89]$ & $\times$F\\
+R2, s42 & $+0.220$ $[+0.176, +0.265]$ & $+0.186$ $[+0.128, +0.243]$ & $+0.0043$ $[-0.0058, +0.0140]$ & $+0.37$ $[+0.01, +0.66]$ & $-0.023$ $[-0.084, +0.027]$ & $-153$ $[-204, -115]$ & $\times$F\\
+R2, s43 & $+0.188$ $[+0.141, +0.235]$ & $+0.144$ $[+0.080, +0.206]$ & $+0.0001$ $[-0.0105, +0.0103]$ & $+0.29$ $[-0.07, +0.57]$ & $-0.037$ $[-0.110, +0.024]$ & $-151$ $[-193, -117]$ & $\times$CF\\
+R2, s44 & $+0.199$ $[+0.147, +0.248]$ & $+0.189$ $[+0.132, +0.248]$ & $+0.0034$ $[-0.0071, +0.0135]$ & $+0.37$ $[+0.00, +0.66]$ & $+0.000$ $[-0.048, +0.049]$ & $-111$ $[-144, -83]$ & $\times$F\\
+R3, s42 & $+0.139$ $[+0.090, +0.189]$ & $+0.174$ $[+0.112, +0.235]$ & $-0.0038$ $[-0.0146, +0.0064]$ & $+0.33$ $[-0.07, +0.61]$ & $-0.037$ $[-0.116, +0.033]$ & $-29$ $[-72, +4]$ & $\times$CF\\
+R3, s43 & $+0.144$ $[+0.102, +0.185]$ & $+0.155$ $[+0.092, +0.212]$ & $-0.0027$ $[-0.0130, +0.0068]$ & $+0.40$ $[+0.05, +0.68]$ & $+0.004$ $[-0.064, +0.062]$ & $-9$ $[-30, +11]$ & $\times$CFK\\
+R3, s44 & $+0.150$ $[+0.098, +0.202]$ & $+0.177$ $[+0.111, +0.241]$ & $-0.0013$ $[-0.0134, +0.0100]$ & $+0.57$ $[+0.17, +0.85]$ & $+0.002$ $[-0.049, +0.053]$ & $+31$ $[+3, +55]$ & $\times$CFK\\
+\bottomrule
+\end{tabular}}
+\caption{All 24 P3E evaluations on frozen test100 at 200 updates, differences from the same-card Base with 95\,\% prompt-bootstrap CIs. Gate codes as in Table~\ref{tab:p3e}. M3 and PQ are optimized rewards for some arms and are not independent quality evidence.}
+\label{tab:p3e_full}
+\end{table*}
+
+\section{Individual Contributions of Team Members}
+\begin{itemize}
+    \item \textbf{Author 1 (ID 1):}
+    \item \textbf{Author 2 (ID 2):}
+    \item \textbf{Author 3 (ID 3):}
+\end{itemize}
+
+\end{document}
