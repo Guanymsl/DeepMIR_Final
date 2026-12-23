@@ -104,6 +104,9 @@ HANDLERS = {
     "w29_base_features": "ext.w29:run_base_features",            # wave 29 method pilots (phase3/docs/W29_PILOT_PREREG.md)
     "w29_gate": "ext.w29:run_gate",
     "w29_probe": "ext.w29:run_probe",
+    "w33_checks": "ext.w33:run_checks",                          # wave 33 noise-level gating (phase3/docs/W33_MECHANISM_PREREG.md)
+    "w33_eval": "ext.w33:run_eval",
+    "w33_e1_gate": "ext.w33:run_e1_gate",
 }
 CODE_FILES = ["ext/__init__.py", "ext/run_ext.py", "ext/gen.py", "ext/score.py", "ext/devset.py", "ext/probe.py",
               "ext/bon.py", "ext/uncert.py", "common.py", "eval.py", "eval_common.py", "inference.py", "reward.py",
@@ -166,6 +169,8 @@ TRAINER_CODE.update({"w29_base_features": ["ext/w29.py", "ext/train_variant.py"]
                      "w29_gate": ["ext/w29.py", "ext/w29_muq.py", "ext/p3_reward.py", "ext/p3_math.py"] + _W29_FEAT,
                      "w29_probe": ["ext/w29.py", "ext/p3_metrics.py", "ext/train_variant.py",
                                    "ext/num_refdev_unified.py", "algorithms/diffusion_nft.py"]})
+# wave 33: the gating items (compositions of gen.py / score.py; no existing item type imports these files)
+TRAINER_CODE.update({t: ["ext/w33.py", "ext/lora_gate.py"] for t in ("w33_checks", "w33_eval", "w33_e1_gate")})
 BACKEND_TYPES = ("gen_eval", "p3_test", "v1e_calibration", "v1p3_train")  # types that accept a top-level `backend:`
 #    (train_variant: overrides.backend); p3_test since wave 27a (V1C), v1e_calibration since 27b, v1p3_train since 28
 REQUIRES_KEY = "requires_pass"                     # wave 28: see the module docstring (run_experiment, check_requires)

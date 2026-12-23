@@ -1,0 +1,359 @@
+"""Wave 33, G2 part: conditions, latents, S0-S6 item, evaluation item, E1 decision (CPU fakes; no real model)."""
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+
+import numpy as np
+import pytest
+import torch
+
+import common as C
+import trainer_fakes as F
+
+
+pytestmark = pytest.mark.skipif(not F.setup(), reason="GCCA code (gcca_experiment) not found")
+import test_ext_infer_fakes as X  # noqa: E402
+import w33_fakes as K  # noqa: E402
+from ext import devset as DV  # noqa: E402
+from ext import gen as G  # noqa: E402
+from ext import lora_gate as LG  # noqa: E402
+from ext import run_ext as R  # noqa: E402
+from ext import w33 as W  # noqa: E402
+
+HERE = Path(__file__).resolve().parents[1]
+QUIET = lambda *_: None                                                                                 # noqa: E731
+
+
+def _cfg(root, **run):
+    cfg = C.load_config(root=root)
+    cfg["eval"]["bootstrap"].update(n=200, fad_n=20)
+    cfg["ext_run"] = {"mock_rm": True, "limit_prompts": None, "limit_rounds": None, "limited": False, **run}
+    return cfg
+
+
+@pytest.fixture(scope="module")
+def world(tmp_path_factory):
+    root = tmp_path_factory.mktemp("w33")
+    cfg = _cfg(root)
+    pol = K.kv_policy(cfg)
+    X.fake_checkpoint(cfg, pol, "diffusion_nft", 200, scale=0.3)
+    paths = DV.dev_paths(cfg, n=2)
+    X.synthetic_dev(cfg, paths, 2)
+    return cfg, pol, paths, G.resolve_model(cfg, "nft_u200", pol)["state"]
+
+
+def _latent(pol, state, seed=3):
+    pol.generate("calm piano", seed, state)
+    return pol.last_clean.clone()
+
+
+def _at50(pol):
+    return G.sampler(pol, 1.0, 50)
+
+
+def test_reference_copy_is_byte_identical():
+    assert hashlib.sha256((HERE / "ext/lora_gate.py").read_bytes()).hexdigest() == W.REFERENCE_SHA256
+
+
+def test_condition_names_and_steps():
+    want = {"base": (None, 1.0, 0), "none": ("none", 1.0, 0), "full": ("full", 1.0, 50), "low04": ("low04", 1.0, 20),
+            "low06": ("low06", 1.0, 30), "low08": ("low08", 1.0, 40), "high06": ("high06", 1.0, 20),
+            "scale025": ("full", 0.25, 50), "scale050": ("full", 0.5, 50), "scale075": ("full", 0.75, 50)}
+    for n, (g, s, on) in want.items():
+        c = W.parse_condition(n)
+        assert (c["gate"], c["scale"], c["on_steps"]) == (g, s, on)
+    assert min(LG.gate_steps("low06", 50)) == 20 and max(LG.gate_steps("high06", 50)) == 19
+    for bad in ("scale000", "scale100", "lowish", "scale5"):
+        with pytest.raises(Exception):
+            W.parse_condition(bad)
+
+
+def test_scaled_state_only_touches_B_and_refuses_other_tensors(world):
+    st = world[3]
+    before = {k: v.clone() for k, v in st.items()}
+    s = W.scaled_state(st, 0.5)
+    for k in st:
+        assert torch.equal(st[k], before[k])
+        assert torch.equal(s[k], st[k] * 0.5 if "lora_B" in k else st[k])
+    with pytest.raises(RuntimeError):
+        W.scaled_state({**st, "decoder.norm.weight": torch.ones(2)}, 0.5)
+    with pytest.raises(RuntimeError):
+        W.scaled_state({k: v for k, v in st.items() if "lora_A" in k}, 0.5)
+
+
+def test_full_none_and_the_cache_trap(world):
+    _, pol, _, st = world
+    base = {k: (torch.zeros_like(v) if "lora_B" in k else v) for k, v in st.items()}
+    with _at50(pol):
+        plain, zero = _latent(pol, st), _latent(pol, base)
+        got = {}
+        for name, refresh in (("full", "always"), ("none", "always"), ("low06", "always"), ("low06", "flip"),
+                              ("low06", "never"), ("high06", "always"), ("high06", "flip"), ("high06", "never")):
+            with W.condition(pol, name, refresh=refresh):
+                got[name, refresh] = _latent(pol, st)
+        assert torch.equal(got["full", "always"], plain) and torch.equal(got["none", "always"], zero)
+        assert not torch.equal(plain, zero)
+        for g in ("low06", "high06"):
+            assert torch.equal(got[g, "always"], got[g, "flip"])
+            assert not torch.equal(got[g, "always"], got[g, "never"])       # the K/V trap is visible in this fake
+            assert not torch.equal(got[g, "always"], plain) and not torch.equal(got[g, "always"], zero)
+        assert torch.equal(_latent(pol, st), plain)                          # stock path back after the conditions
+
+
+def test_gated_steps_match_a_hand_written_sampler(world):
+    """x_{k+1} = x_k + dt * velocity(x_k) without any cache, adapters on exactly at the gated steps."""
+    _, pol, _, st = world
+    with _at50(pol):
+        for name, on in (("low06", range(20, 50)), ("high06", range(0, 20))):
+            with W.condition(pol, name):
+                got = _latent(pol, st)
+            cond = pol._cond("calm piano")
+            x = torch.randn(1, pol.T, 64, generator=torch.Generator().manual_seed(3))
+            with torch.no_grad(), pol.use_state(st):
+                for k in range(50):
+                    from transformers.cache_utils import DynamicCache, EncoderDecoderCache
+                    for m in pol.lora_toggles():
+                        m.enable_adapters(k in on)
+                    tt = torch.full((1,), pol.ts[k], dtype=torch.bfloat16)
+                    v = pol.model.decoder(x, tt, tt, cond["attn"], cond["enc"], cond["enc_m"], cond["ctx"], False,
+                                          EncoderDecoderCache(DynamicCache(), DynamicCache()))[0]
+                    x = x + (pol.ts[k + 1] - pol.ts[k]) * v
+                for m in pol.lora_toggles():
+                    m.enable_adapters(True)
+            assert torch.allclose(got, x, atol=1e-6), name
+
+
+def test_scale_restores_state_and_equals_hand_scaled(world):
+    _, pol, _, st = world
+    sha = pol.lora_sha256()
+    with _at50(pol):
+        with W.condition(pol, "scale050"):
+            a = _latent(pol, st)
+        assert pol.lora_sha256() == sha
+        half = {k: (v * 0.5 if "lora_B" in k else v) for k, v in st.items()}
+        assert torch.equal(a, _latent(pol, half)) and not torch.equal(a, _latent(pol, st))
+
+
+def test_condition_restores_after_an_error_and_refuses_nesting(world):
+    _, pol, _, st = world
+    stock = type(pol).generate
+    with pytest.raises(ZeroDivisionError):
+        with W.condition(pol, "low06"):
+            1 / 0
+    assert "generate" not in vars(pol) and type(pol).generate is stock
+    assert all(m.on for m in pol.lora_toggles()) and not pol.model.decoder._forward_pre_hooks
+    with W.condition(pol, "low06"):
+        with pytest.raises(RuntimeError):
+            with W.condition(pol, "low04"):
+                pass
+    # a sampler with another number of steps is refused (24 calls instead of 50)
+    with pytest.raises(Exception):
+        with G.sampler(pol, 1.0, 24), W.condition(pol, "low06"):
+            pol.generate("calm piano", 3, st)
+
+
+def test_lora_name_rule():
+    ok = ["decoder.layers.0.self_attn.q_proj.lora_A.default.weight", "model.decoder.layers.11.cross_attn.o_proj.lora_B.default.weight",
+          "decoder.layers.3.cross_attn.k_proj.lora_A"]
+    bad = ["decoder.proj_in.lora_A.default.weight", "encoder.layers.0.self_attn.q_proj.lora_A", "decoder.layers.0.mlp.fc.lora_B"]
+    assert all(W.LORA_NAME.search(n) for n in ok) and not any(W.LORA_NAME.search(n) for n in bad)
+
+
+def test_checks_item_passes_on_the_fake_and_counts(world, tmp_path):
+    cfg, pol, paths, _ = world
+    out = tmp_path / "chk"
+    out.mkdir()
+    r = W.run_checks(cfg, {"checkpoint": "nft_u200", "prompts": 2, "_dev_paths": paths}, out, QUIET, policy=pol)
+    s = C.read_json(out / "s_checks.json")
+    assert r["failed"] == [] and r["counts"] == r["expected"], (r["failed"], s["results"])
+    assert s["results"]["S0"]["max_abs_diff"] == 0 and s["results"]["S6"]["unhooked_reference"] < 0.01
+    assert s["facts"]["attention"]["self_with_cache"] == 0
+    assert s["facts"]["cross_attention_warm_cache_calls"]["seen"] == s["facts"]["cross_attention_warm_cache_calls"]["if_reused_after_the_first_step"]
+    assert all(v["stale_cache_vs_always_first_prompt"] >= 0 for v in s["results"]["S5"].values())
+
+
+def test_checks_item_fails_without_refresh(world, tmp_path, monkeypatch):
+    """If the gate did not refresh the cache, S5 / S6 must notice."""
+    cfg, pol, paths, _ = world
+    real = LG.LoraGate
+
+    class Broken(real):
+        def _hook(self, *a, **k):
+            self.refresh = "never"
+            return real._hook(self, *a, **k)
+    if not hasattr(real, "_hook"):
+        pytest.fail("LoraGate._hook renamed: update this test")
+    monkeypatch.setattr(W.LG, "LoraGate", Broken)
+    monkeypatch.setattr(W, "gate_record", lambda g, ts: {"gate_calls": 50, "on_calls": len(g.on), "cache_refreshes":
+                                                         50 if g.refresh == "always" else 1, "t_on_max": 0, "t_on_min": 0, "t_dev_max": 0.0})
+    out = tmp_path / "chk"
+    out.mkdir()
+    r = W.run_checks(cfg, {"checkpoint": "nft_u200", "prompts": 1, "_dev_paths": paths}, out, QUIET, policy=pol)
+    assert any(f.startswith("S6_") for f in r["failed"]), r["failed"]
+
+
+def test_wrong_card_is_refused_before_generation(world, tmp_path):
+    cfg, pol, paths, _ = world
+    for fn, exp in ((W.run_checks, {"checkpoint": "nft_u200"}), (W.run_eval, {"arms": [{"name": "base", "checkpoint": "nft_u200", "condition": "base"}]})):
+        with pytest.raises(RuntimeError, match="5070"):
+            fn(cfg, {**exp, "gpu_contains": "5070", "_dev_paths": paths}, tmp_path, QUIET, policy=pol)
+    assert not (tmp_path / "gen").exists()
+
+
+ARMS = [{"name": n, "checkpoint": "nft_u200", "condition": n} for n in ("base", "full", "low06", "scale050")]
+
+
+@pytest.fixture(scope="module")
+def evaluated(world):
+    import eval as E
+    mp = pytest.MonkeyPatch()
+    mp.setattr(E, "_dispatch", X.stub_dispatch)
+    cfg, pol, paths, _ = world
+    out = C.path(cfg, "ext", "W33_T")
+    out.mkdir(parents=True)
+    exp = {"arms": ARMS, "_dev_paths": paths, "expected": {"clips": 8}}
+    r = W.run_eval(cfg, exp, out, QUIET, policy=pol)
+    yield cfg, pol, paths, out, exp, r
+    mp.undo()
+
+
+def test_eval_item_outputs(evaluated):
+    cfg, pol, paths, out, exp, r = evaluated
+    assert r["failed"] == [] and r["counts"] == {"clips": 8, "scored": 8} == r["expected"]
+    per = C.read_csv(out / "per_clip.csv")
+    on = {"base": 0, "full": 50, "low06": 30, "scale050": 50}
+    for a in on:
+        d = out / "evd" / a
+        man = C.read_csv(d / "manifest.csv")
+        assert [int(m["on_calls"]) for m in man] == [on[a]] * 2 and {m["condition"] for m in man} == {a}
+        assert [int(m["cache_refreshes"]) for m in man] == [0 if a == "base" else 50] * 2
+        assert {float(m["lora_scale"]) for m in man} == {0.5 if a == "scale050" else 1.0}
+        p = C.read_csv(d / "per_clip.csv")
+        assert p == [x for x in per if x["block"] == a] and len(p) == 2
+        f = np.load(d / "_features.npz")
+        assert len(f["keys"]) == 2 and all(len(f[k]) == 2 for k in f.files)
+        z = np.load(d / "latents.npz")
+        assert z["latents"].dtype == np.float16 and z["latents"].shape[0] == 2 and len(set(z["keys"])) == 2
+        assert a in C.read_json(d / "set_metrics.json")
+    base, full = (C.read_csv(out / "evd" / a / "manifest.csv") for a in ("base", "full"))
+    assert [m["seed"] for m in base] == [m["seed"] for m in full] and base[0]["sha256"] != full[0]["sha256"]
+    for f in r["outputs"]:
+        assert Path(f).is_file()
+
+
+def test_full_arm_is_the_stock_evaluation(evaluated, tmp_path):
+    cfg, pol, paths, out, *_ = evaluated
+    dev = DV.load_dev(paths)
+    items = [{"model": "nft_u200", "prompt_id": d["sample_id"], "caption": d["gen_prompt"], "k": 0, "cfg_scale": 1.0,
+              "steps": 50, "block": "x"} for d in dev]
+    man = G.gen_set(cfg, items, C.path(cfg, "ext", "W33_STOCK"), policy=pol, log=QUIET)
+    assert [r["sha256"] for r in C.read_csv(man)] == [r["sha256"] for r in C.read_csv(out / "evd/full/manifest.csv")]
+
+
+def test_eval_restart_reuses_clips_and_needs_the_records(evaluated, monkeypatch):
+    cfg, pol, paths, out, exp, r = evaluated
+    n = []
+    real = type(pol).sample
+    monkeypatch.setattr(type(pol), "sample", lambda self, *a, **k: n.append(1) or real(self, *a, **k))
+    again = W.run_eval(cfg, exp, out, QUIET, policy=pol)
+    assert not n and again["counts"] == r["counts"] and again["failed"] == []
+    victim = next((out / "gen/low06/latents").glob("*.npz"))
+    keep = victim.read_bytes()
+    victim.unlink()
+    try:
+        with pytest.raises(RuntimeError, match="no latent"):
+            W.run_eval(cfg, exp, out, QUIET, policy=pol)
+    finally:
+        victim.write_bytes(keep)
+
+
+def test_s4_modes(evaluated):
+    cfg, pol, paths, out, *_ = evaluated
+    ref = {"file": "W33_T/per_clip.csv", "select": {"block": "full"}, "mode": "same_card"}
+    ok = W.run_s4(cfg, {}, out, ref)
+    assert ok["ok"] and ok["m3_mean_diff"] == 0 and ok["same_wav_sha"] == 2
+    bad = W.run_s4(cfg, {}, out, {**ref, "select": {"block": "base"}})
+    assert not bad["ok"] and bad["same_wav_sha"] == 0
+    sign = {"file": "W33_T/per_clip.csv", "select": {"block": "full"}, "mode": "same_sign", "base_file": "W33_T/per_clip.csv",
+            "base_select": {"block": "base"}}
+    s = W.run_s4(cfg, {}, out, sign)
+    assert s["ok"] and s["gain_here"] == s["gain_existing"]
+    s = W.run_s4(cfg, {}, out, {**sign, "select": {"block": "base"}, "base_select": {"block": "full"}})
+    assert not s["ok"]
+    with pytest.raises(RuntimeError, match="two rows"):
+        W.run_s4(cfg, {}, out, {**ref, "select": {}})
+
+
+def test_latents_only_item(world, tmp_path):
+    cfg, pol, paths, _ = world
+    out = C.path(cfg, "ext", "W33_LAT")
+    out.mkdir(parents=True)
+    r = W.run_eval(cfg, {"arms": ARMS[:1], "_dev_paths": paths, "k": [1, 2], "score": False, "expected": {"clips": 4}}, out,
+                   QUIET, policy=pol)
+    assert r["failed"] == [] and r["counts"] == {"clips": 4} and not (out / "per_clip.csv").exists()
+
+
+def test_arm_validation():
+    for arms in ([{"name": "a", "checkpoint": "x", "condition": "nope"}], [{"name": "a b", "checkpoint": "x", "condition": "full"}],
+                 [{"name": "a", "checkpoint": "x", "condition": "full"}] * 2, [{"name": "a", "checkpoint": "x", "condition": "full", "z": 1}],
+                 [{"name": "a", "checkpoint": "base", "condition": "full"}]):
+        with pytest.raises(Exception):
+            W._arms({"arms": arms})
+
+
+# ------------------------------------------------------------------------------------------------------ E1 decision
+def _per(base, d_full, d_gate, n=100, noise=0.05, seed=0):
+    r = np.random.default_rng(seed)
+    out = {}
+    for a, d in (("base", (0, 0)), ("full", d_full), ("low06", d_gate)):
+        out[a] = [{"prompt_id": f"p{i}", "k": "0", "m3": str(base[0] + d[0] + noise * r.normal()),
+                   "centroid_hz": str(base[1] + d[1] + 10 * r.normal())} for i in range(n)]
+    return out
+
+
+def test_e1_statistics_and_rule():
+    good = W.e1_statistics(_per((0, 3000), (0.6, -400), (0.4, -120)))
+    assert abs(good["centroid_hz"]["rho"] - 0.3) < 0.03 and good["m3"]["testable"] and W.e1_met(good)
+    assert not W.e1_met(W.e1_statistics(_per((0, 3000), (0.6, -400), (0.4, -300))))              # rho 0.75
+    assert not W.e1_met(W.e1_statistics(_per((0, 3000), (0.6, -400), (-0.4, -100))))             # reward lost
+    guard = W.e1_statistics(_per((0, 3000), (0.6, 0.0), (0.4, 0.0)))                             # denominator CI holds 0
+    assert guard["centroid_hz"]["rho"] is None and not guard["centroid_hz"]["testable"] and not W.e1_met(guard)
+    small = W.e1_statistics(_per((0, 3000), (0.1, -400), (0.08, -100), noise=0.01))
+    assert not small["m3"]["testable"] and small["m3"]["rho"] is None                            # below 0.2 M3 units
+    assert W.e1_statistics(_per((0, 3000), (0.6, -400), (0.4, -120))) == good                    # deterministic
+    with pytest.raises(RuntimeError):
+        W.e1_statistics({**_per((0, 3000), (0.6, -400), (0.4, -120)), "low06": [{"prompt_id": "p0", "k": "0", "m3": "nan", "centroid_hz": "1"}] * 1})
+
+
+def test_e1_decision_table():
+    g = W.e1_statistics(_per((0, 3000), (0.6, -400), (0.4, -120)))
+    b = W.e1_statistics(_per((0, 3000), (0.6, -400), (0.4, -300)))
+    for own, x, y, go in ((g, g, b, True), (g, b, g, True), (g, None, g, True), (g, b, b, False), (g, None, None, False),
+                          (b, g, g, False), (None, g, g, False)):
+        assert W.e1_decision({"own": own, "x": x, "y": y}, "own")[0] is go
+
+
+def test_e1_gate_item_reads_finished_items_only(world, tmp_path):
+    cfg = C.with_root(world[0], tmp_path)
+    good = _per((0, 3000), (0.6, -400), (0.4, -120))
+    exp = {"id": "W33_E1_GATE", "own": "a", "gate": "low06", "items": {"a": "IA", "b": "IB", "c": "IC"}}
+    for i in ("IA", "IB", "IC"):
+        for a, rows in good.items():
+            C.write_csv(tmp_path / "ext" / i / "evd" / a / "per_clip.csv", rows, list(rows[0]))
+        C.write_json(tmp_path / "ext" / i / "STATUS.json", {"state": "PASS" if i != "IC" else "FAIL"})
+    out = tmp_path / "ext" / "GATE"
+    out.mkdir()
+    r = W.run_e1_gate(cfg, exp, out, QUIET)
+    j = C.read_json(out / "e1_gate.json")
+    assert r["failed"] == [] and r["counts"] == {"gate_pass": 1} and j["go"] and j["met"] == {"a": True, "b": True, "c": None}
+    C.write_json(tmp_path / "ext" / "IA" / "STATUS.json", {"state": "FAIL"})
+    r = W.run_e1_gate(cfg, exp, out, QUIET)
+    assert r["failed"] and r["counts"] == {"gate_pass": 0} and not C.read_json(out / "e1_gate.json")["go"]
+
+
+def test_registration_changes_no_existing_type():
+    for t in ("w33_checks", "w33_eval", "w33_e1_gate"):
+        assert t in R.HANDLERS and R.TRAINER_CODE[t] == ["ext/w33.py", "ext/lora_gate.py"]
+    others = [f for t, fs in R.TRAINER_CODE.items() if not t.startswith("w33") for f in fs]
+    assert not {"ext/w33.py", "ext/lora_gate.py"} & set(others + list(R.CODE_FILES))

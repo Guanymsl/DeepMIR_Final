@@ -1,0 +1,539 @@
+"""Wave 33: noise-level gating of trained LoRA adapters (phase3/docs/W33_MECHANISM_PREREG.md; science spec: GPU_SPEC v2.1).
+
+Item types (ext/run_ext.HANDLERS):
+  w33_checks     S0-S6 of the spec on the real model + the facts the gate relies on; its PASS is required by the evaluations
+  w33_eval       D100 evaluation of (checkpoint, condition) arms: generation under a condition, one scoring pass, one evd
+                 folder per arm (manifest with the gate counts, per_clip.csv, _features.npz, set_metrics.json, latents.npz)
+  w33_e1_gate    the mechanical E1 decision (spec section 4) from the finished G2 items; no GPU
+Conditions (50 steps, t_k = 1 - k/50):
+  base                 the Base model (B = 0) through the stock path, no hook
+  full | none | lowXX | highXX      ext/lora_gate.LoraGate, refresh="always"
+  scaleXXX             all steps, LoRA output x 0.XX: every lora_B tensor of the state is multiplied (B A x is linear in B);
+                       policy.use_state restores the previous tensors exactly; runs through the `full` gate for the counts
+ext/lora_gate.py is a byte copy of the reference implementation of the spec's author (sha256 in REFERENCE_SHA256).
+Nothing here is imported by an existing item type: gen.py / score.py / train_variant.py are used unchanged.
+"""
+from __future__ import annotations
+
+import os
+import re
+import time
+from contextlib import contextmanager
+from pathlib import Path
+
+import numpy as np
+
+import common as C
+from ext import check, limit_rows, result
+from ext import lora_gate as LG
+
+REFERENCE_SHA256 = "7e6ff39d91213226a88d08c24d76b12170ecb941f1bd46705410e3d8e0bbc902"
+STEPS = 50
+GATE_FIELDS = ["gate_calls", "on_calls", "cache_refreshes", "t_on_max", "t_on_min", "t_dev_max"]
+T_TOL = 0.004                                   # bf16 rounding of t in (0, 1] is at most 2^-9 = 0.00195
+LORA_NAME = re.compile(r"(^|\.)decoder\.(?:[\w]+\.)*?layers\.\d+\.(self_attn|cross_attn)\.([qkvo])_proj\.lora_[AB](\.|$)")
+SCALE = re.compile(r"^scale(\d{3})$")
+
+
+# ------------------------------------------------------------------------------------------------------ conditions
+def parse_condition(name: str, steps: int = STEPS) -> dict:
+    """{"name", "gate" (None = no hook), "scale", "on_steps"} of a condition name; unknown names raise."""
+    if name == "base":
+        return {"name": name, "gate": None, "scale": 1.0, "on_steps": 0}
+    m = SCALE.match(name)
+    if m:
+        s = int(m.group(1)) / 100.0
+        if not 0 < s < 1:
+            raise ValueError(f"condition {name!r}: the scale must be between 0 and 1")
+        return {"name": name, "gate": "full", "scale": s, "on_steps": steps}
+    return {"name": name, "gate": name, "scale": 1.0, "on_steps": len(LG.gate_steps(name, steps))}
+
+
+def scaled_state(state: dict, scale: float) -> dict:
+    """A new state dict with every lora_B multiplied by `scale` (the LoRA output is linear in B); the input is untouched."""
+    kinds = {n: ("B" if "lora_B" in n else "A" if "lora_A" in n else None) for n in state}
+    bad = [n for n, k in kinds.items() if k is None]
+    if bad or "B" not in kinds.values():
+        raise RuntimeError(f"cannot scale this adapter state: not lora_A / lora_B tensors {bad[:3]}")
+    return {n: (v * float(scale) if kinds[n] == "B" else v.clone()) for n, v in state.items()}
+
+
+def gate_record(gate, ts) -> dict:
+    """check_generation() + the largest deviation of the seen timesteps from the sampler's own grid (raises if off)."""
+    rec = gate.check_generation()
+    dev = max(abs(c[1] - float(ts[c[0]])) for c in gate.calls)
+    if dev > T_TOL:
+        raise RuntimeError(f"LoraGate: a decoder timestep differs from the sampler grid by {dev:.4f}")
+    return {**rec, "t_dev_max": dev}
+
+
+@contextmanager
+def condition(policy, name: str, *, steps: int = STEPS, refresh: str = "always", sink=None, gate_factory=None):
+    """Run policy.generate(caption, seed, state) under a condition. sink(seed, record) is called after every clip
+    (before the wav is written). On exit the stock generate is back, the hook is gone and the adapters are enabled."""
+    spec = parse_condition(name, steps)
+    if "generate" in vars(policy):
+        raise RuntimeError("policy.generate is already wrapped (nested conditions are not supported)")
+    stock = policy.generate
+    gate = None
+    if spec["gate"] is not None:
+        make = gate_factory or LG.LoraGate
+        gate = make(policy.model.decoder, policy.lora_toggles(), LG.gate_steps(spec["gate"], steps), steps, refresh=refresh)
+
+    def generate(caption, seed, state):
+        st = scaled_state(state, spec["scale"]) if spec["scale"] != 1.0 else state
+        if gate is not None:
+            gate.reset()
+        out = stock(caption, seed, st)
+        rec = gate_record(gate, policy.ts) if gate is not None else {
+            "gate_calls": 0, "on_calls": 0, "cache_refreshes": 0, "t_on_max": "", "t_on_min": "", "t_dev_max": ""}
+        if sink is not None:
+            sink(int(seed), rec)
+        return out
+
+    policy.generate = generate
+    try:
+        if gate is None:
+            yield None
+        else:
+            with gate:
+                yield gate
+    finally:
+        del policy.generate
+
+
+# ------------------------------------------------------------------------------------------------------ latents
+def _npz_atomic(p: Path, **arrays) -> None:
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_name(p.stem + ".tmp.npz")
+    np.savez(tmp, **arrays)
+    os.replace(tmp, p)
+
+
+def latent_sink(policy, cfg, folder: Path, seeds: dict):
+    """sink: folder/<prompt_id>_k<k>.npz with the final latent (float16) and the gate record of that clip."""
+    def sink(seed, rec):
+        pid, k = seeds[seed]
+        lat = policy.last_clean
+        if lat is None:
+            raise RuntimeError("the policy kept no final latent (last_clean)")
+        lat = lat.detach().float().cpu().numpy()
+        if not np.isfinite(lat).all():
+            raise RuntimeError("non-finite final latent")
+        _npz_atomic(folder / f"{pid}_k{k}.npz", latent=lat.astype(np.float16), seed=np.int64(seed),
+                    **{f: np.array("" if rec[f] == "" else float(rec[f])) for f in GATE_FIELDS})
+    return sink
+
+
+def read_latent(p: Path) -> tuple[np.ndarray, int, dict]:
+    with np.load(p) as z:
+        rec = {f: ("" if z[f].dtype.kind == "U" else float(z[f])) for f in GATE_FIELDS}
+        for f in ("gate_calls", "on_calls", "cache_refreshes"):
+            rec[f] = int(rec[f])
+        return z["latent"], int(z["seed"]), rec
+
+
+# ------------------------------------------------------------------------------------------------------ evaluation item
+def _arms(exp: dict) -> list[dict]:
+    """exp["arms"]: [{name, checkpoint, condition}]; `base` arms use the Base model whatever checkpoint is written."""
+    out, seen = [], set()
+    for a in exp["arms"]:
+        unknown = set(a) - {"name", "checkpoint", "condition"}
+        if unknown:
+            raise ValueError(f"unknown arm keys {sorted(unknown)}")
+        c = parse_condition(a["condition"])
+        model = "base" if a["condition"] == "base" else a["checkpoint"]
+        if (a["condition"] == "base") != (model == "base") or a["name"] in seen or not re.match(r"^[A-Za-z0-9_]+$", a["name"]):
+            raise ValueError(f"bad or duplicate arm {a}")
+        seen.add(a["name"])
+        out.append({"name": a["name"], "model": model, "condition": a["condition"], "spec": c})
+    return out
+
+
+def arm_label(arm: dict) -> str:
+    return "base" if arm["model"] == "base" else f"{arm['model']}@{arm['condition']}"
+
+
+def run_eval(cfg: dict, exp: dict, out: Path, log, policy=None) -> dict:
+    from ext import devset as DV
+    from ext import gen as G
+    from ext import score as S
+    out = Path(out)
+    paths = exp.get("_dev_paths") or DV.dev_paths(cfg)
+    dev = limit_rows(cfg, DV.load_dev(paths), exp.get("prompts"))
+    arms, ks = _arms(exp), [int(k) for k in exp.get("k", [0])]
+    scored = bool(exp.get("score", True))
+    failed, notes = [], []
+    if policy is None:
+        policy = G._policy(cfg)
+    gpu = policy.gpu_name()
+    want = exp.get("gpu_contains")
+    if want and want.lower() not in str(gpu).lower():
+        raise RuntimeError(f"this item needs a {want} card, got {gpu!r}")
+    sha0, columns = policy.lora_sha256(), G.MANIFEST + ["condition", "lora_scale", "checkpoint_spec"] + GATE_FIELDS + [
+        "latent_path", "latent_sha256"]
+    combined, per_arm = [], {}
+    for arm in arms:
+        d = out / "gen" / arm["name"]
+        items = [{"model": arm["model"], "prompt_id": r["sample_id"], "caption": r["gen_prompt"], "k": k,
+                  "cfg_scale": 1.0, "steps": STEPS, "block": arm["name"]} for r in dev for k in ks]
+        seeds = {G.gen_seed(it["prompt_id"], it["k"]): (it["prompt_id"], it["k"]) for it in items}
+        if len(seeds) != len(items):
+            raise RuntimeError("two clips share a generation seed")
+        log(f"arm {arm['name']}: {arm['model']} under {arm['condition']}, {len(items)} clips")
+        lat = d / "latents"
+        with condition(policy, arm["condition"], sink=latent_sink(policy, cfg, lat, seeds)):
+            man = G.gen_set(cfg, items, d, policy=policy, log=log)
+        rows, stack, keys = G.manifest_rows(man, items), [], []
+        for r in rows:
+            p = lat / f"{r['prompt_id']}_k{int(r['k'])}.npz"
+            if not p.is_file():
+                raise RuntimeError(f"{arm['name']}: no latent / gate record for {r['prompt_id']} k{r['k']}")
+            z, seed, rec = read_latent(p)
+            if seed != int(r["seed"]):
+                raise RuntimeError(f"{p.name}: seed {seed}, manifest {r['seed']}")
+            stack.append(z)
+            keys.append(f"{r['prompt_id']}|k{int(r['k'])}")
+            r.update(rec, condition=arm["condition"], lora_scale=arm["spec"]["scale"], checkpoint_spec=arm["model"],
+                     model=arm_label(arm), latent_path=C.rel(cfg, p), latent_sha256=C.sha256_file(p))
+        e = out / "evd" / arm["name"]
+        e.mkdir(parents=True, exist_ok=True)
+        C.write_csv(e / "manifest.csv", rows, columns)
+        _npz_atomic(e / "latents.npz", keys=np.array(keys), latents=np.stack(stack))
+        per_arm[arm["name"]] = rows
+        combined += rows
+    man = out / "manifest.csv"
+    C.write_csv(man, combined, columns)
+    checks = {"gpu": gpu, "arms": {}}
+    for arm in arms:
+        rows, hooked = per_arm[arm["name"]], arm["spec"]["gate"] is not None
+        bad = [r["prompt_id"] for r in rows if not G.dit_ok(r) or int(r["on_calls"]) != (arm["spec"]["on_steps"] if hooked else 0)
+               or int(r["gate_calls"]) != (STEPS if hooked else 0) or int(r["cache_refreshes"]) != (STEPS if hooked else 0)]
+        checks["arms"][arm["name"]] = {"clips": len(rows), "bad": bad[:5], "on_steps": arm["spec"]["on_steps"],
+                                       "state_sha256": sorted({r["checkpoint_sha256"] for r in rows})}
+        check(failed, f"S3_{arm['name']}", rows and not bad and len({r["checkpoint_sha256"] for r in rows}) == 1)
+    check(failed, "adapter_state_restored", policy.lora_sha256() == sha0)
+    outputs = [man] + [out / "evd" / a["name"] / f for a in arms for f in ("manifest.csv", "latents.npz")]
+    if scored:
+        refs = DV.ensure_refs(cfg, paths, dev, m3=False, log=log)
+        S.score_set(cfg, man, out, refs=refs, metrics=("m3", "clap", "kl", "fad", "spectral"), embeddings=False,
+                    group_by=("block",), prompts=DV.prompts_of(dev), log=log)
+        outputs += split_scores(out, [a["name"] for a in arms]) + [out / "per_clip.csv", out / "set_metrics.json"]
+        s4 = exp.get("s4")
+        if s4 and not (len(dev) < 100):
+            checks["S4"] = run_s4(cfg, exp, out, s4)
+            check(failed, "S4_full_vs_existing", checks["S4"]["ok"])
+        elif s4:
+            notes.append("S4 skipped: limited prompts")
+    C.write_json(out / "checks.json", checks)
+    n = len(arms) * len(dev) * len(ks)
+    want_n = (exp.get("expected") or {}).get("clips")
+    if want_n is not None and not (cfg.get("ext_run") or {}).get("limited"):
+        check(failed, "design_matches_prereg", n == int(want_n))
+    counts, expected = {"clips": len(combined)}, {"clips": n}
+    if scored:
+        counts["scored"], expected["scored"] = len(C.read_csv(out / "per_clip.csv")), n
+    outputs.append(out / "checks.json")
+    return result(counts, expected, failed, notes, outputs, checks=checks)
+
+
+def split_scores(out: Path, names: list[str]) -> list[Path]:
+    """One evd/<arm>/ per arm from the combined scoring files (same rows, no recomputation)."""
+    from ext import score as S
+    per, sets, feats = C.read_csv(out / "per_clip.csv"), C.read_json(out / "set_metrics.json"), S.load_features(out)
+    files = []
+    for a in names:
+        idx = [i for i, r in enumerate(per) if r["block"] == a]
+        e = out / "evd" / a
+        if [str(k) for k in feats["keys"][idx]] != [S.clip_key(per[i]) for i in idx]:
+            raise RuntimeError(f"{a}: feature rows and per_clip rows are in a different order")
+        C.write_csv(e / "per_clip.csv", [per[i] for i in idx], list(per[0]))
+        C.write_json(e / "set_metrics.json", {a: sets[a]})
+        _npz_atomic(e / "_features.npz", **{k: v[idx] for k, v in feats.items()})
+        files += [e / "per_clip.csv", e / "set_metrics.json", e / "_features.npz"]
+    return files
+
+
+def _select(rows: list[dict], sel: dict) -> dict:
+    """{(prompt_id, k): row} of the rows that match every key of `sel` (string comparison); duplicates raise."""
+    out = {}
+    for r in rows:
+        if all(str(r.get(k)) == str(v) for k, v in sel.items()) and int(r["k"]) == 0:
+            if r["prompt_id"] in out:
+                raise RuntimeError(f"S4 reference: two rows for {r['prompt_id']}")
+            out[r["prompt_id"]] = r
+    return out
+
+
+def run_s4(cfg: dict, exp: dict, out: Path, s4: dict) -> dict:
+    """`full` (through the hook) against the existing D100 evaluation of the same checkpoint. s4: {file, select, mode
+    [, base_file, base_select, tol]}. mode same_card: |mean M3 difference| <= tol (M3 is scored in batches of 8 whose
+    composition differs, hence not exactly 0; the wav bytes are compared too). mode same_sign: the sign of the M3 gain
+    over Base must agree, the difference is reported."""
+    mine = _select(C.read_csv(out / "evd" / s4.get("arm", "full") / "per_clip.csv"), {})
+    ref = _select(C.read_csv(C.path(cfg, "ext", *s4["file"].split("/"))), s4.get("select") or {})
+    ids = [p for p in mine if p in ref]
+    d = np.array([float(mine[p]["m3"]) - float(ref[p]["m3"]) for p in ids])
+    info = {"mode": s4["mode"], "against": s4["file"], "prompts": len(ids), "m3_mean_diff": float(d.mean()) if len(d) else None,
+            "m3_max_abs_diff": float(np.abs(d).max()) if len(d) else None,
+            "same_wav_sha": int(sum(mine[p]["sha256"] == ref[p]["sha256"] for p in ids))}
+    if s4["mode"] == "same_card":
+        info["tolerance"] = float(s4.get("tol", 1e-3))
+        info["ok"] = len(ids) == len(mine) and abs(info["m3_mean_diff"]) <= info["tolerance"]
+    elif s4["mode"] == "same_sign":
+        base = _select(C.read_csv(out / "evd" / "base" / "per_clip.csv"), {})
+        bref = _select(C.read_csv(C.path(cfg, "ext", *s4["base_file"].split("/"))), s4.get("base_select") or {})
+        g_new = float(np.mean([float(mine[p]["m3"]) - float(base[p]["m3"]) for p in ids]))
+        g_old = float(np.mean([float(ref[p]["m3"]) - float(bref[p]["m3"]) for p in ids]))
+        info.update(gain_here=g_new, gain_existing=g_old, ok=len(ids) == len(mine) and g_new * g_old > 0)
+    else:
+        raise ValueError(f"S4 mode {s4['mode']!r}")
+    return info
+
+
+# ------------------------------------------------------------------------------------------------------ S0-S6
+class Capture:
+    """Forward hook on the decoder: at the grid steps `at`, the input latent, timestep and output of the sampler's call,
+    plus (every call) whether the decoder returned the cache object it was given."""
+
+    def __init__(self, decoder, at, steps=STEPS):
+        self.dec, self.at, self.steps, self.got, self.same_cache, self.h = decoder, set(at), steps, {}, [], None
+
+    def _hook(self, mod, args, kwargs, output):
+        k = round(self.steps * (1.0 - float(kwargs["timestep"].detach().float().reshape(-1)[0])))
+        c = kwargs.get("past_key_values")
+        if c is not None:
+            self.same_cache.append(isinstance(output, (tuple, list)) and len(output) > 1 and output[1] is c)
+        if k in self.at:
+            self.got[k] = {"x": kwargs["hidden_states"].detach().float().clone(), "v": output[0].detach().float().clone()}
+
+    def __enter__(self):
+        self.h = self.dec.register_forward_hook(self._hook, with_kwargs=True)
+        return self
+
+    def __exit__(self, *exc):
+        self.h.remove()
+        return False
+
+
+@contextmanager
+def attention_facts(decoder, facts: dict):
+    """Pre-hooks on the self_attn / cross_attn modules of the decoder layers: how they are called with a cache."""
+    hs, seen = [], {"self": 0, "self_with_cache": 0, "cross": 0, "cross_warm": 0}
+
+    def self_hook(mod, args, kwargs):
+        seen["self"] += 1
+        seen["self_with_cache"] += int(kwargs.get("past_key_value") is not None or kwargs.get("past_key_values") is not None
+                                       or bool(kwargs.get("use_cache")))
+
+    def cross_hook(mod, args, kwargs):
+        seen["cross"] += 1
+        c = kwargs.get("past_key_value", kwargs.get("past_key_values"))
+        upd = getattr(c, "is_updated", None)
+        seen["cross_warm"] += int(bool(upd) and bool(upd.get(getattr(mod, "layer_idx", None))))
+
+    for n, m in decoder.named_modules():
+        if n.rsplit(".", 1)[-1] == "self_attn":
+            hs.append(m.register_forward_pre_hook(self_hook, with_kwargs=True))
+        elif n.rsplit(".", 1)[-1] == "cross_attn":
+            hs.append(m.register_forward_pre_hook(cross_hook, with_kwargs=True))
+    try:
+        yield
+    finally:
+        for h in hs:
+            h.remove()
+        facts.update(seen, hooked_modules=len(hs))
+
+
+def rel_rms(a, b) -> float:
+    return float(((a - b) ** 2).mean().sqrt() / (b ** 2).mean().sqrt().clamp_min(1e-12))
+
+
+def velocity_gap(policy, cap: Capture, state: dict, on_steps, cond) -> dict:
+    """Per captured step: relative RMS between the sampler's decoder output and policy.velocity() (no cache, no hook) at
+    the same x_t with the adapter state the step must have had; `other` = the same with the adapter state inverted."""
+    import torch
+    out = {}
+    with torch.no_grad(), policy.use_state(state):
+        for k, g in sorted(cap.got.items()):
+            t = torch.tensor([float(policy.ts[k])])
+            v_on = policy.velocity(g["x"], t, cond).detach().float()
+            with policy.adapters_disabled():
+                v_off = policy.velocity(g["x"], t, cond).detach().float()
+            v = g["v"].to(v_on.device)
+            right, wrong = (v_on, v_off) if k in on_steps else (v_off, v_on)
+            out[k] = {"on": k in on_steps, "gap": rel_rms(v, right), "gap_wrong_state": rel_rms(v, wrong)}
+    return out
+
+
+def run_checks(cfg: dict, exp: dict, out: Path, log, policy=None) -> dict:
+    """S0-S6 (spec 2.3). exp: checkpoint, prompts (10), s6_steps [20, 30], s6_tol (relative RMS), gpu_contains."""
+    from ext import devset as DV
+    from ext import gen as G
+    out = Path(out)
+    dev = limit_rows(cfg, DV.load_dev(exp.get("_dev_paths") or DV.dev_paths(cfg)), int(exp.get("prompts", 10)))
+    failed, notes, R = [], [], {}
+    if policy is None:
+        policy = G._policy(cfg)
+    gpu, want = policy.gpu_name(), exp.get("gpu_contains")
+    if want and want.lower() not in str(gpu).lower():
+        raise RuntimeError(f"this item needs a {want} card, got {gpu!r}")
+    mdl, base = G.resolve_model(cfg, exp["checkpoint"], policy), G.resolve_model(cfg, "base", policy)
+    state, sha0, at = mdl["state"], policy.lora_sha256(), [int(k) for k in exp.get("s6_steps", (20, 30))]
+    dec, cap_of, clips, t0 = policy.model.decoder, {}, 0, time.time()
+    facts: dict = {}
+    names = [n for n, _ in policy.lora_named]
+    odd = [n for n in names if not LORA_NAME.search(n if "decoder." in n else "decoder." + n)]
+    facts["lora_tensors"], facts["lora_outside_decoder_attention"] = len(names), odd[:5]
+    check(failed, "fact_lora_only_in_decoder_attention", names and not odd)
+
+    def gen(i, st, watch=False, disabled=False):
+        """One clip under whatever condition is active: (wave, final latent[, capture])."""
+        nonlocal clips
+        r = dev[i]
+        seed = G.gen_seed(r["sample_id"], 0)
+        with Capture(dec, at) as cap:
+            if disabled:
+                with policy.adapters_disabled():
+                    wave, sr, retries, _, probe = G.generate_one(cfg, policy, r["gen_prompt"], seed, st, 1.0, STEPS, log, r["sample_id"])
+            else:
+                wave, sr, retries, _, probe = G.generate_one(cfg, policy, r["gen_prompt"], seed, st, 1.0, STEPS, log, r["sample_id"])
+        clips += 1
+        if retries or not G.dit_ok({"cfg_scale": 1.0, "steps": STEPS, **probe}):
+            raise RuntimeError(f"{r['sample_id']}: {retries} retries, decoder probe {probe}")
+        return wave.detach().float().cpu(), cap, ({k: v.clone() for k, v in policy.last_cond.items()} if watch else None)
+
+    idx = range(len(dev))
+    diff = lambda a, b: [float((x - y).abs().max()) for x, y in zip(a, b)]                                # noqa: E731
+    watch: dict = {}
+    with attention_facts(dec, watch):
+        first = gen(0, state, True)
+    plain = [first[0]] + [gen(i, state)[0] for i in idx if i]
+    cap_of["full_unhooked"] = (first, state, LG.gate_steps("full", STEPS))
+    facts["attention"], facts["returns_same_cache"] = watch, {"calls": len(first[1].same_cache), "same": sum(first[1].same_cache)}
+    n_cross = watch["cross"] // STEPS
+    check(failed, "fact_self_attention_uncached", watch["self"] > 0 and watch["self_with_cache"] == 0)
+    check(failed, "fact_decoder_returns_its_cache", len(first[1].same_cache) == STEPS and all(first[1].same_cache))
+    facts["cross_attention_warm_cache_calls"] = {"seen": watch["cross_warm"], "if_reused_after_the_first_step": n_cross * (STEPS - 1)}
+    again = [gen(i, state)[0] for i in idx]
+    floor = max(diff(plain, again))
+    R["S0"] = {"max_abs_diff": floor, "per_prompt": diff(plain, again)}
+    log(f"S0 noise floor {floor:.3g}")
+    with condition(policy, "full"):
+        s1 = [gen(i, state)[0] for i in idx]
+    R["S1"] = {"max_abs_diff": max(diff(s1, plain))}
+    check(failed, "S1_full_equals_unhooked", R["S1"]["max_abs_diff"] <= floor)
+    with condition(policy, "none"):
+        s2 = [gen(i, state)[0] for i in idx]
+    off = [gen(i, state, disabled=True)[0] for i in idx]
+    b0 = gen(0, base["state"], True)
+    zero = [b0[0]] + [gen(i, base["state"])[0] for i in idx if i]
+    cap_of["base_unhooked"] = (b0, base["state"], LG.gate_steps("full", STEPS))
+    R["S2"] = {"none_vs_adapters_disabled": max(diff(s2, off)), "none_vs_B0_state": max(diff(s2, zero)),
+               "none_vs_full": min(diff(s2, plain))}
+    check(failed, "S2_none_equals_base", R["S2"]["none_vs_adapters_disabled"] <= floor and R["S2"]["none_vs_B0_state"] <= floor)
+    check(failed, "S2_has_power", R["S2"]["none_vs_full"] > max(floor, 1e-4))
+    recs: list = []
+    R["S5"] = {}
+    for g in ("low06", "high06"):
+        waves = {}
+        for mode in ("always", "flip"):
+            with condition(policy, g, refresh=mode, sink=lambda s, r, m=mode: recs.append({"gate": g, "refresh": m, **r})):
+                a = gen(0, state, True)
+                waves[mode] = [a[0]] + [gen(i, state)[0] for i in idx if i]
+            if mode == "always":
+                cap_of[g] = (a, state, LG.gate_steps(g, STEPS))
+        with condition(policy, g, refresh="never"):                 # not a check: how large the F1 error would have been
+            stale = gen(0, state, True)
+        cap_of[g + "_never"] = (stale, state, LG.gate_steps(g, STEPS))
+        R["S5"][g] = {"flip_vs_always": max(diff(waves["flip"], waves["always"])),
+                      "always_vs_full": min(diff(waves["always"], plain)),
+                      "stale_cache_vs_always_first_prompt": diff([stale[0]], waves["always"][:1])[0]}
+        check(failed, f"S5_{g}_flip_equals_always", R["S5"][g]["flip_vs_always"] <= floor)
+    want_on = {g: len(LG.gate_steps(g, STEPS)) for g in ("low06", "high06")}
+    want_ref = {"always": STEPS, "flip": 1}
+    bad = [r for r in recs if r["on_calls"] != want_on[r["gate"]] or r["gate_calls"] != STEPS
+           or r["cache_refreshes"] != want_ref[r["refresh"]]]
+    R["S3"] = {"clips": len(recs), "bad": bad[:3], "t_dev_max": max(r["t_dev_max"] for r in recs)}
+    check(failed, "S3_steps_grid_and_refreshes", len(recs) == 4 * len(dev) and not bad)
+    gaps = {n: velocity_gap(policy, w[1], st, on, w[2]) for n, (w, st, on) in cap_of.items()}
+    ref_gap = max(v["gap"] for n in ("full_unhooked", "base_unhooked") for v in gaps[n].values())
+    tol = max(float(exp.get("s6_tol", 0.01)), 2.0 * ref_gap)
+    R["S6"] = {"relative_rms": gaps, "unhooked_reference": ref_gap, "tolerance": tol}
+    for g in ("low06", "high06"):
+        v = gaps[g]
+        check(failed, f"S6_{g}", sorted(v) == sorted(at) and all(x["gap"] <= tol for x in v.values()))
+        check(failed, f"S6_{g}_has_power", all(x["gap_wrong_state"] > x["gap"] for x in v.values()))
+    check(failed, "adapter_state_restored", policy.lora_sha256() == sha0)
+    C.write_json(out / "s_checks.json", {"checkpoint": exp["checkpoint"], "state_sha256": mdl["state_sha256"], "gpu": gpu,
+                                         "prompts": [r["sample_id"] for r in dev], "facts": facts, "results": R, "failed": failed,
+                                         "reference_implementation_sha256": REFERENCE_SHA256, "seconds": time.time() - t0})
+    n = len(dev)
+    return result({"clips": clips}, {"clips": 10 * n + 2}, failed, notes, [out / "s_checks.json"], results=R, facts=facts)
+
+
+# ------------------------------------------------------------------------------------------------------ E1 decision
+E1_RULE = ("W29_CTL_s42 itself and at least one of the other two checkpoints satisfy both rho_centroid(low06) <= 0.5 and "
+           "a 95 % CI lower bound of dM3(low06) > 0; otherwise E1 is not run")
+
+
+def _paired_table(per: dict, metric: str) -> tuple[list[str], dict]:
+    """{arm: vector over the common prompts (k = 0)} of one metric."""
+    sel = {a: _select(rows, {}) for a, rows in per.items()}
+    ids = sorted(set.intersection(*(set(v) for v in sel.values())))
+    return ids, {a: np.array([float(v[p][metric]) for p in ids]) for a, v in sel.items()}
+
+
+def e1_statistics(per: dict, *, gate: str = "low06", n_boot: int = 2000, seed: int = 20261223) -> dict:
+    """per: {"base", "full", gate: per_clip rows} of ONE G2 item. Prompt-paired bootstrap: every resample draws one set of
+    prompts and recomputes all means from it."""
+    ids, m3 = _paired_table(per, "m3")
+    ids2, cen = _paired_table(per, "centroid_hz")
+    if ids != ids2 or len(ids) < 2 or any(not np.isfinite(v).all() for t in (m3, cen) for v in t.values()):
+        raise RuntimeError("incomplete per-clip data")
+    draw = np.random.default_rng(seed).integers(0, len(ids), (n_boot, len(ids)))
+    ci = lambda x: [float(np.quantile(x, 0.025)), float(np.quantile(x, 0.975))]                           # noqa: E731
+    out = {"prompts": len(ids), "n_boot": n_boot, "seed": seed}
+    for name, t in (("m3", m3), ("centroid_hz", cen)):
+        num, den = t[gate] - t["base"], t["full"] - t["base"]
+        bn, bd = num[draw].mean(1), den[draw].mean(1)
+        c = ci(bd)
+        testable = not (c[0] <= 0 <= c[1]) and (name != "m3" or abs(den.mean()) >= 0.2)
+        out[name] = {"delta_gate": float(num.mean()), "delta_gate_ci95": ci(bn), "delta_full": float(den.mean()),
+                     "delta_full_ci95": c, "testable": bool(testable),
+                     "rho": float(num.mean() / den.mean()) if testable else None,
+                     "rho_ci95": ci(bn / bd) if testable else None}
+    return out
+
+
+def e1_met(s: dict) -> bool:
+    c = s["centroid_hz"]
+    return bool(c["testable"] and c["rho"] <= 0.5 and s["m3"]["delta_gate_ci95"][0] > 0)
+
+
+def e1_decision(stats: dict, own: str) -> tuple[bool, list[str]]:
+    """stats: {checkpoint name: statistics or None (item not finished)}; own = the W29 control's name."""
+    met = {k: (None if s is None else e1_met(s)) for k, s in stats.items()}
+    why = [f"{k}:{'no_data' if v is None else 'not_met'}" for k, v in met.items() if not v]
+    return bool(met[own] and any(v for k, v in met.items() if k != own)), why
+
+
+def run_e1_gate(cfg: dict, exp: dict, out: Path, log) -> dict:
+    """exp: own (name), items {name: G2 item id}, gate low06. Reads finished records only."""
+    root, stats = C.root(cfg), {}
+    for name, item in exp["items"].items():
+        d = root / "ext" / item
+        st = C.read_json(d / "STATUS.json", {}) or {}
+        if st.get("state") != "PASS":
+            log(f"{name}: {item} is {st.get('state')}")
+            stats[name] = None
+            continue
+        stats[name] = e1_statistics({a: C.read_csv(d / "evd" / a / "per_clip.csv") for a in ("base", "full", exp["gate"])},
+                                    gate=exp["gate"], n_boot=int(exp.get("n_boot", 2000)))
+    go, why = e1_decision(stats, exp["own"])
+    rec = {"id": exp["id"], "rule": E1_RULE, "go": go, "not_met": why, "own": exp["own"], "statistics": stats,
+           "met": {k: (None if s is None else e1_met(s)) for k, s in stats.items()}}
+    C.write_json(out / "e1_gate.json", rec)
+    log(f"E1 {'GO' if go else 'NOT RUN'} {why}")
+    return result({"gate_pass": int(go)}, {"gate_pass": 1}, [] if go else ["e1_condition_not_met"] + why, [],
+                  [out / "e1_gate.json"], pass_=go, reasons=why)
