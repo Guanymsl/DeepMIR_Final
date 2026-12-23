@@ -89,5 +89,8 @@ def test_nothing_else_depends_on_wave_33():
 def test_the_document_states_the_limits():
     t = " ".join((EXP.parent.parent / "phase3" / "docs" / "W33_MECHANISM_PREREG.md").read_text(encoding="utf-8").split())
     for w in ("exploratory development-set runs", "**No test100 evaluation**", "No 5090 and no ws4 job", "all other items need its PASS",
-              "may be rerun **once**", "5 items", "must be written down before any G2 metric is read"):
+              "may be rerun **once**", "5 items", "with its new sha256, before the first G2 metric is read", "the script decides",
+              "94fb3bfc94a22b98551f172275ff25de25f25e90b244347a4218f269c0df49ed",                      # GPU_SPEC.md v2.2
+              "b63a72124ba3724bbdd11882a0e9dfcb2ff2455d732163e6e0207d19d8544ca4",                      # g2_analyze.py
+              "max(2 x the relative rms of S0, 1e-3) for all 10 prompts", "at least 9 of the 10 prompts", "in all six pairs"):
         assert w in t, w

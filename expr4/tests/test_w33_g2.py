@@ -22,6 +22,7 @@ from ext import run_ext as R  # noqa: E402
 from ext import w33 as W  # noqa: E402
 
 HERE = Path(__file__).resolve().parents[1]
+STRONG = 1.0
 QUIET = lambda *_: None                                                                                 # noqa: E731
 
 
@@ -185,7 +186,10 @@ def test_lora_name_rule():
 
 
 def test_checks_item_passes_on_the_fake_and_counts(world, tmp_path):
-    cfg, pol, paths, _ = world
+    cfg = _cfg(tmp_path / "root")                       # a stronger fake LoRA: S7 (iii) asks for a 1 % difference in the audio
+    pol = K.kv_policy(cfg)
+    X.fake_checkpoint(cfg, pol, "diffusion_nft", 200, scale=STRONG)
+    paths = world[2]
     out = tmp_path / "chk"
     out.mkdir()
     r = W.run_checks(cfg, {"checkpoint": "nft_u200", "prompts": 2, "_dev_paths": paths}, out, QUIET, policy=pol)
@@ -193,10 +197,79 @@ def test_checks_item_passes_on_the_fake_and_counts(world, tmp_path):
     assert r["failed"] == [] and r["counts"] == r["expected"], (r["failed"], s["results"])
     assert s["results"]["S0"]["max_abs_diff"] == 0 and s["results"]["S6"]["unhooked_reference"] < 0.01
     assert r["counts"] == {"clips": 32} and len(s["results"]["S7"]["applied_state_sha256"]) == 3
-    assert s["results"]["S7"]["lambda0_vs_base"] == 0 == s["results"]["S7"]["lambda1_vs_full"]
+    s7 = s["results"]["S7"]
+    assert s7["lambda0_vs_base"] == [0, 0] == s7["lambda1_vs_full"] and s7["same_tolerance"] == 1e-3          # S0 is exactly 0 here
+    assert set(s7["pairs"]) == {"scale025|scale050", "scale025|scale075", "scale025|full", "scale050|scale075", "scale050|full",
+                                "scale075|full"} and s7["different_prompts_needed"] == 2
+    assert {n: round(f["lora_B_norm_ratio"], 6) for n, f in s7["states"].items()} == {"scale025": .25, "scale050": .5, "scale075": .75}
     assert s["facts"]["attention"]["self_with_cache"] == 0
     assert s["facts"]["cross_attention_warm_cache_calls"]["seen"] == s["facts"]["cross_attention_warm_cache_calls"]["if_reused_after_the_first_step"]
     assert all(v["stale_cache_vs_always_first_prompt"] >= 0 for v in s["results"]["S5"].values())
+
+
+def test_scale_facts_notice_a_wrong_state():
+    st = {"decoder.layers.0.self_attn.q_proj.lora_A.x": torch.ones(2, 3), "decoder.layers.0.self_attn.q_proj.lora_B.x": torch.full((3, 2), 2.0),
+          "decoder.layers.1.self_attn.q_proj.lora_B.x": torch.full((3, 2), -1.0)}
+    f = W.scale_facts(st, W.scaled_state(st, 0.25), 0.25)
+    assert f["lora_A_identical"] and abs(f["lora_B_norm_ratio"] / 0.25 - 1) < 1e-12
+    both = {n: v * 0.25 for n, v in st.items()}                                     # A scaled as well
+    assert not W.scale_facts(st, both, 0.25)["lora_A_identical"]
+    one = dict(W.scaled_state(st, 0.25), **{"decoder.layers.1.self_attn.q_proj.lora_B.x": torch.full((3, 2), -1.0)})     # one B forgotten
+    assert abs(W.scale_facts(st, one, 0.25)["lora_B_norm_ratio"] / 0.25 - 1) > 1e-2
+
+
+def _s7(**change):
+    ok = {"lambda0_vs_base": [0.0] * 10, "lambda1_vs_full": [0.0] * 10, "same_tolerance": 1e-3, "different_from": 1e-2,
+          "different_prompts_needed": 9, "pairs": {f"p{i}": [0.5] * 10 for i in range(6)},
+          "states": {n: {"lambda": x, "lora_A_identical": True, "lora_B_norm_ratio": x}
+                     for n, x in (("scale025", .25), ("scale050", .5), ("scale075", .75))}}
+    return {**ok, **change}
+
+
+@pytest.mark.parametrize("change, fails", [
+    ({}, None),
+    ({"lambda0_vs_base": [0.0] * 9 + [1e-3]}, None),                                                     # on the limit
+    ({"lambda0_vs_base": [0.0] * 9 + [1.01e-3]}, "S7_lambda0_equals_base"),                              # one clip outside
+    ({"lambda0_vs_base": [0.0] * 9 + [float("nan")]}, "S7_lambda0_equals_base"),
+    ({"lambda1_vs_full": [0.0] * 9 + [1e-3]}, None),
+    ({"lambda1_vs_full": [1.01e-3] + [0.0] * 9}, "S7_lambda1_equals_full"),
+    ({"lambda1_vs_full": [1.9e-2] * 10, "same_tolerance": 2e-2}, None),                                  # tolerance from S0
+    ({"pairs": {**{f"p{i}": [0.5] * 10 for i in range(5)}, "p5": [1e-2] * 9 + [0.0]}}, None),            # 9 of 10
+    ({"pairs": {**{f"p{i}": [0.5] * 10 for i in range(5)}, "p5": [1e-2] * 8 + [0.0099] * 2}}, "S7_scales_differ"),      # 8 of 10
+    ({"pairs": {f"p{i}": [0.5] * 10 for i in range(5)}}, "S7_scales_differ"),                            # a pair is missing
+])
+def test_s7_limits(change, fails):
+    v = W.s7_verdicts(_s7(**change))
+    assert [n for n, ok in v.items() if not ok] == ([fails] if fails else [])
+
+
+@pytest.mark.parametrize("ratio, same_a, ok", [(0.25 * (1 + 0.9e-5), True, True), (0.25 * (1 + 1.1e-5), True, False),
+                                               (0.25 * (1 - 1.1e-5), True, False), (0.25, False, False)])
+def test_s7_state_limits(ratio, same_a, ok):
+    s = _s7()
+    s["states"]["scale025"].update(lora_B_norm_ratio=ratio, lora_A_identical=same_a)
+    assert W.s7_verdicts(s)["S7_scaled_states"] is ok
+
+
+def test_checks_item_refuses_audio_that_is_not_finite(world, tmp_path):
+    cfg = _cfg(tmp_path / "root")
+    pol = K.kv_policy(cfg)
+    X.fake_checkpoint(cfg, pol, "diffusion_nft", 200, scale=3.0)                    # the fake model overflows
+    out = tmp_path / "chk"
+    out.mkdir()
+    with pytest.raises(RuntimeError, match="not finite"):
+        W.run_checks(cfg, {"checkpoint": "nft_u200", "prompts": 1, "_dev_paths": world[2]}, out, QUIET, policy=pol)
+
+
+def test_checks_item_fails_when_the_scaling_is_lost(world, tmp_path, monkeypatch):
+    """S7 (iii) and (iv): the three scale conditions silently equal to full (the failure the spec names) must not PASS."""
+    cfg, pol, paths, _ = world
+    real = W.scaled_state
+    monkeypatch.setattr(W, "scaled_state", lambda s, k: real(s, k if k in (0.0, 1.0) else 1.0))
+    out = tmp_path / "chk"
+    out.mkdir()
+    r = W.run_checks(cfg, {"checkpoint": "nft_u200", "prompts": 1, "_dev_paths": paths}, out, QUIET, policy=pol)
+    assert {"S7_scales_differ", "S7_scaled_states", "S7_state_sha"} <= set(r["failed"]) and "S7_lambda1_equals_full" not in r["failed"]
 
 
 def test_checks_item_fails_without_refresh(world, tmp_path, monkeypatch):

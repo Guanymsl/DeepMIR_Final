@@ -1,4 +1,4 @@
-"""Wave 33: noise-level gating of trained LoRA adapters (phase3/docs/W33_MECHANISM_PREREG.md; science spec: GPU_SPEC v2.1 / v2.2).
+"""Wave 33: noise-level gating of trained LoRA adapters (phase3/docs/W33_MECHANISM_PREREG.md; science spec: GPU_SPEC v2.2).
 
 Item types (ext/run_ext.HANDLERS):
   w33_checks     S0-S7 of the spec on the real model + the facts the gate relies on; its PASS is required by the evaluations
@@ -19,6 +19,7 @@ Nothing here is imported by an existing item type: gen.py / score.py / train_var
 """
 from __future__ import annotations
 
+import math
 import os
 import re
 import time
@@ -61,6 +62,24 @@ def scaled_state(state: dict, scale: float) -> dict:
     if bad or "B" not in kinds.values():
         raise RuntimeError(f"cannot scale this adapter state: not lora_A / lora_B tensors {bad[:3]}")
     return {n: (v * float(scale) if kinds[n] == "B" else v.clone()) for n, v in state.items()}
+
+
+def scale_facts(state: dict, scaled: dict, scale: float) -> dict:
+    """S7 (iv): every lora_A unchanged element by element, and the Frobenius norm of all lora_B together = scale x the original."""
+    norm = lambda s: sum(float((v.double() ** 2).sum()) for n, v in s.items() if "lora_B" in n) ** 0.5             # noqa: E731
+    same_a = set(state) == set(scaled) and all(bool((v == scaled[n]).all()) for n, v in state.items() if "lora_A" in n)
+    return {"lambda": float(scale), "lora_A_identical": same_a, "lora_B_norm_ratio": norm(scaled) / max(norm(state), 1e-300)}
+
+
+def s7_verdicts(s7: dict) -> dict:
+    """The S7 decision of spec v2.2 section 2.3 from the recorded numbers: {check name: bool}."""
+    pairs, need = s7["pairs"], s7["different_prompts_needed"]
+    return {
+        "S7_lambda0_equals_base": all(x <= s7["same_tolerance"] for x in s7["lambda0_vs_base"]),
+        "S7_lambda1_equals_full": all(x <= s7["same_tolerance"] for x in s7["lambda1_vs_full"]),
+        "S7_scales_differ": len(pairs) == 6 and all(sum(x >= s7["different_from"] for x in v) >= need for v in pairs.values()),
+        "S7_scaled_states": len(s7["states"]) == 3 and all(
+            f["lora_A_identical"] and abs(f["lora_B_norm_ratio"] / f["lambda"] - 1) <= 1e-5 for f in s7["states"].values())}
 
 
 def gate_record(gate, ts) -> dict:
@@ -422,6 +441,7 @@ def velocity_gap(policy, cap: Capture, state: dict, on_steps, cond) -> dict:
 
 def run_checks(cfg: dict, exp: dict, out: Path, log, policy=None) -> dict:
     """S0-S7 (spec 2.3). exp: checkpoint, prompts (10), s6_steps [20, 30], s6_tol (relative RMS), gpu_contains."""
+    import torch
     from ext import devset as DV
     from ext import gen as G
     out = Path(out)
@@ -455,10 +475,13 @@ def run_checks(cfg: dict, exp: dict, out: Path, log, policy=None) -> dict:
         clips += 1
         if retries or not G.dit_ok({"cfg_scale": 1.0, "steps": STEPS, **probe}):
             raise RuntimeError(f"{r['sample_id']}: {retries} retries, decoder probe {probe}")
+        if not bool(torch.isfinite(wave).all()):                 # max() / min() over NaN could otherwise hide a failure
+            raise RuntimeError(f"{r['sample_id']}: the audio is not finite")
         return wave.detach().float().cpu(), cap, ({k: v.clone() for k, v in policy.last_cond.items()} if watch else None)
 
     idx = range(len(dev))
     diff = lambda a, b: [float((x - y).abs().max()) for x, y in zip(a, b)]                                # noqa: E731
+    rms = lambda a, b: [rel_rms(x, y) for x, y in zip(a, b)]                                              # noqa: E731
     watch: dict = {}
     with attention_facts(dec, watch):
         first = gen(0, state, True)
@@ -471,7 +494,7 @@ def run_checks(cfg: dict, exp: dict, out: Path, log, policy=None) -> dict:
     facts["cross_attention_warm_cache_calls"] = {"seen": watch["cross_warm"], "if_reused_after_the_first_step": n_cross * (STEPS - 1)}
     again = [gen(i, state)[0] for i in idx]
     floor = max(diff(plain, again))
-    R["S0"] = {"max_abs_diff": floor, "per_prompt": diff(plain, again)}
+    R["S0"] = {"max_abs_diff": floor, "per_prompt": diff(plain, again), "relative_rms": rms(again, plain)}
     log(f"S0 noise floor {floor:.3g}")
     with condition(policy, "full"):
         s1 = [gen(i, state)[0] for i in idx]
@@ -504,21 +527,24 @@ def run_checks(cfg: dict, exp: dict, out: Path, log, policy=None) -> dict:
                       "always_vs_full": min(diff(waves["always"], plain)),
                       "stale_cache_vs_always_first_prompt": diff([stale[0]], waves["always"][:1])[0]}
         check(failed, f"S5_{g}_flip_equals_always", R["S5"][g]["flip_vs_always"] <= floor)
-    # S7: the scaling acts on the state that is passed in (generate() overwrites the live parameters with it)
-    half, waves7, sha7 = scaled_state(state, 0.5), {}, {}
+    # S7 (thresholds of spec v2.2): the scaling acts on the state that is passed in (generate() overwrites the live parameters)
+    lams, waves7, sha7 = {n: parse_condition(n)["scale"] for n in ("scale025", "scale050", "scale075")}, {}, {}
     ends = {lam: [gen(i, scaled_state(state, lam))[0] for i in idx] for lam in (0.0, 1.0)}
-    for name in ("scale025", "scale050", "scale075"):
+    for name in lams:
         with condition(policy, name, sink=lambda s, r, n=name: sha7.setdefault(n, set()).add(r[STATE_FIELD])):
             waves7[name] = [gen(i, state)[0] for i in idx]
-    pairs = [("full", plain)] + [(n, w) for n, w in waves7.items()]
-    R["S7"] = {"lambda0_vs_base": max(diff(ends[0.0], zero)), "lambda1_vs_full": max(diff(ends[1.0], plain)),
-               "min_pair_difference": {f"{a}|{b}": min(diff(x, y)) for i, (a, x) in enumerate(pairs) for b, y in pairs[i + 1:]},
-               "applied_state_sha256": {n: sorted(v) for n, v in sha7.items()}}
-    check(failed, "S7_lambda0_equals_base", R["S7"]["lambda0_vs_base"] <= floor)
-    check(failed, "S7_lambda1_equals_full", R["S7"]["lambda1_vs_full"] <= floor)
-    check(failed, "S7_scales_differ", min(R["S7"]["min_pair_difference"].values()) > max(floor, 1e-4))
-    check(failed, "S7_state_sha", all(len(v) == 1 for v in sha7.values()) and len({x for v in sha7.values() for x in v}) == 3
-          and sha7["scale050"] == {f"lora:{policy.lora_sha256(half)}"})
+    order = [*waves7.items(), ("full", plain)]                                   # the denominator is the larger scale
+    pairs = {f"{a}|{b}": rms(x, y) for i, (a, x) in enumerate(order) for b, y in order[i + 1:]}
+    same_tol, need = max(2.0 * max(R["S0"]["relative_rms"]), 1e-3), math.ceil(0.9 * len(dev) - 1e-9)       # 9 of 10
+    states7 = {n: scale_facts(state, scaled_state(state, lam), lam) for n, lam in lams.items()}
+    R["S7"] = {"lambda0_vs_base": rms(ends[0.0], zero), "lambda1_vs_full": rms(ends[1.0], plain), "same_tolerance": same_tol,
+               "pairs": pairs, "different_from": 1e-2, "different_prompts_needed": need, "states": states7,
+               "applied_state_sha256": {n: sorted(v) for n, v in sha7.items()},
+               "max_abs_diff": {"lambda0_vs_base": max(diff(ends[0.0], zero)), "lambda1_vs_full": max(diff(ends[1.0], plain))}}
+    for name, ok in s7_verdicts(R["S7"]).items():
+        check(failed, name, ok)
+    check(failed, "S7_state_sha", len({x for v in sha7.values() for x in v}) == 3 and all(
+        sha7[n] == {f"lora:{policy.lora_sha256(scaled_state(state, lam))}"} for n, lam in lams.items()))
     want_on = {g: len(LG.gate_steps(g, STEPS)) for g in ("low06", "high06")}
     want_ref = {"always": STEPS, "flip": 1}
     bad = [r for r in recs if r["on_calls"] != want_on[r["gate"]] or r["gate_calls"] != STEPS
@@ -527,6 +553,8 @@ def run_checks(cfg: dict, exp: dict, out: Path, log, policy=None) -> dict:
     check(failed, "S3_steps_grid_and_refreshes", len(recs) == 4 * len(dev) and not bad)
     gaps = {n: velocity_gap(policy, w[1], st, on, w[2]) for n, (w, st, on) in cap_of.items()}
     ref_gap = max(v["gap"] for n in ("full_unhooked", "base_unhooked") for v in gaps[n].values())
+    if not math.isfinite(ref_gap):
+        raise RuntimeError(f"S6: the un-hooked reference gap is {ref_gap}")
     tol = max(float(exp.get("s6_tol", 0.01)), 2.0 * ref_gap)
     R["S6"] = {"relative_rms": gaps, "unhooked_reference": ref_gap, "tolerance": tol}
     for g in ("low06", "high06"):
