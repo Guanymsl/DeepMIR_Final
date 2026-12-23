@@ -1,4 +1,4 @@
-"""Write NUMBERS_SOURCE.md: main result numbers (test100, P3E, v1, dose, XM, test card) -> file, key, value.
+"""Write NUMBERS_SOURCE.md: main result numbers (test100, P3E, v1, dose, XM, test card, wave-29 pilots and probe) -> file, key, value.
 Values are read from the data files; each printed form is checked against report_ismir.tex.
 Usage (from ismir/): python -I -X utf8 tools/make_numbers_source.py . <math_analysis_dir>
 """
@@ -8,11 +8,11 @@ I, M = Path(sys.argv[1]), Path(sys.argv[2])
 tex = next(p for p in (I / "report_ismir.tex", I / "report_ismir_anon.tex") if p.exists()).read_text("utf8")
 J = lambda p: json.loads((I / p).read_text("utf8"))
 P = {s: J(f"data/p3e/p3e_test_stats_s{s}.json")["comparisons"] for s in (42, 43, 44)}
-C = J("data/card/card_stats_ws3_s42.json")["comparisons"]
+C = J("data/card/card_stats_ws3_s42_4runs.json")["comparisons"]
 X = J("data/xm/xm_eps_verdict.json")
 SEEDS, ARMS = (42, 43, 44), ("R0", "R1", "R2", "R3")
 pf = lambda s: f"data/p3e/p3e_test_stats_s{s}.json"
-cf, xf = "data/card/card_stats_ws3_s42.json", "data/xm/xm_eps_verdict.json"
+cf, xf = "data/card/card_stats_ws3_s42_4runs.json", "data/xm/xm_eps_verdict.json"
 rows, missing = [], []
 def add(where, shown, file, key, value, check=None):
     for c in ([shown] if check is None else check):
@@ -121,6 +121,49 @@ for a, m, want in (("nft", "m3", False), ("nft", "clap", True), ("nft", "fad", T
 for m in ("clap", "fad", "kl_passt"): assert all((lambda ci: ci[0] > 0 or ci[1] < 0)(get(W["comparisons"][f"{x}__vs__B0"], m)[1]) for x in N3)
 v = [get(W["comparisons"][f"{x}__vs__B0"], "centroid_hz")[0] for x in N3]; add("abstract: centroid fall", f"{-max(v):.0f}--{-min(v):.0f}", wf, "comparisons.{B2,N_s43,N_s44}__vs__B0.centroid_hz.mean", v)
 
+head("Test-card check: DDPO and NFT 1e-4, seed 42 (Table tab:card and text)")
+for a, name in (("B1", "DDPO"), ("B2", "NFT 1e-4")):
+    for gpu, d, k, file in (("5090", W["comparisons"], f"{a}__vs__B0", wf), ("5070 Ti", C, f"{a}w__vs__B0w", cf)):
+        c = d[k]; assert c["gq"]["gq"] == "FAIL"
+        vals = [(get(c, "clap")[1][0], "+.4f"), (get(c, "fad")[1][1], "+.3f"), (get(c, "kl_passt")[1][1], "+.3f"), (get(c, "m3")[0], "+.3f"), (get(c, "centroid_hz")[0], "+.0f")]
+        row = f"{gpu} & " + " & ".join(f"${v:{f}}$" for v, f in vals)
+        add(f"tab:card {name} {gpu}", row.replace(" & ", " ; "), file, f"comparisons.{k}: clap.ci95[0], fad_delta.ci95[1], kl_passt.ci95[1], m3.mean, centroid_hz.mean, gq", [v for v, _ in vals] + [c["gq"]["gq"]], [row])
+        if a == "B2": ci = c["m3"]["ci95"]; add(f"NFT M3 CI {gpu}", f"$[{ci[0]:+.3f}, {ci[1]:+.3f}]$", file, f"comparisons.{k}.m3.ci95", ci)
+for a in ("R0", "R1"):
+    for gpu, d, k in (("5090", P[42], f"{a}e_ema_u200__vs__B0"), ("5070 Ti", C, f"{a}w__vs__B0w")):
+        c = d[k]; vals = [(get(c, "clap")[1][0], "+.4f"), (get(c, "fad")[1][1], "+.3f"), (get(c, "kl_passt")[1][1], "+.3f"), (get(c, "m3")[0], "+.3f"), (get(c, "centroid_hz")[0], "+.0f")]
+        row = f"{gpu} & " + " & ".join(f"${v:{f}}$" for v, f in vals)
+        if row not in tex: missing.append((a, row))
+
+head("Direction-changing pilots, D100, seed 42 (`W29_GATE_{LAG,FOA}_s42`; Table tab:w29 and text)")
+G = {a: J(f"data/w29/w29_gate_{a}_s42.json") for a in ("LAG", "FOA")}; gf = "data/w29/w29_gate_{LAG,FOA}_s42.json"
+def pilot(label, key, f, bold=(None, None)):
+    cells, val = [], []
+    for a, b in zip(("LAG", "FOA"), bold):
+        s = G[a]["statistics"]; x = [s[z][key] for z in ("point", "lower", "upper")]; val.append(x)
+        q = [f"{v:{f}}" for v in x]
+        if b is not None: q[b] = r"\mathbf{" + q[b] + "}"
+        cells.append(f"${q[0]}$ $[{q[1]}, {q[2]}]$")
+    add(f"tab:w29 {label}", " / ".join(cells), gf, f"statistics.{{point,lower,upper}}.{key}", val, [" & ".join(cells)])
+for args in (("M3 vs Base", "dm3_x", "+.3f"), ("centroid vs Base", "dcent_x", "+.0f"), ("M3 vs control", "d_m3", "+.3f"), ("slope improvement", "improvement", ".2f"),
+             ("FAD", "d_fad", "+.2f"), ("KL-PaSST", "d_kl_passt", "+.3f", (None, 2)), ("CU", "d_cu", "+.3f", (1, 1)), ("PC", "d_pc", "+.3f"), ("CLAP", "d_clap", "+.3f")): pilot(*args)
+s = {a: G[a]["statistics"] for a in G}
+v = [s[a]["point"]["dm3_c"] for a in G]; assert v[0] == v[1]; add("control M3", f"${v[0]:+.3f}$", gf, "statistics.point.dm3_c", v[0], [f"control ${v[0]:+.3f}$", f"gains ${v[0]:+.2f}$ M3"])
+v = [s[a]["point"]["dcent_c"] for a in G]; assert v[0] == v[1]; add("control centroid", f"${v[0]:+.0f}$", gf, "statistics.point.dcent_c", v[0], [f"control ${v[0]:+.0f}$", f"darkens by {-v[0]:.0f}"])
+v = [s[a]["point"]["dm3_x"] / s[a]["point"]["dm3_c"] for a in G]; add("share of control M3 gain", f"{100*v[0]:.0f} % / {100*v[1]:.0f} %", gf, "dm3_x / dm3_c", v,
+    [rf"{100*v[0]:.0f}\,\% and {100*v[1]:.0f}\,\% of the control", rf"{100*v[1]:.0f}--{100*v[0]:.0f}\,\% of the control's M3 gain", rf"{100-100*v[0]:.0f}--{100-100*v[1]:.0f}\,\% of the control's reward gain"])
+v = [(G[a]["secondary"]["pilot_a_design"]["fad_x"], G[a]["secondary"]["pilot_a_design"]["fad_c_matched"]) for a in G]
+add("FAD at matched M3 (control)", " / ".join(f"{x:.2f} ({c:.2f})" for x, c in v), gf, "secondary.pilot_a_design.fad_x, .fad_c_matched", v, [" & ".join(f"{x:.2f} ({c:.2f})" for x, c in v), " and ".join(f"{x:.2f} vs {c:.2f}" for x, c in v)])
+v = [s[a]["point"]["cent_ratio_xb"] for a in G]; add("centroid / Base", f"{v[0]:.2f} / {v[1]:.2f}", gf, "statistics.point.cent_ratio_xb", v, [rf"{v[0]:.2f} & \textbf{{{v[1]:.2f}}}"]); assert v[0] < 1.10 < v[1]
+assert all(s[a]["primary_pass"] and not G[a]["pass"] and s[a]["n_flags"] == 0 for a in G)
+assert {a: sorted(k for k, x in s[a]["noninf"].items() if not x) for a in G} == {"LAG": ["cu"], "FOA": ["cu", "kl"]} or {a: sum(not x for x in s[a]["noninf"].values()) for a in G} == {"LAG": 1, "FOA": 2}
+moved = {a: sorted(k for k, x in s[a]["h_disp"].items() if x["supported"]) for a in G}; assert moved == {"LAG": [], "FOA": ["fade5", "lufs"]} and [s[a]["h_disp_supported"] for a in G] == [False, True]
+rows.append(f"| gate, reasons, displacement | text and table | `{gf}` | `pass ; reasons ; statistics.h_disp` | {json.dumps({a: [G[a]['pass'], G[a]['reasons'], moved[a]] for a in G})} |")
+
+head("Random-displacement probe (`W29_PROBE`, 8 prompts, seed 42, RTX 5070 Ti; measurement only)")
+pb = J("data/w29/w29_probe.json"); v = pb["summary"]["Y_ddpo"] / pb["summary"]["Y_rand_mean"]; assert len(pb["random"]) == 5 and pb["bank"]["prompts"] == 8
+add("DDPO drift / random drift", f"{v:.1f}", "data/w29/w29_probe.json", "summary.Y_ddpo / summary.Y_rand_mean", v, [rf"${v:.1f}\times$ the mean of five random LoRA displacements"])
+
 head("Table tab:v1 and text: ACE-Step v1 on test100 (`V1C_TEST_STATS`, `V1E_TEST_STATS`)")
 V, vf = J("data/v1c/v1c_test_stats.json")["comparisons"], "data/v1c/v1c_test_stats.json"
 E, ef = J("data/v1e/v1e_test100_stats_extract.json")["comparisons"], "data/v1e/v1e_test100_stats_extract.json"
@@ -160,6 +203,13 @@ add("d, seed 43", f"$d = {S['43']['measured']['d']:.2f}$", xf, "seeds.43.measure
 rows.append(f"| category | support, unclassified, support | `{xf}` | `seeds.*.category ; verdict.verdict` | {[S[str(s)]['category'] for s in SEEDS]} ; {X['verdict']['verdict']} |")
 v = [S[str(s)]["measured"]["R"] for s in SEEDS]; add("d2 / white noise", "1.02, 1.18, 1.01", xf, "seeds.*.measured.R", v, [f"{v[0]:.2f}, {v[1]:.2f} and {v[2]:.2f} times the white-noise"])
 v = [(S[str(s)]["measured"]["d"] / F[str(s)]["d"]) ** 2 for s in SEEDS]; add("d2 / formal", "1.35, 1.58, 1.33", xf, "(seeds.*.measured.d / formal_check.*.d)^2", v, [f"{v[0]:.2f}, {v[1]:.2f} and {v[2]:.2f} times larger"])
+NX, nf = J("data/xm/xm_nft_arm.json"), "data/xm/xm_nft_arm.json"
+v = [NX["xm_vs_base"][f"s{x}"]["fad"] for x in SEEDS]; assert all(NX["xm_vs_base"][f"s{x}"]["gq"] == "FAIL" for x in SEEDS)
+z = "/".join(f"${x[0]:+.1f}$" for x in v); add("NFT at c_ref 4.4e-3, D100, FAD, seeds 42/43/44", z, nf, "xm_vs_base.s*.fad ; .gq", v, ["FAD " + z, r"4.4\times10^{-3}"])
+v = [NX["xm_vs_base"][f"s{x}"]["m3"] for x in SEEDS]; z = "/".join(f"${x[0]:+.2f}$" for x in v); add("NFT at c_ref 4.4e-3, D100, M3, seeds 42/43/44", z, nf, "xm_vs_base.s*.m3", v, [r"$\Delta$M3 " + z])
+b0 = NX["abs"]["base_ws4"]["fad"]; v = [G[a]["secondary"]["pilot_a_design"]["fad_x"] - b0 for a in G]; add("pilot FAD vs Base, D100", f"{v[0]:+.2f} / {v[1]:+.2f}", f"{gf} ; {nf}", "secondary.pilot_a_design.fad_x - abs.base_ws4.fad", v, [f"rises by ${v[0]:+.2f}$ and ${v[1]:+.2f}$"])
+v = G["LAG"]["secondary"]["training_logs"]["method"]["sc_lambda_used"]; add("Lagrange multiplier", f"{v['mean']:.2f}, {v['max']:.2f}, {v['last']:.0f}", gf, "secondary.training_logs.method.sc_lambda_used", [v["mean"], v["max"], v["last"]], [f"averaged {v['mean']:.2f} (maximum {v['max']:.2f}, final {v['last']:.0f})"])
+v = G["FOA"]["secondary"]["training_logs"]["method"]["sc_foa_removed"]["mean"]; add("reward variance removed", f"{v:.2f}", gf, "secondary.training_logs.method.sc_foa_removed.mean", v, [f"on average {v:.2f} of the within-group reward variance"])
 def line(file, pat, base=M):
     for i, l in enumerate((base / file).read_text("utf8").splitlines(), 1):
         if re.search(pat, l): return i

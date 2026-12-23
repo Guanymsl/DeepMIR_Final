@@ -1,0 +1,8 @@
+{
+ "arm": "ANY",
+ "any_of": {
+  "W29_GATE_LAG_s42": false,
+  "W29_GATE_FOA_s42": false
+ },
+ "pass": false
+}

@@ -465,13 +465,10 @@ Phase 2 已完成 item 實耗(STATUS started→updated 加總，12/20 18:40):35.
   - **ws4 was given to the user for their own tasks (12/23). Do not queue anything on lane 3** unless the user says so. The user may also run short jobs on ws3. Never touch jobs that are not ours.
   - ws3 waits for 5090 trainings: its 28 remaining items are tests and listening audio of those checkpoints.
 - **SFT stays on the 5090.** `expr4/phase3/docs/SFT_PREREG.md` fixes the training hardware. Moving the nine reruns needs an explicit user decision, a pushed deviation file, a MEANO memory smoke, and all-or-none per seed. The question was asked and answered; do not ask again.
-- **SFT guard bug (open):**
-  - `SFT_NFT_s42` FAILED at start on a wrong fingerprint check, so `SFT_TEST_NFT_s42` failed too. `CARD_TEST_B12` failed as well, so `CARD_STATS` lacks the preregistered B2w vs B1w comparison.
-  - All SFT NFT / DDPO / MEANO trainings would fail the same way. They stop fast and write no wrong data. The R0 / R1 / R2 trainings are not affected.
-  - The fix is built (plan variant 28fixb: reruns `*_r2`, new `CARDFIX_STATS`) and is under independent review. **It is not deployed at the time of writing.** Deploy only after an ADOPT review file, and only while `SFT_NFT_s44` has no record. If both `SFT_NFT_s43` and `SFT_TEST_NFT_s43` have failed by then, use variant 28fixc.
-  - After the deploy, watch the first minutes of `SFT_NFT_s42_r2`: the fix has not been run with real SFT weights.
+- **SFT guard bug: fixed and deployed 2026-12-23T02:22:48Z** (wave 28fixb, codex/w28-sft 6745d01, plan 626142e6; see section 28).
+  - `SFT_NFT_s42`, `SFT_NFT_s43`, `SFT_TEST_NFT_s42` and `CARD_TEST_B12` keep their FAIL records from the old guard. Reruns carry the suffix `_r2`; the card statistics to cite are `CARDFIX_STATS`.
 - **Results** (P3E, the card check and W28B use frozen test100; XM and the math work do not):
-  - **XM (prereg 2fab3da, 2-of-3 rule): H_KL_SUPPORTED** (s42 and s44; s43 UNCLASSIFIED). `notes/math_analysis_20261222/XM_EPS_VERDICT.md` on codex/math-analysis (0ab7152). The XM NFT arm is not analysed yet (report-only, cross-card).
+  - **XM (prereg 2fab3da, 2-of-3 rule): H_KL_SUPPORTED** (s42 and s44; s43 UNCLASSIFIED). `notes/math_analysis_20261222/XM_EPS_VERDICT.md` on codex/math-analysis (0ab7152). The XM NFT arm is written up (5449d79, descriptive only).
   - Math Phase 3 (f2ef300): the claim "at most 4 % left for KL" is **retracted**. About 25 % of the squared-length shortfall is unexplained.
   - **P3E, 200 updates, 3 seeds:** EMA (primary) keeps the bounds in 9 of 12 runs, 8 NONINF and 1 PASS (R2 s44, not replicated). Raw (secondary) keeps them in 1 of 12. The FAD estimate is worse than Base in all 24. NONINF is not an improvement.
   - Card check (s42, R0 and R1 EMA): NONINF on both the 5090 and the 5070 Ti. R1's lower M3 vs R0 appears on the 5090 only.
@@ -480,6 +477,20 @@ Phase 2 已完成 item 實耗(STATUS started→updated 加總，12/20 18:40):35.
   - `notes/final_report_20261229/ismir/` (78b9e98). Public copy: `report_ismir_anon.tex`. The version with names exists only on the user's PC and is git-ignored, because **this repository is public: never commit names or student IDs.**
   - `NUMBERS_SOURCE.md` maps 355 printed values to their files. Regenerate it with `tools/make_numbers_source.py` after any change, then `tools/make_anon.py`.
   - An independent re-check found every number correct and 12 wording or layout points; all 12 are applied. The page count was checked with a mock of the ISMIR style, not in Overleaf.
-  - Still marked PENDING: SFT, wave 29, W28B MEANO, the listening study.
-- **Next, in order:** deploy the SFT fix; fill the PENDING cells as records arrive; cite `CARDFIX_STATS` for the card check of B2; analyse the XM NFT arm; independent review of the CPU commit 458a899 (the report uses its K1, K3 and K13 numbers); merge the branches.
-- **Other branches:** codex/w30i-ws4 1d4a4aa (fourth lane and the XM move), codex/auto-checks 3ae27ae (pairing audit, running on the lab; stop with `expr4_auto.sh stop`), codex/w28-sft 512e5e1 plus the uncommitted fix, codex/cpu-analysis 458a899.
+- **Other branches:** codex/w30i-ws4 1d4a4aa (fourth lane and the XM move), codex/auto-checks 3ae27ae (pairing audit, running on the lab; stop with `expr4_auto.sh stop`), codex/w28-sft 6745d01, codex/math-analysis 5449d79, codex/cpu-analysis 458a899.
+
+## 28. 2026-12-23 04:00Z (12:00 Taiwan): wave 29 closed, SFT reruns training, report updated
+
+- **Live (03:57Z):** controller cron running, no HOLD. 5090: `SFT_NFT_s42_r2` at round 122 of 200, past the point where the old guard stopped it (VRAM 8.0 GB, RSS 5.4 GB); `SFT_NFT_s43_r2` queued. ws3: SFT tests and listening audio of finished checkpoints (`SFT_TEST_R0_s42` PASS). ws2: only the cancelled wave-29 replication items are left. ws4: the user's own job. The evaluation stage of the first rerun had not been reached yet.
+  - The `_r2` suffix is only in the plan and the result records (`results/e4x_SFT_NFT_s42_r2.json`). The output folder is still `ext/SFT_NFT_s42/`, and its `run_ext.log` keeps the old failure lines at the top.
+- **Wave 29 is closed: both pilots FAIL the preregistered seed-42 gate.** D100, 1.5 Base, original NFT at c_ref = 0.3, 200 updates, 5070 Ti. Files: `notes/final_report_20261229/ismir/data/w29/`.
+  - Lagrangian centroid constraint (LAG): dM3 +0.371 against +0.607 for the control; centroid -34 Hz against -470 Hz. Fails only Audiobox CU non-inferiority. Displacement hypothesis not supported.
+  - Feature-orthogonalized advantage (FOA): dM3 +0.291; centroid +204 Hz (overshoot stop). Also fails KL-PaSST and Audiobox CU. Displacement hypothesis supported (loudness and end fade per unit of M3).
+  - At matched M3 neither has lower FAD than the control (point estimates). No displacement flag was raised.
+  - How to read it: single-seed negative evidence ("not supported"), not a refutation. The seed-43/44 items `W29_*_s43/s44` show FAIL "requires_pass" because the gate cancelled them. That is the planned outcome, not a bug. Do not rerun them.
+- **Probe (`W29_PROBE`, measurement only):** DDPO's velocity drift is 16.9 times the mean of five random LoRA displacements with the same per-tensor norms (8 prompts, seed 42). DDPO's displacement therefore lies in output-sensitive directions. This alone does not separate the two KL hypotheses.
+- **`CARDFIX_STATS` (test100, 5070 Ti, seed 42):** DDPO and original NFT fail on both cards; R0 and R1 EMA are NONINF on both. NFT's M3 CI includes 0 on the 5090 and just excludes it on the 5070 Ti.
+- **XM NFT arm (D100, 5070 Ti, descriptive):** c_ref = 4.4e-3 fails the bounds in 3 of 3 seeds.
+- **Report:** these results are in `report_ismir.tex` / `report_ismir_anon.tex` (six pages with references, plus the appendix). `NUMBERS_SOURCE.md` maps 381 printed values. Still PENDING: SFT, W28B MEANO, the listening study.
+- **Next, in order:** fill the PENDING cells as records arrive; install the B' registry change in the report pipeline on the cluster (XM Base = the 5070 Ti one); independent review of the CPU commit 458a899 (the report uses its K1, K3 and K13 numbers); merge the branches. Data freeze 12/27, review 12/28, submit 12/29. No new training waves.
+- **Report check (12/23):** a fresh-context reader compared the new passages with the JSON sources. No wrong number; twelve wording and disclosure defects, all fixed (pilots labelled as development-set, "stopped the darkening" removed, displacement stated per unit of M3, probe labelled measurement only, M3 added for c_ref 4.4e-3, pilot margins stated as relative to the control). Number checker: 385 rows. The pilots' Base clips have the same SHA-256 as the 5070 Ti Base used for the XM NFT arm (100 of 100). The tex shortens `\textfloatsep` and `\dbltextfloatsep` so that text plus references end on page 6; without those two lines the references run about 8 lines over.

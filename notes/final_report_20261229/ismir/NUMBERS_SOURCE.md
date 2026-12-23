@@ -241,29 +241,29 @@ Not listed here: the RM probe, the feature-displacement counts and the mechanism
 | R0 5090 m3 | $+0.090$ | `data/p3e/p3e_test_stats_s42.json` | `comparisons.R0e_ema_u200__vs__B0.m3.mean` | 0.08960761725902558 |
 | R0 5090 centroid_hz | $-112$ | `data/p3e/p3e_test_stats_s42.json` | `comparisons.R0e_ema_u200__vs__B0.centroid_hz.mean` | -112.28709472048538 |
 | R0 5090 gate | NONINF | `data/p3e/p3e_test_stats_s42.json` | `comparisons.R0e_ema_u200__vs__B0.gq.gq` | NONINF |
-| R0 5070 Ti clap bound | $-0.0041$ | `data/card/card_stats_ws3_s42.json` | `comparisons.R0w__vs__B0w.clap CI bound [0]` | -0.004136318803749095 |
-| R0 5070 Ti fad bound | $+0.339$ | `data/card/card_stats_ws3_s42.json` | `comparisons.R0w__vs__B0w.fad CI bound [1]` | 0.3391808519050792 |
-| R0 5070 Ti kl_passt bound | $+0.017$ | `data/card/card_stats_ws3_s42.json` | `comparisons.R0w__vs__B0w.kl_passt CI bound [1]` | 0.016905325754236575 |
-| R0 5070 Ti m3 | $+0.082$ | `data/card/card_stats_ws3_s42.json` | `comparisons.R0w__vs__B0w.m3.mean` | 0.08150189019739627 |
-| R0 5070 Ti centroid_hz | $-108$ | `data/card/card_stats_ws3_s42.json` | `comparisons.R0w__vs__B0w.centroid_hz.mean` | -107.7415497875192 |
-| R0 5070 Ti gate | NONINF | `data/card/card_stats_ws3_s42.json` | `comparisons.R0w__vs__B0w.gq.gq` | NONINF |
+| R0 5070 Ti clap bound | $-0.0041$ | `data/card/card_stats_ws3_s42_4runs.json` | `comparisons.R0w__vs__B0w.clap CI bound [0]` | -0.004136318803749095 |
+| R0 5070 Ti fad bound | $+0.339$ | `data/card/card_stats_ws3_s42_4runs.json` | `comparisons.R0w__vs__B0w.fad CI bound [1]` | 0.3391808519050792 |
+| R0 5070 Ti kl_passt bound | $+0.017$ | `data/card/card_stats_ws3_s42_4runs.json` | `comparisons.R0w__vs__B0w.kl_passt CI bound [1]` | 0.016905325754236575 |
+| R0 5070 Ti m3 | $+0.082$ | `data/card/card_stats_ws3_s42_4runs.json` | `comparisons.R0w__vs__B0w.m3.mean` | 0.08150189019739627 |
+| R0 5070 Ti centroid_hz | $-108$ | `data/card/card_stats_ws3_s42_4runs.json` | `comparisons.R0w__vs__B0w.centroid_hz.mean` | -107.7415497875192 |
+| R0 5070 Ti gate | NONINF | `data/card/card_stats_ws3_s42_4runs.json` | `comparisons.R0w__vs__B0w.gq.gq` | NONINF |
 | R1 5090 clap bound | $-0.0037$ | `data/p3e/p3e_test_stats_s42.json` | `comparisons.R1e_ema_u200__vs__B0.clap CI bound [0]` | -0.003707289433349773 |
 | R1 5090 fad bound | $+0.391$ | `data/p3e/p3e_test_stats_s42.json` | `comparisons.R1e_ema_u200__vs__B0.fad CI bound [1]` | 0.3906867202331629 |
 | R1 5090 kl_passt bound | $+0.022$ | `data/p3e/p3e_test_stats_s42.json` | `comparisons.R1e_ema_u200__vs__B0.kl_passt CI bound [1]` | 0.021921961709017706 |
 | R1 5090 m3 | $+0.073$ | `data/p3e/p3e_test_stats_s42.json` | `comparisons.R1e_ema_u200__vs__B0.m3.mean` | 0.07306447772309184 |
 | R1 5090 centroid_hz | $-63$ | `data/p3e/p3e_test_stats_s42.json` | `comparisons.R1e_ema_u200__vs__B0.centroid_hz.mean` | -63.01805260473948 |
 | R1 5090 gate | NONINF | `data/p3e/p3e_test_stats_s42.json` | `comparisons.R1e_ema_u200__vs__B0.gq.gq` | NONINF |
-| R1 5070 Ti clap bound | $-0.0045$ | `data/card/card_stats_ws3_s42.json` | `comparisons.R1w__vs__B0w.clap CI bound [0]` | -0.004482743585606978 |
-| R1 5070 Ti fad bound | $+0.369$ | `data/card/card_stats_ws3_s42.json` | `comparisons.R1w__vs__B0w.fad CI bound [1]` | 0.36894818168687554 |
-| R1 5070 Ti kl_passt bound | $+0.032$ | `data/card/card_stats_ws3_s42.json` | `comparisons.R1w__vs__B0w.kl_passt CI bound [1]` | 0.0316499553304811 |
-| R1 5070 Ti m3 | $+0.080$ | `data/card/card_stats_ws3_s42.json` | `comparisons.R1w__vs__B0w.m3.mean` | 0.07972229709848762 |
-| R1 5070 Ti centroid_hz | $-60$ | `data/card/card_stats_ws3_s42.json` | `comparisons.R1w__vs__B0w.centroid_hz.mean` | -60.3778882720734 |
-| R1 5070 Ti gate | NONINF | `data/card/card_stats_ws3_s42.json` | `comparisons.R1w__vs__B0w.gq.gq` | NONINF |
+| R1 5070 Ti clap bound | $-0.0045$ | `data/card/card_stats_ws3_s42_4runs.json` | `comparisons.R1w__vs__B0w.clap CI bound [0]` | -0.004482743585606978 |
+| R1 5070 Ti fad bound | $+0.369$ | `data/card/card_stats_ws3_s42_4runs.json` | `comparisons.R1w__vs__B0w.fad CI bound [1]` | 0.36894818168687554 |
+| R1 5070 Ti kl_passt bound | $+0.032$ | `data/card/card_stats_ws3_s42_4runs.json` | `comparisons.R1w__vs__B0w.kl_passt CI bound [1]` | 0.0316499553304811 |
+| R1 5070 Ti m3 | $+0.080$ | `data/card/card_stats_ws3_s42_4runs.json` | `comparisons.R1w__vs__B0w.m3.mean` | 0.07972229709848762 |
+| R1 5070 Ti centroid_hz | $-60$ | `data/card/card_stats_ws3_s42_4runs.json` | `comparisons.R1w__vs__B0w.centroid_hz.mean` | -60.3778882720734 |
+| R1 5070 Ti gate | NONINF | `data/card/card_stats_ws3_s42_4runs.json` | `comparisons.R1w__vs__B0w.gq.gq` | NONINF |
 | R1-R0 M3 5090 | $-0.017$ $[-0.031, -0.004]$ | `data/p3e/p3e_test_stats_s42.json` | `comparisons.R1e_ema_u200__vs__R0e_ema_u200.m3` | [-0.016543139535933733, -0.031128839032724502, -0.0036213471326045675] |
 | R1-R0 centroid 5090 | $+49$ | `data/p3e/p3e_test_stats_s42.json` | `comparisons.R1e_ema_u200__vs__R0e_ema_u200.centroid_hz.mean` | 49.269042115745904 |
-| R1-R0 M3 5070 Ti | $-0.002$ $[-0.018, +0.019]$ | `data/card/card_stats_ws3_s42.json` | `comparisons.R1w__vs__R0w.m3` | [-0.0017795930989086628, -0.01806821869360283, 0.01923250981932507] |
-| R1-R0 centroid 5070 Ti | $+47$ | `data/card/card_stats_ws3_s42.json` | `comparisons.R1w__vs__R0w.centroid_hz.mean` | 47.363661515445784 |
-| largest KL bound shift | 0.010 | `data/p3e/p3e_test_stats_s42.json , data/card/card_stats_ws3_s42.json` | `max |difference of kl_passt.ci95[1]|, R0 and R1` | 0.009727993621463395 |
+| R1-R0 M3 5070 Ti | $-0.002$ $[-0.018, +0.019]$ | `data/card/card_stats_ws3_s42_4runs.json` | `comparisons.R1w__vs__R0w.m3` | [-0.0017795930989086628, -0.01806821869360283, 0.01923250981932507] |
+| R1-R0 centroid 5070 Ti | $+47$ | `data/card/card_stats_ws3_s42_4runs.json` | `comparisons.R1w__vs__R0w.centroid_hz.mean` | 47.363661515445784 |
+| largest KL bound shift | 0.010 | `data/p3e/p3e_test_stats_s42.json , data/card/card_stats_ws3_s42_4runs.json` | `max |difference of kl_passt.ci95[1]|, R0 and R1` | 0.009727993621463395 |
 | largest EMA bound miss | at most 0.011 | `data/p3e/p3e_test_stats_s{42,43,44}.json` | `max excess over a gate bound, EMA runs` | 0.0109244938472709 |
 
 ## Table 1 and text: DDPO and NFT on test100, three seeds (`W28B_STATS_ALG`)
@@ -328,6 +328,43 @@ Not listed here: the RM probe, the feature-displacement counts and the mechanism
 | replicated: ddpo kl_passt | False | `data/w28b/stats_alg.json` | `same sign in 3 seeds and seed-42 CI excludes 0` | [-0.015795811091316295, 0.022570257260243195, -0.02408124559391091] |
 | abstract: centroid fall | 916--1535 | `data/w28b/stats_alg.json` | `comparisons.{B2,N_s43,N_s44}__vs__B0.centroid_hz.mean` | [-1535.414253644748, -1158.0151485221995, -915.875839311906] |
 
+## Test-card check: DDPO and NFT 1e-4, seed 42 (Table tab:card and text)
+
+| Where | Printed | File | Key | Value |
+|---|---|---|---|---|
+| tab:card DDPO 5090 | 5090 ; $-0.0296$ ; $+0.166$ ; $+0.057$ ; $-0.009$ ; $+47$ | `data/w28b/stats_alg.json` | `comparisons.B1__vs__B0: clap.ci95[0], fad_delta.ci95[1], kl_passt.ci95[1], m3.mean, centroid_hz.mean, gq` | [-0.029559683799411977, 0.16550230812551775, 0.05668933605407265, -0.008935424722731114, 47.00060039143975, "FAIL"] |
+| tab:card DDPO 5070 Ti | 5070 Ti ; $-0.0284$ ; $+0.087$ ; $+0.064$ ; $-0.014$ ; $+46$ | `data/card/card_stats_ws3_s42_4runs.json` | `comparisons.B1w__vs__B0w: clap.ci95[0], fad_delta.ci95[1], kl_passt.ci95[1], m3.mean, centroid_hz.mean, gq` | [-0.02838602251289422, 0.0874663098039135, 0.06400894659331498, -0.01395232204347849, 46.24899043766557, "FAIL"] |
+| tab:card NFT 1e-4 5090 | 5090 ; $-0.1405$ ; $+7.074$ ; $+0.717$ ; $+0.312$ ; $-1535$ | `data/w28b/stats_alg.json` | `comparisons.B2__vs__B0: clap.ci95[0], fad_delta.ci95[1], kl_passt.ci95[1], m3.mean, centroid_hz.mean, gq` | [-0.14049328395091054, 7.073951071101438, 0.7166612230645814, 0.31194001287221906, -1535.414253644748, "FAIL"] |
+| NFT M3 CI 5090 | $[-0.004, +0.640]$ | `data/w28b/stats_alg.json` | `comparisons.B2__vs__B0.m3.ci95` | [-0.004221035731956359, 0.6398141122628005] |
+| tab:card NFT 1e-4 5070 Ti | 5070 Ti ; $-0.1406$ ; $+7.054$ ; $+0.721$ ; $+0.319$ ; $-1536$ | `data/card/card_stats_ws3_s42_4runs.json` | `comparisons.B2w__vs__B0w: clap.ci95[0], fad_delta.ci95[1], kl_passt.ci95[1], m3.mean, centroid_hz.mean, gq` | [-0.1406404483435472, 7.054127952643235, 0.7208896838884784, 0.31949935629963877, -1536.0531415662865, "FAIL"] |
+| NFT M3 CI 5070 Ti | $[+0.003, +0.643]$ | `data/card/card_stats_ws3_s42_4runs.json` | `comparisons.B2w__vs__B0w.m3.ci95` | [0.002930460276082165, 0.6433552436679603] |
+
+## Direction-changing pilots, D100, seed 42 (`W29_GATE_{LAG,FOA}_s42`; Table tab:w29 and text)
+
+| Where | Printed | File | Key | Value |
+|---|---|---|---|---|
+| tab:w29 M3 vs Base | $+0.371$ $[+0.315, +0.428]$ / $+0.291$ $[+0.228, +0.360]$ | `data/w29/w29_gate_{LAG,FOA}_s42.json` | `statistics.{point,lower,upper}.dm3_x` | [[0.37056652614846824, 0.3150172791453078, 0.4283853703709319], [0.29059361727908256, 0.22760119929537176, 0.36006907089613377]] |
+| tab:w29 centroid vs Base | $-34$ $[-67, -3]$ / $+204$ $[+170, +239]$ | `data/w29/w29_gate_{LAG,FOA}_s42.json` | `statistics.{point,lower,upper}.dcent_x` | [[-34.00914264119597, -67.39763491563006, -3.3261900751986615], [204.1507539419112, 169.90127891667052, 238.87129952717314]] |
+| tab:w29 M3 vs control | $-0.237$ $[-0.286, -0.191]$ / $-0.317$ $[-0.377, -0.259]$ | `data/w29/w29_gate_{LAG,FOA}_s42.json` | `statistics.{point,lower,upper}.d_m3` | [[-0.23673142915591597, -0.2858515688339248, -0.19136337710451337], [-0.3167043380253017, -0.37711240194737916, -0.25884412679076196]] |
+| tab:w29 slope improvement | $0.88$ $[0.78, 0.99]$ / $1.91$ $[1.72, 2.17]$ | `data/w29/w29_gate_{LAG,FOA}_s42.json` | `statistics.{point,lower,upper}.improvement` | [[0.8815078229090022, 0.7835153311551053, 0.9882014780746355], [1.9070371993233077, 1.7160907245333115, 2.1728408640563304]] |
+| tab:w29 FAD | $-0.73$ $[-1.12, -0.28]$ / $-1.22$ $[-1.77, -0.66]$ | `data/w29/w29_gate_{LAG,FOA}_s42.json` | `statistics.{point,lower,upper}.d_fad` | [[-0.7303472022270867, -1.1236861082692178, -0.28277394530038286], [-1.2200943752701647, -1.7676809674621157, -0.655981733207306]] |
+| tab:w29 KL-PaSST | $-0.038$ $[-0.100, +0.020]$ / $-0.019$ $[-0.092, \mathbf{+0.051}]$ | `data/w29/w29_gate_{LAG,FOA}_s42.json` | `statistics.{point,lower,upper}.d_kl_passt` | [[-0.03776790194116123, -0.09964902815408835, 0.01985640552437375], [-0.01935494232995929, -0.09220007274431757, 0.050687525809998565]] |
+| tab:w29 CU | $-0.070$ $[\mathbf{-0.132}, -0.021]$ / $-0.077$ $[\mathbf{-0.151}, -0.013]$ | `data/w29/w29_gate_{LAG,FOA}_s42.json` | `statistics.{point,lower,upper}.d_cu` | [[-0.07046692848205566, -0.1322375555038452, -0.02119172716140747], [-0.07650094985961914, -0.15101639008522033, -0.012550410509109503]] |
+| tab:w29 PC | $+0.066$ $[-0.010, +0.140]$ / $+0.239$ $[+0.146, +0.327]$ | `data/w29/w29_gate_{LAG,FOA}_s42.json` | `statistics.{point,lower,upper}.d_pc` | [[0.0661223030090332, -0.010497651696205137, 0.14041811883449554], [0.23870460987091063, 0.14620888006687166, 0.3270659635066986]] |
+| tab:w29 CLAP | $+0.005$ $[-0.004, +0.014]$ / $+0.002$ $[-0.009, +0.014]$ | `data/w29/w29_gate_{LAG,FOA}_s42.json` | `statistics.{point,lower,upper}.d_clap` | [[0.004922553947683771, -0.004200217650522261, 0.01389654799498572], [0.0022883281549794434, -0.0092499194373489, 0.014190541123685226]] |
+| control M3 | $+0.607$ | `data/w29/w29_gate_{LAG,FOA}_s42.json` | `statistics.point.dm3_c` | 0.6072979553043842 |
+| control centroid | $-470$ | `data/w29/w29_gate_{LAG,FOA}_s42.json` | `statistics.point.dcent_c` | -470.37219051716727 |
+| share of control M3 gain | 61 % / 48 % | `data/w29/w29_gate_{LAG,FOA}_s42.json` | `dm3_x / dm3_c` | [0.6101889902835855, 0.47850254515254204] |
+| FAD at matched M3 (control) | 8.05 (7.77) / 7.56 (7.23) | `data/w29/w29_gate_{LAG,FOA}_s42.json` | `secondary.pilot_a_design.fad_x, .fad_c_matched` | [[8.052761941525784, 7.773377436886051], [7.563014768482706, 7.225588675805293]] |
+| centroid / Base | 0.98 / 1.12 | `data/w29/w29_gate_{LAG,FOA}_s42.json` | `statistics.point.cent_ratio_xb` | [0.9805934785137691, 1.1164938509212783] |
+| gate, reasons, displacement | text and table | `data/w29/w29_gate_{LAG,FOA}_s42.json` | `pass ; reasons ; statistics.h_disp` | {"LAG": [false, ["noninf_audiobox_cu"], []], "FOA": [false, ["stop_centroid_overshoot", "noninf_kl_passt", "noninf_audiobox_cu"], ["fade5", "lufs"]]} |
+
+## Random-displacement probe (`W29_PROBE`, 8 prompts, seed 42, RTX 5070 Ti; measurement only)
+
+| Where | Printed | File | Key | Value |
+|---|---|---|---|---|
+| DDPO drift / random drift | 16.9 | `data/w29/w29_probe.json` | `summary.Y_ddpo / summary.Y_rand_mean` | 16.903562354508946 |
+
 ## Table tab:v1 and text: ACE-Step v1 on test100 (`V1C_TEST_STATS`, `V1E_TEST_STATS`)
 
 | Where | Printed | File | Key | Value |
@@ -382,6 +419,11 @@ Not listed here: the RM probe, the feature-displacement counts and the mechanism
 | category | support, unclassified, support | `data/xm/xm_eps_verdict.json` | `seeds.*.category ; verdict.verdict` | ['H_KL_SUPPORTED', 'UNCLASSIFIED', 'H_KL_SUPPORTED'] ; H_KL_SUPPORTED |
 | d2 / white noise | 1.02, 1.18, 1.01 | `data/xm/xm_eps_verdict.json` | `seeds.*.measured.R` | [1.0203281544773881, 1.178562873111561, 1.00783655327529] |
 | d2 / formal | 1.35, 1.58, 1.33 | `data/xm/xm_eps_verdict.json` | `(seeds.*.measured.d / formal_check.*.d)^2` | [1.3502139539288074, 1.5784423359787259, 1.326952635566263] |
+| NFT at c_ref 4.4e-3, D100, FAD, seeds 42/43/44 | $+10.3$/$+13.4$/$+2.4$ | `data/xm/xm_nft_arm.json` | `xm_vs_base.s*.fad ; .gq` | [[10.303923165025697, 8.024566995011748, 12.202502197503717], [13.3815640097637, 10.532153314234018, 15.942289115601065], [2.4286958331162616, 1.2368454097228927, 3.5206713564771253]] |
+| NFT at c_ref 4.4e-3, D100, M3, seeds 42/43/44 | $-0.68$/$-1.02$/$+0.99$ | `data/xm/xm_nft_arm.json` | `xm_vs_base.s*.m3` | [[-0.6845136208087206, -1.0481436368655415, -0.3253254553284496], [-1.0194885313510895, -1.454668465770781, -0.6071751711824908], [0.9883772069960832, 0.8065975723350421, 1.1631388860549778]] |
+| pilot FAD vs Base, D100 | +1.29 / +0.80 | `data/w29/w29_gate_{LAG,FOA}_s42.json ; data/xm/xm_nft_arm.json` | `secondary.pilot_a_design.fad_x - abs.base_ws4.fad` | [1.286840431840588, 0.7970932587975099] |
+| Lagrange multiplier | 0.26, 1.04, 0 | `data/w29/w29_gate_{LAG,FOA}_s42.json` | `secondary.training_logs.method.sc_lambda_used` | [0.26045039129088166, 1.0418889514767335, 0.0] |
+| reward variance removed | 0.34 | `data/w29/w29_gate_{LAG,FOA}_s42.json` | `secondary.training_logs.method.sc_foa_removed.mean` | 0.3435138175865069 |
 
 ## Values quoted from the reviewed math notes (`math_analysis_20261222/`)
 
