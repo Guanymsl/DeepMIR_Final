@@ -254,8 +254,9 @@ def define_contrasts_26fj():
     """Descriptive prompt-paired contrasts of waves 26f / 26g / 26i / 26j (same estimator `contrast`; contrasts with a
     missing arm stay PENDING).  Arm - same-card Base is the existing vs_base family (with GQ); single factor - formal
     control (same seed, same sampler) also gets the same gq() margins (PHASE2X_W26F_PREREG A "Reported")."""
-    from registry import AR2, AR2_C1, AR2_CTL, AR2_PI, REG_PAIRS, RSF, RSF_LOO, SEEDS3, XM, XM_FORMAL
-    f = {k: {} for k in ("rsf_vs_ctrl", "rsf_approx_minus_loo", "xm_vs_formal", "ar2_pairs", "reg_pairs", "rub_pairs")}
+    from registry import AR2, AR2_C1, AR2_CTL, AR2_PI, REG_PAIRS, RSF, RSF_LOO, SEEDS3, XM, XM_BASE, XM_SENS, XM_FORMAL
+    f = {k: {} for k in ("rsf_vs_ctrl", "rsf_approx_minus_loo", "xm_vs_formal", "xm_vs_formal_did", "xm_sensitivity", "ar2_pairs",
+                         "reg_pairs", "rub_pairs")}
     for tag in RSF:                    # PHASE2X_W26F_PREREG A: single addition - formal control, same seed (26j: s43/s44)
         if tag == "base":
             continue
@@ -266,11 +267,21 @@ def define_contrasts_26fj():
         if RSF_LOO.get(tag):           # second main-effect estimate: approx - its LOO (s42, 5070 Ti, 125u)
             f["rsf_approx_minus_loo"][f"approx - LOO {RSF_LOO[tag]} ({tag})"] = (
                 {"rubric_like": 1, f"rubloo_{RSF_LOO[tag]}": -1}, {"tag": tag, "loo": f"rubloo_{RSF_LOO[tag]}"})
-    for tag in XM:                     # 26f B: XM arm - formal same-seed run (5090)
+    for tag in XM:                     # 26f B: XM arm - formal same-seed run (cross-card, XM_EPS_PREREG_AMENDMENT_1 A3.3)
         for s in SEEDS3:
-            f["xm_vs_formal"][f"{tag} s{s}: XM - formal"] = ({f"xm_{tag}_s{s}": 1, XM_FORMAL[tag][s]: -1},
-                                                             {"arm": f"xm_{tag}_s{s}", "seed": s, "tag": tag,
-                                                              "formal": XM_FORMAL[tag][s]})
+            x, fk = f"xm_{tag}_s{s}", XM_FORMAL[tag][s]
+            f["xm_vs_formal"][f"{tag} s{s}: XM - formal"] = ({x: 1, fk: -1},
+                                                             {"arm": x, "seed": s, "tag": tag, "formal": fk,
+                                                              "comparison": "cross-card (raw paired difference)"})
+            fb = ARMS[fk].get("base") or BASE_OF[ARMS[fk]["card"]]
+            f["xm_vs_formal_did"][f"{tag} s{s}: (XM - own Base) - (formal - its Base)"] = (
+                {x: 1, XM_BASE[tag]: -1, fk: -1, fb: 1},
+                {"arm": x, "seed": s, "tag": tag, "formal": fk, "base": XM_BASE[tag], "formal_base": fb,
+                 "comparison": "cross-card difference in differences (amendment 1 A3.3(ii))"})
+        f["xm_sensitivity"][f"{tag} s42: (XM - own Base) - (5070 Ti formal - base5070)"] = (   # A3.3(iii), report only
+            {f"xm_{tag}_s42": 1, XM_BASE[tag]: -1, XM_SENS[tag]: -1, "base5070": 1},
+            {"arm": f"xm_{tag}_s42", "seed": 42, "tag": tag, "formal": XM_SENS[tag], "base": XM_BASE[tag],
+             "formal_base": "base5070", "comparison": "same card type, sensitivity (amendment 1 A3.3(iii))"})
     for s in SEEDS3:                   # PHASE2X_AR2_PREREG: A - PI = floor + rate limit; B - A = EMA + deadband; vs c=1
         a, b = f"ar2_pirl_s{s}", f"ar2_piemadb_s{s}"
         for name, var in ((f"pirl s{s} - PI control", {a: 1, AR2_PI[s]: -1}),

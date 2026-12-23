@@ -129,7 +129,7 @@ bootstrap counts are unchanged, and every earlier table and figure is unchanged 
   gate and the 26j Part B gates.
 * `code/stage_stats.py`: `load_arm_steps` (= pinned `load_arm` with the steps filter as a parameter; used only for
   `steps != 50` arms), `define_contrasts_26fj` (isolated: an error only leaves the new families empty) with families
-  `rsf_vs_ctrl`, `rsf_approx_minus_loo`, `xm_vs_formal`, `ar2_pairs`, `reg_pairs`, `rub_pairs`; same `contrast` / `gq`.
+  `rsf_vs_ctrl`, `rsf_approx_minus_loo`, `xm_vs_formal`, `xm_vs_formal_did`, `xm_sensitivity`, `ar2_pairs`, `reg_pairs`, `rub_pairs`; same `contrast` / `gq`.
 * `code/stage_waves26.py`: tables `rsf_single_factor`, `xm_cross_matched`, `ar2`, `reg_shape`, `rubric_port`,
   `w26j_replication` (.csv/.md) and the REPORT_ASSETS section "Newer waves (26f–26j)". LoRA drift via the pinned
   `code/expr4lib/analysis/rubric_gate.py` (expr4 `ext/rubric_gate.py` at b39e0fa; torch on CPU, cached in
@@ -180,3 +180,24 @@ FAD/bootstrap estimator matches the laptop build), `static/` final inputs copied
 * Proxy metrics only (CLAP / FAD / KL-PaSST / M3); human blind-listening results are not part of this build.
 
 > Repository copy (2026-12-20): cluster paths are replaced by placeholders `<SHARED>`, `<EXPR4_ROOT>`, `<CTRL>`, `<GPU_NODE>`; set them (or `$E4R_ROOT`) before running. The live copy runs on the cluster from cron.
+
+## XM card correction (2026-12-23)
+
+The six XM arms (26f B and its 26j replicates) ran on RTX 5070 Ti GPUs, not on the 5090 as the first registry comment
+said. `XM_EPS_PREREG_AMENDMENT_1` and `1B` moved them before any XM record existed. The code now follows A3.3:
+
+* `vs_base` uses the Base clips of the arm's own node: `base_ws3` for the DDPO arm, `base_ws4` for the NFT arm.
+* `xm_vs_formal` is the raw paired difference, labelled cross-card (its `card_check` reads `CARD MISMATCH` on purpose).
+  `xm_vs_formal_did` is `(XM - own Base) - (formal - its Base)`. The DiD removes the generation-card part only, not a
+  possible effect of the training card.
+* `xm_sensitivity` (A3.3(iii), s42, report only) compares the same XM arm with the formal run trained on a 5070 Ti
+  (`a1_ddpo_orig_g70`, `a3_nft_orig_g70`, each against `base5070`). A metric whose sign differs from the primary DiD is
+  labelled `card-sensitive`. That is the pre-registered label, not a cause: for NFT s42 the three other formal runs on
+  the 5090 also give the opposite FAD and KL-PaSST signs.
+* The A3.3(ii) training-card bounds and the A5 reading rule are printed with every XM - formal number, and
+  `w26j_replication` shows a raw row and a DiD row.
+
+Known limit: an exception inside `define_contrasts_26fj` leaves all 26f-26j contrasts "pending" while the build still ends
+"success". Read the "stage errors" line of REPORT_ASSETS after every code change.
+
+No threshold, bootstrap count or other contrast changed. The numbers in `vs_base` are identical to the earlier build.

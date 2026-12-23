@@ -193,3 +193,26 @@ rm "$R/HOLD"
 
 If the candidate is installed from local `candidate/` instead of `$T/code/`, it is the same files: strip CRs if they
 were copied via Windows.
+
+# XM card correction (2026-12-23)
+
+- Files: `code/registry.py`, `code/stage_stats.py`, `code/stage_waves26.py`, and README. Three versions went live on the same day:
+  1. 07:57Z: own first fix, installed before Amendments 1 and 1b were checked. It replaced the raw difference by a DiD
+     against the second GPU's Base. Used in the 08:01Z build only. Its DiD values equal the later ones, because the 5070 Ti
+     Base results agree across nodes.
+  2. 08:10Z: the version of commit d36b1cc (own-node Base; XM - formal both raw and as a DiD). Independent review: ADOPT,
+     with three medium defects in labels to fix before any XM - formal number is published.
+  3. 08:24Z (current): those defects fixed. Second independent review: ADOPT; its text remarks were then applied (labels and
+     notes only; `stats.json` byte-identical before and after them).
+- What version 3 adds: family `xm_sensitivity` (2 contrasts), 6 columns in `xm_cross_matched`, 8 DiD rows in `w26j_replication`
+  (its count of comparisons goes from 23 to 25 because raw and DiD count separately), the bounds and the A5 rule in the notes.
+- Reason: the pipeline labelled the XM arms RTX 5090 and gave only a cross-card difference. Amendments 1 and 1b, written
+  before any XM record, require more.
+- Isolated test builds against live builds: version 2 (job 2472 against 20261223T072115Z): `vs_base` and `xm_vs_formal`
+  numbers identical, new family `xm_vs_formal_did` (6). Version 3 (job 2477 against 20261223T081115Z): one difference in
+  `stats.json`, the new family; all 34 old columns of `xm_cross_matched` identical.
+- Fault found in testing, never live: the first test of version 3 (job 2475) lacked an import, so every 26f-26j contrast
+  fell back to "pending" while the build ended "success".
+- Shas (first 16), live since 08:24Z: registry ce7f733885e9de93, stage_stats 46ebc6572d6fff46, stage_waves26 d83b3535ff3a7093.
+- Backups: `code.bak.20261223T075713Z` (before any change), `code.bak.20261223T081047Z` (version 1),
+  `code.bak.20261223T082416Z` (version 2). Rollback: as above, with the chosen backup.

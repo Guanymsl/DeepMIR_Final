@@ -27,6 +27,10 @@ def add(key, id_, evd="run/evd", model=None, group=None, label=None, seed=None, 
 # ---- same-card Base references
 add("base5090", "X01_cfg_1v7", "", "base", G_BASE, "Base (5090)", 42, C90, 0)
 add("base5070", "P2_WS2_recover_X01b", "", "base", G_BASE, "Base (5070 Ti)", 42, C70, 0)
+# XM_EPS_PREREG_AMENDMENT_1 / 1B: each XM arm's same-node Base (X01b protocol: 1.5 Base, D100, k0, CFG 1, 50 steps).
+# Third GPU: the Base clips of P3EL_R1_s42_u200 (that node, exactly this protocol, embeddings on); fourth GPU: new item.
+add("base_ws3", "P3EL_R1_s42_u200", "", "base", G_BASE, "Base (5070 Ti, third GPU)", 42, C70, 0)
+add("base_ws4", "P2_WS4_base_evd", "", "base", G_BASE, "Base (5070 Ti, fourth GPU)", 42, C70, 0)
 
 # ---- original Expr4 checkpoints (A3 NFT / A1 DDPO, trained once), regenerated on each card (inference-only x-GPU)
 add("a3_nft_orig_g90", "X01_cfg_1v7", "", "nft_u200", G_ORIG, "Expr4 A3 NFT ckpt, gen 5090", 42, C90, 200)
@@ -181,16 +185,21 @@ for tag, lab in RSF.items():
     for s in SEEDS3:
         add(f"rsf_{tag}_s{s}", f"P2_RSF_{tag}_s{s}", group=G_RSF, label=f"RSF {lab} s{s}", seed=s, card=C70, rounds=125)
 
-# 26f-B cross-matched regularization strength (RTX 5090, 200 updates; PHASE2X_W26F_PREREG.md B) + 26j replicates.
+# 26f-B cross-matched regularization strength (200 updates; PHASE2X_W26F_PREREG.md B) + 26j replicates.  Hardware per
+# XM_EPS_PREREG_AMENDMENT_1 / 1B: DDPO arm on the third GPU, NFT arm on the fourth GPU (both RTX 5070 Ti) -> card C70,
+# Base = the arm's own node (XM_BASE), never base5090 or the second GPU's base5070.
 # XM_FORMAL: the formal same-seed 5090 runs used as comparators (as in matched_lr: DDPO s42 = R04 rerun on the 5090,
-# s43/s44 = round-200 snapshot of the 600-round runs; NFT s42 = 1686).
+# s43/s44 = round-200 snapshot of the 600-round runs; NFT s42 = 1686).  XM - formal is cross-card (amendment 1 A3.3(ii)):
+# the raw paired difference and the difference in differences (XM - XM_BASE) - (formal - the formal's Base).
 XM = {"nft": ("P2_XM_nft_c4428em6", "NFT c_ref 4.428e-3 (DDPO-strength)"),
       "ddpo": ("P2_XM_ddpo_b903em6", "DDPO beta 9.03e-4 (NFT-strength)")}
 XM_FORMAL = {"nft": {42: "nft_1686", 43: "nft_s43", 44: "nft_s44"},
              "ddpo": {42: "ddpo_r04", 43: "ddpo_b04_s43", 44: "ddpo_b04_s44"}}
+XM_BASE = {"ddpo": "base_ws3", "nft": "base_ws4"}
+XM_SENS = {"ddpo": "a1_ddpo_orig_g70", "nft": "a3_nft_orig_g70"}   # s42 formal runs trained on a 5070 Ti (A3.3(iii))
 for tag, (iid, lab) in XM.items():
     for s in SEEDS3:
-        add(f"xm_{tag}_s{s}", f"{iid}_s{s}", group=G_XM, label=f"XM {lab} s{s}", seed=s, card=C90)
+        add(f"xm_{tag}_s{s}", f"{iid}_s{s}", group=G_XM, label=f"XM {lab} s{s}", seed=s, card=C70, base=XM_BASE[tag])
 
 # 26g Adaptive Reference V2 (RTX 5070 Ti, 200 updates; PHASE2X_AR2_PREREG.md).  s43/s44 = gated replicates
 # (ext/gated/, released only by the 26j Part B gate items).  Controls: 4 new same-card items + reused c=1 / weak.

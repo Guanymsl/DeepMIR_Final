@@ -420,14 +420,14 @@ All 11 original-NFT evaluations on D100 in the master table are GQ FAIL: 9 at s4
 
 ### 5.4 What else moves: displacement features (CPU K1/K3) [measurement / correlation]
 
-- **NFT moves on many features.** Across the 106 D100 NFT arms with features, the median number of the 14 features whose CI excludes 0 is 14. <!-- src: CPU:37 -->
+- **NFT moves on many features.** Across the 111 D100 NFT arms, the median number of the 14 features whose CI excludes 0 is 14. <!-- src: CPU:37 -->
   - The co-moving pattern: less energy above 4–6 kHz, lower rolloff / centroid, higher RMS and lower crest (denser, more compressed), loss of the end fade, and lower cross-prompt diversity. <!-- src: CPU:38-41 -->
 - **test100 B2:** diversity proxy −22.0 dB [−26.3, −17.8], fade2 +25.6 dB, LUFS +3.2, crest −5.8 dB. <!-- src: CPU:42 -->
 - **What ΔFAD tracks.**
-  - It tracks loudness, crest and HF energy: ρ +0.81, −0.89, −0.79. <!-- src: CPU:11-14 -->
-  - A link between ΔM3 and ΔFAD across cells is **not supported**: ρ = −0.04 [−0.25, +0.19]. <!-- src: CPU:9-10 -->
+  - It tracks loudness, crest and HF energy: ρ +0.82, −0.90, −0.80. <!-- src: CPU:11-14 -->
+  - A link between ΔM3 and ΔFAD across cells is **not supported**: ρ = −0.03 [−0.25, +0.20]. <!-- src: CPU:9-10 -->
 
-[PENDING: test100 replication of P0-A (CPU job t6) and the t7 feature refresh. Ran on the lab ~12/22 14:15Z; not yet synced to `notes/`. Descriptive only.] <!-- src: CPU:103; HO:435 -->
+The test100 replication of P0-A (CPU job t6) and the t7 feature refresh are in `notes/cpu_analysis_20261222/` (merged 12/23). Test100 use is descriptive only. <!-- src: CPU:103; HO:435 -->
 
 ### 5.5 Human evaluation (layer C)  *(status b; methods written, no inferential data)*
 

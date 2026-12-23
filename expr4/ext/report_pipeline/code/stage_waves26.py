@@ -325,19 +325,45 @@ def rsf_table(stats, ld):
 
 
 # ------------------------------------------------------------------------------------------------ XM (26f B)
+XM_NODE = {"ddpo": "third GPU", "nft": "fourth GPU"}      # XM_EPS_PREREG_AMENDMENT_1B node split
+XM_BOUNDS = ("Training-card bounds quoted with every XM − formal number (XM_EPS_PREREG_AMENDMENT_1 A3.3(ii)): NFT c = 1, "
+             "three seeds, ≤ .015 M3 and ≤ .06 FAD; NFT c = 1e-4, s42 card means, .03 M3 and .06 FAD; DDPO β .04, s42, "
+             "ΔFAD within .08, ΔM3 unresolved. The generation part that the DiD cancels is ≤ .10 FAD, ≤ .008 M3, ≤ .002 "
+             "CLAP, ≤ .012 KL-PaSST (measured on the s42 checkpoints and Base). The DDPO bound rests on one 5090 run; DDPO "
+             "ΔM3 has no bound, so it cannot meet the A5 rule. A5: an XM − formal difference is never reported as a method "
+             "effect unless it exceeds the bound and agrees in sign with the s42 sensitivity comparison (formal run "
+             "trained on a 5070 Ti). 'card-sensitive' is the pre-registered label for a sign that differs there; it does "
+             "not show that the card is the cause: the three other formal NFT s42 runs on the RTX 5090 (rep2, rep3, R03) "
+             "also give the opposite FAD and KL-PaSST signs. Sensitivity columns: table xm_cross_matched.")
+
+
+def xm_sens(stats, tag):
+    """A3.3(iii), report only: the s42 sensitivity contrast and the metrics whose sign differs from the primary DiD."""
+    xs = fam(stats, "xm_sensitivity", f"{tag} s42: (XM - own Base) - (5070 Ti formal - base5070)")
+    xd = fam(stats, "xm_vs_formal_did", f"{tag} s42: (XM - own Base) - (formal - its Base)")
+    if xs.get("state") != "OK" or xd.get("state") != "OK":
+        return xs, "pending"
+    bad = [lab for m, lab, _ in M4 if delta(xs, m) * delta(xd, m) < 0]
+    return xs, ("card-sensitive: " + ", ".join(bad)) if bad else "same sign on all four"
+
+
 def xm_table(stats, ld):
     meta = stats["meta"]
     header = ["method", "regularization", "seed", "key", "arm_id", "card", "rounds", "state"] + \
              [f"vsBase_{c}" for c in DC4] + ["abs_FAD", "abs_M3", "GQ_vs_Base", "formal_key", "formal_arm_id",
                                              "formal_state", "formal_vsBase_dM3_95CI", "formal_GQ"] + \
              [f"XMminusFormal_{c}" for c in DC4] + ["LoRA_D_final", "refdev_last", "formal_refdev_last",
-                                                   "prediction_check_26fB", "card_check"]
+                                                   "prediction_check_26fB", "card_check"] + \
+             [f"XMminusFormal_DiD_{c}" for c in DC4] + ["XMminusFormal_comparison"] + \
+             [f"s42_sensitivity_DiD_{c}" for c in DC4] + ["s42_card_sensitive", "generation_card_XM/formal"]
     rows = []
     for tag, (iid, lab) in XM.items():
         for s in SEEDS3:
             key, fk = f"xm_{tag}_s{s}", XM_FORMAL[tag][s]
             m, rb, fr = meta[key], vb(stats, key), vb(stats, fk)
             x = fam(stats, "xm_vs_formal", f"{tag} s{s}: XM - formal")
+            xd = fam(stats, "xm_vs_formal_did", f"{tag} s{s}: (XM - own Base) - (formal - its Base)")
+            xs, flag = xm_sens(stats, tag) if s == 42 else ({}, "")
             d, dfm = delta(rb, "m3"), delta(fr, "m3")
             if d is None:
                 pred = "pending"
@@ -356,16 +382,21 @@ def xm_table(stats, ld):
                          meta[fk]["id"] + (f" / {meta[fk]['model']}" if meta[fk]["model"] else ""),
                          NW.arm_state(stats, fk), T.ci(fr, "m3", 3), fr.get("gq", "")] + c4(x) +
                         [d_final(ld, key), refdev(stats, key), refdev(stats, fk), pred,
-                         card_check(stats, rb, fr, x)])
-    T.write("xm_cross_matched", header, rows, "Cross-matched regularization strength (wave 26f B; RTX 5090, 200 "
-            "updates): XM arm vs same-card Base and vs the formal same-seed run", NOTE + " NFT c_ref 4.428e-3 = the "
+                         card_check(stats, rb, fr, x)] + c4(xd) +
+                        [f"cross-card: XM trained on {m['card']} ({XM_NODE[tag]}) vs formal on {meta[fk]['card']}; the "
+                         "DiD cancels the generation part only (XM_EPS_PREREG_AMENDMENT_1 A3.3(ii))"] +
+                        c4(xs) + [flag, f"{m['card']} / {meta[fk]['card']}"])
+    T.write("xm_cross_matched", header, rows, "Cross-matched regularization strength (wave 26f B; RTX 5070 Ti, DDPO "
+            "arm third GPU / NFT arm fourth GPU per XM_EPS_PREREG_AMENDMENT_1 / 1B, 200 updates): XM arm vs its own "
+            "node's Base and vs the formal same-seed run (cross-card: raw and DiD)", NOTE + " NFT c_ref 4.428e-3 = the "
             "uniform-grid mean of DDPO β·w_k at β .04; DDPO β 9.03e-4 = NFT's formal c 1e-4 (DDPO_NFT_REGULARIZATION_MATH). "
             "Formal comparators (5090): NFT s42 = 1686 (P2_Q4_modern_base_s42), s43/s44 = P2_Q4_high_weak_s4x_u200; "
             "DDPO s42 = R04 rerun (X09_rep_evd, re-evaluation item: no training log), s43/s44 = round-200 snapshot of "
             "the 600-round runs (as in matched_lr). prediction_check_26fB restates PHASE2X_W26F_PREREG.md B: DDPO β "
             "9.03e-4 ΔM3 vs Base > +.05 (strength explanation) or |ΔM3| ≤ .05 (estimator / LR more likely); "
             "the prediction is a conjunction of the DDPO half (DDPO rows) and the NFT half (NFT rows); descriptive "
-            "single-seed statements, never causal. s43/s44 = wave 26j replicates.")
+            "single-seed statements, never causal. s43/s44 = wave 26j replicates. card_check reads CARD MISMATCH on "
+            "purpose: XM − formal is cross-card. " + XM_BOUNDS)
 
 
 # ------------------------------------------------------------------------------------------------ AR2 (26g)
@@ -672,8 +703,10 @@ def w26j_specs():
     sp.append(("Rubric single factors (26i A)", "adapter EMA 0.9", "EMA − raw (same run)",
                {s: ("rub_pairs", f"ema09 s{s}: EMA - raw") for s in S}, False))
     for tag, (_, lab) in XM.items():
-        sp.append(("XM (26f B)", lab, "XM − formal (same seed)", {s: ("xm_vs_formal", f"{tag} s{s}: XM - formal")
-                                                                   for s in S}, False))
+        sp.append(("XM (26f B)", lab, "XM − formal (same seed; cross-card, raw)",
+                   {s: ("xm_vs_formal", f"{tag} s{s}: XM - formal") for s in S}, False))
+        sp.append(("XM (26f B)", lab, "XM − formal (same seed; cross-card, DiD against each side's own Base)",
+                   {s: ("xm_vs_formal_did", f"{tag} s{s}: (XM - own Base) - (formal - its Base)") for s in S}, False))
         sp.append(("XM (26f B)", lab, "vs same-card Base", {s: ("vs_base", f"xm_{tag}_s{s}") for s in S}, True))
     for lab, nm in (("A pi_rl", "pirl s{s} - PI control"), ("B pi_ema_db", "piemadb s{s} - pirl s{s}"),
                     ("B pi_ema_db", "piemadb s{s} - PI control"), ("A pi_rl", "pirl s{s} - c=1"),
@@ -736,7 +769,8 @@ def w26j_table(stats):
             "available seeds), followed by the count of positive / negative seed differences (+a/−b). Three seeds support only 'same sign in k/3 seeds'; no significance or causal claim. An "
             "arm with a missing seed is reported with the seeds it has. Replicates start only after their s42 arm "
             "PASSes (Part A); AR2 / REG replicates exist only if their Part B gate decides PASS. Each cell's CI is the "
-            "prompt-paired bootstrap of that seed only (no training-seed variance).")
+            "prompt-paired bootstrap of that seed only (no training-seed variance). XM − formal rows are cross-card, so "
+            "their card_check reads CARD MISMATCH on purpose. " + XM_BOUNDS)
     return n3
 
 
@@ -825,10 +859,13 @@ def assets_lines(stats, res):
         c = fam(stats, "rsf_vs_ctrl", f"{tag} s42 - RSF base s42") if tag != "base" else {}
         L.append(f"- {lab}: {one(k)}" + (f"; vs RSF base: {sh(stats, 'rsf_vs_ctrl', f'{tag} s42 - RSF base s42', ('m3', 'fad'))}"
                                           if c else "") + (f"; 26f naming-rule conditions: {labels[tag]}" if tag in labels else ""))
-    L += ["", "### Cross-matched regularization (26f B; RTX 5090, s42)", ""]
+    L += ["", "### Cross-matched regularization (26f B; XM on RTX 5070 Ti, formal on RTX 5090, s42)", ""]
     for tag, (_, lab) in XM.items():
-        L.append(f"- {lab}: {one(f'xm_{tag}_s42')}; XM − formal: "
-                 f"{sh(stats, 'xm_vs_formal', f'{tag} s42: XM - formal', ('m3', 'fad'))}")
+        L.append(f"- {lab}: {one(f'xm_{tag}_s42')}; XM − formal, cross-card: raw "
+                 f"{sh(stats, 'xm_vs_formal', f'{tag} s42: XM - formal', ('m3', 'fad'))}; DiD "
+                 f"{sh(stats, 'xm_vs_formal_did', f'{tag} s42: (XM - own Base) - (formal - its Base)', ('m3', 'fad'))}; "
+                 f"s42 sensitivity comparison (A3.3(iii)): {xm_sens(stats, tag)[1]}")
+    L.append(f"- {XM_BOUNDS}")
     L += ["", "### Adaptive Reference V2 (26g; RTX 5070 Ti, s42)", ""]
     ver = (res.get("ar2") or {}).get("verdicts", {})
     for tag, lab in AR2.items():
@@ -848,7 +885,8 @@ def assets_lines(stats, res):
     L.append(f"- gate {RUB_GATE}: {gates.get(RUB_GATE, '?')}")
     L += ["", "### Seed replication (26j)", "",
           f"- comparisons with all three seeds available: {res.get('w26j_comparisons_with_3_seeds', 0)} (table "
-          "w26j_replication: per-seed Δ, mean, same sign k/n; no significance claim)"]
+          "w26j_replication: per-seed Δ, mean, same sign k/n; no significance claim; the raw and DiD versions of a "
+          "cross-card comparison count separately)"]
     errs = list(res.get("errors", []))
     L += ["", "Newer-wave (26f–26j) stage errors: " + ("; ".join(errs) if errs else "none"), ""]
     return L

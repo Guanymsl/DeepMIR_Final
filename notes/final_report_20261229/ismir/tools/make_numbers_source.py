@@ -151,7 +151,7 @@ s = {a: G[a]["statistics"] for a in G}
 v = [s[a]["point"]["dm3_c"] for a in G]; assert v[0] == v[1]; add("control M3", f"${v[0]:+.3f}$", gf, "statistics.point.dm3_c", v[0], [f"control ${v[0]:+.3f}$", f"gains ${v[0]:+.2f}$ M3"])
 v = [s[a]["point"]["dcent_c"] for a in G]; assert v[0] == v[1]; add("control centroid", f"${v[0]:+.0f}$", gf, "statistics.point.dcent_c", v[0], [f"control ${v[0]:+.0f}$", f"darkens by {-v[0]:.0f}"])
 v = [s[a]["point"]["dm3_x"] / s[a]["point"]["dm3_c"] for a in G]; add("share of control M3 gain", f"{100*v[0]:.0f} % / {100*v[1]:.0f} %", gf, "dm3_x / dm3_c", v,
-    [rf"{100*v[0]:.0f}\,\% and {100*v[1]:.0f}\,\% of the control", rf"{100*v[1]:.0f}--{100*v[0]:.0f}\,\% of the control's M3 gain", rf"{100-100*v[0]:.0f}--{100-100*v[1]:.0f}\,\% of the control's reward gain"])
+    [rf"{100*v[0]:.0f}\,\% and {100*v[1]:.0f}\,\% of the control", rf"{100*v[1]:.0f}--{100*v[0]:.0f}\,\% of the control's M3 gain"])
 v = [(G[a]["secondary"]["pilot_a_design"]["fad_x"], G[a]["secondary"]["pilot_a_design"]["fad_c_matched"]) for a in G]
 add("FAD at matched M3 (control)", " / ".join(f"{x:.2f} ({c:.2f})" for x, c in v), gf, "secondary.pilot_a_design.fad_x, .fad_c_matched", v, [" & ".join(f"{x:.2f} ({c:.2f})" for x, c in v), " and ".join(f"{x:.2f} vs {c:.2f}" for x, c in v)])
 v = [s[a]["point"]["cent_ratio_xb"] for a in G]; add("centroid / Base", f"{v[0]:.2f} / {v[1]:.2f}", gf, "statistics.point.cent_ratio_xb", v, [rf"{v[0]:.2f} & \textbf{{{v[1]:.2f}}}"]); assert v[0] < 1.10 < v[1]
