@@ -359,6 +359,20 @@ Not listed here: the RM probe, the feature-displacement counts and the mechanism
 | centroid / Base | 0.98 / 1.12 | `data/w29/w29_gate_{LAG,FOA}_s42.json` | `statistics.point.cent_ratio_xb` | [0.9805934785137691, 1.1164938509212783] |
 | gate, reasons, displacement | text and table | `data/w29/w29_gate_{LAG,FOA}_s42.json` | `pass ; reasons ; statistics.h_disp` | {"LAG": [false, ["noninf_audiobox_cu"], []], "FOA": [false, ["stop_centroid_overshoot", "noninf_kl_passt", "noninf_audiobox_cu"], ["fade5", "lufs"]]} |
 
+## Permuted-reward control, D100, seeds 42-44 (Table tab:shuffle and text; preregistered label REWARD)
+
+| Where | Printed | File | Key | Value |
+|---|---|---|---|---|
+| tab:shuffle permuted - Base s42 | $+0.009$ $[-0.021, +0.041]$ ; $-0.0000$ $[-0.0104, +0.0092]$ ; $-0.55$ $[-0.88, -0.23]$ ; $-0.025$ $[-0.069, +0.017]$ ; $+50$ $[+32, +68]$ ; $-0.19$ $[-0.34, -0.05]$ ; $+0.12$ $[-0.02, +0.26]$ ; $+0.020$ $[+0.007, +0.039]$ | `data/shuffle/shuffle_result.json` | `T_shuffled_minus_base.42.{m3,clap,fad,kl_passt,centroid_hz,lufs,crest_db,fade5}` | [-0.5499909428524745, [-0.8845653059952954, -0.22535614777335072]] |
+| tab:shuffle permuted - Base s43 | $+0.000$ $[-0.014, +0.013]$ ; $+0.0000$ $[-0.0032, +0.0033]$ ; $-0.07$ $[-0.16, -0.00]$ ; $+0.002$ $[-0.009, +0.014]$ ; $-8$ $[-12, -1]$ ; $+0.03$ $[-0.00, +0.06]$ ; $-0.04$ $[-0.08, -0.01]$ ; $+0.003$ $[+0.000, +0.008]$ | `data/shuffle/shuffle_result.json` | `T_shuffled_minus_base.43.{m3,clap,fad,kl_passt,centroid_hz,lufs,crest_db,fade5}` | [-0.07361689832110585, [-0.1558202455131938, -0.0005204413408422189]] |
+| tab:shuffle permuted - Base s44 | $+0.138$ $[+0.034, +0.245]$ ; $-0.0054$ $[-0.0253, +0.0119]$ ; $-0.68$ $[-1.32, -0.10]$ ; $+0.001$ $[-0.099, +0.108]$ ; $-7$ $[-72, +51]$ ; $+0.15$ $[-0.14, +0.44]$ ; $-0.66$ $[-0.97, -0.35]$ ; $+0.114$ $[+0.082, +0.149]$ | `data/shuffle/shuffle_result.json` | `T_shuffled_minus_base.44.{m3,clap,fad,kl_passt,centroid_hz,lufs,crest_db,fade5}` | [-0.6790088811090449, [-1.3223025299534512, -0.10067125521645821]] |
+| tab:shuffle true - permuted s42 | $+0.637$ $[+0.542, +0.736]$ ; $-0.0005$ $[-0.0183, +0.0190]$ ; $+2.29$ $[+1.18, +3.20]$ ; $+0.114$ $[-0.006, +0.240]$ ; $-622$ $[-738, -523]$ ; $+0.68$ $[+0.36, +1.00]$ ; $-1.27$ $[-1.64, -0.93]$ ; $+0.042$ $[+0.017, +0.069]$ | `data/shuffle/shuffle_result.json` | `R_informative_minus_shuffled.42.{m3,clap,fad,kl_passt,centroid_hz,lufs,crest_db,fade5}` | [2.289888903922872, [1.1834173292459242, 3.196276264147505]] |
+| tab:shuffle true - permuted s43 | $+1.018$ $[+0.881, +1.167]$ ; $-0.0216$ $[-0.0460, +0.0019]$ ; $+2.68$ $[+1.40, +3.69]$ ; $+0.094$ $[-0.057, +0.256]$ ; $-672$ $[-806, -561]$ ; $+0.84$ $[+0.46, +1.21]$ ; $-2.11$ $[-2.59, -1.65]$ ; $+0.162$ $[+0.121, +0.207]$ | `data/shuffle/shuffle_result.json` | `R_informative_minus_shuffled.43.{m3,clap,fad,kl_passt,centroid_hz,lufs,crest_db,fade5}` | [2.680189180969979, [1.3951525456195606, 3.691277917717075]] |
+| tab:shuffle true - permuted s44 | $+0.458$ $[+0.352, +0.567]$ ; $+0.0044$ $[-0.0132, +0.0235]$ ; $+1.58$ $[+0.70, +2.44]$ ; $+0.082$ $[-0.020, +0.195]$ ; $-633$ $[-720, -552]$ ; $+0.27$ $[+0.03, +0.51]$ ; $-0.50$ $[-0.75, -0.27]$ ; $-0.036$ $[-0.049, -0.024]$ | `data/shuffle/shuffle_result.json` | `R_informative_minus_shuffled.44.{m3,clap,fad,kl_passt,centroid_hz,lufs,crest_db,fade5}` | [1.5840811017297831, [0.7026426978678051, 2.4412536860765126]] |
+| FAD true - permuted | +2.29 / +2.68 / +1.58 | `data/shuffle/shuffle_result.json` | `R_informative_minus_shuffled.*.fad.delta` | [2.289888903922872, 2.680189180969979, 1.5840811017297831] |
+| FAD permuted - Base | -0.55 / -0.07 / -0.68 | `data/shuffle/shuffle_result.json` | `T_shuffled_minus_base.*.fad.delta` | [-0.5499909428524745, -0.07361689832110585, -0.6790088811090449] |
+| displacement permuted / true | 0.74 / 0.51 / 0.87 | `data/shuffle/shuffle_result.json` | `displacement.shuf_s* / displacement.inf_s*` | [0.742485321786655, 0.5123475194891773, 0.8726356367478926] |
+
 ## Random-displacement probe (`W29_PROBE`, 8 prompts, seed 42, RTX 5070 Ti; measurement only)
 
 | Where | Printed | File | Key | Value |

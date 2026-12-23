@@ -160,6 +160,21 @@ assert {a: sorted(k for k, x in s[a]["noninf"].items() if not x) for a in G} == 
 moved = {a: sorted(k for k, x in s[a]["h_disp"].items() if x["supported"]) for a in G}; assert moved == {"LAG": [], "FOA": ["fade5", "lufs"]} and [s[a]["h_disp_supported"] for a in G] == [False, True]
 rows.append(f"| gate, reasons, displacement | text and table | `{gf}` | `pass ; reasons ; statistics.h_disp` | {json.dumps({a: [G[a]['pass'], G[a]['reasons'], moved[a]] for a in G})} |")
 
+head("Permuted-reward control, D100, seeds 42-44 (Table tab:shuffle and text; preregistered label REWARD)")
+sf = "data/shuffle/shuffle_result.json"; H = J(sf); assert H["label"] == "REWARD" and not H["missing"]
+for nm, key in (("permuted - Base", "T_shuffled_minus_base"), ("true - permuted", "R_informative_minus_shuffled")):
+    for z in SEEDS:
+        d = H[key][str(z)]; cells = [f"${d[k]['delta']:{f}}$ $[{d[k]['ci95'][0]:{f}}, {d[k]['ci95'][1]:{f}}]$" for k, f in (("m3", "+.3f"), ("clap", "+.4f"), ("fad", "+.2f"), ("kl_passt", "+.3f"), ("centroid_hz", "+.0f"), ("lufs", "+.2f"), ("crest_db", "+.2f"), ("fade5", "+.3f"))]
+        add(f"tab:shuffle {nm} s{z}", " ; ".join(cells), sf, f"{key}.{z}.{{m3,clap,fad,kl_passt,centroid_hz,lufs,crest_db,fade5}}", [d["fad"]["delta"], d["fad"]["ci95"]], [f"s{z} & " + " & ".join(cells[:4]), f"s{z} & " + " & ".join(cells[4:])])
+r, t0 = ([H[k][str(z)]["fad"]["delta"] for z in SEEDS] for k in ("R_informative_minus_shuffled", "T_shuffled_minus_base"))
+sup = lambda v, ci: min(v) > 0 and ci[0] > 0
+assert sup(r, H["R_informative_minus_shuffled"]["42"]["fad"]["ci95"]) and not sup(t0, H["T_shuffled_minus_base"]["42"]["fad"]["ci95"])
+assert not sup([H["T_shuffled_minus_base"][str(z)]["m3"]["delta"] for z in SEEDS], H["T_shuffled_minus_base"]["42"]["m3"]["ci95"])
+add("FAD true - permuted", " / ".join(f"{x:+.2f}" for x in r), sf, "R_informative_minus_shuffled.*.fad.delta", r, [f"${r[0]:+.2f}$, ${r[1]:+.2f}$ and ${r[2]:+.2f}$ higher"])
+add("FAD permuted - Base", " / ".join(f"{x:+.2f}" for x in t0), sf, "T_shuffled_minus_base.*.fad.delta", t0, [f"(${t0[0]:+.2f}$, ${t0[1]:+.2f}$, ${t0[2]:+.2f}$)"])
+v = [H["displacement"][f"shuf_s{z}"] / H["displacement"][f"inf_s{z}"] for z in SEEDS]; assert all(abs(a - H["update_size"]["ratio"][str(z)]) < 1e-9 for a, z in zip(v, SEEDS)) and max(v) < 0.9
+add("displacement permuted / true", " / ".join(f"{x:.2f}" for x in v), sf, "displacement.shuf_s* / displacement.inf_s*", v, [f"({v[0]:.2f}, {v[1]:.2f} and {v[2]:.2f} of the informative displacement)"])
+
 head("Random-displacement probe (`W29_PROBE`, 8 prompts, seed 42, RTX 5070 Ti; measurement only)")
 pb = J("data/w29/w29_probe.json"); v = pb["summary"]["Y_ddpo"] / pb["summary"]["Y_rand_mean"]; assert len(pb["random"]) == 5 and pb["bank"]["prompts"] == 8
 add("DDPO drift / random drift", f"{v:.1f}", "data/w29/w29_probe.json", "summary.Y_ddpo / summary.Y_rand_mean", v, [rf"${v:.1f}\times$ the mean of five random LoRA displacements"])

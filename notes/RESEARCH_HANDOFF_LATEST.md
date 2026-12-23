@@ -514,4 +514,29 @@ Phase 2 已完成 item 實耗(STATUS started→updated 加總，12/20 18:40):35.
 - **Started:** `SHUF_NFT_s42` is running on ws2 since about 10:37Z; at 10:41Z it had logged 24 rounds and the card used 10.4 GB. `SHUF_NFT_s43` is queued. Expected about 27 min and 10.9 GB per run, measured on the three finished runs.
 - **Analysis runs by itself:** a waiter on the 5090 host starts the preregistered script on CPU when all three controller records exist and writes `<SHARED>/expr4_shuffle_analysis/result.json` (log: `waiter.log`). It gives up after 12 h and does not survive a reboot. By hand: `run.sh now <SHARED>/expr4_shuffle_analysis/result.json`. To stop it, create a file `STOP` in that folder. `selftest.json` there holds only the known runs.
 - **Tests:** on the lab CPU with the deployed code, `test_reward_shuffle` 11 passed, `test_rubric_port` 52, `test_reg_match` 21, `test_ext_train_variant` 14 passed and 1 skipped (no recorded reference for that torch version). These tests need `GCCA_ROOT`; without it most of them are skipped.
-- **Not decided, not authorised:** seeds 43 and 44 of the wave 29 pilots (LAG, FOA). Their s42 gate failed, so such runs would be exploratory.
+- **Seeds 43 and 44 of the wave 29 pilots (LAG, FOA):** approved by the project owner at 11:20Z on 2026-12-23, see section 31.
+
+## 31. 2026-12-23 12:30Z (20:30 Taiwan): control result REWARD; exploratory LAG/FOA seeds deployed (wave 32)
+
+**Permuted-reward control (wave 31), finished, label REWARD.** Data: `notes/final_report_20261229/ismir/data/shuffle/shuffle_result.json`.
+
+| | s42 | s43 | s44 |
+|---|---|---|---|
+| FAD, true - permuted scores | +2.29 [+1.18, +3.20] | +2.68 [+1.40, +3.69] | +1.58 [+0.70, +2.44] |
+| FAD, permuted - Base | -0.55 | -0.07 | -0.68 |
+| Displacement, permuted / true | 0.74 | 0.51 | 0.87 |
+
+- Allowed claim: the FAD loss of original NFT needs an informative reward (125 updates, D100, this recipe). All three displacement ratios are below 0.9, so the control does not separate the direction of the update from its size. "Not supported" is not zero.
+- The end of the clips became louder than Base in all three permuted runs (+0.020, +0.003, +0.114; supported by the rule), so the end-level shift must not be attributed to M3. At seed 44 the permuted run also shows M3 +0.138 and crest -0.66 dB; its used and true scores correlated at +0.048 by chance.
+- An independent check of the report text found no wrong number; its wording corrections are applied.
+- Closed: no further seeds, metrics, modes or test100 runs for this control.
+
+**Wave 32 (LAG and FOA, seeds 43 and 44).**
+
+- **Rules:** `expr4/phase3/docs/W29_PILOT_PREREG_AMENDMENT_2.md`, pushed in 9c26580 before the first job. The s42 gates failed, so the runs are exploratory: never "replicated", never "passed". The amendment lists what each sentence must name (failed bounds, fired stop rules, displacement).
+- **Placement:** seed 43 on ws2 (lane 1), seed 44 on ws3 (lane 2) with its own Base evaluation. 19 items, priorities 971 to 980, below every SFT, v1 and MATRIX item. ws4 and the 5090 order are unchanged.
+- **Deployment:** 12:16:24Z, bundle `expr4_w32_v1` (manifest 3c4edd5e, 1050 files), plan 166cfb0a, 700 existing items unchanged. Independent review: ADOPT (`expr4/phase3/reviews/wave32/`). The bundle holds the versions from before the review of the amendment and of four test files; no run executes or hashes them. Rollback: `<CTRL>/after10/rollback-phase24-32-20261223T121624Z.sh`.
+- **Started:** `W32_BASEF_s43` (ws2) and `W32_EV_BASE_ws3` (ws3) at about 12:17Z; at 12:21Z both cards used about 7.3 GB.
+- **When done:** read `W32_GATE_{LAG,FOA}_{s43,s44}` by rules R1 to R5 of the amendment, then replace `\pending{exploratory seeds 43, 44}` in the report. The runs need no Claude session; the report text does.
+
+**Report:** control paragraph, appendix table and further details added; the FOA pilot now carries the required wording "spectral improvement by displacement". Main text and references still end on page 6. `tools/make_numbers_source.py` checks the new numbers.
