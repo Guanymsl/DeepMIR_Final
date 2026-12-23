@@ -470,7 +470,7 @@ Phase 2 已完成 item 實耗(STATUS started→updated 加總，12/20 18:40):35.
   - All SFT NFT / DDPO / MEANO trainings would fail the same way. They stop fast and write no wrong data. The R0 / R1 / R2 trainings are not affected.
   - The fix is built (plan variant 28fixb: reruns `*_r2`, new `CARDFIX_STATS`) and is under independent review. **It is not deployed at the time of writing.** Deploy only after an ADOPT review file, and only while `SFT_NFT_s44` has no record. If both `SFT_NFT_s43` and `SFT_TEST_NFT_s43` have failed by then, use variant 28fixc.
   - After the deploy, watch the first minutes of `SFT_NFT_s42_r2`: the fix has not been run with real SFT weights.
-- **Results (all on frozen test100):**
+- **Results** (P3E, the card check and W28B use frozen test100; XM and the math work do not):
   - **XM (prereg 2fab3da, 2-of-3 rule): H_KL_SUPPORTED** (s42 and s44; s43 UNCLASSIFIED). `notes/math_analysis_20261222/XM_EPS_VERDICT.md` on codex/math-analysis (0ab7152). The XM NFT arm is not analysed yet (report-only, cross-card).
   - Math Phase 3 (f2ef300): the claim "at most 4 % left for KL" is **retracted**. About 25 % of the squared-length shortfall is unexplained.
   - **P3E, 200 updates, 3 seeds:** EMA (primary) keeps the bounds in 9 of 12 runs, 8 NONINF and 1 PASS (R2 s44, not replicated). Raw (secondary) keeps them in 1 of 12. The FAD estimate is worse than Base in all 24. NONINF is not an improvement.
