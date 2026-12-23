@@ -354,10 +354,98 @@ Not listed here: the RM probe, the feature-displacement counts and the mechanism
 | tab:w29 CLAP | $+0.005$ $[-0.004, +0.014]$ / $+0.002$ $[-0.009, +0.014]$ | `data/w29/w29_gate_{LAG,FOA}_s42.json` | `statistics.{point,lower,upper}.d_clap` | [[0.004922553947683771, -0.004200217650522261, 0.01389654799498572], [0.0022883281549794434, -0.0092499194373489, 0.014190541123685226]] |
 | control M3 | $+0.607$ | `data/w29/w29_gate_{LAG,FOA}_s42.json` | `statistics.point.dm3_c` | 0.6072979553043842 |
 | control centroid | $-470$ | `data/w29/w29_gate_{LAG,FOA}_s42.json` | `statistics.point.dcent_c` | -470.37219051716727 |
-| share of control M3 gain | 61 % / 48 % | `data/w29/w29_gate_{LAG,FOA}_s42.json` | `dm3_x / dm3_c` | [0.6101889902835855, 0.47850254515254204] |
 | FAD at matched M3 (control) | 8.05 (7.77) / 7.56 (7.23) | `data/w29/w29_gate_{LAG,FOA}_s42.json` | `secondary.pilot_a_design.fad_x, .fad_c_matched` | [[8.052761941525784, 7.773377436886051], [7.563014768482706, 7.225588675805293]] |
 | centroid / Base | 0.98 / 1.12 | `data/w29/w29_gate_{LAG,FOA}_s42.json` | `statistics.point.cent_ratio_xb` | [0.9805934785137691, 1.1164938509212783] |
 | gate, reasons, displacement | text and table | `data/w29/w29_gate_{LAG,FOA}_s42.json` | `pass ; reasons ; statistics.h_disp` | {"LAG": [false, ["noninf_audiobox_cu"], []], "FOA": [false, ["stop_centroid_overshoot", "noninf_kl_passt", "noninf_audiobox_cu"], ["fade5", "lufs"]]} |
+
+## Pilots with exploratory seeds 43 and 44, D100 (`W32_GATE_{LAG,FOA}_s{43,44}`; Table tab:w32)
+
+| Where | Printed | File | Key | Value |
+|---|---|---|---|---|
+| tab:w32 LAG s42 dm3_c | $+0.61$ $[+0.53, +0.69]$ | `data/w29/w29_gate_LAG_s42.json` | `statistics.{point,lower,upper}.dm3_c` | [0.6072979553043842, 0.528183677812107, 0.68838535680715] |
+| tab:w32 LAG s42 dcent_c | $-470$ $[-550, -403]$ | `data/w29/w29_gate_LAG_s42.json` | `statistics.{point,lower,upper}.dcent_c` | [-470.37219051716727, -550.1638870643493, -403.3132785329319] |
+| tab:w32 LAG s42 dm3_x | $+0.37$ $[+0.32, +0.43]$ | `data/w29/w29_gate_LAG_s42.json` | `statistics.{point,lower,upper}.dm3_x` | [0.37056652614846824, 0.3150172791453078, 0.4283853703709319] |
+| tab:w32 LAG s42 dcent_x | $-34$ $[-67, -3]$ | `data/w29/w29_gate_LAG_s42.json` | `statistics.{point,lower,upper}.dcent_x` | [-34.00914264119597, -67.39763491563006, -3.3261900751986615] |
+| tab:w32 LAG s42 improvement | $0.88$ $[0.78, 0.99]$ | `data/w29/w29_gate_LAG_s42.json` | `statistics.{point,lower,upper}.improvement` | [0.8815078229090022, 0.7835153311551053, 0.9882014780746355] |
+| tab:w32 LAG s42 hf_improvement | $0.81$ $[0.73, 0.96]$ | `data/w29/w29_gate_LAG_s42.json` | `statistics.{point,lower,upper}.hf_improvement` | [0.8115674463614102, 0.7251418347740646, 0.9641951627146923] |
+| tab:w32 LAG s42 d_fad | $-0.73$ $[-1.12, -0.28]$ | `data/w29/w29_gate_LAG_s42.json` | `statistics.{point,lower,upper}.d_fad` | [-0.7303472022270867, -1.1236861082692178, -0.28277394530038286] |
+| tab:w32 LAG s42 d_kl_passt | $-0.038$ $[-0.100, +0.020]$ | `data/w29/w29_gate_LAG_s42.json` | `statistics.{point,lower,upper}.d_kl_passt` | [-0.03776790194116123, -0.09964902815408835, 0.01985640552437375] |
+| tab:w32 LAG s42 d_cu | $-0.070$ $[\mathbf{-0.132}, -0.021]$ | `data/w29/w29_gate_LAG_s42.json` | `statistics.{point,lower,upper}.d_cu` | [-0.07046692848205566, -0.1322375555038452, -0.02119172716140747] |
+| tab:w32 LAG s42 d_pc | $+0.066$ $[-0.010, +0.140]$ | `data/w29/w29_gate_LAG_s42.json` | `statistics.{point,lower,upper}.d_pc` | [0.0661223030090332, -0.010497651696205137, 0.14041811883449554] |
+| tab:w32 LAG s42 d_clap | $+0.005$ $[-0.004, +0.014]$ | `data/w29/w29_gate_LAG_s42.json` | `statistics.{point,lower,upper}.d_clap` | [0.004922553947683771, -0.004200217650522261, 0.01389654799498572] |
+| tab:w32 LAG s42 gate | FAIL | `data/w29/w29_gate_LAG_s42.json` | `pass ; reasons` | ["noninf_audiobox_cu"] |
+| tab:w32 LAG s43 dm3_c | $+0.75$ $[+0.65, +0.86]$ | `data/w29/w32_gate_LAG_s43.json` | `statistics.{point,lower,upper}.dm3_c` | [0.7519605824165047, 0.6537917926860973, 0.8564839178081601] |
+| tab:w32 LAG s43 dcent_c | $-586$ $[-682, -501]$ | `data/w29/w32_gate_LAG_s43.json` | `statistics.{point,lower,upper}.dcent_c` | [-585.7176806724004, -682.1112075919962, -500.57637541938146] |
+| tab:w32 LAG s43 dm3_x | $+0.58$ $[+0.49, +0.66]$ | `data/w29/w32_gate_LAG_s43.json` | `statistics.{point,lower,upper}.dm3_x` | [0.577407720219344, 0.4920278086634353, 0.6644217413812876] |
+| tab:w32 LAG s43 dcent_x | $-80$ $[-141, -29]$ | `data/w29/w32_gate_LAG_s43.json` | `statistics.{point,lower,upper}.dcent_x` | [-79.86157619358946, -141.09817965683808, -29.14797014006847] |
+| tab:w32 LAG s43 improvement | $0.82$ $[0.72, 0.93]$ | `data/w29/w32_gate_LAG_s43.json` | `statistics.{point,lower,upper}.improvement` | [0.82243309184007, 0.7235021552217803, 0.9264768147844781] |
+| tab:w32 LAG s43 hf_improvement | $0.20$ $[0.01, 0.73]$ | `data/w29/w32_gate_LAG_s43.json` | `statistics.{point,lower,upper}.hf_improvement` | [0.20041344461549992, 0.011576311006820562, 0.7300522939239235] |
+| tab:w32 LAG s43 d_fad | $-0.22$ $[-0.59, +0.15]$ | `data/w29/w32_gate_LAG_s43.json` | `statistics.{point,lower,upper}.d_fad` | [-0.21943113850594997, -0.5914156816909045, 0.14724353394874654] |
+| tab:w32 LAG s43 d_kl_passt | $-0.054$ $[-0.152, +0.027]$ | `data/w29/w32_gate_LAG_s43.json` | `statistics.{point,lower,upper}.d_kl_passt` | [-0.05435151150283983, -0.1524506160380309, 0.027162199128586216] |
+| tab:w32 LAG s43 d_cu | $+0.066$ $[+0.017, +0.118]$ | `data/w29/w32_gate_LAG_s43.json` | `statistics.{point,lower,upper}.d_cu` | [0.06568677425384521, 0.016968714714050294, 0.1179169738292694] |
+| tab:w32 LAG s43 d_pc | $+0.312$ $[+0.249, +0.375]$ | `data/w29/w32_gate_LAG_s43.json` | `statistics.{point,lower,upper}.d_pc` | [0.3123463463783264, 0.24918645453453064, 0.37487851643562314] |
+| tab:w32 LAG s43 d_clap | $+0.003$ $[-0.008, +0.014]$ | `data/w29/w32_gate_LAG_s43.json` | `statistics.{point,lower,upper}.d_clap` | [0.0032527154546799306, -0.007512462906959552, 0.01415916276660029] |
+| tab:w32 LAG s43 gate | PASS | `data/w29/w32_gate_LAG_s43.json` | `pass ; reasons` | [] |
+| tab:w32 LAG s44 dm3_c | $+0.55$ $[+0.48, +0.63]$ | `data/w29/w32_gate_LAG_s44.json` | `statistics.{point,lower,upper}.dm3_c` | [0.5483038167096674, 0.47526462451182305, 0.626633393611759] |
+| tab:w32 LAG s44 dcent_c | $-338$ $[-405, -275]$ | `data/w29/w32_gate_LAG_s44.json` | `statistics.{point,lower,upper}.dcent_c` | [-337.5782511258708, -404.85549351829656, -275.4626768403562] |
+| tab:w32 LAG s44 dm3_x | $+0.23$ $[+0.16, +0.30]$ | `data/w29/w32_gate_LAG_s44.json` | `statistics.{point,lower,upper}.dm3_x` | [0.22595842722803355, 0.1626056862529367, 0.2952116005048156] |
+| tab:w32 LAG s44 dcent_x | $+82$ $[+50, +118]$ | `data/w29/w32_gate_LAG_s44.json` | `statistics.{point,lower,upper}.dcent_x` | [82.46000080416826, 49.970963801600035, 117.90373623717697] |
+| tab:w32 LAG s44 improvement | $1.59$ $[1.31, 2.08]$ | `data/w29/w32_gate_LAG_s44.json` | `statistics.{point,lower,upper}.improvement` | [1.5927364047128547, 1.3051284406398582, 2.0772587869900687] |
+| tab:w32 LAG s44 hf_improvement | $0.64$ $[0.40, 1.50]$ | `data/w29/w32_gate_LAG_s44.json` | `statistics.{point,lower,upper}.hf_improvement` | [0.6351155297073782, 0.39651988104807107, 1.4950661877838374] |
+| tab:w32 LAG s44 d_fad | $-0.67$ $[-0.95, -0.27]$ | `data/w29/w32_gate_LAG_s44.json` | `statistics.{point,lower,upper}.d_fad` | [-0.6653696006960352, -0.9539707314495182, -0.26758581810505455] |
+| tab:w32 LAG s44 d_kl_passt | $-0.004$ $[-0.076, \mathbf{+0.064}]$ | `data/w29/w32_gate_LAG_s44.json` | `statistics.{point,lower,upper}.d_kl_passt` | [-0.003801700213936253, -0.07633531705742885, 0.06410353781132998] |
+| tab:w32 LAG s44 d_cu | $-0.104$ $[\mathbf{-0.165}, -0.043]$ | `data/w29/w32_gate_LAG_s44.json` | `statistics.{point,lower,upper}.d_cu` | [-0.1039593267440796, -0.16463452577590942, -0.043295129060745244] |
+| tab:w32 LAG s44 d_pc | $+0.024$ $[-0.061, +0.110]$ | `data/w29/w32_gate_LAG_s44.json` | `statistics.{point,lower,upper}.d_pc` | [0.023560488224029542, -0.061398964643478396, 0.10967002856731414] |
+| tab:w32 LAG s44 d_clap | $-0.006$ $[-0.018, +0.006]$ | `data/w29/w32_gate_LAG_s44.json` | `statistics.{point,lower,upper}.d_clap` | [-0.005871143328765915, -0.017527645840097597, 0.005877446956584755] |
+| tab:w32 LAG s44 gate | FAIL | `data/w29/w32_gate_LAG_s44.json` | `pass ; reasons` | ["noninf_kl_passt", "noninf_audiobox_cu"] |
+| reading rules R1-R5, LAG | text | `tools/w32_exploratory.py` | `read` | {"R1": true, "R2": true, "R3": true, "R4": {"fad": [], "kl_passt": [44], "audiobox_cu": [42, 44], "audiobox_pc": [], "stops": {}}, "R5": {}, "displacement_wording": [], "no_statistics": [], "sentence": "consistent (name R4 and R5)"} |
+| tab:w32 FOA s42 dm3_c | $+0.61$ $[+0.53, +0.69]$ | `data/w29/w29_gate_FOA_s42.json` | `statistics.{point,lower,upper}.dm3_c` | [0.6072979553043842, 0.528183677812107, 0.68838535680715] |
+| tab:w32 FOA s42 dcent_c | $-470$ $[-550, -403]$ | `data/w29/w29_gate_FOA_s42.json` | `statistics.{point,lower,upper}.dcent_c` | [-470.37219051716727, -550.1638870643493, -403.3132785329319] |
+| tab:w32 FOA s42 dm3_x | $+0.29$ $[+0.23, +0.36]$ | `data/w29/w29_gate_FOA_s42.json` | `statistics.{point,lower,upper}.dm3_x` | [0.29059361727908256, 0.22760119929537176, 0.36006907089613377] |
+| tab:w32 FOA s42 dcent_x | $+204$ $[+170, +239]$ | `data/w29/w29_gate_FOA_s42.json` | `statistics.{point,lower,upper}.dcent_x` | [204.1507539419112, 169.90127891667052, 238.87129952717314] |
+| tab:w32 FOA s42 improvement | $1.91$ $[1.72, 2.17]$ | `data/w29/w29_gate_FOA_s42.json` | `statistics.{point,lower,upper}.improvement` | [1.9070371993233077, 1.7160907245333115, 2.1728408640563304] |
+| tab:w32 FOA s42 hf_improvement | $1.23$ $[0.96, 2.02]$ | `data/w29/w29_gate_FOA_s42.json` | `statistics.{point,lower,upper}.hf_improvement` | [1.2308082562039346, 0.9567625485737853, 2.01891140203849] |
+| tab:w32 FOA s42 d_fad | $-1.22$ $[-1.77, -0.66]$ | `data/w29/w29_gate_FOA_s42.json` | `statistics.{point,lower,upper}.d_fad` | [-1.2200943752701647, -1.7676809674621157, -0.655981733207306] |
+| tab:w32 FOA s42 d_kl_passt | $-0.019$ $[-0.092, \mathbf{+0.051}]$ | `data/w29/w29_gate_FOA_s42.json` | `statistics.{point,lower,upper}.d_kl_passt` | [-0.01935494232995929, -0.09220007274431757, 0.050687525809998565] |
+| tab:w32 FOA s42 d_cu | $-0.077$ $[\mathbf{-0.151}, -0.013]$ | `data/w29/w29_gate_FOA_s42.json` | `statistics.{point,lower,upper}.d_cu` | [-0.07650094985961914, -0.15101639008522033, -0.012550410509109503] |
+| tab:w32 FOA s42 d_pc | $+0.239$ $[+0.146, +0.327]$ | `data/w29/w29_gate_FOA_s42.json` | `statistics.{point,lower,upper}.d_pc` | [0.23870460987091063, 0.14620888006687166, 0.3270659635066986] |
+| tab:w32 FOA s42 d_clap | $+0.002$ $[-0.009, +0.014]$ | `data/w29/w29_gate_FOA_s42.json` | `statistics.{point,lower,upper}.d_clap` | [0.0022883281549794434, -0.0092499194373489, 0.014190541123685226] |
+| tab:w32 FOA s42 gate | FAIL | `data/w29/w29_gate_FOA_s42.json` | `pass ; reasons` | ["stop_centroid_overshoot", "noninf_kl_passt", "noninf_audiobox_cu"] |
+| tab:w32 FOA s43 dm3_c | $+0.75$ $[+0.65, +0.86]$ | `data/w29/w32_gate_FOA_s43.json` | `statistics.{point,lower,upper}.dm3_c` | [0.7519605824165047, 0.6537917926860973, 0.8564839178081601] |
+| tab:w32 FOA s43 dcent_c | $-586$ $[-682, -501]$ | `data/w29/w32_gate_FOA_s43.json` | `statistics.{point,lower,upper}.dcent_c` | [-585.7176806724004, -682.1112075919962, -500.57637541938146] |
+| tab:w32 FOA s43 dm3_x | $+0.34$ $[+0.28, +0.40]$ | `data/w29/w32_gate_FOA_s43.json` | `statistics.{point,lower,upper}.dm3_x` | [0.33977267870679495, 0.27886546910833565, 0.40308646355755623] |
+| tab:w32 FOA s43 dcent_x | $+28$ $[-7, +60]$ | `data/w29/w32_gate_FOA_s43.json` | `statistics.{point,lower,upper}.dcent_x` | [28.249562883636514, -6.532605932207776, 60.19685415597245] |
+| tab:w32 FOA s43 improvement | $1.11$ $[0.98, 1.26]$ | `data/w29/w32_gate_FOA_s43.json` | `statistics.{point,lower,upper}.improvement` | [1.106740693398729, 0.9760147500574861, 1.2575643948445507] |
+| tab:w32 FOA s43 hf_improvement | $0.47$ $[0.18, 1.12]$ | `data/w29/w32_gate_FOA_s43.json` | `statistics.{point,lower,upper}.hf_improvement` | [0.47034101683202434, 0.18493420677164132, 1.1240991486017569] |
+| tab:w32 FOA s43 d_fad | $-1.53$ $[-2.02, -0.86]$ | `data/w29/w32_gate_FOA_s43.json` | `statistics.{point,lower,upper}.d_fad` | [-1.5306851029844246, -2.023263526843837, -0.8555003528026529] |
+| tab:w32 FOA s43 d_kl_passt | $-0.133$ $[-0.238, -0.040]$ | `data/w29/w32_gate_FOA_s43.json` | `statistics.{point,lower,upper}.d_kl_passt` | [-0.1328059158445033, -0.2381402798079539, -0.03997784658039393] |
+| tab:w32 FOA s43 d_cu | $-0.118$ $[\mathbf{-0.205}, -0.034]$ | `data/w29/w32_gate_FOA_s43.json` | `statistics.{point,lower,upper}.d_cu` | [-0.11780288219451904, -0.20504905843734741, -0.03370980191230774] |
+| tab:w32 FOA s43 d_pc | $+0.039$ $[-0.051, +0.125]$ | `data/w29/w32_gate_FOA_s43.json` | `statistics.{point,lower,upper}.d_pc` | [0.03879497766494751, -0.05127389717102051, 0.12466212928295131] |
+| tab:w32 FOA s43 d_clap | $+0.013$ $[+0.000, +0.026]$ | `data/w29/w32_gate_FOA_s43.json` | `statistics.{point,lower,upper}.d_clap` | [0.012542599219743948, 0.00014017749891865578, 0.025908512694136927] |
+| tab:w32 FOA s43 gate | FAIL | `data/w29/w32_gate_FOA_s43.json` | `pass ; reasons` | ["noninf_audiobox_cu"] |
+| tab:w32 FOA s44 dm3_c | $+0.55$ $[+0.48, +0.63]$ | `data/w29/w32_gate_FOA_s44.json` | `statistics.{point,lower,upper}.dm3_c` | [0.5483038167096674, 0.47526462451182305, 0.626633393611759] |
+| tab:w32 FOA s44 dcent_c | $-338$ $[-405, -275]$ | `data/w29/w32_gate_FOA_s44.json` | `statistics.{point,lower,upper}.dcent_c` | [-337.5782511258708, -404.85549351829656, -275.4626768403562] |
+| tab:w32 FOA s44 dm3_x | $+0.30$ $[+0.23, +0.37]$ | `data/w29/w32_gate_FOA_s44.json` | `statistics.{point,lower,upper}.dm3_x` | [0.29961764911189676, 0.2315739389564842, 0.37138285270985216] |
+| tab:w32 FOA s44 dcent_x | $+92$ $[+51, +135]$ | `data/w29/w32_gate_FOA_s44.json` | `statistics.{point,lower,upper}.dcent_x` | [92.35446604927631, 51.398787136454594, 135.00040635236405] |
+| tab:w32 FOA s44 improvement | $1.50$ $[1.24, 1.87]$ | `data/w29/w32_gate_FOA_s44.json` | `statistics.{point,lower,upper}.improvement` | [1.5006535727818757, 1.2393741769254776, 1.8722441522517241] |
+| tab:w32 FOA s44 hf_improvement | $0.18$ $[-0.23, 1.67]$ | `data/w29/w32_gate_FOA_s44.json` | `statistics.{point,lower,upper}.hf_improvement` | [0.18366986206992553, -0.2335242412027248, 1.66602879255155] |
+| tab:w32 FOA s44 d_fad | $-0.26$ $[-0.58, +0.19]$ | `data/w29/w32_gate_FOA_s44.json` | `statistics.{point,lower,upper}.d_fad` | [-0.2566041652096729, -0.5783323203009918, 0.18671291715755886] |
+| tab:w32 FOA s44 d_kl_passt | $+0.050$ $[-0.024, \mathbf{+0.128}]$ | `data/w29/w32_gate_FOA_s44.json` | `statistics.{point,lower,upper}.d_kl_passt` | [0.0498580474624321, -0.023612441851677404, 0.12818079354309156] |
+| tab:w32 FOA s44 d_cu | $-0.028$ $[-0.083, +0.032]$ | `data/w29/w32_gate_FOA_s44.json` | `statistics.{point,lower,upper}.d_cu` | [-0.028095574378967286, -0.08270333552360536, 0.031703521728515614] |
+| tab:w32 FOA s44 d_pc | $+0.095$ $[+0.012, +0.182]$ | `data/w29/w32_gate_FOA_s44.json` | `statistics.{point,lower,upper}.d_pc` | [0.09502545595169068, 0.012194000601768494, 0.1822476600408554] |
+| tab:w32 FOA s44 d_clap | $-0.011$ $[-0.023, +0.001]$ | `data/w29/w32_gate_FOA_s44.json` | `statistics.{point,lower,upper}.d_clap` | [-0.010782232786011346, -0.022688174743960052, 0.0013280371950060998] |
+| tab:w32 FOA s44 gate | FAIL | `data/w29/w32_gate_FOA_s44.json` | `pass ; reasons` | ["noninf_kl_passt"] |
+| reading rules R1-R5, FOA | text | `tools/w32_exploratory.py` | `read` | {"R1": true, "R2": true, "R3": true, "R4": {"fad": [], "kl_passt": [42, 44], "audiobox_cu": [42, 43], "audiobox_pc": [], "stops": {"42": ["stop_centroid_overshoot"]}}, "R5": {"42": ["lufs", "fade5"], "43": ["lufs", "crest_db", "fade5"]}, "displacement_wording": [42, 43], "no_statistics": [], "sentence": "consistent (name R4 and R5)"} |
+| share of control M3 gain, six runs | 41--77 % | `data/w29/{w29,w32}_gate_*.json` | `dm3_x / dm3_c` | [0.6101889902835855, 0.7678696646089923, 0.41210442156684984, 0.47850254515254204, 0.45184905519236074, 0.5464445805062623] |
+| pilot gates passed | 1/6 | `data/w29/{w29,w32}_gate_*.json` | `pass` | 1 |
+| CU or KL-PaSST not non-inferior | 5/6 | `data/w29/{w29,w32}_gate_*.json` | `statistics.noninf` | 5 |
+| failed checks by seed | text | `data/w29/{w29,w32}_gate_*.json` | `statistics.noninf ; statistics.stops` | {"LAG": {"fad": [], "kl_passt": [44], "audiobox_cu": [42, 44], "audiobox_pc": [], "stops": {}}, "FOA": {"fad": [], "kl_passt": [42, 44], "audiobox_cu": [42, 43], "audiobox_pc": [], "stops": {"42": ["stop_centroid_overshoot"]}}} |
+| displacement by seed | text | `data/w29/{w29,w32}_gate_*.json` | `statistics.h_disp` | {"LAG": {}, "FOA": {"42": ["lufs", "fade5"], "43": ["lufs", "crest_db", "fade5"]}} |
+| FAD below control | 6/6 points, 4/6 upper bounds | `data/w29/{w29,w32}_gate_*.json` | `statistics.{point,upper}.d_fad` | [-0.28277394530038286, 0.14724353394874654, -0.26758581810505455, -0.655981733207306, -0.8555003528026529, 0.18671291715755886] |
+| centroid above Base | LAG s44, FOA s42, FOA s44 | `data/w29/{w29,w32}_gate_*.json` | `statistics.lower.dcent_x` | [-67.39763491563006, -141.09817965683808, 49.970963801600035, 169.90127891667052, -6.532605932207776, 51.398787136454594] |
+| CE below control | 5/6 | `data/w29/{w29,w32}_gate_*.json` | `statistics.upper.d_ce` | [-0.09666704058647156, 0.07623292446136473, -0.1543273868560791, -0.11315124225616456, -0.1214520025253296, -0.09006786596775054] |
+| FOA s42 overshoot | 1.91 ; 1.12 | `data/w29/{w29,w32}_gate_*.json` | `improvement ; cent_ratio_xb` | [1.9070371993233077, 1.1164938509212783] |
+| HF slope improvement, weakest runs | LAG s43 ; FOA s44 | `data/w29/{w29,w32}_gate_*.json` | `statistics.{point,lower,upper}.hf_improvement` | [[0.20041344461549992, 0.011576311006820562, 0.7300522939239235], [0.18366986206992553, -0.2335242412027248, 1.66602879255155]] |
 
 ## Permuted-reward control, D100, seeds 42-44 (Table tab:shuffle and text; preregistered label REWARD)
 

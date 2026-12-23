@@ -150,8 +150,6 @@ for args in (("M3 vs Base", "dm3_x", "+.3f"), ("centroid vs Base", "dcent_x", "+
 s = {a: G[a]["statistics"] for a in G}
 v = [s[a]["point"]["dm3_c"] for a in G]; assert v[0] == v[1]; add("control M3", f"${v[0]:+.3f}$", gf, "statistics.point.dm3_c", v[0], [f"control ${v[0]:+.3f}$", f"gains ${v[0]:+.2f}$ M3"])
 v = [s[a]["point"]["dcent_c"] for a in G]; assert v[0] == v[1]; add("control centroid", f"${v[0]:+.0f}$", gf, "statistics.point.dcent_c", v[0], [f"control ${v[0]:+.0f}$", f"darkens by {-v[0]:.0f}"])
-v = [s[a]["point"]["dm3_x"] / s[a]["point"]["dm3_c"] for a in G]; add("share of control M3 gain", f"{100*v[0]:.0f} % / {100*v[1]:.0f} %", gf, "dm3_x / dm3_c", v,
-    [rf"{100*v[0]:.0f}\,\% and {100*v[1]:.0f}\,\% of the control", rf"{100*v[1]:.0f}--{100*v[0]:.0f}\,\% of the control's M3 gain"])
 v = [(G[a]["secondary"]["pilot_a_design"]["fad_x"], G[a]["secondary"]["pilot_a_design"]["fad_c_matched"]) for a in G]
 add("FAD at matched M3 (control)", " / ".join(f"{x:.2f} ({c:.2f})" for x, c in v), gf, "secondary.pilot_a_design.fad_x, .fad_c_matched", v, [" & ".join(f"{x:.2f} ({c:.2f})" for x, c in v), " and ".join(f"{x:.2f} vs {c:.2f}" for x, c in v)])
 v = [s[a]["point"]["cent_ratio_xb"] for a in G]; add("centroid / Base", f"{v[0]:.2f} / {v[1]:.2f}", gf, "statistics.point.cent_ratio_xb", v, [rf"{v[0]:.2f} & \textbf{{{v[1]:.2f}}}"]); assert v[0] < 1.10 < v[1]
@@ -159,6 +157,43 @@ assert all(s[a]["primary_pass"] and not G[a]["pass"] and s[a]["n_flags"] == 0 fo
 assert {a: sorted(k for k, x in s[a]["noninf"].items() if not x) for a in G} == {"LAG": ["cu"], "FOA": ["cu", "kl"]} or {a: sum(not x for x in s[a]["noninf"].values()) for a in G} == {"LAG": 1, "FOA": 2}
 moved = {a: sorted(k for k, x in s[a]["h_disp"].items() if x["supported"]) for a in G}; assert moved == {"LAG": [], "FOA": ["fade5", "lufs"]} and [s[a]["h_disp_supported"] for a in G] == [False, True]
 rows.append(f"| gate, reasons, displacement | text and table | `{gf}` | `pass ; reasons ; statistics.h_disp` | {json.dumps({a: [G[a]['pass'], G[a]['reasons'], moved[a]] for a in G})} |")
+
+if (I / "data/w29/w32_gate_LAG_s43.json").exists():  # exploratory seeds 43 / 44 (wave 32); rules in tools/w32_exploratory.py
+    import importlib.util
+    sp = importlib.util.spec_from_file_location("w32", I / "tools/w32_exploratory.py"); W = importlib.util.module_from_spec(sp); sp.loader.exec_module(W)
+    head("Pilots with exploratory seeds 43 and 44, D100 (`W32_GATE_{LAG,FOA}_s{43,44}`; Table tab:w32)")
+    for ln in W.table().splitlines():
+        if ln.endswith("\\\\") and ln not in tex: missing.append(("tab:w32", ln[:80]))
+    RD = {}
+    for a in ("LAG", "FOA"):
+        r, v = W.read(a)
+        for z in W.SEEDS:
+            f = f"data/w29/{'w29' if z == 42 else 'w32'}_gate_{a}_s{z}.json"
+            for lab, k, fm, chk in W.ROWS:
+                rows.append(f"| tab:w32 {a} s{z} {k} | {W.cell(r[z], k, fm, chk)} | `{f}` | `statistics.{{point,lower,upper}}.{k}` | {json.dumps([d[k] for d in r[z]['stats']] if r[z]['stats'] else None)} |")
+            rows.append(f"| tab:w32 {a} s{z} gate | {'PASS' if r[z]['pass'] else 'FAIL'} | `{f}` | `pass ; reasons` | {json.dumps(r[z]['reasons'])} |")
+        RD[a] = (r, v)
+        rows.append(f"| reading rules R1-R5, {a} | text | `tools/w32_exploratory.py` | `read` | {json.dumps(v)} |")
+    pt = {(a, z): RD[a][0][z]["stats"] for a in RD for z in W.SEEDS}; wf = "data/w29/{w29,w32}_gate_*.json"
+    v = [x[0]["dm3_x"] / x[0]["dm3_c"] for x in pt.values()]
+    add("share of control M3 gain, six runs", f"{100*min(v):.0f}--{100*max(v):.0f} %", wf, "dm3_x / dm3_c", v, [rf"{100*min(v):.0f}--{100*max(v):.0f}\,\% of the control's gain", rf"{100*min(v):.0f}--{100*max(v):.0f}\,\% of the control's M3 gain"])
+    assert all(RD[a][1][k] for a in RD for k in ("R1", "R2", "R3"))
+    n = sum(RD[a][0][z]["pass"] for a, z in pt); assert n == 1 and RD["LAG"][0][43]["pass"]; add("pilot gates passed", "1/6", wf, "pass", n, ["only one of six gates passed"])
+    assert sum(any(k in RD[a][0][z]["failed"] for k in ("audiobox_cu", "kl_passt")) for a, z in pt) == 5; add("CU or KL-PaSST not non-inferior", "5/6", wf, "statistics.noninf", 5, ["Audiobox CU or KL-PaSST in five of six runs"])
+    f4 = {a: RD[a][1]["R4"] for a in RD}; assert (f4["LAG"]["audiobox_cu"], f4["LAG"]["kl_passt"], f4["FOA"]["kl_passt"], f4["FOA"]["audiobox_cu"]) == ([42, 44], [44], [42, 44], [42, 43])
+    assert not any(f4[a][k] for a in f4 for k in ("fad", "audiobox_pc")) and not f4["LAG"]["stops"] and f4["FOA"]["stops"] == {42: ["stop_centroid_overshoot"]}
+    add("failed checks by seed", "text", wf, "statistics.noninf ; statistics.stops", f4, ["The constraint fails Audiobox CU at seeds 42 and 44 and KL-PaSST at 44; orthogonalization fails KL-PaSST at 42 and 44, CU at 42 and 43, and overshoots at 42"])
+    assert RD["LAG"][1]["R5"] == {} and {z: sorted(x) for z, x in RD["FOA"][1]["R5"].items()} == {42: ["fade5", "lufs"], 43: ["crest_db", "fade5", "lufs"]}
+    add("displacement by seed", "text", wf, "statistics.h_disp", {a: RD[a][1]["R5"] for a in RD}, ["at seeds 42 and 43 (at 43 also crest)", "at seeds 42 (loudness, fade) and 43 (loudness, crest, fade)"])
+    assert [z for z in W.SEEDS if RD["LAG"][0][z]["disp"]] == [43, 44] and all(RD["LAG"][0][z]["disp"] == ["fade5"] for z in (43, 44))
+    assert all(x[0]["d_fad"] < 0 for x in pt.values()); u = [k for k, x in pt.items() if x[2]["d_fad"] < 0]; assert len(u) == 4; add("FAD below control", "6/6 points, 4/6 upper bounds", wf, "statistics.{point,upper}.d_fad", [x[2]["d_fad"] for x in pt.values()], ["with an upper bound below zero in four"])
+    b = {k for k, x in pt.items() if x[1]["dcent_x"] > 0}; assert b == {("LAG", 44), ("FOA", 42), ("FOA", 44)}; add("centroid above Base", "LAG s44, FOA s42, FOA s44", wf, "statistics.lower.dcent_x", [x[1]["dcent_x"] for x in pt.values()], ["at seed 44 for both variants"])
+    b = [k for k, x in pt.items() if x[2]["d_ce"] < 0]; assert len(b) == 5; pq = [x[0]["d_pq"] for x in pt.values()]; assert min(pq) < 0 < max(pq); add("CE below control", "5/6", wf, "statistics.upper.d_ce", [x[2]["d_ce"] for x in pt.values()], ["CE is below the control's in five of six runs"])
+    x = pt["FOA", 42][0]; add("FOA s42 overshoot", f"{x['improvement']:.2f} ; {x['cent_ratio_xb']:.2f}", wf, "improvement ; cent_ratio_xb", [x["improvement"], x["cent_ratio_xb"]], [f"({x['improvement']:.2f} of the darkening removed, centroid {x['cent_ratio_xb']:.2f} times Base)", f"({x['improvement']:.2f} of the darkening removed, {x['cent_ratio_xb']:.2f} times Base)"])
+    hf = {k: [d["hf_improvement"] for d in x] for k, x in pt.items()}; assert hf["LAG", 43][1] > 0 > hf["FOA", 44][1] and all(x[1] > 0 for k, x in hf.items() if k != ("FOA", 44))
+    add("HF slope improvement, weakest runs", "LAG s43 ; FOA s44", wf, "statistics.{point,lower,upper}.hf_improvement", [hf["LAG", 43], hf["FOA", 44]], [f"{hf['LAG', 43][0]:.2f} for the constraint at seed 43 and {hf['FOA', 44][0]:.2f}, with an interval that includes zero, for orthogonalization at seed 44"])
+    assert not any(RD[a][0][z]["flags"] for a, z in pt)
+    assert all(RD[a][0][z]["diversity"] == "vggish_mean_fallback" for a, z in pt)
 
 head("Permuted-reward control, D100, seeds 42-44 (Table tab:shuffle and text; preregistered label REWARD)")
 sf = "data/shuffle/shuffle_result.json"; H = J(sf); assert H["label"] == "REWARD" and not H["missing"]

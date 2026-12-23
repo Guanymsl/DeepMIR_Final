@@ -537,6 +537,33 @@ Phase 2 已完成 item 實耗(STATUS started→updated 加總，12/20 18:40):35.
 - **Placement:** seed 43 on ws2 (lane 1), seed 44 on ws3 (lane 2) with its own Base evaluation. 19 items, priorities 971 to 980, below every SFT, v1 and MATRIX item. ws4 and the 5090 order are unchanged.
 - **Deployment:** 12:16:24Z, bundle `expr4_w32_v1` (manifest 3c4edd5e, 1050 files), plan 166cfb0a, 700 existing items unchanged. Independent review: ADOPT (`expr4/phase3/reviews/wave32/`). The bundle holds the versions from before the review of the amendment and of four test files; no run executes or hashes them. Rollback: `<CTRL>/after10/rollback-phase24-32-20261223T121624Z.sh`.
 - **Started:** `W32_BASEF_s43` (ws2) and `W32_EV_BASE_ws3` (ws3) at about 12:17Z; at 12:21Z both cards used about 7.3 GB.
-- **When done:** read `W32_GATE_{LAG,FOA}_{s43,s44}` by rules R1 to R5 of the amendment, then replace `\pending{exploratory seeds 43, 44}` in the report. The runs need no Claude session; the report text does.
+- **Finished** at 15:31Z; results and wording are in section 32.
 
 **Report:** control paragraph, appendix table and further details added; the FOA pilot now carries the required wording "spectral improvement by displacement". Main text and references still end on page 6. `tools/make_numbers_source.py` checks the new numbers.
+
+**REG and Rubric full pilot (21 items, lane 0, priorities 930 to 963): no hold, on purpose.** The project owner postponed them on 2026-12-22 at 03:17Z (hold, wave 27h) and at 04:24Z asked for the lab GPUs not to sit idle; reviewed waves 27r and 27b released the holds and kept the lowest priorities. Later instructions of the same day kept the schedule and counted on the REG results. They therefore start by themselves on the 5090 once every higher-priority lane-0 item is done or waiting (expected on the morning of 12/25). They are not needed for the report.
+
+## 32. 2026-12-23 15:40Z (23:40 Taiwan): LAG/FOA seeds 43 and 44 read; three mechanism experiments approved (wave 33)
+
+**LAG and FOA, seeds 43 and 44 (wave 32), finished.** Data: `notes/final_report_20261229/ismir/data/w29/w32_gate_*.json`. Verdicts by the fixed rules: `tools/w32_exploratory.py` (same folder tree).
+
+| Gate | s42 (preregistered) | s43 (exploratory) | s44 (exploratory) |
+|---|---|---|---|
+| LAG | FAIL: Audiobox CU | PASS | FAIL: KL-PaSST, Audiobox CU |
+| FOA | FAIL: overshoot, KL-PaSST, Audiobox CU | FAIL: Audiobox CU | FAIL: KL-PaSST |
+
+- R1, R2 and R3 are met for both pilots: at every seed the darkening is reduced and M3 still rises (41 to 77 % of the control's gain).
+- Allowed sentence: "in an exploratory three-seed check, both reduced the darkening while M3 still rose", always with the failed checks, the seed-42 overshoot of FOA (centroid 1.12 times Base) and displacement (supported for FOA at s42 and s43, not for LAG).
+- Not allowed: "replicated", "solves", "no quality loss", any claim that one pilot is better than the other, any p-value over three seeds. Closed: no further seeds, arms, metrics or test100 runs.
+- The report text, the appendix table (label `tab:w32`) and the number checks are updated; main text and references end on page 6.
+
+**Wave 33, approved by the project owner on 2026-12-23 at about 15:11Z. Scope is exactly this:**
+
+- **G2** (no training): decode with the LoRA switched on only in part of the noise range, 8 conditions, three finished checkpoints, D100.
+- **E1** (seed 42 only): NFT with the update restricted to low or high noise. It runs only if G2 meets the condition fixed in the specification.
+- **E2b** (seeds 42, 43, 44): the wave 29 control recipe with the reward head M3 replaced by M0. It is deployed only after the prediction file is timestamped.
+- ws2 and ws3 only, lowest priority, independent review before deployment. Not needed for the 12/29 report.
+- **Not approved:** E1 at seeds 43 and 44, a second reward head for E2b, E2c, G1, the 5090, ws4, test100, and downloading the official TuneJury checkpoint.
+- The specification (`GPU_SPEC.md`) and the analysis scripts belong to the reward-hacking conversation. Version 2.2 is being frozen: it changes decision rules only, not the G2 conditions, checkpoints or clip count. The E1 go/no-go rule will come as a numpy-only `g2_analyze.py` with a pinned sha256; do not freeze the older rule in `ext/w33.py`.
+- Deploy in three parts, each with its own independent review: 33a = G2; 33c = the E1 gate and E1 (after `g2_analyze.py` is frozen); 33b = E2b (after the prediction file is timestamped).
+- The code is on branch `codex/w33-mechanism` (being written and tested; nothing of wave 33 is deployed at the time of this entry). Deployment status goes below this line.
