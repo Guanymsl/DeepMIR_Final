@@ -1,0 +1,26 @@
+# wave 33a (phase3/docs/W33_MECHANISM_PREREG.md); noise-level gating without training, lane 1, position 1 of 5
+id: W33_CHECK
+type: w33_checks
+question: 'W33 S0-S7: the gate and the LoRA scaling behave as specified on the real model (no hook = full, cache
+  rebuilt every step, gated steps equal the Base decoder, scales restored); everything else in wave 33 needs its
+  PASS'
+gpu_contains: '5070'
+dev_n: 100
+checkpoint: ext:W29_CTL_s42:r200
+prompts: 10
+s6_steps:
+- 20
+- 30
+s6_tol: 0.01
+expected:
+  clips: 152
+minutes_estimate: 8
+controller:
+  lane: 1
+  priority: 981
+  minutes: 60
+  mem_gb: 16
+  cpus: 8
+  after:
+  - X00_devset
+  ws2_shared_clap: true

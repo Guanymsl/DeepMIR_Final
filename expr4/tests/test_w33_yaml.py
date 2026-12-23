@@ -1,0 +1,93 @@
+"""Wave 33a (phase3/docs/W33_MECHANISM_PREREG.md): the five G2 YAMLs are exactly the approved items. CPU only."""
+import json
+import re
+from pathlib import Path
+
+import pytest
+import yaml
+
+import trainer_fakes as TF
+
+if not TF.setup():
+    pytest.skip("GCCA project (gcca_experiment) not found; set GCCA_ROOT", allow_module_level=True)
+
+import common as C  # noqa: E402,F401
+
+from ext import run_ext as R  # noqa: E402
+from ext import w33 as W  # noqa: E402
+
+EXP = Path(__file__).resolve().parent.parent / "ext" / "experiments"
+HEADER = "# wave 33a (phase3/docs/W33_MECHANISM_PREREG.md)"
+CKPT = {"W33_G2_CTL_s42": ("ctl_s42", "ext:W29_CTL_s42:r200", 1), "W33_G2_WEAK_s43": ("weak_s43", "ext:P2_Q4_high_weak_s43_u200:r200", 2),
+        "W33_G2_WEAK_s44": ("weak_s44", "ext:P2_Q4_high_weak_s44_u200:r200", 1)}
+NEW = ["W33_CHECK", *CKPT, "W33_G2_MAP"]
+CONDS = ["full", "low04", "low06", "low08", "high06", "scale050", "scale075", "scale025"]
+FORBIDDEN = ("bach" + "elor1", "icc" + "id", "/shared/", "/home/", "c:" + "/users", "app" + "data")   # split on purpose
+load = R.load_experiment
+
+
+def test_the_items_are_exactly_the_approved_ones():
+    assert sorted(p.stem for p in EXP.glob("W33_*.yaml") if p.read_text(encoding="utf-8").startswith(HEADER)) == sorted(NEW)
+    order = json.loads((EXP / "ORDER.json").read_text(encoding="utf-8"))
+    old = {p.stem for p in EXP.glob("*.yaml")} | {x["exp_prefix"] for x in order["items"]}
+    for i in NEW:
+        e = load(i)
+        assert e["id"] == i and re.fullmatch(r"[A-Za-z0-9_]+", i) and len(i) <= 48
+        assert not [o for o in old - {i} if o.startswith(i) or i.startswith(o)], i
+        txt = (EXP / f"{i}.yaml").read_text(encoding="utf-8")
+        assert not any(w in txt.lower() for w in FORBIDDEN), i
+        assert "TEST" not in i and "test_refs_dir" not in e and "test100" not in txt and "overrides" not in e   # D100, no training
+        R.handler(e["type"])
+        assert R.optional_code(e) == [] and R.p3_gen_models(e) == []
+
+
+@pytest.mark.parametrize("i", CKPT)
+def test_g2_items(i):
+    e, (_, ck, lane) = load(i), CKPT[i]
+    assert e["type"] == "w33_eval" and e["dev_n"] == 100 and e["k"] == [0] and e["gpu_contains"] == "5070"
+    arms = W._arms(e)
+    assert [a["condition"] for a in arms] == ["base", *CONDS] == [a["name"] for a in arms]
+    assert [a["model"] for a in arms] == ["base"] + [ck] * 8
+    assert e["expected"] == {"clips": 900} and e.get("score", True) is True
+    s4 = e["s4"]
+    assert ck in s4["select"].values()
+    if i == "W33_G2_CTL_s42":                                                    # evaluated on the same card type before
+        assert s4["mode"] == "same_card" and s4["tol"] == 0.001 and s4["file"] == "W29_EV_CTL_s42/per_clip.csv" and lane == 1
+    else:                                                                        # trained and evaluated on the 5090
+        assert s4["mode"] == "same_sign" and s4["file"] == ck.split(":")[1] + "/run/evd/per_clip.csv"
+        assert s4["base_file"] == "X01_cfg_1v7/per_clip.csv"
+        assert s4["base_select"] == {"block": "main", "model": "base", "cfg_scale": "1", "steps": "50"}
+
+
+def test_check_and_map_items():
+    c, m = load("W33_CHECK"), load("W33_G2_MAP")
+    assert c["type"] == "w33_checks" and c["checkpoint"] == CKPT["W33_G2_CTL_s42"][1] and c["prompts"] == 10
+    assert c["s6_steps"] == [20, 30] and c["s6_tol"] == 0.01 and c["expected"] == {"clips": 152}
+    assert m["type"] == "w33_map" and m["items"] == {n: i for i, (n, _, _) in CKPT.items()}
+    assert sorted(m["conditions"]) == sorted(CONDS) and m["expected"] == {"folders": 27}
+
+
+def test_controller_settings_and_dependencies():
+    ctl = {i: load(i)["controller"] for i in NEW}
+    assert sorted(ctl, key=lambda i: ctl[i]["priority"]) == NEW and [ctl[i]["priority"] for i in NEW] == [981, 982, 983, 984, 985]
+    for i, c in ctl.items():
+        lane = CKPT[i][2] if i in CKPT else 1
+        need = [] if i == "W33_CHECK" else ["W33_CHECK"] if i in CKPT else list(CKPT)
+        assert c["lane"] == lane and c["ws2_shared_clap"] is True and c["mem_gb"] <= 16 and "after_ended" not in c, i
+        assert c["after"] == ["X00_devset"] + (["W30I_WS3_SMOKE"] if lane == 2 else []) + need, i
+        assert load(i).get("requires_pass", []) == need, i
+        assert c["minutes"] >= 2 * load(i)["minutes_estimate"], i
+
+
+def test_nothing_else_depends_on_wave_33():
+    for p in EXP.glob("*.yaml"):
+        if not p.stem.startswith("W33_"):
+            c = (yaml.safe_load(p.read_text(encoding="utf-8")) or {}).get("controller") or {}
+            assert not [x for x in list(c.get("after") or []) + list(c.get("after_ended") or []) if x.startswith("W33_")], p.stem
+
+
+def test_the_document_states_the_limits():
+    t = " ".join((EXP.parent.parent / "phase3" / "docs" / "W33_MECHANISM_PREREG.md").read_text(encoding="utf-8").split())
+    for w in ("exploratory development-set runs", "**No test100 evaluation**", "No 5090 and no ws4 job", "all other items need its PASS",
+              "may be rerun **once**", "5 items", "must be written down before any G2 metric is read"):
+        assert w in t, w

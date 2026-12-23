@@ -1,0 +1,37 @@
+# wave 33a (phase3/docs/W33_MECHANISM_PREREG.md); noise-level gating without training, lane 1, position 5 of 5
+id: W33_G2_MAP
+type: w33_map
+question: 'W33 G2: table (checkpoint, condition) -> evaluation folder with the sha256 of every file, read by the
+  analysis'
+items:
+  weak_s43: W33_G2_WEAK_s43
+  weak_s44: W33_G2_WEAK_s44
+  ctl_s42: W33_G2_CTL_s42
+conditions:
+- full
+- low04
+- low06
+- low08
+- high06
+- scale050
+- scale075
+- scale025
+expected:
+  folders: 27
+minutes_estimate: 2
+requires_pass:
+- W33_G2_CTL_s42
+- W33_G2_WEAK_s43
+- W33_G2_WEAK_s44
+controller:
+  lane: 1
+  priority: 985
+  minutes: 20
+  mem_gb: 8
+  cpus: 4
+  after:
+  - X00_devset
+  - W33_G2_CTL_s42
+  - W33_G2_WEAK_s43
+  - W33_G2_WEAK_s44
+  ws2_shared_clap: true

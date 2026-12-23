@@ -1,0 +1,64 @@
+# wave 33a (phase3/docs/W33_MECHANISM_PREREG.md); noise-level gating without training, lane 2, position 3 of 5
+id: W33_G2_WEAK_s43
+type: w33_eval
+question: 'W33 G2: which noise levels of the LoRA of P2_Q4_high_weak_s43_u200 produce its M3 gain and its spectral
+  damage (Base + 8 conditions, D100, k = 0, CFG 1, 50 steps; no training)'
+gpu_contains: '5070'
+dev_n: 100
+k:
+- 0
+arms:
+- name: base
+  checkpoint: base
+  condition: base
+- name: full
+  checkpoint: ext:P2_Q4_high_weak_s43_u200:r200
+  condition: full
+- name: low04
+  checkpoint: ext:P2_Q4_high_weak_s43_u200:r200
+  condition: low04
+- name: low06
+  checkpoint: ext:P2_Q4_high_weak_s43_u200:r200
+  condition: low06
+- name: low08
+  checkpoint: ext:P2_Q4_high_weak_s43_u200:r200
+  condition: low08
+- name: high06
+  checkpoint: ext:P2_Q4_high_weak_s43_u200:r200
+  condition: high06
+- name: scale050
+  checkpoint: ext:P2_Q4_high_weak_s43_u200:r200
+  condition: scale050
+- name: scale075
+  checkpoint: ext:P2_Q4_high_weak_s43_u200:r200
+  condition: scale075
+- name: scale025
+  checkpoint: ext:P2_Q4_high_weak_s43_u200:r200
+  condition: scale025
+s4:
+  file: P2_Q4_high_weak_s43_u200/run/evd/per_clip.csv
+  select:
+    model: ext:P2_Q4_high_weak_s43_u200:r200
+  mode: same_sign
+  base_file: X01_cfg_1v7/per_clip.csv
+  base_select:
+    block: main
+    model: base
+    cfg_scale: '1'
+    steps: '50'
+expected:
+  clips: 900
+minutes_estimate: 32
+requires_pass:
+- W33_CHECK
+controller:
+  lane: 2
+  priority: 983
+  minutes: 90
+  mem_gb: 16
+  cpus: 8
+  after:
+  - X00_devset
+  - W30I_WS3_SMOKE
+  - W33_CHECK
+  ws2_shared_clap: true

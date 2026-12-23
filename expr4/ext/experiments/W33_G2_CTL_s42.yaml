@@ -1,0 +1,59 @@
+# wave 33a (phase3/docs/W33_MECHANISM_PREREG.md); noise-level gating without training, lane 1, position 2 of 5
+id: W33_G2_CTL_s42
+type: w33_eval
+question: 'W33 G2: which noise levels of the LoRA of W29_CTL_s42 produce its M3 gain and its spectral damage (Base
+  + 8 conditions, D100, k = 0, CFG 1, 50 steps; no training)'
+gpu_contains: '5070'
+dev_n: 100
+k:
+- 0
+arms:
+- name: base
+  checkpoint: base
+  condition: base
+- name: full
+  checkpoint: ext:W29_CTL_s42:r200
+  condition: full
+- name: low04
+  checkpoint: ext:W29_CTL_s42:r200
+  condition: low04
+- name: low06
+  checkpoint: ext:W29_CTL_s42:r200
+  condition: low06
+- name: low08
+  checkpoint: ext:W29_CTL_s42:r200
+  condition: low08
+- name: high06
+  checkpoint: ext:W29_CTL_s42:r200
+  condition: high06
+- name: scale050
+  checkpoint: ext:W29_CTL_s42:r200
+  condition: scale050
+- name: scale075
+  checkpoint: ext:W29_CTL_s42:r200
+  condition: scale075
+- name: scale025
+  checkpoint: ext:W29_CTL_s42:r200
+  condition: scale025
+s4:
+  file: W29_EV_CTL_s42/per_clip.csv
+  select:
+    block: w29
+    model: ext:W29_CTL_s42:r200
+  mode: same_card
+  tol: 0.001
+expected:
+  clips: 900
+minutes_estimate: 32
+requires_pass:
+- W33_CHECK
+controller:
+  lane: 1
+  priority: 982
+  minutes: 90
+  mem_gb: 16
+  cpus: 8
+  after:
+  - X00_devset
+  - W33_CHECK
+  ws2_shared_clap: true
