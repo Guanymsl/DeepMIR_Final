@@ -217,3 +217,14 @@ def test_label_table():
     assert A.label(yes, yes, weak) == "BOTH"
     assert A.label(weak, yes, yes) == "REWARD + M3_ROSE"
     assert A.label({**yes, 43: None}, yes, weak) == "UNRESOLVED"
+
+
+def test_analysis_amendment_1():
+    from ext.analysis import p2x_shuffle_control as A
+    c = A.round_correlations([{"shuf_corr": "0.5"}, {"shuf_corr": ""}, {"shuf_corr": "-1.0"}])
+    assert c[0] == 0.5 and np.isnan(c[1]) and c[2] == -1.0
+    inf = {"inf_s42": 1.4, "inf_s43": 1.8, "inf_s44": 1.4}
+    full = A.update_size({**inf, "shuf_s42": 1.4, "shuf_s43": 1.8, "shuf_s44": 1.4})
+    assert not full["open"] and full["ratio"][43] == 1.0
+    assert A.update_size({**inf, "shuf_s42": 1.4, "shuf_s43": 0.9, "shuf_s44": 1.4})["open"]
+    assert A.update_size({**inf, "shuf_s42": 1.4, "shuf_s43": 1.8})["open"]

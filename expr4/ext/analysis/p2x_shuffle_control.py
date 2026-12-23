@@ -25,6 +25,7 @@ INFORMATIVE, SHUFFLED = "P2_RSF_base_s{}", "SHUF_NFT_s{}"
 ROUND = 125
 AUDIO = ("lufs", "crest_db", "fade5")                       # descriptive, from the wav files (ext/w29.clip_features)
 N_BOOT, N_FAD, RNG = 4000, 1000, 42
+SIZE_RATIO = 0.9                                              # preregistration, amendment 1
 
 
 def label(t: dict, r: dict, m3: dict) -> str:
@@ -90,6 +91,17 @@ def displacement(root: Path, item: str) -> float:
     return RG.effective_displacement(sd["lora"], a / r)
 
 
+def round_correlations(log: list[dict]) -> np.ndarray:
+    """shuf_corr per round; an empty cell (four equal rewards) is undefined, not an error."""
+    return np.array([float(x["shuf_corr"] or "nan") for x in log])
+
+
+def update_size(d: dict) -> dict:
+    """Amendment 1: D(shuffled) / D(informative) per seed, and whether the update-size explanation stays open."""
+    ratio = {s: d[f"shuf_s{s}"] / d[f"inf_s{s}"] if f"shuf_s{s}" in d else None for s in SEEDS}
+    return {"ratio": ratio, "open": any(x is None or x < SIZE_RATIO for x in ratio.values())}
+
+
 def analyse(root: Path, reference: Path, audio: bool = True) -> dict:
     import common as C
     from ext import phase2_quality_gate as G
@@ -129,6 +141,7 @@ def analyse(root: Path, reference: Path, audio: bool = True) -> dict:
            "informative_minus_base": {s: diff(f"inf_s{s}", "base") for s in SEEDS}}
     if audio:
         out["displacement"] = {k: displacement(root, names[k]) for k in arms if k != "base"}
+        out["update_size"] = update_size(out["displacement"])
     pick = lambda d, m: {s: (d[s] or {}).get(m) for s in SEEDS}
     t, r = pick(out["T_shuffled_minus_base"], "fad"), pick(out["R_informative_minus_shuffled"], "fad")
     out["label"] = label(t, r, pick(out["T_shuffled_minus_base"], "m3"))
@@ -138,7 +151,7 @@ def analyse(root: Path, reference: Path, audio: bool = True) -> dict:
     for s in SEEDS:
         if f"shuf_s{s}" in arms:
             log = C.read_csv(root / "ext" / SHUFFLED.format(s) / "run" / "training_log.csv")
-            c = np.array([float(x["shuf_corr"]) for x in log])
+            c = round_correlations(log)
             out["realised_correlation"][s] = {"mean": float(np.nanmean(c)), "rounds": len(c),
                                               "undefined": int(np.isnan(c).sum())}
     return out

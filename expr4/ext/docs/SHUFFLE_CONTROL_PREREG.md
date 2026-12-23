@@ -73,3 +73,16 @@ A quantity is **supported** if it is positive in all three seeds and its s42 int
 - New opt-in override `reward_shuffle` (`ext/reward_shuffle.py` and its hooks in `ext/train_variant.py`, `ext/run_ext.py`). Runs without it are unchanged (`tests/test_reward_shuffle.py`).
 - Verification re-derives every order, every used score and every advantage from the log. A mismatch fails the run.
 - Expected about 27 minutes and 10.9 GB GPU memory per run, measured on the three informative runs (1580 to 1636 s, 10.89 to 10.92 GB). One job at a time on that card. No other queue item changes.
+
+## Amendment 1 (2026-12-23, before any shuffled run has started)
+Proposed by the independent review. The runs, the primary metric and the label rule do not change.
+
+**Update size.** Shuffled rewards point in unrelated directions from round to round, so the weights may move less than in the informative runs (D = 1.39, 1.81 and 1.42 for s42, s43 and s44). A small FAD loss would then not exclude that updates of the informative size damage the audio whatever their direction.
+- The report gives D(shuffled) / D(informative) for every seed.
+- If this ratio is below 0.9 in any seed, or missing, REWARD keeps its meaning "the FAD loss needs an informative reward", but the report must add that the control does not separate the direction of the update from its size. The value 0.9 was set without any shuffled result.
+
+**Wording.** Under REWARD the report also says that T was "not supported", which does not mean zero.
+
+**Power.** T_s + R_s is the informative effect, so an even split will probably end as UNRESOLVED.
+
+**Script.** A round with four equal rewards has no correlation and is logged as an empty cell. The script now counts it as undefined instead of stopping. It also writes the ratios above.
