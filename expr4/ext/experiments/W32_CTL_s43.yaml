@@ -1,0 +1,42 @@
+# wave 32 (phase3/docs/W29_PILOT_PREREG_AMENDMENT_2.md); supplement, lane 1, position 2 of 9
+id: W32_CTL_s43
+type: train_variant
+method: diffusion_nft
+question: 'W32 exploratory supplement: control of the seed 43 pair: original DiffusionNFT, c_ref 0.3, no spectral
+  constraint'
+overrides:
+  seed: 43
+  nft.reference_coefficient: 0.3
+  spectral_constraint:
+    mode: control
+    feature: centroid_hz
+expected:
+  rounds: 200
+  optimizer_steps: 200
+  training_log_rows: 200
+  backward_calls: 3200
+  generated_samples: 800
+  checkpoints:
+  - 0
+  - 50
+  - 100
+  - 150
+  - 200
+  val_rounds:
+  - 0
+  - 50
+  - 100
+  - 150
+  - 200
+  evd: true
+minutes_estimate: 40
+controller:
+  lane: 1
+  priority: 972
+  minutes: 120
+  mem_gb: 40
+  cpus: 6
+  after:
+  - XS_smoke_train
+  - X00_devset
+  ws2_shared_clap: true

@@ -1,0 +1,43 @@
+# wave 32 (phase3/docs/W29_PILOT_PREREG_AMENDMENT_2.md); supplement, lane 2, position 4 of 10
+id: W32_FOA_s44
+type: train_variant
+method: diffusion_nft
+question: 'W32 exploratory supplement: Pilot B, FOA / Cramer reward (centroid part removed from M3), same recipe
+  as W32_CTL_s44'
+overrides:
+  seed: 44
+  nft.reference_coefficient: 0.3
+  spectral_constraint:
+    mode: foa
+    feature: centroid_hz
+expected:
+  rounds: 200
+  optimizer_steps: 200
+  training_log_rows: 200
+  backward_calls: 3200
+  generated_samples: 800
+  checkpoints:
+  - 0
+  - 50
+  - 100
+  - 150
+  - 200
+  val_rounds:
+  - 0
+  - 50
+  - 100
+  - 150
+  - 200
+  evd: true
+minutes_estimate: 40
+controller:
+  lane: 2
+  priority: 974
+  minutes: 120
+  mem_gb: 12
+  cpus: 6
+  after:
+  - XS_smoke_train
+  - X00_devset
+  - W30I_WS3_SMOKE
+  ws2_shared_clap: true

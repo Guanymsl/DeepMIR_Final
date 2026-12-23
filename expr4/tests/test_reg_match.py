@@ -453,9 +453,9 @@ def test_reg_match_not_in_any_existing_trainer_digest():
     for p in sorted(EXP.glob("*.yaml")):
         e = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
         extra = R.optional_code(e)
-        if p.read_text(encoding="utf-8").startswith(("# wave 28", "# wave 29")):   # wave 28 (SFT_CODE or []) / 29
-            assert "ext/reg_match.py" not in extra, p.stem          # (ext/w29.py or []): tests/test_w28_sft.py,
-            continue                                                # tests/test_w29_pilots.py
+        if p.read_text(encoding="utf-8").startswith(("# wave 28", "# wave 29", "# wave 32")):   # 28 (SFT_CODE or []) /
+            assert "ext/reg_match.py" not in extra, p.stem          # 29, 32 (ext/w29.py or []): tests/test_w28_sft.py,
+            continue                                                # tests/test_w29_pilots.py, test_w32_supplement.py
         if p.stem.startswith("SHUF_NFT_"):                          # shuffled-reward control: tests/test_reward_shuffle.py
             assert extra == ["ext/reward_shuffle.py"], p.stem
             continue

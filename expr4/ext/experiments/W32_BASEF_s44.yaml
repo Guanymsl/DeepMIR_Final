@@ -1,0 +1,18 @@
+# wave 32 (phase3/docs/W29_PILOT_PREREG_AMENDMENT_2.md); supplement, lane 2, position 2 of 10
+id: W32_BASEF_s44
+type: w29_base_features
+question: 'W32 exploratory supplement: paired Base centroid anchor (200 rounds x 4 clips) of W32_LAG_s44, rendered
+  on the card of that training'
+seed: 44
+rounds: 200
+group_size: 4
+minutes_estimate: 25
+controller:
+  lane: 2
+  priority: 972
+  minutes: 90
+  mem_gb: 16
+  cpus: 8
+  after:
+  - W30I_WS3_SMOKE
+  ws2_shared_clap: true

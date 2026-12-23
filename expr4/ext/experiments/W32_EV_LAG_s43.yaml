@@ -1,0 +1,48 @@
+# wave 32 (phase3/docs/W29_PILOT_PREREG_AMENDMENT_2.md); supplement, lane 1, position 7 of 9
+id: W32_EV_LAG_s43
+type: gen_eval
+question: 'W32 exploratory supplement: D100 eval of W32_LAG_s43 on the card of its training (k = 0 / 1)'
+gpu_contains: '5070'
+dev_n: 100
+grid:
+- block: w29
+  models:
+  - ext:W32_LAG_s43:r200
+  cfg_scale:
+  - 1
+  steps:
+  - 50
+  k:
+  - 0
+  - 1
+checks:
+  dit_calls: true
+score:
+  metrics:
+  - m3
+  - clap
+  - kl
+  - fad
+  - spectral
+  embeddings: true
+  group_by:
+  - block
+  - model
+  - cfg_scale
+  - steps
+expected:
+  clips: 200
+minutes_estimate: 9
+requires_pass:
+- W32_LAG_s43
+controller:
+  lane: 1
+  priority: 977
+  minutes: 90
+  mem_gb: 16
+  cpus: 8
+  after:
+  - X00_devset
+  ws2_shared_clap: true
+  after_ended:
+  - W32_LAG_s43

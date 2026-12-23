@@ -23,6 +23,9 @@ SEEDS = (42, 43, 44)
 FORBIDDEN = ("bach" + "elor1", "icc" + "id", "/shared/", "/home/", "c:" + "/users", "app" + "data")   # split on purpose
 HEADER = "# wave 29 (phase3/docs/W29_PILOT_PREREG.md)"
 NEW = sorted(p.stem for p in EXP.glob("*.yaml") if p.read_text(encoding="utf-8").startswith(HEADER))
+# the wave-32 supplement (W29_PILOT_PREREG_AMENDMENT_2.md) reuses the wave-29 types; tests/test_w32_supplement.py checks it
+SUPP = {p.stem for p in EXP.glob("W32_*.yaml")
+        if p.read_text(encoding="utf-8").startswith("# wave 32 (phase3/docs/W29_PILOT_PREREG_AMENDMENT_2.md)")}
 ARMS = ("CTL", "FOA", "LAG")
 # rev 1b: the chain root waits for these existing core items (built from the 12:22Z live snapshot by the wave-29 build
 # tool: every core item the replay showed delayed, or its surely-ending ancestors, reduced to the maximal elements)
@@ -519,7 +522,7 @@ def test_existing_items_unchanged():
         if t not in w29_types:
             assert not any("w29" in f for f in files), t
     for p in sorted(EXP.glob("*.yaml")):
-        if p.stem in NEW:
+        if p.stem in NEW or p.stem in SUPP:
             continue
         e = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
         assert "ext/w29.py" not in R.optional_code(e), p.stem
