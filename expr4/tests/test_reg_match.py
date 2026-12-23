@@ -456,6 +456,9 @@ def test_reg_match_not_in_any_existing_trainer_digest():
         if p.read_text(encoding="utf-8").startswith(("# wave 28", "# wave 29")):   # wave 28 (SFT_CODE or []) / 29
             assert "ext/reg_match.py" not in extra, p.stem          # (ext/w29.py or []): tests/test_w28_sft.py,
             continue                                                # tests/test_w29_pilots.py
+        if p.stem.startswith("SHUF_NFT_"):                          # shuffled-reward control: tests/test_reward_shuffle.py
+            assert extra == ["ext/reward_shuffle.py"], p.stem
+            continue
         if p.stem.startswith("P2X_REG_"):
             uses = "reference_term" in json.dumps(e.get("overrides") or {}) + json.dumps(e.get("variants") or [])
             assert extra == (["ext/reg_match.py"] if uses else []), p.stem

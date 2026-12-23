@@ -36,8 +36,12 @@ BARRIER = ["P3X_TEST_R0_s44", "P3X_TEST_R1_s44", "P3X_TEST_R2_s44"]
 # f44f7d75905d7fe5165576793690116372c5ef86490eb4ac036eed028c2a83ba); a config without it takes the 28 paths
 # (tests/test_w29_pilots.py::test_existing_items_unchanged / test_control_run_trains_exactly_like_the_plain_recipe), so
 # the pin is the 29 file.
+# The shuffled-reward control then added the reward_shuffle override (ext/reward_shuffle.py; the 29 file was
+# 7cf82cda93133048431f38f36468ad5b0f81c159f00e53104195f8faab71f47e); a config without it takes the 29 paths
+# (tests/test_reward_shuffle.py: test_existing_items_do_not_see_the_new_code and
+# test_identity_order_reproduces_the_plain_run_bit_for_bit), so the pin is the file with that override.
 B1BA8EB_SHA256 = {"algorithms/policy.py": "3ceb8c7a08521320a7a48808fb6d259e8a90f8f72fac8acc9980be304fff4b9a",
-                  "ext/train_variant.py": "7cf82cda93133048431f38f36468ad5b0f81c159f00e53104195f8faab71f47e"}
+                  "ext/train_variant.py": "c4be656f8e16179820955d18a55575d0329ce80da39aaf48498dc6d3f9637a0a"}
 W26I_PRIORITY = {"P2X_REG_smoke": 180,
                  "P2X_REG_ddpo_kl_s42": 181,
                  "P2X_REG_ddpo_mse_s42": 182,

@@ -74,6 +74,12 @@ Overrides (YAML `overrides:`; values equal to the formal ones are no-ops, so `se
                                nft.reference_coefficient only (no generator override). Raw M3 columns stay raw; the
                                log gains ext/w29.SC_FIELDS, the checkpoint ext_state the lambda (lagrangian), the code
                                record ext/w29.py + eval.py / eval_common.py, verify_run ext/w29.log_checks.
+  reward_shuffle: {mode: within_prompt}
+                               shuffled-reward control (ext/reward_shuffle.py, docs/SHUFFLE_CONTROL_PREREG.md): the G raw
+                               rewards of a round reach the advantages in a uniformly random order drawn from its own
+                               (seed, round) stream; every other seed stream and the raw M3 columns are unchanged.
+                               diffusion_nft, single-prompt path only, beside seed and rounds only. The log gains
+                               ext/reward_shuffle.SHUF_FIELDS, the code record that file, verify_run its log_checks.
   backend: acestep_v1          ACE-Step v1 3.5B instead of the formal ACE-Step 1.5 Base (PHASE2_V1_IMPL.md):
                                train.acestep -> algorithms/policy_v1.V1_ACESTEP (pinned weights revision, manifest
                                sha256, upstream commit, 50 steps, shift 3, omega 0, CFG 1, 108 frames cut to
@@ -427,7 +433,8 @@ def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int
     known = {"seed", "learning_rate", "kl_beta", "nft.reference_coefficient", "nft.old_decay",
              "train_timesteps_per_sample", "group_size", "rounds", "prompt_order", "advantage", "advantage_kappa",
              "adaptive_reference", "adaptive_g", "prompt_sampling", "timestep_sampling", "reward_correction",
-             "backend", "reference_term", "reward", "spectral_constraint"} | set(PORTED_KEYS)   # F3; w29: spectral_constraint
+             "backend", "reference_term", "reward", "spectral_constraint",      # F3; w29: spectral_constraint
+             "reward_shuffle"} | set(PORTED_KEYS)                               # shuffled-reward control
     if "uncertainty" in ov or "reward_lcb" in ov:
         raise NotImplementedError("uncertainty-aware reward (T31/T32) is pending on X07; no trainer support yet")
     bad = sorted(set(ov) - known)
@@ -626,6 +633,10 @@ def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int
         from ext import w29 as W29
         x["spectral_constraint"] = W29.sc_settings(ov["spectral_constraint"], method, ov)
         changed.append("spectral_constraint")
+    if "reward_shuffle" in ov:                          # shuffled-reward control (ext/reward_shuffle.py; opt-in)
+        from ext import reward_shuffle as SH
+        x["reward_shuffle"] = SH.settings(ov["reward_shuffle"], method, ov)
+        changed.append("reward_shuffle")
     R, P = int(tc["rounds"]), int(tc["prompts_per_round"])
     if n_train is not None and R * P > n_train and order != "repeat" and "prompt_sampling" not in x:
         raise ValueError(f"{R} rounds x {P} prompts per round need more than the {n_train} train prompts: set "
@@ -762,6 +773,13 @@ class ExtTrainer(T.Trainer):
             if method != "diffusion_nft" or self.use_batch_path or clash or self.dit_pin is not None:
                 raise ValueError(f"spectral_constraint takes the 1.5 Base single-prompt NFT path only ({clash})")
             self.LOG_FIELDS = self.LOG_FIELDS + W29.SC_FIELDS        # only in spectral_constraint runs
+        self.shuf = self.x.get("reward_shuffle")                    # shuffled-reward control (None: every other run)
+        if self.shuf is not None:
+            from ext import reward_shuffle as SH
+            clash = sorted(set(self.x) - {"seed", "changed", "reward_shuffle"})
+            if method != "diffusion_nft" or self.use_batch_path or clash or self.dit_pin is not None:
+                raise ValueError(f"reward_shuffle takes the plain 1.5 Base single-prompt NFT path only ({clash})")
+            self.LOG_FIELDS = self.LOG_FIELDS + SH.SHUF_FIELDS       # only in reward_shuffle runs
         super().__init__(cfg, method, policy, reward, log=log, smoke=smoke)
         if self.sc is not None and self.sc["mode"] == "lagrangian":  # anchor checked against this run's prompts / seeds
             self.sc_lambda = float(self.sc["lambda0"])
@@ -840,6 +858,9 @@ class ExtTrainer(T.Trainer):
             for name in RC_SPECTRAL_CODE:
                 f = C.HERE / name
                 rec[name] = hashlib.sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest() if f.is_file() else None
+        if getattr(self, "shuf", None) is not None:                # shuffled-reward control: ext/reward_shuffle.py
+            f = HERE / "reward_shuffle.py"
+            rec[C._code_name(f)] = hashlib.sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
         return rec
 
     def update(self, r: int, ro: dict, adv, ts, *, ddpo_cfg=None, nft_cfg=None, loss_scale: float = 1.0):
@@ -1029,7 +1050,7 @@ class ExtTrainer(T.Trainer):
         else:
             row = self.train_rows[r - 1]
         prompt, text = row["gen_prompt"], row[self.text_field]
-        two = rc = sc = None
+        two = rc = sc = shuf = None
         if self.sc is not None and self.sc_lambda is not None and self.sc_lambda > self.sc["lambda_max"]:
             self._sc_stop(r)                                        # wave 29 stop rule (lambda > lambda_max)
         if self.two is not None:
@@ -1069,9 +1090,13 @@ class ExtTrainer(T.Trainer):
                                  self.sc_anchor[r] if self.sc_anchor is not None else None)
                 if self.sc_anchor is not None and r == 1:           # the Base adapter: paired anchor must agree
                     W29.check_round1(sc["log"]["sc_g"], self.dir)
+            if self.shuf is not None:                               # shuffled-reward control: which clip gets which score
+                from ext import reward_shuffle as SH
+                shuf = SH.step(rewards, SH.run_seed(self.cfg), r)
             t2 = time.time()
         G = len(seeds)
-        adv, zero_var, sp2 = self.advantages(sc["reward_used"] if sc is not None else
+        adv, zero_var, sp2 = self.advantages(shuf["reward_used"] if shuf is not None else
+                                             sc["reward_used"] if sc is not None else
                                              rewards if rc is None else rc["reward_corrected"])
         if zero_var and tc["zero_variance"] != "step":
             raise ValueError("only zero_variance = step is implemented")
@@ -1138,6 +1163,8 @@ class ExtTrainer(T.Trainer):
             ext.update(sc["log"])
             if sc["lambda_next"] is not None:
                 self.sc_lambda = float(sc["lambda_next"])
+        if shuf is not None:                                # reward_shuffle runs only (ext/reward_shuffle.py)
+            ext.update(shuf["log"])
         out.update(ext)
         return out
 
@@ -1400,6 +1427,9 @@ def verify_run(p: dict) -> tuple[dict, list[str]]:
     if sc is not None and rows:                         # wave 29 only (ext/w29.log_checks)
         from ext import w29 as W29
         failed += [f"spectral_constraint_{k}" for k, ok in W29.log_checks(rows, sc, p["cfg"]["train"]).items() if not ok]
+    if (p["cfg"]["train"].get("ext") or {}).get("reward_shuffle") is not None and rows:   # ext/reward_shuffle.log_checks
+        from ext import reward_shuffle as SH
+        failed += [f"reward_shuffle_{k}" for k, ok in SH.log_checks(rows, p["cfg"]).items() if not ok]
     return counts, failed
 
 
@@ -1779,6 +1809,8 @@ def _log_checks(rd: Path, tc: dict, ddpo_gates: dict | None = None) -> dict:
     if x_.get("spectral_constraint"):                   # wave 29 (ext/w29.log_checks)
         from ext import w29 as W29
         hooks.update({f"sc_{k}": v for k, v in W29.log_checks(rows, x_["spectral_constraint"], tc).items()})
+    if x_.get("reward_shuffle"):                        # shuffled-reward control: not smoke-tested by a lab item
+        raise ValueError("reward_shuffle has no smoke path (tests/test_reward_shuffle.py covers it)")
     return {**hooks, "grad_finite_nonzero": all(math.isfinite(g) and g > 0 for g in gn),
             "rewards_finite": bool(rw) and all(math.isfinite(v) for v in rw),
             "one_step_per_round": [int(x["optimizer_steps"]) for x in rows] == [1] * len(rows),
