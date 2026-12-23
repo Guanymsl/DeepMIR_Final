@@ -330,6 +330,35 @@ def test_arm_validation():
             W._arms({"arms": arms})
 
 
+# ------------------------------------------------------------------------------------------------------ mapping table
+def test_map_item(evaluated, tmp_path):
+    cfg, _, _, src, _, _ = evaluated
+    root = C.root(cfg)
+    C.write_json(src / "STATUS.json", {"state": "PASS"})
+    exp = {"id": "W33_G2_MAP", "items": {"ctl": "W33_T"}, "conditions": ["full", "low06", "scale050"]}
+    r = W.run_map(cfg, exp, tmp_path, QUIET)
+    m = C.read_json(tmp_path / "g2_map.json")["checkpoints"]["ctl"]
+    assert r["failed"] == [] and r["counts"] == r["expected"] == {"folders": 4} and m["item"] == "W33_T"
+    assert m["folders"] == {c: f"ext/W33_T/evd/{c}" for c in ("base", "full", "low06", "scale050")}
+    for c, folder in m["folders"].items():
+        assert set(m["sha256"][c]) == set(W.MAP_FILES)
+        assert all(C.sha256_file(root / folder / f) == h for f, h in m["sha256"][c].items())
+        assert {x["condition"] for x in C.read_csv(root / folder / "manifest.csv")} == {c}
+    for more in (["full", "low06"], ["full", "low06", "scale050", "low08"]):                    # one too many / one missing
+        assert W.run_map(cfg, {**exp, "conditions": more}, tmp_path, QUIET)["failed"] == ["ctl_conditions"]
+    C.write_json(src / "STATUS.json", {"state": "FAIL"})
+    assert W.run_map(cfg, exp, tmp_path, QUIET)["failed"] == ["ctl_item_FAIL"]
+    (src / "STATUS.json").unlink()
+    assert W.run_map(cfg, exp, tmp_path, QUIET)["failed"] == ["ctl_item_None"]
+    f = src / "evd" / "full" / "latents.npz"
+    f.rename(f.with_suffix(".gone"))
+    try:
+        r = W.run_map(cfg, exp, tmp_path, QUIET)
+        assert "ctl_full_files" in r["failed"] and r["counts"] == {"folders": 3}
+    finally:
+        f.with_suffix(".gone").rename(f)
+
+
 # ------------------------------------------------------------------------------------------------------ E1 decision
 GO_SCRIPT = """import json, sys
 m = json.load(open(sys.argv[1]))
@@ -370,7 +399,7 @@ def test_e1_gate_item_runs_the_pinned_script_and_fails_closed(world, tmp_path, m
 
 
 def test_registration_changes_no_existing_type():
-    for t in ("w33_checks", "w33_eval", "w33_e1_gate"):
+    for t in ("w33_checks", "w33_eval", "w33_map", "w33_e1_gate"):
         assert t in R.HANDLERS and R.TRAINER_CODE[t] == ["ext/w33.py", "ext/lora_gate.py"]
     others = [f for t, fs in R.TRAINER_CODE.items() if not t.startswith("w33") for f in fs]
     assert not {"ext/w33.py", "ext/lora_gate.py"} & set(others + list(R.CODE_FILES))

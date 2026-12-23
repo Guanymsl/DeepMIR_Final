@@ -557,6 +557,33 @@ def evd_map(root: Path, items: dict, *, relative: bool = False) -> dict:
     return out
 
 
+MAP_FILES = ("manifest.csv", "latents.npz", "per_clip.csv", "_features.npz", "set_metrics.json")
+
+
+def run_map(cfg: dict, exp: dict, out: Path, log) -> dict:
+    """CPU item: the table (checkpoint, condition) -> evaluation folder of finished `w33_eval` items, as g2_map.json with paths
+    relative to the expr4 root and the sha256 of every file, so that the analysis does not hard-code a path. PASS needs every
+    item PASS and exactly the listed conditions with all their files. exp: items {checkpoint: item id}, conditions [..]."""
+    out, root = Path(out), C.root(cfg)
+    want, failed = set(exp["conditions"]) | {"base"}, []
+    for n, i in exp["items"].items():
+        state = (C.read_json(root / "ext" / i / "STATUS.json", {}) or {}).get("state")
+        check(failed, f"{n}_item_{state}", state == "PASS")
+    table, n_folders = evd_map(root, exp["items"], relative=True), 0
+    for name, rec in table.items():
+        check(failed, f"{name}_conditions", set(rec["folders"]) == want)
+        rec["sha256"] = {}
+        for cond, folder in rec["folders"].items():
+            missing = [f for f in MAP_FILES if not (root / folder / f).is_file()]
+            check(failed, f"{name}_{cond}_files", not missing)
+            rec["sha256"][cond] = {f: C.sha256_file(root / folder / f) for f in MAP_FILES if f not in missing}
+            n_folders += not missing
+    dst = out / "g2_map.json"
+    C.write_json(dst, {"id": exp["id"], "paths": "relative to the expr4 root", "base_condition": "base", "checkpoints": table})
+    log(f"{n_folders} evaluation folders of {len(table)} checkpoints")
+    return result({"folders": n_folders}, {"folders": len(table) * len(want)}, failed, [], [dst])
+
+
 def run_e1_gate(cfg: dict, exp: dict, out: Path, log) -> dict:
     """The mechanical E1 decision: a bundled analysis script (pinned sha256) reads the finished G2 folders and writes a JSON
     with `e1_go` (true / false) and `reason`. Everything else than a clean run with e1_go == true means E1 does not run.
