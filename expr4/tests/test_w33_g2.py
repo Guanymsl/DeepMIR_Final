@@ -135,6 +135,29 @@ def test_scale_restores_state_and_equals_hand_scaled(world):
         assert torch.equal(a, _latent(pol, half)) and not torch.equal(a, _latent(pol, st))
 
 
+def test_scaling_the_live_parameters_has_no_effect_and_is_noticed(world, monkeypatch):
+    """generate() loads the state it is given: the scale must sit in that state, and a lost scale must raise."""
+    _, pol, _, st = world
+    with _at50(pol):
+        full = _latent(pol, st)
+        with pol.use_state(W.scaled_state(st, 0.5)):
+            assert torch.equal(_latent(pol, st), full)                            # live scaling is overwritten
+        recs = []
+        with W.condition(pol, "scale050", sink=lambda s, r: recs.append(r)):
+            _latent(pol, st)
+        assert recs[0]["lora_state_sha256"] == f"lora:{pol.lora_sha256(W.scaled_state(st, 0.5))}"
+        real = pol.assign
+        monkeypatch.setattr(pol, "assign", lambda state: real(st))                # a policy that loads something else
+        with W.condition(pol, "scale050"), pytest.raises(RuntimeError, match="live LoRA parameter"):
+            _latent(pol, st)
+        monkeypatch.undo()
+    named = pol.lora_named
+    monkeypatch.setattr(pol, "lora_named", named + [("condition_encoder.layers.0.self_attn.q_proj.lora_A.default.weight", named[0][1])])
+    with pytest.raises(RuntimeError, match="not in the decoder"):
+        with W.condition(pol, "full"):
+            pass
+
+
 def test_condition_restores_after_an_error_and_refuses_nesting(world):
     _, pol, _, st = world
     stock = type(pol).generate
@@ -154,9 +177,10 @@ def test_condition_restores_after_an_error_and_refuses_nesting(world):
 
 
 def test_lora_name_rule():
-    ok = ["decoder.layers.0.self_attn.q_proj.lora_A.default.weight", "model.decoder.layers.11.cross_attn.o_proj.lora_B.default.weight",
+    ok = ["decoder.layers.0.self_attn.q_proj.lora_A.default.weight", "decoder.base_model.model.layers.11.cross_attn.o_proj.lora_B.default.weight",
           "decoder.layers.3.cross_attn.k_proj.lora_A"]
-    bad = ["decoder.proj_in.lora_A.default.weight", "encoder.layers.0.self_attn.q_proj.lora_A", "decoder.layers.0.mlp.fc.lora_B"]
+    bad = ["decoder.proj_in.lora_A.default.weight", "encoder.layers.0.self_attn.q_proj.lora_A", "decoder.layers.0.mlp.fc.lora_B",
+           "condition_encoder.decoder.layers.0.self_attn.q_proj.lora_A"]
     assert all(W.LORA_NAME.search(n) for n in ok) and not any(W.LORA_NAME.search(n) for n in bad)
 
 
@@ -168,6 +192,8 @@ def test_checks_item_passes_on_the_fake_and_counts(world, tmp_path):
     s = C.read_json(out / "s_checks.json")
     assert r["failed"] == [] and r["counts"] == r["expected"], (r["failed"], s["results"])
     assert s["results"]["S0"]["max_abs_diff"] == 0 and s["results"]["S6"]["unhooked_reference"] < 0.01
+    assert r["counts"] == {"clips": 32} and len(s["results"]["S7"]["applied_state_sha256"]) == 3
+    assert s["results"]["S7"]["lambda0_vs_base"] == 0 == s["results"]["S7"]["lambda1_vs_full"]
     assert s["facts"]["attention"]["self_with_cache"] == 0
     assert s["facts"]["cross_attention_warm_cache_calls"]["seen"] == s["facts"]["cross_attention_warm_cache_calls"]["if_reused_after_the_first_step"]
     assert all(v["stale_cache_vs_always_first_prompt"] >= 0 for v in s["results"]["S5"].values())
@@ -222,12 +248,13 @@ def test_eval_item_outputs(evaluated):
     cfg, pol, paths, out, exp, r = evaluated
     assert r["failed"] == [] and r["counts"] == {"clips": 8, "scored": 8} == r["expected"]
     per = C.read_csv(out / "per_clip.csv")
-    on = {"base": 0, "full": 50, "low06": 30, "scale050": 50}
+    on, shas = {"base": 0, "full": 50, "low06": 30, "scale050": 50}, []
     for a in on:
         d = out / "evd" / a
         man = C.read_csv(d / "manifest.csv")
         assert [int(m["on_calls"]) for m in man] == [on[a]] * 2 and {m["condition"] for m in man} == {a}
         assert [int(m["cache_refreshes"]) for m in man] == [0 if a == "base" else 50] * 2
+        shas.append({m["lora_state_sha256"] for m in man})
         assert {float(m["lora_scale"]) for m in man} == {0.5 if a == "scale050" else 1.0}
         p = C.read_csv(d / "per_clip.csv")
         assert p == [x for x in per if x["block"] == a] and len(p) == 2
@@ -236,6 +263,7 @@ def test_eval_item_outputs(evaluated):
         z = np.load(d / "latents.npz")
         assert z["latents"].dtype == np.float16 and z["latents"].shape[0] == 2 and len(set(z["keys"])) == 2
         assert a in C.read_json(d / "set_metrics.json")
+    assert all(len(x) == 1 for x in shas) and shas[1] == shas[2] and len({x for v in shas for x in v}) == 3
     base, full = (C.read_csv(out / "evd" / a / "manifest.csv") for a in ("base", "full"))
     assert [m["seed"] for m in base] == [m["seed"] for m in full] and base[0]["sha256"] != full[0]["sha256"]
     for f in r["outputs"]:
@@ -303,53 +331,42 @@ def test_arm_validation():
 
 
 # ------------------------------------------------------------------------------------------------------ E1 decision
-def _per(base, d_full, d_gate, n=100, noise=0.05, seed=0):
-    r = np.random.default_rng(seed)
-    out = {}
-    for a, d in (("base", (0, 0)), ("full", d_full), ("low06", d_gate)):
-        out[a] = [{"prompt_id": f"p{i}", "k": "0", "m3": str(base[0] + d[0] + noise * r.normal()),
-                   "centroid_hz": str(base[1] + d[1] + 10 * r.normal())} for i in range(n)]
-    return out
+GO_SCRIPT = """import json, sys
+m = json.load(open(sys.argv[1]))
+ok = all(set(v["folders"]) >= {"base", "full", "low06"} for v in m.values()) and len(m) == 2
+MODE = %r
+if MODE == "crash":
+    sys.exit(3)
+if MODE != "silent":
+    j = {"e1_go": {"go": ok, "no": False, "text": "true"}[MODE], "reason": "because"}
+    open(sys.argv[2], "w").write(json.dumps(j))
+"""
 
 
-def test_e1_statistics_and_rule():
-    good = W.e1_statistics(_per((0, 3000), (0.6, -400), (0.4, -120)))
-    assert abs(good["centroid_hz"]["rho"] - 0.3) < 0.03 and good["m3"]["testable"] and W.e1_met(good)
-    assert not W.e1_met(W.e1_statistics(_per((0, 3000), (0.6, -400), (0.4, -300))))              # rho 0.75
-    assert not W.e1_met(W.e1_statistics(_per((0, 3000), (0.6, -400), (-0.4, -100))))             # reward lost
-    guard = W.e1_statistics(_per((0, 3000), (0.6, 0.0), (0.4, 0.0)))                             # denominator CI holds 0
-    assert guard["centroid_hz"]["rho"] is None and not guard["centroid_hz"]["testable"] and not W.e1_met(guard)
-    small = W.e1_statistics(_per((0, 3000), (0.1, -400), (0.08, -100), noise=0.01))
-    assert not small["m3"]["testable"] and small["m3"]["rho"] is None                            # below 0.2 M3 units
-    assert W.e1_statistics(_per((0, 3000), (0.6, -400), (0.4, -120))) == good                    # deterministic
-    with pytest.raises(RuntimeError):
-        W.e1_statistics({**_per((0, 3000), (0.6, -400), (0.4, -120)), "low06": [{"prompt_id": "p0", "k": "0", "m3": "nan", "centroid_hz": "1"}] * 1})
-
-
-def test_e1_decision_table():
-    g = W.e1_statistics(_per((0, 3000), (0.6, -400), (0.4, -120)))
-    b = W.e1_statistics(_per((0, 3000), (0.6, -400), (0.4, -300)))
-    for own, x, y, go in ((g, g, b, True), (g, b, g, True), (g, None, g, True), (g, b, b, False), (g, None, None, False),
-                          (b, g, g, False), (None, g, g, False)):
-        assert W.e1_decision({"own": own, "x": x, "y": y}, "own")[0] is go
-
-
-def test_e1_gate_item_reads_finished_items_only(world, tmp_path):
+@pytest.mark.parametrize("mode,go", [("go", True), ("no", False), ("text", False), ("silent", False), ("crash", False)])
+def test_e1_gate_item_runs_the_pinned_script_and_fails_closed(world, tmp_path, monkeypatch, mode, go):
     cfg = C.with_root(world[0], tmp_path)
-    good = _per((0, 3000), (0.6, -400), (0.4, -120))
-    exp = {"id": "W33_E1_GATE", "own": "a", "gate": "low06", "items": {"a": "IA", "b": "IB", "c": "IC"}}
-    for i in ("IA", "IB", "IC"):
-        for a, rows in good.items():
-            C.write_csv(tmp_path / "ext" / i / "evd" / a / "per_clip.csv", rows, list(rows[0]))
-        C.write_json(tmp_path / "ext" / i / "STATUS.json", {"state": "PASS" if i != "IC" else "FAIL"})
+    monkeypatch.setattr(W, "__file__", str(tmp_path / "code" / "ext" / "w33.py"))
+    s = tmp_path / "code" / "ext" / "g2_analyze.py"
+    s.parent.mkdir(parents=True)
+    s.write_text(GO_SCRIPT % mode, encoding="utf-8")
+    exp = {"id": "W33_E1_GATE", "items": {"a": "IA", "b": "IB"},
+           "analysis": {"script": "ext/g2_analyze.py", "sha256": C.sha256_file(s), "args": ["{mapping}", "{out}"]}}
+    for i in ("IA", "IB"):
+        for a in ("base", "full", "low06"):
+            C.write_csv(tmp_path / "ext" / i / "evd" / a / "manifest.csv", [{"prompt_id": "p", "condition": a}], ["prompt_id", "condition"])
+        C.write_json(tmp_path / "ext" / i / "STATUS.json", {"state": "PASS"})
     out = tmp_path / "ext" / "GATE"
     out.mkdir()
+    C.write_json(out / "e1_analysis.json", {"e1_go": True, "reason": "stale answer of an earlier attempt"})
     r = W.run_e1_gate(cfg, exp, out, QUIET)
-    j = C.read_json(out / "e1_gate.json")
-    assert r["failed"] == [] and r["counts"] == {"gate_pass": 1} and j["go"] and j["met"] == {"a": True, "b": True, "c": None}
-    C.write_json(tmp_path / "ext" / "IA" / "STATUS.json", {"state": "FAIL"})
-    r = W.run_e1_gate(cfg, exp, out, QUIET)
-    assert r["failed"] and r["counts"] == {"gate_pass": 0} and not C.read_json(out / "e1_gate.json")["go"]
+    assert (r["failed"] == []) is go and r["counts"] == {"gate_pass": int(go)} and C.read_json(out / "e1_gate.json")["go"] is go
+    if mode == "go":
+        with pytest.raises(RuntimeError, match="pinned"):
+            W.run_e1_gate(cfg, {**exp, "analysis": {**exp["analysis"], "sha256": "0" * 64}}, out, QUIET)
+        C.write_json(tmp_path / "ext" / "IA" / "STATUS.json", {"state": "FAIL"})
+        r = W.run_e1_gate(cfg, exp, out, QUIET)
+        assert r["counts"] == {"gate_pass": 0} and not C.read_json(out / "e1_gate.json")["go"]
 
 
 def test_registration_changes_no_existing_type():

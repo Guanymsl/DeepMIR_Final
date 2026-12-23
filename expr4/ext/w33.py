@@ -1,15 +1,19 @@
-"""Wave 33: noise-level gating of trained LoRA adapters (phase3/docs/W33_MECHANISM_PREREG.md; science spec: GPU_SPEC v2.1).
+"""Wave 33: noise-level gating of trained LoRA adapters (phase3/docs/W33_MECHANISM_PREREG.md; science spec: GPU_SPEC v2.1 / v2.2).
 
 Item types (ext/run_ext.HANDLERS):
-  w33_checks     S0-S6 of the spec on the real model + the facts the gate relies on; its PASS is required by the evaluations
+  w33_checks     S0-S7 of the spec on the real model + the facts the gate relies on; its PASS is required by the evaluations
   w33_eval       D100 evaluation of (checkpoint, condition) arms: generation under a condition, one scoring pass, one evd
                  folder per arm (manifest with the gate counts, per_clip.csv, _features.npz, set_metrics.json, latents.npz)
-  w33_e1_gate    the mechanical E1 decision (spec section 4) from the finished G2 items; no GPU
+  w33_e1_gate    the mechanical E1 decision: runs a bundled, sha-pinned analysis script on the finished G2 items; no GPU
 Conditions (50 steps, t_k = 1 - k/50):
   base                 the Base model (B = 0) through the stock path, no hook
   full | none | lowXX | highXX      ext/lora_gate.LoraGate, refresh="always"
   scaleXXX             all steps, LoRA output x 0.XX: every lora_B tensor of the state is multiplied (B A x is linear in B);
-                       policy.use_state restores the previous tensors exactly; runs through the `full` gate for the counts
+                       policy.use_state restores the previous tensors exactly; runs through the `full` gate for the counts.
+                       The state that is PASSED IN is scaled: policy.generate(caption, seed, state) overwrites the live
+                       parameters with it, so scaling the live parameters before the call would have no effect
+Every hooked clip checks, at its first decoder call, that the live LoRA parameters are the intended (scaled) state, and the
+manifest records the sha256 of that state (lora_state_sha256).
 ext/lora_gate.py is a byte copy of the reference implementation of the spec's author (sha256 in REFERENCE_SHA256).
 Nothing here is imported by an existing item type: gen.py / score.py / train_variant.py are used unchanged.
 """
@@ -30,8 +34,9 @@ from ext import lora_gate as LG
 REFERENCE_SHA256 = "7e6ff39d91213226a88d08c24d76b12170ecb941f1bd46705410e3d8e0bbc902"
 STEPS = 50
 GATE_FIELDS = ["gate_calls", "on_calls", "cache_refreshes", "t_on_max", "t_on_min", "t_dev_max"]
+STATE_FIELD = "lora_state_sha256"                # sha256 of the adapter state a clip really ran with (after scaling)
 T_TOL = 0.004                                   # bf16 rounding of t in (0, 1] is at most 2^-9 = 0.00195
-LORA_NAME = re.compile(r"(^|\.)decoder\.(?:[\w]+\.)*?layers\.\d+\.(self_attn|cross_attn)\.([qkvo])_proj\.lora_[AB](\.|$)")
+LORA_NAME = re.compile(r"^decoder\.(?:[\w]+\.)*?layers\.\d+\.(self_attn|cross_attn)\.([qkvo])_proj\.lora_[AB](\.|$)")
 SCALE = re.compile(r"^scale(\d{3})$")
 
 
@@ -67,6 +72,24 @@ def gate_record(gate, ts) -> dict:
     return {**rec, "t_dev_max": dev}
 
 
+def assert_lora_in_decoder(policy) -> list[str]:
+    """The gate toggles the adapters of decoder calls only: a LoRA tensor anywhere else (a condition encoder, say) would
+    stay on and no output check would show it. Raises unless every trainable tensor is a decoder attention LoRA."""
+    names = [n for n, _ in policy.lora_named]
+    odd = [n for n in names if not LORA_NAME.search(n)]
+    if odd or not names:
+        raise RuntimeError(f"{len(odd)} of {len(names)} LoRA tensors are not in the decoder's attention layers: {odd[:3]}")
+    return names
+
+
+def assert_live_state(policy, state: dict) -> None:
+    """The live LoRA parameters equal `state` (in the parameters' own dtype)."""
+    import torch
+    for n, p in policy.lora_named:
+        if not torch.equal(p.detach(), state[n].to(p.device, p.dtype)):
+            raise RuntimeError(f"{n}: the live LoRA parameter is not the state this condition asked for")
+
+
 @contextmanager
 def condition(policy, name: str, *, steps: int = STEPS, refresh: str = "always", sink=None, gate_factory=None):
     """Run policy.generate(caption, seed, state) under a condition. sink(seed, record) is called after every clip
@@ -75,18 +98,36 @@ def condition(policy, name: str, *, steps: int = STEPS, refresh: str = "always",
     if "generate" in vars(policy):
         raise RuntimeError("policy.generate is already wrapped (nested conditions are not supported)")
     stock = policy.generate
-    gate = None
+    gate, live = None, {"state": None, "checked": 0}
     if spec["gate"] is not None:
+        assert_lora_in_decoder(policy)
         make = gate_factory or LG.LoraGate
         gate = make(policy.model.decoder, policy.lora_toggles(), LG.gate_steps(spec["gate"], steps), steps, refresh=refresh)
 
+    memo: dict = {}                                     # the states of one arm are the same object for every clip
+
+    def applied(state):
+        if memo.get("source") is not state:
+            st = scaled_state(state, spec["scale"]) if spec["scale"] != 1.0 else state
+            memo.update(source=state, state=st, sha=f"lora:{policy.lora_sha256(st)}")
+        return memo["state"], memo["sha"]
+
+    def probe(mod, args):                               # read-only; the first decoder call of every hooked clip
+        if live["state"] is not None:
+            assert_live_state(policy, live["state"])
+            live.update(state=None, checked=live["checked"] + 1)
+
     def generate(caption, seed, state):
-        st = scaled_state(state, spec["scale"]) if spec["scale"] != 1.0 else state
+        st, sha = applied(state)
         if gate is not None:
             gate.reset()
+            live.update(state=st, checked=0)
         out = stock(caption, seed, st)
+        if gate is not None and live["checked"] != 1:
+            raise RuntimeError("the live LoRA state of this clip was never checked")
         rec = gate_record(gate, policy.ts) if gate is not None else {
             "gate_calls": 0, "on_calls": 0, "cache_refreshes": 0, "t_on_max": "", "t_on_min": "", "t_dev_max": ""}
+        rec[STATE_FIELD] = sha
         if sink is not None:
             sink(int(seed), rec)
         return out
@@ -96,8 +137,12 @@ def condition(policy, name: str, *, steps: int = STEPS, refresh: str = "always",
         if gate is None:
             yield None
         else:
-            with gate:
-                yield gate
+            handle = policy.model.decoder.register_forward_pre_hook(probe)
+            try:
+                with gate:
+                    yield gate
+            finally:
+                handle.remove()
     finally:
         del policy.generate
 
@@ -121,7 +166,8 @@ def latent_sink(policy, cfg, folder: Path, seeds: dict):
         if not np.isfinite(lat).all():
             raise RuntimeError("non-finite final latent")
         _npz_atomic(folder / f"{pid}_k{k}.npz", latent=lat.astype(np.float16), seed=np.int64(seed),
-                    **{f: np.array("" if rec[f] == "" else float(rec[f])) for f in GATE_FIELDS})
+                    **{f: np.array("" if rec[f] == "" else float(rec[f])) for f in GATE_FIELDS},
+                    **{STATE_FIELD: np.array(rec[STATE_FIELD])})
     return sink
 
 
@@ -130,6 +176,7 @@ def read_latent(p: Path) -> tuple[np.ndarray, int, dict]:
         rec = {f: ("" if z[f].dtype.kind == "U" else float(z[f])) for f in GATE_FIELDS}
         for f in ("gate_calls", "on_calls", "cache_refreshes"):
             rec[f] = int(rec[f])
+        rec[STATE_FIELD] = str(z[STATE_FIELD])
         return z["latent"], int(z["seed"]), rec
 
 
@@ -171,7 +218,7 @@ def run_eval(cfg: dict, exp: dict, out: Path, log, policy=None) -> dict:
     if want and want.lower() not in str(gpu).lower():
         raise RuntimeError(f"this item needs a {want} card, got {gpu!r}")
     sha0, columns = policy.lora_sha256(), G.MANIFEST + ["condition", "lora_scale", "checkpoint_spec"] + GATE_FIELDS + [
-        "latent_path", "latent_sha256"]
+        STATE_FIELD, "latent_path", "latent_sha256"]
     combined, per_arm = [], {}
     for arm in arms:
         d = out / "gen" / arm["name"]
@@ -210,8 +257,15 @@ def run_eval(cfg: dict, exp: dict, out: Path, log, policy=None) -> dict:
         bad = [r["prompt_id"] for r in rows if not G.dit_ok(r) or int(r["on_calls"]) != (arm["spec"]["on_steps"] if hooked else 0)
                or int(r["gate_calls"]) != (STEPS if hooked else 0) or int(r["cache_refreshes"]) != (STEPS if hooked else 0)]
         checks["arms"][arm["name"]] = {"clips": len(rows), "bad": bad[:5], "on_steps": arm["spec"]["on_steps"],
-                                       "state_sha256": sorted({r["checkpoint_sha256"] for r in rows})}
-        check(failed, f"S3_{arm['name']}", rows and not bad and len({r["checkpoint_sha256"] for r in rows}) == 1)
+                                       "state_sha256": sorted({r["checkpoint_sha256"] for r in rows}),
+                                       "applied_state_sha256": sorted({r[STATE_FIELD] for r in rows})}
+        check(failed, f"S3_{arm['name']}", rows and not bad and len({r["checkpoint_sha256"] for r in rows}) == 1
+              and len({r[STATE_FIELD] for r in rows}) == 1)
+    by_state: dict = {}                                 # one applied state per (checkpoint, scale), a different one per scale
+    for arm in arms:
+        by_state.setdefault((arm["model"], arm["spec"]["scale"]), set()).update(r[STATE_FIELD] for r in per_arm[arm["name"]])
+    shas = [x for v in by_state.values() for x in v]
+    check(failed, "S7_applied_states", all(len(v) == 1 for v in by_state.values()) and len(set(shas)) == len(shas))
     check(failed, "adapter_state_restored", policy.lora_sha256() == sha0)
     outputs = [man] + [out / "evd" / a["name"] / f for a in arms for f in ("manifest.csv", "latents.npz")]
     if scored:
@@ -367,7 +421,7 @@ def velocity_gap(policy, cap: Capture, state: dict, on_steps, cond) -> dict:
 
 
 def run_checks(cfg: dict, exp: dict, out: Path, log, policy=None) -> dict:
-    """S0-S6 (spec 2.3). exp: checkpoint, prompts (10), s6_steps [20, 30], s6_tol (relative RMS), gpu_contains."""
+    """S0-S7 (spec 2.3). exp: checkpoint, prompts (10), s6_steps [20, 30], s6_tol (relative RMS), gpu_contains."""
     from ext import devset as DV
     from ext import gen as G
     out = Path(out)
@@ -383,7 +437,7 @@ def run_checks(cfg: dict, exp: dict, out: Path, log, policy=None) -> dict:
     dec, cap_of, clips, t0 = policy.model.decoder, {}, 0, time.time()
     facts: dict = {}
     names = [n for n, _ in policy.lora_named]
-    odd = [n for n in names if not LORA_NAME.search(n if "decoder." in n else "decoder." + n)]
+    odd = [n for n in names if not LORA_NAME.search(n)]
     facts["lora_tensors"], facts["lora_outside_decoder_attention"] = len(names), odd[:5]
     check(failed, "fact_lora_only_in_decoder_attention", names and not odd)
 
@@ -450,6 +504,21 @@ def run_checks(cfg: dict, exp: dict, out: Path, log, policy=None) -> dict:
                       "always_vs_full": min(diff(waves["always"], plain)),
                       "stale_cache_vs_always_first_prompt": diff([stale[0]], waves["always"][:1])[0]}
         check(failed, f"S5_{g}_flip_equals_always", R["S5"][g]["flip_vs_always"] <= floor)
+    # S7: the scaling acts on the state that is passed in (generate() overwrites the live parameters with it)
+    half, waves7, sha7 = scaled_state(state, 0.5), {}, {}
+    ends = {lam: [gen(i, scaled_state(state, lam))[0] for i in idx] for lam in (0.0, 1.0)}
+    for name in ("scale025", "scale050", "scale075"):
+        with condition(policy, name, sink=lambda s, r, n=name: sha7.setdefault(n, set()).add(r[STATE_FIELD])):
+            waves7[name] = [gen(i, state)[0] for i in idx]
+    pairs = [("full", plain)] + [(n, w) for n, w in waves7.items()]
+    R["S7"] = {"lambda0_vs_base": max(diff(ends[0.0], zero)), "lambda1_vs_full": max(diff(ends[1.0], plain)),
+               "min_pair_difference": {f"{a}|{b}": min(diff(x, y)) for i, (a, x) in enumerate(pairs) for b, y in pairs[i + 1:]},
+               "applied_state_sha256": {n: sorted(v) for n, v in sha7.items()}}
+    check(failed, "S7_lambda0_equals_base", R["S7"]["lambda0_vs_base"] <= floor)
+    check(failed, "S7_lambda1_equals_full", R["S7"]["lambda1_vs_full"] <= floor)
+    check(failed, "S7_scales_differ", min(R["S7"]["min_pair_difference"].values()) > max(floor, 1e-4))
+    check(failed, "S7_state_sha", all(len(v) == 1 for v in sha7.values()) and len({x for v in sha7.values() for x in v}) == 3
+          and sha7["scale050"] == {f"lora:{policy.lora_sha256(half)}"})
     want_on = {g: len(LG.gate_steps(g, STEPS)) for g in ("low06", "high06")}
     want_ref = {"always": STEPS, "flip": 1}
     bad = [r for r in recs if r["on_calls"] != want_on[r["gate"]] or r["gate_calls"] != STEPS
@@ -469,71 +538,66 @@ def run_checks(cfg: dict, exp: dict, out: Path, log, policy=None) -> dict:
                                          "prompts": [r["sample_id"] for r in dev], "facts": facts, "results": R, "failed": failed,
                                          "reference_implementation_sha256": REFERENCE_SHA256, "seconds": time.time() - t0})
     n = len(dev)
-    return result({"clips": clips}, {"clips": 10 * n + 2}, failed, notes, [out / "s_checks.json"], results=R, facts=facts)
+    return result({"clips": clips}, {"clips": 15 * n + 2}, failed, notes, [out / "s_checks.json"], results=R, facts=facts)
 
 
 # ------------------------------------------------------------------------------------------------------ E1 decision
-E1_RULE = ("W29_CTL_s42 itself and at least one of the other two checkpoints satisfy both rho_centroid(low06) <= 0.5 and "
-           "a 95 % CI lower bound of dM3(low06) > 0; otherwise E1 is not run")
-
-
-def _paired_table(per: dict, metric: str) -> tuple[list[str], dict]:
-    """{arm: vector over the common prompts (k = 0)} of one metric."""
-    sel = {a: _select(rows, {}) for a, rows in per.items()}
-    ids = sorted(set.intersection(*(set(v) for v in sel.values())))
-    return ids, {a: np.array([float(v[p][metric]) for p in ids]) for a, v in sel.items()}
-
-
-def e1_statistics(per: dict, *, gate: str = "low06", n_boot: int = 2000, seed: int = 20261223) -> dict:
-    """per: {"base", "full", gate: per_clip rows} of ONE G2 item. Prompt-paired bootstrap: every resample draws one set of
-    prompts and recomputes all means from it."""
-    ids, m3 = _paired_table(per, "m3")
-    ids2, cen = _paired_table(per, "centroid_hz")
-    if ids != ids2 or len(ids) < 2 or any(not np.isfinite(v).all() for t in (m3, cen) for v in t.values()):
-        raise RuntimeError("incomplete per-clip data")
-    draw = np.random.default_rng(seed).integers(0, len(ids), (n_boot, len(ids)))
-    ci = lambda x: [float(np.quantile(x, 0.025)), float(np.quantile(x, 0.975))]                           # noqa: E731
-    out = {"prompts": len(ids), "n_boot": n_boot, "seed": seed}
-    for name, t in (("m3", m3), ("centroid_hz", cen)):
-        num, den = t[gate] - t["base"], t["full"] - t["base"]
-        bn, bd = num[draw].mean(1), den[draw].mean(1)
-        c = ci(bd)
-        testable = not (c[0] <= 0 <= c[1]) and (name != "m3" or abs(den.mean()) >= 0.2)
-        out[name] = {"delta_gate": float(num.mean()), "delta_gate_ci95": ci(bn), "delta_full": float(den.mean()),
-                     "delta_full_ci95": c, "testable": bool(testable),
-                     "rho": float(num.mean() / den.mean()) if testable else None,
-                     "rho_ci95": ci(bn / bd) if testable else None}
+def evd_map(root: Path, items: dict, *, relative: bool = False) -> dict:
+    """{checkpoint name: {"item", "folders": {condition: evd folder}}} of finished `w33_eval` items (from their manifests)."""
+    out = {}
+    for name, item in items.items():
+        d = Path(root) / "ext" / item
+        folders = {}
+        for m in sorted(d.glob("evd/*/manifest.csv")):
+            cond = {r["condition"] for r in C.read_csv(m)}
+            if len(cond) != 1:
+                raise RuntimeError(f"{m}: {sorted(cond)} conditions in one arm")
+            folders[cond.pop()] = m.parent.relative_to(root).as_posix() if relative else str(m.parent)
+        out[name] = {"item": item, "folders": folders}
     return out
 
 
-def e1_met(s: dict) -> bool:
-    c = s["centroid_hz"]
-    return bool(c["testable"] and c["rho"] <= 0.5 and s["m3"]["delta_gate_ci95"][0] > 0)
-
-
-def e1_decision(stats: dict, own: str) -> tuple[bool, list[str]]:
-    """stats: {checkpoint name: statistics or None (item not finished)}; own = the W29 control's name."""
-    met = {k: (None if s is None else e1_met(s)) for k, s in stats.items()}
-    why = [f"{k}:{'no_data' if v is None else 'not_met'}" for k, v in met.items() if not v]
-    return bool(met[own] and any(v for k, v in met.items() if k != own)), why
-
-
 def run_e1_gate(cfg: dict, exp: dict, out: Path, log) -> dict:
-    """exp: own (name), items {name: G2 item id}, gate low06. Reads finished records only."""
-    root, stats = C.root(cfg), {}
-    for name, item in exp["items"].items():
-        d = root / "ext" / item
-        st = C.read_json(d / "STATUS.json", {}) or {}
-        if st.get("state") != "PASS":
-            log(f"{name}: {item} is {st.get('state')}")
-            stats[name] = None
-            continue
-        stats[name] = e1_statistics({a: C.read_csv(d / "evd" / a / "per_clip.csv") for a in ("base", "full", exp["gate"])},
-                                    gate=exp["gate"], n_boot=int(exp.get("n_boot", 2000)))
-    go, why = e1_decision(stats, exp["own"])
-    rec = {"id": exp["id"], "rule": E1_RULE, "go": go, "not_met": why, "own": exp["own"], "statistics": stats,
-           "met": {k: (None if s is None else e1_met(s)) for k, s in stats.items()}}
+    """The mechanical E1 decision: a bundled analysis script (pinned sha256) reads the finished G2 folders and writes a JSON
+    with `e1_go` (true / false) and `reason`. Everything else than a clean run with e1_go == true means E1 does not run.
+    exp: items {checkpoint: G2 item id}, analysis {script (relative to expr4/), sha256, args [.. {mapping} {out} ..], timeout_s}."""
+    import subprocess
+    import sys
+    out, root, a = Path(out), C.root(cfg), exp["analysis"]
+    script = Path(__file__).resolve().parent.parent / a["script"]
+    if not re.match(r"^[0-9a-f]{64}$", str(a.get("sha256"))):
+        raise ValueError("analysis.sha256 must be the full sha256 of the analysis script")
+    if not script.is_file() or C.sha256_file(script) != a["sha256"]:
+        raise RuntimeError(f"{a['script']} is missing or is not the pinned analysis script")
+    if not any("{mapping}" in x for x in a["args"]) or not any("{out}" in x for x in a["args"]):
+        raise ValueError("analysis.args must use {mapping} and {out}")
+    states = {n: (C.read_json(root / "ext" / i / "STATUS.json", {}) or {}).get("state") for n, i in exp["items"].items()}
+    ans, dst, why, go = out / "evd_map.json", out / "e1_analysis.json", [f"{n}: {s}" for n, s in states.items() if s != "PASS"], False
+    if dst.exists():
+        dst.unlink()                                    # own output of an earlier attempt: never judge a stale answer
+    if not why:
+        C.write_json(ans, evd_map(root, exp["items"]))
+        cmd = [sys.executable, str(script)] + [x.replace("{mapping}", str(ans)).replace("{out}", str(dst)) for x in a["args"]]
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=float(a.get("timeout_s", 900)))
+            log(f"{a['script']}: exit code {r.returncode}\n{r.stdout[-2000:]}\n{r.stderr[-2000:]}")
+            if r.returncode:
+                why.append(f"analysis exit code {r.returncode}")
+        except subprocess.TimeoutExpired:
+            why.append("analysis timed out")
+        try:
+            j = C.read_json(dst) if dst.is_file() else None
+        except ValueError:
+            j = None
+        if not isinstance(j, dict) or not isinstance(j.get("e1_go"), bool) or not str(j.get("reason") or "").strip():
+            why.append("the analysis wrote no valid e1_go / reason")
+        elif not why:
+            go = j["e1_go"]
+            if not go:
+                why.append(str(j["reason"]))
+    rec = {"id": exp["id"], "go": go, "reasons": why, "items": exp["items"], "item_states": states,
+           "analysis_script": a["script"], "analysis_sha256": a["sha256"]}
     C.write_json(out / "e1_gate.json", rec)
     log(f"E1 {'GO' if go else 'NOT RUN'} {why}")
     return result({"gate_pass": int(go)}, {"gate_pass": 1}, [] if go else ["e1_condition_not_met"] + why, [],
-                  [out / "e1_gate.json"], pass_=go, reasons=why)
+                  [p for p in (out / "e1_gate.json", ans, dst) if p.is_file()], pass_=go, reasons=why)
