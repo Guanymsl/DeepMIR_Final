@@ -1,0 +1,65 @@
+{
+ "use": "descriptive_only",
+ "rule": "test100 outputs describe / diagnose existing results only; never used for tuning, selection or gate design of any new method (user rule 2026-12-22)",
+ "entries": [
+  {
+   "file": "moves_elsewhere.csv",
+   "scope": "rows",
+   "row_filter": "prompt_set == \"test100\"",
+   "rows_test100": 50,
+   "use": "descriptive_only"
+  },
+  {
+   "file": "p0a_d100_direction.csv",
+   "scope": "rows",
+   "row_filter": "family == \"test100\"",
+   "rows_test100": 50,
+   "use": "descriptive_only"
+  },
+  {
+   "file": "p0a_test100_cpu_vs_prod.csv",
+   "scope": "whole file (test100 Base, P0-A replication)",
+   "use": "descriptive_only"
+  },
+  {
+   "file": "p0a_test100_direction.csv",
+   "scope": "whole file (test100 Base, P0-A replication)",
+   "use": "descriptive_only"
+  },
+  {
+   "file": "p0a_test100_dose.csv",
+   "scope": "whole file (test100 Base, P0-A replication)",
+   "use": "descriptive_only"
+  },
+  {
+   "file": "p0a_test100_genre.csv",
+   "scope": "whole file (test100 Base, P0-A replication)",
+   "use": "descriptive_only"
+  },
+  {
+   "file": "p0a_test100_hypotheses.csv",
+   "scope": "whole file (test100 Base, P0-A replication)",
+   "use": "descriptive_only"
+  },
+  {
+   "file": "p0a_test100_lp_argmax.csv",
+   "scope": "whole file (test100 Base, P0-A replication)",
+   "use": "descriptive_only"
+  },
+  {
+   "file": "p0a_test100_rm_agreement.csv",
+   "scope": "whole file (test100 Base, P0-A replication)",
+   "use": "descriptive_only"
+  },
+  {
+   "file": "p0a_test100_spearman.csv",
+   "scope": "whole file (test100 Base, P0-A replication)",
+   "use": "descriptive_only"
+  },
+  {
+   "file": "p0a_test100_meta.json",
+   "scope": "whole file",
+   "use": "descriptive_only"
+  }
+ ]
+}

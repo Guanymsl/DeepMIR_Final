@@ -1,0 +1,3 @@
+observed,selection_at,features,cosine,sign_agreement
+nft_u200,base,"centroid_hz,hf4k_ratio,rolloff85_hz,lufs,rms_dbfs,crest_db,fade2_db,env_std_db",0.5970733484722439,0.875
+ddpo_u200,base,"centroid_hz,hf4k_ratio,rolloff85_hz,lufs,rms_dbfs,crest_db,fade2_db,env_std_db",-0.34279420567088775,0.125
