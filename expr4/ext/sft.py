@@ -93,6 +93,19 @@ def apply_generator(cfg: dict, name) -> dict:
     return cfg
 
 
+def without_generator(cfg: dict) -> dict:
+    """cfg with a pinned generator of GENERATORS put back to the formal DiT (the inverse of apply_generator), for the
+    comparison with the formal run only.  Only the exact (model_config, weights_sha256) pair of GENERATORS is put back;
+    every other config is returned as it is, so any other difference stays visible.  cfg itself is never changed."""
+    a = (cfg.get("train") or {}).get("acestep") or {}
+    pair = {"model_config": a.get("model_config"), "weights_sha256": a.get("weights_sha256")}
+    if pair not in GENERATORS.values():
+        return cfg
+    formal = {k: v for k, v in a.items() if k != "weights_sha256"}
+    formal["model_config"] = FORMAL_MODEL
+    return dict(cfg, train=dict(cfg["train"], acestep=formal))
+
+
 def model_config(cfg: dict) -> str | None:
     return ((cfg.get("train") or {}).get("acestep") or {}).get("model_config")
 

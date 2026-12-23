@@ -1,0 +1,38 @@
+# wave 28 fix: rerun of the pre-registered CARD_STATS (SFT_PREREG.md) after CARD_TEST_B12's retry, lane 1.  Same items,
+# comparator, pairs, groups and test refs as CARD_STATS.yaml.  It has its own id only because CARD_STATS already ended
+# PASS without B1w / B2w (CARD_TEST_B12 had failed), so the controller would never start CARD_STATS_r2.
+id: CARDFIX_STATS
+type: p3_test_stats
+question: 'W28 statistics (ws3, same card): 1.5 Base B1w / B2w / R0w / R1w vs B0w, with CARD_TEST_B12'
+items:
+- CARD_TEST_B0
+- CARD_TEST_B12
+- CARD_TEST_P3E
+comparator: B0w
+pairs:
+- - B2w
+  - B1w
+- - R1w
+  - R0w
+groups:
+  ws3_s42:
+  - B1w
+  - B2w
+  - R0w
+  - R1w
+test_refs_dir: ext/P3_TEST_shared
+minutes_estimate: 3
+controller:
+  lane: 1
+  priority: 301
+  minutes: 30
+  mem_gb: 16
+  cpus: 4
+  after:
+  - CARD_TEST_B12
+  after_ended:
+  - CARD_TEST_B0
+  - CARD_TEST_P3E
+  - P3E_TEST_STATS_s42
+  - P3E_TEST_STATS_s43
+  - P3E_TEST_STATS_s44

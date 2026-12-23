@@ -48,6 +48,7 @@ STATS_KEYS = {"id", "type", "question", "items", "test_refs_dir", "minutes_estim
               "notes", "comparator", "groups", "pairs"}
 PICKS = ("ema_u50", "raw_u50", "valsel")
 FORMAL_BASELINES = {"B0": "baseline", "B1": "ddpo", "B2": "diffusion_nft"}
+FORMAL_SPECS = {f"formal:{m}": m for m in FORMAL_BASELINES.values()}   # wave 28 fix: any key, e.g. B1w: formal:ddpo
 INIT_SPEC = "init"                                                  # wave 27a: the initial LoRA (B = 0) of the built policy
 CLIP_MAN = ["prompt_id", "seed", "path", "sha256", "peak", "lora_sha256", "gpu"]
 
@@ -379,6 +380,8 @@ def run_test(cfg: dict, exp: dict, out, log=None, *, policy=None, scorer=None, e
             if v1 or sft:
                 raise ValueError(f"{exp.get('id')}: backend acestep_v1 / the SFT generator cannot use the formal B0-B2 "
                                  f"outputs (ACE-Step 1.5 Base); use `{INIT_SPEC}` or ext:<ID>:rXXX")
+            if b not in FORMAL_BASELINES and spec not in FORMAL_SPECS:
+                raise ValueError(f"{exp.get('id')}: baseline {b} spec {spec!r} is not one of {sorted(FORMAL_SPECS)}")
         elif str(spec).startswith(LOADER_SPECS):       # p3e: 1.5 Base only; sftp3: SFT or v1 (resolve_sftp3 checks)
             if (str(spec).startswith("p3e:") and (v1 or sft)) or (str(spec).startswith("sftp3:") and not (v1 or sft)):
                 raise ValueError(f"{exp.get('id')}: baseline {b} spec {spec!r} does not belong to this generator")
@@ -426,9 +429,10 @@ def run_test(cfg: dict, exp: dict, out, log=None, *, policy=None, scorer=None, e
                 todo.append((f"{arm}_valsel_ema_u{int(sel['round'])}", st, dict(meta, selection=sel), None))
     else:
         for b, spec in exp["baselines"].items():
-            if b in FORMAL_BASELINES:
+            formal = FORMAL_BASELINES[b] if b in FORMAL_BASELINES else FORMAL_SPECS.get(str(spec))
+            if formal:
                 if exp.get("reuse_formal", True):
-                    reuse, why = formal_reusable(base, FORMAL_BASELINES[b], rows, gpu, seed_fn)
+                    reuse, why = formal_reusable(base, formal, rows, gpu, seed_fn)
                 else:
                     reuse, why = None, ("reuse_formal: false -> regenerated with the formal seeds on the same code "
                                         "path and card as the arms (old formal clips kept for an offline parity check)")
@@ -436,7 +440,7 @@ def run_test(cfg: dict, exp: dict, out, log=None, *, policy=None, scorer=None, e
                 if reuse is not None:
                     todo.append((b, None, {"spec": spec, "reused": True}, reuse))
                 else:
-                    st, label, sha = I.model_state(base, FORMAL_BASELINES[b], policy)
+                    st, label, sha = I.model_state(base, formal, policy)
                     todo.append((b, st, {"spec": spec, "reused": False, "checkpoint": label, "sha256": sha,
                                          "label": f"regenerated on {gpu}"}, None))
             elif spec == INIT_SPEC:                    # wave 27a: the Base model of this backend (initial LoRA)

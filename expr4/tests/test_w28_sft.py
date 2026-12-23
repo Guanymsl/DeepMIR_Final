@@ -125,7 +125,7 @@ def test_wave28_dependencies_cannot_deadlock_or_block_main():
             assert not d.startswith(NOT_SURE), (i, d)
         assert set(e.get("requires_pass", [])) <= set(c.get("after_ended", [])), i
     for p in EXP.glob("*.yaml"):
-        if p.stem in new:
+        if p.stem in new or p.stem == "CARDFIX_STATS":     # wave 28 fix: the CARD_STATS rerun, part of wave 28 itself
             continue
         c = (yaml.safe_load(p.read_text(encoding="utf-8")) or {}).get("controller") or {}
         assert not (set(c.get("after") or []) | set(c.get("after_ended") or [])) & new, p.stem

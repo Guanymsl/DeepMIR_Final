@@ -1257,6 +1257,14 @@ def formal_base(cfg: dict) -> dict:
     return {k: copy.deepcopy(v) for k, v in cfg.items() if k in keys or str(k).startswith("_")}
 
 
+def formal_guard_fingerprint(base: dict) -> str:
+    """The fingerprint compared with runs/<method>/STATUS.json: the base config with a pinned generator (ext/sft
+    GENERATORS, wave 28) put back to the formal DiT.  Without a generator this is C.train_fingerprint(base) itself.
+    `formal_train_fingerprint` (recorded, and the key of the shared round 0) keeps the generator."""
+    from ext import sft as SFT
+    return C.train_fingerprint(SFT.without_generator(base))
+
+
 def plan(cfg: dict, exp: dict, out: Path, flags: dict | None = None) -> dict:
     """Resolve one experiment: training config, run folder, expected counts. Raises on any inconsistency (before
     any GPU work)."""
@@ -1581,9 +1589,9 @@ def run(cfg: dict, exp: dict, out, log=None, *, policy=None, reward=None, evd_fn
         formal = C.read_json(C.path(p["base"], "runs", p["method"], "STATUS.json"))
         if formal is None:
             notes.append(f"runs/{p['method']}/STATUS.json not found: base config not compared with the formal run")
-        elif formal.get("fingerprint") != p["formal_train_fingerprint"]:
+        elif formal.get("fingerprint") != formal_guard_fingerprint(p["base"]):
             from algorithms import NonRetryableError
-            raise NonRetryableError(f"the base train config (fingerprint {p['formal_train_fingerprint'][:12]}) is not "
+            raise NonRetryableError(f"the base train config (fingerprint {formal_guard_fingerprint(p['base'])[:12]}) is not "
                                     f"the one of the formal {p['method']} run ({str(formal.get('fingerprint'))[:12]})")
         _prepare_run_dir(p, log)
         counts, failed = verify_run(p)
