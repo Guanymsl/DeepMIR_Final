@@ -177,9 +177,10 @@ def world(tmp_path):
         {"model": "base", "prompt_id": r["sample_id"], "k": k, "seed": G.gen_seed(r["sample_id"], k), "cfg_scale": "1", "steps": 50,
          "checkpoint_sha256": sha, "caption_sha256": C.sha256_text(r["gen_prompt"]), "gpu": "x"}
         for r in DV.load_dev(paths) for k in range(4)], G.MANIFEST)
-    exp = {"id": "W33_G1B_BASE", "type": "g1b_branch", "prompts": 2, "trunks": 2, "t_starts": [0.8, 0.4], "branches": 2, "ode_branches": 1,
+    exp = {"id": "W33_G1B_BASE", "type": "g1b_branch", "prompts": 2, "trunks": 3, "t_starts": [0.8, 0.4], "sde_t_starts": [0.4], "sde_trunks": 2,
+           "branches": 2, "ode_branches": 1,
            "grid_steps": 10, "s1_prompts": 1, "pool": {"manifest": "POOL/manifest.csv", "model": "base", "per_prompt": 4},
-           "expected": {"clips": 28}, "_dev_paths": paths, "_stamp_base": tmp_path, "stamp": _stamp(tmp_path)}
+           "expected": {"clips": 26}, "_dev_paths": paths, "_stamp_base": tmp_path, "stamp": _stamp(tmp_path)}
     return cfg, pol, exp, tmp_path / "ext" / "W33_G1B_BASE"
 
 
@@ -210,21 +211,21 @@ def test_item_end_to_end_and_resume(world, monkeypatch):
     assert r["failed"] == [], r
     assert pol.lora_sha256() == before and pol._orig_generate_audio == orig
     m, s = _rows(out / "manifest.csv"), _rows(out / "g1b_per_clip.csv")
-    assert len(m) == len(s) == 28 and list(s[0]) == B.MERGED
+    assert len(m) == len(s) == 26 and list(s[0]) == B.MERGED
     trunks, comps = [x for x in m if x["kind"] == "trunk"], [x for x in m if x["kind"] != "trunk"]
-    assert len(trunks) == 4 and {x["model"] for x in trunks} == {"g1b_trunk_j0", "g1b_trunk_j1"}
+    assert len(trunks) == 6 and {x["model"] for x in trunks} == {"g1b_trunk_j0", "g1b_trunk_j1", "g1b_trunk_j2"}
     assert {(x["model"], x["kind"], x["t_start"], x["steps"], x["dit_calls"], x["grid_steps"], x["start_index"]) for x in comps} == \
-        {(f"g1b_{t}_j{j}", "sde", v, n, n, "10", i) for t, v, n, i in (("t080", "0.8", "8", "2"), ("t040", "0.4", "4", "6"))
-         for j in (0, 1)} | \
+        {(f"g1b_t040_j{j}", "sde", "0.4", "4", "4", "10", "6") for j in (0, 1)} | \
         {(f"g1b_ode_{t}_j{j}", "ode", v, n, n, "50", i) for t, v, n, i in (("t080", "0.8", "40", "10"), ("t040", "0.4", "20", "30"))
-         for j in (0, 1)}
+         for j in (0, 1, 2)}
     assert max(float(x["t_rounding_max"]) for x in comps if x["kind"] == "ode") == pytest.approx(0.0028125, abs=1e-9)
     assert {(x["kind"], x["noise_level"], x["step_seed"] == "") for x in m} == \
         {("trunk", "0", True), ("sde", "sqrt2", False), ("ode", "0", True)}
     x0 = {x["x0_key"]: x["x0_sha256"] for x in trunks}
-    assert len(set(x0.values())) == 4 and all(x["x0_sha256"] == x0[x["x0_key"]] for x in comps)
-    assert len({x["seed"] for x in m}) == 28 and len({x["sha256"] for x in m}) == 28
-    assert len({x["eps_seed"] for x in comps}) == 8
+    assert len(set(x0.values())) == 6 and all(x["x0_sha256"] == x0[x["x0_key"]] for x in comps)
+    assert len({x["seed"] for x in m}) == 26 and len({x["sha256"] for x in m}) == 26
+    assert len({x["eps_seed"] for x in comps}) == 12
+    assert {x["eps_seed"] for x in comps if x["kind"] == "sde"} < {x["eps_seed"] for x in comps if x["kind"] == "ode"}
     assert all(math.isfinite(float(x["m3"])) and math.isfinite(float(x["centroid_hz"])) for x in s)
     assert {(x["kind"], x["branch"]) for x in s} == {("trunk", ""), ("sde", "0"), ("sde", "1"), ("ode", "0")}
     assert max(float(x["v_first_maxdiff"]) for x in comps) == 0.0                 # the three clips of one state start with one velocity
@@ -378,8 +379,8 @@ def test_formal_item_file():
     txt, e = p.read_text(encoding="utf-8"), R.load_experiment("W33_G1B_BASE")
     assert e["type"] == "w33_g1b" and R.handler(e["type"]) is B.run and R.optional_code(e) == [] and R.p3_gen_models(e) == []
     assert "ext/g1b.py" in R.TRAINER_CODE["w33_g1b"]
-    assert (e["prompts"], e["trunks"], e["t_starts"], e["branches"], e["ode_branches"], e["grid_steps"], e["s1_prompts"]) == \
-        (48, 2, [0.8, 0.6, 0.4], 2, 1, 100, 2)
+    assert (e["prompts"], e["trunks"], e["t_starts"], e["sde_t_starts"], e["sde_trunks"], e["branches"], e["ode_branches"], e["grid_steps"],
+            e["s1_prompts"]) == (48, 4, [0.8, 0.6, 0.4], [0.6], 2, 2, 1, 100, 2)
     assert e["expected"] == {"clips": 960} and e["gpu_contains"] == "5070" and "checkpoint" not in e and "overrides" not in e
     assert "TEST" not in e["id"] and "test100" not in txt and "test_refs_dir" not in e
     assert not any(w in txt.lower() for w in ("bach" + "elor1", "icc" + "id", "/shared/", "/home/", "c:" + "/users", "app" + "data"))
@@ -387,12 +388,22 @@ def test_formal_item_file():
     assert not [i for i in ids if i.startswith(p.stem) or p.stem.startswith(i)]
     dev = [{"sample_id": f"x_dev_{i:03d}", "gen_prompt": "x"} for i in range(48)]
     tr, co = B.plan(dev, e)
-    assert (len(tr), len(co)) == (96, 864) and sum(i["steps"] for i in tr) == 4800 and sum(i["steps"] for i in co) == 34560 + 8640
+    ode, sde = [i for i in co if i["kind"] == "ode"], [i for i in co if i["kind"] == "sde"]
+    assert (len(tr), len(ode), len(sde), len(co)) == (192, 576, 192, 768)
+    assert [sum(i["steps"] for i in x) for x in (tr, ode, sde)] == [9600, 17280, 11520]
+    assert {(i["prompt_id"], i["j"], i["t0"], i["k"]) for i in sde} == {(r["sample_id"], j, 0.6, b) for r in dev for j in (0, 1) for b in (0, 1)}
+    assert {(i["prompt_id"], i["j"], i["t0"], i["k"]) for i in ode} == {(r["sample_id"], j, t, 0) for r in dev for j in range(4)
+                                                                       for t in (0.8, 0.6, 0.4)}
+    state = {(i["prompt_id"], i["j"], i["t0"]): i["eps_seed"] for i in ode}
+    assert all(state[i["prompt_id"], i["j"], i["t0"]] == i["eps_seed"] for i in sde)
     assert {(i["t0"], i["k0"]) for i in co if i["kind"] == "ode"} == {(0.8, 10), (0.6, 20), (0.4, 30)}
     from ext.lora_gate import gate_steps                                              # the hand-over steps of wave 33a
     assert [max(gate_steps(f"high{h:02d}", 50)) + 1 for h in (8, 6, 4)] == [10, 20, 30]
     with pytest.raises(RuntimeError, match="copy"):
         B.plan(dev[:1], {**e, "ode_branches": 2})
+    for bad in ({"sde_t_starts": [0.5]}, {"sde_trunks": 5}, {"ode_branches": 0}):
+        with pytest.raises(RuntimeError, match="also have an ode clip"):
+            B.plan(dev[:1], {**e, **bad})
     assert not {G.gen_seed(r["sample_id"], k) for r in dev for k in range(64)} & {i["seed"] for i in tr + co}
     st = yaml.safe_load(txt)["stamp"]
     if re.fullmatch(r"[0-9a-f]{64}", st["prereg"]["sha256"]):                                       # after the rules were stamped

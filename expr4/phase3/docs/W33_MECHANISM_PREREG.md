@@ -280,17 +280,20 @@ says what is generated and how. If the two texts differ, `G1B_PREREG.md` is righ
 
 ### 9.1 The item
 
-One item, `W33_G1B_BASE` (type `w33_g1b`, `ext/g1b.py`), lane 1 (ws2), priority 992, 960 clips, 48,000 network evaluations at batch 1.
+One item, `W33_G1B_BASE` (type `w33_g1b`, `ext/g1b.py`), lane 1 (ws2), priority 992, 960 clips, 38,400 network evaluations at batch 1.
 It is independent of G2 and E2b outputs. All clips use untrained ACE-Step 1.5 Base, guidance 1.0, on one card.
 
 | Kind | Clips | What |
 |---|---|---|
-| `trunk` | 96 | 48 prompts (`x_dev_000` ... `x_dev_047`) x 2 new seeds that are not in `X06_bonpool`; the evaluation sampler (50-step Euler ODE) |
-| `sde` | 576 | per trunk and start level t0 in {0.8, 0.6, 0.4}: 2 completions with independent step noise |
-| `ode` | 288 | per trunk and start level: 1 completion by the evaluation sampler from the same noised state |
+| `trunk` | 192 | 48 prompts (`x_dev_000` ... `x_dev_047`) x 4 new seeds that are not in `X06_bonpool`; the evaluation sampler (50-step Euler ODE) |
+| `ode` | 576 | per trunk and start level t0 in {0.8, 0.6, 0.4}: 1 completion by the evaluation sampler from the noised trunk |
+| `sde` | 192 | trunks 0 and 1, level 0.6 only: 2 completions with independent step noise from the same noised state as the `ode` one |
 
-- **Noising.** One noise tensor per trunk and level: `x_t0 = (1 - t0) x_0 + t0 eps`. Its three completions share it.
-- **`sde`.** Grid `t_i = 1 - i/100`, start step 20 / 40 / 60, `h = 0.01`:
+This layout (version 4) was fixed before any clip existed. Version 3 had 2 trunks and stochastic completions in every cell;
+a simulation by the reviewer of the statistics showed that the main test needs more trunks, not more stochastic completions.
+
+- **Noising.** One noise tensor per trunk and level: `x_t0 = (1 - t0) x_0 + t0 eps`. All completions of that state share it.
+- **`sde`.** Grid `t_i = 1 - i/100`, start step 40, `h = 0.01`:
   `x_{t-h} = x_t - h [2 v + x_t / (1 - t)] + sqrt(2 t h / (1 - t)) xi`. The last step is noise-free: `x_0 = x_h - h v`. float32.
 - **`ode`.** Steps 10 / 20 / 30 to 49 of the evaluation sampler, in its number format (bfloat16) and on its rounded time grid, with a new
   cross-attention cache. Start step 20 is the state at which the `high06` arm of G2 (section 2) hands over from the adapter to Base.
@@ -307,11 +310,13 @@ It is independent of G2 and E2b outputs. All clips use untrained ACE-Step 1.5 Ba
 | S3 `sde` on a Gaussian with known velocity, t0 = 0.8, 100 steps | coefficient 0.932 +- 0.01 and variance 1.005 +- 0.02 of the exact values | `tests/test_w33_g1b.py` (0.93185 and 1.00493) |
 | Stamp | the files named above have the sha256 values written in the item file | in the item, before a model is loaded |
 
-S3 also shows a known limit: with 100 steps from t0 = 0.8 the completions keep 93 % of the exact dependence on the start state.
+S3 also shows a known limit: with 100 steps from t0 = 0.6, the level used here, the completions keep 97.3 % of the exact dependence on the
+start state and have 1.011 times the exact variance (93.2 % and 1.005 from t0 = 0.8).
 
 ### 9.3 Output
 
 `g1b_per_clip.csv` (960 rows; `kind`, `t_start`, `trunk`, `branch`, `m3`, spectral columns, seeds, sha256), the final latents, the noised
 states and the Base velocity at each noised state. The item computes no variance ratio and no verdict. If a clip is missing or a
-score is not finite, the item fails and writes no such file. Within-prompt variances of the evaluation sampler come from the existing
-Base rows of `X06_bonpool` (32 clips per prompt). They were made on another card; the stamped rules contain the comparison with the trunks.
+score is not finite, the item ends with state FAIL; only the file of an item with state PASS may be read. Within-prompt variances of the
+evaluation sampler come from the existing Base rows of `X06_bonpool` (32 clips per prompt). They were made on another card; the stamped
+rules contain the comparison with the trunks.

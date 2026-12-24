@@ -2,15 +2,18 @@
 id: W33_G1B_BASE
 type: w33_g1b
 question: 'W33 G1b: how much of the reward difference between clips of one prompt is still open at noise level 0.8 / 0.6 / 0.4
-  (untrained Base, 48 D100 prompts x 2 clips x 3 levels x 2 stochastic + 1 deterministic completion; no
-  training)'
+  (untrained Base, 48 D100 prompts x 4 clips x 3 levels x 1 deterministic completion, and 2 stochastic ones at 0.6 for
+  2 of the 4 clips; no training)'
 gpu_contains: '5070'
 prompts: 48
-trunks: 2
+trunks: 4
 t_starts:
 - 0.8
 - 0.6
 - 0.4
+sde_t_starts:
+- 0.6
+sde_trunks: 2
 branches: 2
 ode_branches: 1
 grid_steps: 100
@@ -31,7 +34,7 @@ stamp:
     sha256: PENDING
 expected:
   clips: 960
-minutes_estimate: 40
+minutes_estimate: 30
 controller:
   lane: 1
   priority: 992

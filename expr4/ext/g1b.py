@@ -1,8 +1,9 @@
 """Wave 33d, G1b branching audit (rules: the stamped G1B_PREREG.md named in the item). Untrained Base model, no training.
 
-For every prompt two fresh Base clips are made with the evaluation sampler (the trunks, x_0). Each trunk latent is noised once per
-start level t0 (x_t0 = (1 - t0) x_0 + t0 eps). From that one state B clips are made by a stochastic sampler with independent step noise
-(kind sde) and one by the evaluation sampler itself (kind ode). What follows from their scores is computed elsewhere, not here.
+For every prompt J fresh Base clips are made with the evaluation sampler (the trunks, x_0). Each trunk latent is noised once per start
+level t0 (x_t0 = (1 - t0) x_0 + t0 eps). From that one state one clip is made by the evaluation sampler itself (kind ode) and, for the
+levels sde_t_starts and the first sde_trunks trunks only, B clips by a stochastic sampler with independent step noise (kind sde). What
+follows from their scores is computed elsewhere, not here.
 
 kind ode: the 50-step Euler loop of the evaluation sampler from step 50 (1 - t0) on, in its dtype and on its rounded time grid. That is
 the state in which wave 33a hands over from the adapter to Base (high06: steps 0-19 with the adapter, Base from t = 0.60 on).
@@ -279,6 +280,9 @@ def tag(t0: float) -> str:
 def plan(dev: list[dict], exp: dict) -> tuple[list[dict], list[dict]]:
     """(trunk items, completion items); every seed of the item is used once."""
     n, js = int(exp["grid_steps"]), range(int(exp["trunks"]))
+    sde_t, sde_j = [float(t) for t in exp["sde_t_starts"]], int(exp["sde_trunks"])
+    if not set(sde_t) <= set(map(float, exp["t_starts"])) or not 0 <= sde_j <= len(js) or int(exp["ode_branches"]) < 1:
+        raise RuntimeError("the stochastic branches must start from states that also have an ode clip")
     trunks = [{"model": f"g1b_trunk_j{j}", "prompt_id": r["sample_id"], "caption": r["gen_prompt"], "k": 0, "steps": TRUNK_STEPS,
                "block": f"trunk_j{j}", "seed": trunk_seed(r["sample_id"], j), "j": j, "kind": "trunk", "t_start": "trunk",
                "x0_key": f"{r['sample_id']}_j{j}"}
@@ -287,7 +291,8 @@ def plan(dev: list[dict], exp: dict) -> tuple[list[dict], list[dict]]:
     for r in dev:
         for j in js:
             for t0 in map(float, exp["t_starts"]):
-                for kind, count, steps in (("sde", int(exp["branches"]), n), ("ode", int(exp["ode_branches"]), TRUNK_STEPS)):
+                b_sde = int(exp["branches"]) if t0 in sde_t and j < sde_j else 0
+                for kind, count, steps in (("sde", b_sde, n), ("ode", int(exp["ode_branches"]), TRUNK_STEPS)):
                     if kind == "ode" and count > 1:
                         raise RuntimeError("the evaluation sampler has no step noise: more than one ode clip per state is a copy")
                     k0, name = start_index(t0, steps), tag(t0) if kind == "sde" else f"ode_{tag(t0)}"
