@@ -1,6 +1,7 @@
 """Write NUMBERS_SOURCE.md: main result numbers (test100, P3E, v1, dose, XM, test card, wave-29 pilots and probe) -> file, key, value.
 Values are read from the data files; each printed form is checked against report_ismir.tex.
 Usage (from ismir/): python -I -X utf8 tools/make_numbers_source.py . <math_analysis_dir>
+(the math notes of branch codex/math-analysis; the older copy on this branch lacks some of the quoted lines)
 """
 import json, re, sys
 from pathlib import Path
@@ -47,7 +48,7 @@ keep = lambda c, a: c["gq"]["noninferior"]
 allp = "data/p3e/p3e_test_stats_s{42,43,44}.json"
 n = {p: count(p, keep) for p in ("ema", "raw")}
 add("EMA keeps bounds", f"{n['ema']} of 12", allp, "count comparisons.R*e_ema_u200__vs__B0.gq.noninferior", n["ema"], [f"in {n['ema']} of 12 runs"])
-add("raw keeps bounds", f"{n['raw']} of 12", allp, "count comparisons.R*e_raw_u200__vs__B0.gq.noninferior", n["raw"], [f"in {n['raw']} of 12 runs", f"raw weights: {n['raw']} of 12"])
+add("raw keeps bounds", f"{n['raw']} of 12", allp, "count comparisons.R*e_raw_u200__vs__B0.gq.noninferior", n["raw"], [f"in {n['raw']} of 12 runs"])
 v = count("ema", lambda c, a: c["gq"]["gq"] == "NONINF"); add("EMA NONINF", f"{v} of these are NONINF", allp, "count gq.gq == NONINF (EMA)", v)
 v = count("raw", lambda c, a: not bounds(c)["F"]); add("raw FAD bound fails", f"fail FAD in the other {v}", allp, "count fad_delta.ci95[1] > 0.5 (raw)", v)
 v = sum(count(p, lambda c, a: c["fad_delta_point"] > 0) for p in n); add("FAD point worse", f"worse than Base in all {v}", allp, "count fad_delta_point > 0", v)
@@ -179,17 +180,17 @@ if (I / "data/w29/w32_gate_LAG_s43.json").exists():  # exploratory seeds 43 / 44
     add("share of control M3 gain, six runs", f"{100*min(v):.0f}--{100*max(v):.0f} %", wf, "dm3_x / dm3_c", v, [rf"{100*min(v):.0f}--{100*max(v):.0f}\,\% of the control's gain", rf"{100*min(v):.0f}--{100*max(v):.0f}\,\% of the control's M3 gain"])
     assert all(RD[a][1][k] for a in RD for k in ("R1", "R2", "R3"))
     n = sum(RD[a][0][z]["pass"] for a, z in pt); assert n == 1 and RD["LAG"][0][43]["pass"]; add("pilot gates passed", "1/6", wf, "pass", n, ["only one of six gates passed"])
-    assert sum(any(k in RD[a][0][z]["failed"] for k in ("audiobox_cu", "kl_passt")) for a, z in pt) == 5; add("CU or KL-PaSST not non-inferior", "5/6", wf, "statistics.noninf", 5, ["Audiobox CU or KL-PaSST in five of six runs"])
+    assert sum(any(k in RD[a][0][z]["failed"] for k in ("audiobox_cu", "kl_passt")) for a, z in pt) == 5; add("CU or KL-PaSST not non-inferior", "5/6", wf, "statistics.noninf", 5, ["fail non-inferiority to the control in five of six runs"])
     f4 = {a: RD[a][1]["R4"] for a in RD}; assert (f4["LAG"]["audiobox_cu"], f4["LAG"]["kl_passt"], f4["FOA"]["kl_passt"], f4["FOA"]["audiobox_cu"]) == ([42, 44], [44], [42, 44], [42, 43])
     assert not any(f4[a][k] for a in f4 for k in ("fad", "audiobox_pc")) and not f4["LAG"]["stops"] and f4["FOA"]["stops"] == {42: ["stop_centroid_overshoot"]}
     add("failed checks by seed", "text", wf, "statistics.noninf ; statistics.stops", f4, ["The constraint fails Audiobox CU at seeds 42 and 44 and KL-PaSST at 44; orthogonalization fails KL-PaSST at 42 and 44, CU at 42 and 43, and overshoots at 42"])
     assert RD["LAG"][1]["R5"] == {} and {z: sorted(x) for z, x in RD["FOA"][1]["R5"].items()} == {42: ["fade5", "lufs"], 43: ["crest_db", "fade5", "lufs"]}
-    add("displacement by seed", "text", wf, "statistics.h_disp", {a: RD[a][1]["R5"] for a in RD}, ["at seeds 42 and 43 (at 43 also crest)", "at seeds 42 (loudness, fade) and 43 (loudness, crest, fade)"])
+    add("displacement by seed", "text", wf, "statistics.h_disp", {a: RD[a][1]["R5"] for a in RD}, ["at seeds 42 and 43: by our preregistered rule this is displacement", "at seeds 42 (loudness, fade) and 43 (loudness, crest, fade)"])
     assert [z for z in W.SEEDS if RD["LAG"][0][z]["disp"]] == [43, 44] and all(RD["LAG"][0][z]["disp"] == ["fade5"] for z in (43, 44))
     assert all(x[0]["d_fad"] < 0 for x in pt.values()); u = [k for k, x in pt.items() if x[2]["d_fad"] < 0]; assert len(u) == 4; add("FAD below control", "6/6 points, 4/6 upper bounds", wf, "statistics.{point,upper}.d_fad", [x[2]["d_fad"] for x in pt.values()], ["with an upper bound below zero in four"])
     b = {k for k, x in pt.items() if x[1]["dcent_x"] > 0}; assert b == {("LAG", 44), ("FOA", 42), ("FOA", 44)}; add("centroid above Base", "LAG s44, FOA s42, FOA s44", wf, "statistics.lower.dcent_x", [x[1]["dcent_x"] for x in pt.values()], ["at seed 44 for both variants"])
     b = [k for k, x in pt.items() if x[2]["d_ce"] < 0]; assert len(b) == 5; pq = [x[0]["d_pq"] for x in pt.values()]; assert min(pq) < 0 < max(pq); add("CE below control", "5/6", wf, "statistics.upper.d_ce", [x[2]["d_ce"] for x in pt.values()], ["CE is below the control's in five of six runs"])
-    x = pt["FOA", 42][0]; add("FOA s42 overshoot", f"{x['improvement']:.2f} ; {x['cent_ratio_xb']:.2f}", wf, "improvement ; cent_ratio_xb", [x["improvement"], x["cent_ratio_xb"]], [f"({x['improvement']:.2f} of the darkening removed, centroid {x['cent_ratio_xb']:.2f} times Base)", f"({x['improvement']:.2f} of the darkening removed, {x['cent_ratio_xb']:.2f} times Base)"])
+    x = pt["FOA", 42][0]; add("FOA s42 overshoot", f"{x['improvement']:.2f} ; {x['cent_ratio_xb']:.2f}", wf, "improvement ; cent_ratio_xb", [x["improvement"], x["cent_ratio_xb"]], [f"({x['improvement']:.2f} of the darkening removed, centroid {x['cent_ratio_xb']:.2f} times Base)", f"overshoots ({x['cent_ratio_xb']:.2f} times Base)"])
     hf = {k: [d["hf_improvement"] for d in x] for k, x in pt.items()}; assert hf["LAG", 43][1] > 0 > hf["FOA", 44][1] and all(x[1] > 0 for k, x in hf.items() if k != ("FOA", 44))
     add("HF slope improvement, weakest runs", "LAG s43 ; FOA s44", wf, "statistics.{point,lower,upper}.hf_improvement", [hf["LAG", 43], hf["FOA", 44]], [f"{hf['LAG', 43][0]:.2f} for the constraint at seed 43 and {hf['FOA', 44][0]:.2f}, with an interval that includes zero, for orthogonalization at seed 44"])
     assert not any(RD[a][0][z]["flags"] for a, z in pt)
@@ -235,10 +236,10 @@ ME = [WM["M_s42__vs__B2"], WM["M_s43__vs__N_s43"], WM["M_s44__vs__N_s44"]]
 v = [get(c, "centroid_hz") for c in ME]; assert all(x[1][0] > 0 for x in v); add("1.5 Base mean ensemble minus NFT, centroid", f"{min(x[0] for x in v):.0f}--{max(x[0] for x in v):.0f}", WF, "comparisons.{M_s42__vs__B2,M_s43__vs__N_s43,M_s44__vs__N_s44}.centroid_hz", v, [f"darkens {min(x[0] for x in v):.0f}--{max(x[0] for x in v):.0f}\\,Hz less than M3 alone"])
 v = [get(c, "m3") for c in ME]; assert all(x[1][1] < 0 for x in v); add("1.5 Base mean ensemble minus NFT, M3", "gains less M3", WF, "same comparisons .m3", v)
 v = [get(c, "fad") for c in ME]; assert [x[1][1] < 0 for x in v] == [False, True, False] and [x[1][0] > 0 for x in v] == [True, False, True]; add("1.5 Base mean ensemble minus NFT, FAD", "its FAD is lower in one seed and higher in the other two", WF, "same comparisons .fad_delta", v)
-v = [get(KM[f"M_s{s}__vs__N_s{s}"], "centroid_hz") for s in SEEDS]; assert v[0][1][0] <= 0 <= v[0][1][1]; add("SFT mean ensemble minus NFT, centroid", "on SFT the smaller darkening is not replicated", MF, "comparisons.M_s*__vs__N_s*.centroid_hz (seed-42 CI includes 0)", v)
+v = [get(KM[f"M_s{s}__vs__N_s{s}"], "centroid_hz") for s in SEEDS]; assert v[0][1][0] <= 0 <= v[0][1][1]; add("SFT mean ensemble minus NFT, centroid", "On SFT its smaller darkening is not replicated", MF, "comparisons.M_s*__vs__N_s*.centroid_hz (seed-42 CI includes 0)", v)
 v = [get(KM[f"M_s{s}__vs__S0"], "m3") for s in SEEDS]; assert v[0][1][1] < 0 and v[1][1][1] < 0; add("SFT mean ensemble vs untrained, M3 s42 and s43", f"at seeds 42 and 43 (${v[0][0]:+.2f}$, ${v[1][0]:+.2f}$)", MF, "comparisons.M_s42/43__vs__S0.m3 (both CIs below 0)", v)
-v = [get(K[f"N_s{s}__vs__S0"], "m3") for s in SEEDS]; assert v[0][1][1] < 0 < min(v[1][1][0], v[2][1][0]); add("SFT NFT vs untrained, M3", f"rises at seeds 43 and 44 (${v[1][0]:+.2f}$, ${v[2][0]:+.2f}$) but falls at seed 42 (${v[0][0]:+.2f}$)", KF, "comparisons.N_s*__vs__S0.m3 (all CIs exclude 0)", v)
-w = [abs(get(K[f"N_s{s}__vs__S0"], "centroid_hz")[0]) for s in SEEDS]; add("SFT NFT vs untrained, centroid range", f"darkens by {min(w):.0f}--{max(w):.0f}\\,Hz", KF, "comparisons.N_s*__vs__S0.centroid_hz", w)
+v = [get(K[f"N_s{s}__vs__S0"], "m3") for s in SEEDS]; assert v[0][1][1] < 0 < min(v[1][1][0], v[2][1][0]); add("SFT NFT vs untrained, M3", f"{v[1][0]:+.2f}, {v[2][0]:+.2f}; {v[0][0]:+.2f}", KF, "comparisons.N_s*__vs__S0.m3 (all CIs exclude 0)", v, ["M3 rises at seeds 43 and 44 but falls at seed 42"])
+w = [abs(get(K[f"N_s{s}__vs__S0"], "centroid_hz")[0]) for s in SEEDS]; add("SFT NFT vs untrained, centroid range", f"{min(w):.0f}--{max(w):.0f}", KF, "comparisons.N_s*__vs__S0.centroid_hz", w, [f"$-{max(w):.0f}$ to $-{min(w):.0f}$"])
 v = [get(K[f"D_s{s}__vs__S0"], "m3") for s in SEEDS]; assert min(x[0] for x in v) < 0 < max(x[0] for x in v); add("SFT DDPO M3 not replicated", "DDPO keeps the bounds in 2/3 seeds without a replicated M3 gain", KF, "comparisons.D_s*__vs__S0.m3", v)
 v = [K[f"{a}e_s{s}__vs__S0"]["gq"]["gq"] for a in ("R0", "R1") for s in SEEDS]; assert set(v) == {"NONINF"}; add("SFT R0, R1 EMA labels", "always as NONINF", KF, "comparisons.R{0,1}e_s*__vs__S0.gq.gq", v)
 v = [K[f"{a}r_s{s}__vs__S0"]["gq"]["gq"] for a in ("R0", "R1") for s in SEEDS]; assert sum(x != "FAIL" for x in v) == 1; add("SFT R0, R1 raw labels", "in only 1 of 6 runs with raw weights", KF, "comparisons.R{0,1}r_s*__vs__S0.gq.gq", v)
@@ -263,6 +264,44 @@ v = [-get(c, "fad")[0] for c in EF]; add("ensemble minus NFT, FAD", f"{min(v):.2
 v = [get(c, "centroid_hz")[0] for c in EF]; add("ensemble minus NFT, centroid", f"{min(v):.0f}--{max(v):.0f}", ef, "comparisons.E_s*__vs__F_s*.centroid_hz.mean", v)
 v = [get(c, "m3") for c in EF]; assert [x[1][1] < 0 for x in v] == [True, False, False]; add("ensemble minus NFT, M3 lower at s42 only", "with lower M3 at seed 42", ef, "comparisons.E_s*__vs__F_s*.m3", v)
 assert not any(c["gq"]["noninferior"] for c in EF); add("ensemble against NFT, gate", "without passing the gate against it in any seed", ef, "comparisons.E_s*__vs__F_s*.gq.gq", [c["gq"]["gq"] for c in EF])
+
+head("Table tab:v1 and text: the P3E recipe and DDPO on ACE-Step v1, test100 (`V1_STATS_P3`; DDPO from `MATRIX_v1p3`)")
+Q, qf = J("data/v1p3/p3_test_stats.json")["comparisons"], "data/v1p3/p3_test_stats.json"
+DD, df = J("data/v1p3/v1_ddpo_extract.json")["comparisons"], "data/v1p3/v1_ddpo_extract.json"
+for tag, d, file, key, ok, mark in (("v1 DDPO", DD, df, "D_s{}__vs__V0", 0, ""), ("v1 R0 (EMA)", Q, qf, "R0e_s{}__vs__V0", 3, r"$^{\dagger}$"), ("v1 R1 (EMA)", Q, qf, "R1e_s{}__vs__V0", 3, r"$^{\dagger}$")):
+    cs = [d[key.format(s)] for s in SEEDS]; cells = []
+    for m, f in (("m3", "+.2f"), ("fad", "+.2f"), ("centroid_hz", "+.0f")):
+        v = [get(c, m)[0] for c in cs]; lo, hi = (f"{x:{f}}".replace("+0", "0") if f == "+.0f" and round(x) == 0 else f"{x:{f}}" for x in (min(v), max(v))); shown = f"${lo}$" if lo == hi else f"${lo}$ to ${hi}$"; cells.append(shown)
+        add(f"tab:v1 {tag} {m}", shown, file, f"comparisons.{key.format('{42,43,44}')}.{m}", v)
+    n1 = sum(all(bounds(c).values()) for c in cs); assert n1 == ok == sum(c["gq"]["noninferior"] for c in cs)
+    assert not mark or {c["gq"]["gq"] for c in cs} == {"PASS"}
+    add(f"tab:v1 {tag} gate (whole row checked)", f"{n1}/3", file, f"count comparisons.{key.format('*')}.gq.noninferior", [c["gq"]["gq"] for c in cs], [" & ".join([tag, *cells, f"{n1}/3{mark}"])])
+assert [E[f"E_s{s}__vs__V0"]["gq"]["gq"] for s in SEEDS] == ["PASS", "FAIL", "FAIL"]; add("tab:v1 mean ensemble dagger", "1/3 with dagger", ef, "comparisons.E_s*__vs__V0.gq.gq", ["PASS", "FAIL", "FAIL"], [r"& 1/3$^{\dagger}$"])
+# "Only one mitigation passes in more than one training seed, and only on v1": count PASS over seeds 42-44 for every arm on every generator
+npass = {(g, a): sum(d[k.format(s)]["gq"]["gq"] == "PASS" for s in SEEDS) for g, d, arms in (
+    ("v1", V, {"F": "F_s{}__vs__V0", "S": "S_s{}__vs__V0"}), ("v1", E, {"E": "E_s{}__vs__V0"}), ("v1", DD, {"D": "D_s{}__vs__V0"}),
+    ("v1", Q, {a: a + "_s{}__vs__V0" for a in ("R0e", "R1e", "R0r", "R1r")}), ("SFT", K, {a: a + "_s{}__vs__S0" for a in ("D", "N", "R0e", "R1e", "R0r", "R1r")})) for a, k in arms.items()}
+npass |= {("1.5", f"{a}_{w}"): sum(P[s][f"{a}e_{w}_u200__vs__B0"]["gq"]["gq"] == "PASS" for s in SEEDS) for a in ("R0", "R1", "R2", "R3") for w in ("ema", "raw")}
+assert {k for k, n in npass.items() if n > 1} == {("v1", "R0e"), ("v1", "R1e")} and npass["v1", "R0e"] == npass["v1", "R1e"] == 3
+assert not any(n for (g, a), n in npass.items() if g != "v1" and a[:2] in ("R0", "R1"))
+add("only one recipe passes in more than one training seed", "only on v1, R0 and R1 EMA, 3/3 each", f"{qf} ; {vf} ; {ef} ; {df} ; {KF} ; data/p3e/*.json", "count gq.gq == PASS over seeds 42-44, all arms at 200 updates or the original recipes", {f"{g} {a}": n for (g, a), n in npass.items()}, ["Only one mitigation passes in more than one training seed, and only on v1", "Only the strong reference with EMA weights passed in more than one training seed, and only on v1"])
+assert not any(K[f"{a}_s{s}__vs__S0"]["gq"]["gq"] == "PASS" for a in ("D", "R0e", "R1e") for s in SEEDS)
+rep = lambda v: (all(x[0] > 0 for x in v) or all(x[0] < 0 for x in v)) and not v[0][1][0] <= 0 <= v[0][1][1]
+cs = [DD[f"D_s{s}__vs__V0"] for s in SEEDS]
+assert all(get(c, "clap")[1][1] < 0 < get(c, "kl_passt")[1][0] for c in cs) and all(get(c, "m3")[1][0] <= 0 for c in cs)
+add("v1 DDPO text", "gains no M3; CLAP and KL worse in 3/3", df, "comparisons.D_s*__vs__V0.{m3,clap,kl_passt,fad_delta}.ci95", [[get(c, m) for m in ("m3", "clap", "kl_passt", "fad")] for c in cs], ["DDPO gains no M3 and significantly worsens CLAP and KL-PaSST in 3/3 seeds and FAD in two"]); assert sum(get(c, "fad")[1][0] > 0 for c in cs) == 2
+EV = {a: [Q[f"{a}e_s{s}__vs__V0"] for s in SEEDS] for a in ("R0", "R1")}; RV = {a: [Q[f"{a}r_s{s}__vs__V0"] for s in SEEDS] for a in ("R0", "R1")}
+assert all(rep([get(c, "fad") for c in cs]) and all(get(c, "fad")[1][1] < 0 for c in cs) for cs in EV.values())
+v = [-get(c, "fad")[0] for cs in EV.values() for c in cs]; add("v1 R0, R1 EMA, FAD better", f"{min(v):.2f}--{max(v):.2f}", qf, "-comparisons.R{0,1}e_s*__vs__V0.fad_delta_point (all CIs below 0)", v, [f"FAD is {min(v):.2f}--{max(v):.2f} better than untrained v1"])
+v = [get(c, "m3")[0] for cs in EV.values() for c in cs]; add("v1 R0, R1 EMA, M3", f"{min(v):+.2f} to {max(v):+.2f}", qf, "comparisons.R{0,1}e_s*__vs__V0.m3.mean", v, [f"small (${min(v):+.2f}$ to ${max(v):+.2f}$)"])
+v = [-get(c, "centroid_hz")[0] for cs in EV.values() for c in cs]; add("v1 R0, R1 EMA, centroid", f"{min(v):.0f}--{max(v):.0f}", qf, "-comparisons.R{0,1}e_s*__vs__V0.centroid_hz.mean", v, [f"still darkens by {min(v):.0f}--{max(v):.0f}\\,Hz"]); assert tex.count(f"still darkens by {min(v):.0f}--{max(v):.0f}\\,Hz") == 2
+v = [get(b, "m3")[0] / get(a, "m3")[0] for k in EV for a, b in zip(EV[k], RV[k])]; add("v1 raw / EMA, M3 gain", f"{min(v):.1f}--{max(v):.1f}", qf, "comparisons.R*r_s*__vs__V0.m3.mean / R*e_s*", v, [f"Raw weights gain {min(v):.1f}--{max(v):.1f} times as much M3"])
+assert all(sum(c["gq"]["gq"] == "PASS" for c in cs) == 1 for cs in RV.values()); bad = [c for cs in RV.values() for c in cs if not c["gq"]["noninferior"]]; assert len(bad) == 4 and not any(bounds(c)["K"] for c in bad)
+add("v1 raw gates", "1 of 3 per arm; four failures break KL", qf, "comparisons.R{0,1}r_s*__vs__V0", [flag(c) for cs in RV.values() for c in cs], ["pass in only 1 of 3 seeds per arm; all four failures break the KL-PaSST bound"])
+RR = [Q[f"R1e_s{s}__vs__R0e_s{s}"] for s in SEEDS]; v = [get(c, "centroid_hz") for c in RR]; assert rep(v) and not any(rep([get(c, m) for c in RR]) for m in ("m3", "clap", "fad", "kl_passt"))
+add("v1 R1 minus R0 (EMA), centroid", f"{min(x[0] for x in v):.0f}--{max(x[0] for x in v):.0f}", qf, "comparisons.R1e_s*__vs__R0e_s*.centroid_hz (m3, clap, fad, kl_passt not replicated)", v, [f"R1 darkens {min(x[0] for x in v):.0f}--{max(x[0] for x in v):.0f}\\,Hz less than R0, with no replicated difference in M3, CLAP, FAD or KL-PaSST"])
+v = [P[s][f"{a}e_ema_u200__vs__B0"]["gq"]["gq"] for a in ("R0", "R1") for s in SEEDS] + [K[f"{a}e_s{s}__vs__S0"]["gq"]["gq"] for a in ("R0", "R1") for s in SEEDS]; assert "PASS" not in v
+add("R0, R1 EMA on 1.5 Base and SFT", "no PASS", f"data/p3e/*.json , {KF}", "gq.gq of R{0,1} EMA vs Base / S0", v, ["the same two arms earn no PASS on 1.5 Base or SFT"])
 
 head("Fig. 2(b) and Mitigation I: reference-strength dose on D100 (`../../expr4_phase2_report/assets/tables/`)")
 import csv

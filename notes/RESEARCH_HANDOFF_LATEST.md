@@ -709,3 +709,22 @@ Share of the full effect that is kept (95 % interval over prompts). FAD column: 
 - **Analysis:** started once by the session that owns the rules, as the CPU job `hackth-g1b` with the time-stamped script. No label is known at the time of writing.
 - **Two notes were time-stamped after the rules and before the analysis** (reported by that session): `math/G1B_POSTSTAMP_NOTES.md` (17:49:05Z, sha256 `23ee05f9…`, before the item ended) and `math/G1B_POSTSTAMP_NOTES_2.md` (17:56:07Z, sha256 `f4c076b7…`, after the item ended). They change no rule, constant or label. They record that a late review found missing premises in the registered expectation R3, so the result must be quoted with weaker readings: a rejected R3 does not say which premise fails, and "the adapter moves its samples earlier" is only one of several explanations of a share above the selection value.
 - **Report items, 17:58Z:** `V1_STATS_P3`, `MATRIX_v1p3`, `SFT_R2_s42`, `SFT_R2_s43`, `SFT_TEST_R2_s42` and `SFT_TEST_R2_s43` are PASS. `SFT_R2_s44` is running on the 5090; its test evaluation, `SFT_STATS_R2` and `MATRIX_full` follow without Claude.
+
+## 41. 2026-12-24 18:30Z (2026-12-25 02:30 Taiwan): formal test of the P3E recipe on ACE-Step v1 read; report updated
+
+- **Result (preregistered: SFT_PREREG F3, F4 and Q6 for R0 and R1; V1C_PREREG section 9 for DDPO).** `V1_STATS_P3` and `MATRIX_v1p3`, test100, each arm against untrained v1 on the same card, seeds 42/43/44:
+
+| Arm | ΔM3 | ΔFAD | Δcentroid (Hz) | Gate by seed |
+|---|---|---|---|---|
+| R0, EMA (primary) | +0.152 / +0.145 / +0.150 | −0.346 / −0.230 / −0.321 | −200 / −169 / −200 | PASS / PASS / PASS |
+| R1, EMA (primary) | +0.128 / +0.117 / +0.143 | −0.334 / −0.330 / −0.406 | −143 / −131 / −165 | PASS / PASS / PASS |
+| R0, raw | +0.514 / +0.518 / +0.499 | −0.459 / −0.631 / −0.686 | −573 / −493 / −586 | FAIL / FAIL / PASS |
+| R1, raw | +0.419 / +0.430 / +0.442 | −0.709 / −0.637 / −0.695 | −452 / −407 / −485 | FAIL / PASS / FAIL |
+| DDPO | +0.004 / −0.065 / −0.021 | +0.09 / +0.51 / +0.96 | 0 / −58 / −10 | FAIL / FAIL / FAIL |
+
+- **What it changes.** This is the only mitigation in the project that passes the gate in every test seed. The better FAD is replicated for both EMA arms. All four raw failures break the KL-PaSST bound. DDPO on v1 significantly worsens CLAP and KL-PaSST in 3/3 seeds and FAD in two (seeds 43 and 44).
+- **Limits to state every time.** One generator only: after 200 updates the same two arms earn no PASS on 1.5 Base or 1.5 SFT, with EMA or raw weights. EMA weights move less, and this recipe also changes the learning rate and the number of rollouts, so no single component is credited. The M3 gain is small and the audio still gets darker. Automatic metrics only, no listener. R1 against R0 (EMA): less darkening is replicated (+57 / +37 / +35 Hz); M3, CLAP, FAD and KL-PaSST show no replicated difference.
+- **Report:** abstract, the table of other generators (three new rows), the Mitigation III section and the conclusion are updated. Some details moved to the appendix to keep the body and references within six pages. Every new number has an assertion in `tools/make_numbers_source.py`, with the data in `ismir/data/v1p3/`.
+- **Independent review:** a reviewer who had not made the edits recomputed every new number from the JSON files (all correct) and raised eight wording and checker points (one required, five recommended, two style). All eight are fixed. Afterwards nine deliberate errors in the text or the table were each caught by the checker. Not checked by the reviewer: the step from audio to JSON, and this section.
+- **Still open in the report:** R2 on SFT (`SFT_R2_s44` was training at 18:08Z; its test, `SFT_STATS_R2` and `MATRIX_full` follow without Claude), the listening study, and the 12/27 freeze.
+- **Note on Slurm:** a queued job may briefly show the reason `InvalidAccount`. This cluster has no accounting database, the reason went away by itself, and it blocked nothing.
