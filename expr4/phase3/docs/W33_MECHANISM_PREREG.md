@@ -72,7 +72,7 @@ Sampling times are t_k = 1 - k / 50, k = 0..49. "Active" = the LoRA branches of 
 - **Cache facts** without a hook every cross-attention layer finds old keys / values in 49 of the 50 steps; in one `low06` and one
   `high06` clip (clips of S5, none extra) no layer ever does.
 - **S5** `low06` and `high06`: a new cache at the switch only = a new cache at every step.
-- **S6** inside the sampler, at k = 20 and k = 30, the decoder output equals `policy.velocity()` at the same x_t and adapter
+- **S6** (**replaced by §7, Amendment 1**) inside the sampler, at k = 20 and k = 30, the decoder output equals `policy.velocity()` at the same x_t and adapter
   state (relative rms <= 0.01, or twice the difference seen without a hook if that is larger). To show that this can fail, the
   difference from the wrong adapter state must be larger than that tolerance.
 - **S7** (scaling; relative rms = rms(a - b) / rms(b) of the audio, b = the larger scale, same 10 prompts):
@@ -147,4 +147,48 @@ All nine conditions are reported for all three checkpoints, whatever the outcome
   on every clip, S4, the pinned state sha256 and the scale facts; S0-S2, S5 and S6 are not repeated there. The three LoRAs have the same
   layout and the two cards are the same model.
 - A FAILed item is not rerun automatically. After a hardware or infrastructure failure it may be rerun **once** with the same
-  settings; finished clips are reused.
+  settings; finished clips are reused. (One exception, for `W33_CHECK`: §7.)
+
+## 7. Amendment 1 (2026-12-24, after the first run of W33_CHECK, before any G2 clip)
+
+**What happened.** `W33_CHECK` ran once, on ws2, and ended as FAIL at 2026-12-24T01:31:41Z (152 clips). S0-S3, S5, S7, the cache facts,
+`S6_low06` and `S6_high06` were met. The two power conditions of S6, `S6_low06_has_power` and `S6_high06_has_power`, were not. No G2 item
+started: no G2 clip and no G2 score exists. All its numbers and its status file are kept, unchanged, in
+`phase3/reviews/wave33a/W33_CHECK_attempt1/`.
+
+**Why.** The rule of §4 could not be met, whatever the gate did. With the LoRA on, the sampler and `policy.velocity()` differ by about
+1 % even without a hook (relative rms at k = 20 / 30, unhooked `full`: 0.0098 / 0.0114; unhooked Base: 0 / 0). The rule doubled the larger value to a tolerance of
+0.0227, which is more than one step of this LoRA changes at all (wrong adapter state: 0.0174 - 0.0205).
+
+**Cause of the 1 %, found by reading the code and not yet confirmed on the real model.** The stock pipeline runs the sampler in a thread
+of its own. The autocast setting of PyTorch belongs to a thread, so the bf16 autocast region around the call does not reach the
+decoder there: the LoRA products are computed in fp32 in the sampler, and in bf16 in `velocity()`, which the NFT loss uses. The base weights
+are bf16 in both, hence the exact 0 for Base. This is the same for every arm that uses this sampler; no earlier result changes.
+G2 only samples and never calls `velocity()`.
+
+**S6 from now on** (replaces the S6 paragraph of §4). At k = 20 and k = 30 the arguments of the sampler's decoder call and the calling context
+(autocast, inference mode) are recorded. The same call is then repeated outside the sampler, without a hook, with a new empty
+cache and with the adapters explicitly on or off. Relative rms between the output inside the sampler and the repeated call:
+
+| Condition | adapters in the state the step must have | adapters in the other state |
+|---|---|---|
+| `low06`, `high06` (one clip each, both steps) | <= 1e-4 | >= 5e-3 |
+| no hook: `full` and Base (one clip each, both steps) | <= 1e-4 | recorded only |
+
+These limits are absolute and do not depend on any measured noise. They were chosen after the numbers above were known: 0 is
+expected for the right state, and 0.016 - 0.02 for the wrong one. For the right state the new limit is 100 times stricter than the old one.
+
+Recorded, without a limit for G2: the old comparison with `velocity()`, the calling context, and the old-cache clips.
+
+**Condition for E1.** E1 trains with `velocity()`, so there the 1 % matters. The repeated call is also made under bf16 autocast and compared
+with `velocity()`, with the adapters on and off, for all recorded calls. E1 may be deployed only if the largest relative rms is <= 1e-4, that is, if autocast
+is the whole difference. Otherwise the cause counts as unknown and E1 is not deployed. This does not affect the PASS of `W33_CHECK`.
+
+**One repetition.** §6 allows a rerun only after a hardware or infrastructure failure, and this was neither. This amendment allows exactly one more run of
+`W33_CHECK`, as `W33_CHECK_r2`, with the same checkpoint, prompts, seeds and 152 clips. If it does not PASS, G2 is not run without a new decision
+of the project owner. The other checks, their limits, the G2 items (3000 clips, exactly 300 of them `scale0125`), conditions, metrics and
+decision rules are unchanged.
+
+**Version of the rules.** v2.3 (§1, §5) was time-stamped on the cluster on 2026-12-24T01:21:11Z
+(`hack_theory_20261223/SHA256SUMS_20261224T012111Z_specv23.txt`), before the first run of `W33_CHECK` started. `g2_analyze.py` has the sha256
+`e8b1b2c652aed9e678c432ee6efd3421dbed5be3d23f2bd75aaf3fa207814c97`. It replaces v2.2 for every decision.

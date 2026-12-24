@@ -68,7 +68,8 @@ def test_g2_items(i):
 def test_check_and_map_items():
     c, m = load("W33_CHECK"), load("W33_G2_MAP")
     assert c["type"] == "w33_checks" and c["checkpoint"] == CKPT["W33_G2_CTL_s42"][1] and c["prompts"] == 10
-    assert c["s6_steps"] == [20, 30] and c["s6_tol"] == 0.01 and c["expected"] == {"clips": 152}
+    assert c["s6_steps"] == [20, 30] and c["expected"] == {"clips": 152} and "s6_tol" not in c
+    assert (c["s6_same"], c["s6_different"]) == (1e-4, 5e-3) == (W.S6_SAME, W.S6_DIFFERENT)                # Amendment 1
     assert c["s7_scales"] == ["scale025", "scale050", "scale075"]                                 # no extra clips for scale0125
     assert c["checkpoint_sha256"] == {c["checkpoint"]: PIN["W33_G2_CTL_s42"]}
     assert m["type"] == "w33_map" and m["items"] == {n: i for i, (n, _, _) in CKPT.items()}
@@ -102,5 +103,8 @@ def test_the_document_states_the_limits():
               "b63a72124ba3724bbdd11882a0e9dfcb2ff2455d732163e6e0207d19d8544ca4",                      # g2_analyze.py
               "max(2 x the relative rms of S0, 1e-3) for all 10 prompts", "at least 9 of the 10 prompts", "in all six pairs",
               "**not** the final version of the rules", "v2.3", "`scale0125`", "approved by the project owner on 2026-12-24",
-              "counts as untestable", *PIN.values()):
+              "counts as untestable", "replaced by §7, Amendment 1", "exactly one more run of `W33_CHECK`", "<= 1e-4 | >= 5e-3 |",
+              "E1 may be deployed only if the largest relative rms is <= 1e-4", "3000 clips, exactly 300 of them `scale0125`",
+              "e8b1b2c652aed9e678c432ee6efd3421dbed5be3d23f2bd75aaf3fa207814c97",                      # g2_analyze.py v2.3
+              *PIN.values()):
         assert w in t, w
