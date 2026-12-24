@@ -203,7 +203,9 @@ decision script gave e1_go = false, so E1 is not run. The E2b predictions are ol
 time-stamped on 2026-12-23T16:51:03Z. This section was committed on 2026-12-24T01:52Z, before any G2 clip existed; it was §7 then.
 **No E2b rule was changed because of G2.** Runs, recipe, head, seeds, evaluation, predictions, thresholds and decision rules are the
 ones of that commit. After 04:17Z only the section number, this paragraph and tests were changed. The amended reading script
-and its amendment (§8.4) were last changed at 02:55Z; if they change again, the change and its reason are named there.
+(§8.4) was last changed at 02:46Z. The text of its amendment was changed at 02:55Z and again at 07:03Z, after a third independent review
+had passed the script. The 07:03Z change adds notes on how to quote the output and which files to check when the script is fixed by
+sha256; no rule, label, threshold or line of code changed. If either file changes again, the change and its reason are named there.
 
 ### 8.1 Runs (6 items)
 
