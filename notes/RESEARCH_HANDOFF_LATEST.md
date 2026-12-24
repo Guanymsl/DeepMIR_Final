@@ -620,3 +620,33 @@ Phase 2 已完成 item 實耗(STATUS started→updated 加總，12/20 18:40):35.
 - **Read next:** `results.S6.e1_condition` in `ext/W33_CHECK/s_checks.json`; then `ext/W33_G2_MAP/g2_map.json` when the three G2 items are done, with `g2_analyze.py` v2.3 only.
 - **Rollback of 33a2:** the script `after10/rollback-phase24-33a2-20261224T025259Z.sh` refuses once `W33_CHECK_r2` has a record, which it now has. To stop G2, use `HOLD`.
 - **E2b (33b) is not ready and not deployed.** Local commits on `codex/w33-mechanism` (`67a5347`, `0485981`, WIP `b3e6721`), not pushed. 39 of 49 test files ran; the only open failure is the outdated handler list. Next: merge `codex/w33-g2fix` (both have a section 7), full suite, three missing tests, build on plan `08f8fe9e…`, independent review. No training step with the M0 head has run on a GPU. Step list: `NEXT_33b.md` in the local wave 33b build folder.
+
+## 36. 2026-12-24 06:45Z (14:45 Taiwan): G2 finished and read; E1 is not run
+
+- **All four G2 items PASS** (`W33_G2_CTL_s42` 03:42Z, `W33_G2_WEAK_s43` 03:47Z, `W33_G2_WEAK_s44` 04:15Z, `W33_G2_MAP` 04:17Z). 3000 clips, 300 of them `scale0125`; peak 10.4 GB GPU and 9.3 GB RAM. `results.S6.e1_condition` is ok (0.0, limit 1e-4): the 1 % of §35 is only the precision setting.
+- **Verdict of the time-stamped script v2.3** (`g2_analyze.py` sha256 `e8b1b2c6…4c97`; map `6b04e263…`; result `f5c30cc8…`, `<SHARED>/hack_theory_20261223/out/g2/g2_result.json`): **`e1_go` = false, so E1 is not run and there is no wave 33c.** This is a resource decision fixed beforehand. It is not evidence for or against truncated training.
+- **Labels:** H1 supported; H2 not violated; H3 additive (centroid and M3); **H4 UNTESTABLE** in all three checkpoints, because `low06` keeps less M3 gain than the smallest dose (LoRA x 0.125); H4b uncertain; no gate is USEFUL.
+- **What it says:** with a finished checkpoint, the LoRA in the steps with t > 0.6 alone keeps 96 to 102 % of the M3 gain and 95 to 98 % of the centroid shift. The steps with t <= 0.6 alone keep 4 to 10 % and 4 to 7 %. The table written before the run predicted 27 to 45 % of the reward for `low06`; that prediction is wrong.
+- **Limits:** gating at inference only; one training seed per checkpoint; intervals cover prompts only. It does not show what training without those steps would learn.
+
+Share of the full effect that is kept (95 % interval over prompts). FAD column: FAD minus that of the LoRA scaled to the same M3 gain. Last column: darkening relative to the scaled LoRA at the same M3 gain (1 = the same).
+
+| Checkpoint | Condition | M3 gain kept | Centroid shift kept | FAD difference | Relative darkening |
+|---|---|---|---|---|---|
+| ctl_s42 | full | dM3 0.607 [0.514, 0.709] | dCentroid -470 [-562, -391] Hz | dFAD 2.02 [1.28, 2.51] | |
+| ctl_s42 | low04 | 0.012 [0.005, 0.020] | 0.013 [0.011, 0.015] | 0.02 [-0.02, 0.05] | untestable |
+| ctl_s42 | low06 | 0.044 [0.032, 0.059] | 0.040 [0.035, 0.046] | 0.08 [-0.01, 0.15] | untestable |
+| ctl_s42 | low08 | 0.209 [0.158, 0.264] | 0.163 [0.139, 0.187] | 0.41 [0.12, 0.63] | 0.71 [0.59, 0.88] |
+| ctl_s42 | high06 | 0.961 [0.950, 0.971] | 0.970 [0.965, 0.974] | -0.14 [-0.19, -0.07] | 1.00 [0.99, 1.01] |
+| weak_s43 | full | dM3 1.174 [0.955, 1.382] | dCentroid -874 [-1030, -734] Hz | dFAD 4.43 [3.48, 5.08] | |
+| weak_s43 | low04 | 0.030 [0.024, 0.038] | 0.028 [0.025, 0.033] | 0.12 [0.04, 0.19] | untestable |
+| weak_s43 | low06 | 0.099 [0.083, 0.121] | 0.073 [0.064, 0.082] | 0.30 [0.10, 0.50] | untestable |
+| weak_s43 | low08 | 0.351 [0.302, 0.419] | 0.224 [0.204, 0.247] | 0.71 [0.31, 1.13] | 0.74 [0.62, 0.88] |
+| weak_s43 | high06 | 1.025 [0.968, 1.106] | 0.953 [0.945, 0.960] | 0.70 [-0.41, 1.33] | untestable |
+| weak_s44 | full | dM3 1.098 [0.928, 1.263] | dCentroid -645 [-776, -525] Hz | dFAD 2.69 [1.73, 3.39] | |
+| weak_s44 | low04 | 0.038 [0.031, 0.048] | 0.016 [0.014, 0.017] | 0.11 [0.01, 0.22] | untestable |
+| weak_s44 | low06 | 0.095 [0.079, 0.116] | 0.056 [0.049, 0.062] | 0.34 [0.07, 0.59] | untestable |
+| weak_s44 | low08 | 0.290 [0.246, 0.343] | 0.202 [0.180, 0.226] | 0.68 [0.31, 1.10] | 0.63 [0.52, 0.78] |
+| weak_s44 | high06 | 0.970 [0.955, 0.986] | 0.981 [0.976, 0.985] | -0.29 [-0.42, -0.13] | 1.01 [1.00, 1.04] |
+
+- **E2b (33b)** goes on: merge with the repair, full tests, independent review, deployment on ws2 and ws3. Its evaluations are not read before the E2b script v2.4 is time-stamped.
