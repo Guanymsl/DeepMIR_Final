@@ -40,8 +40,12 @@ BARRIER = ["P3X_TEST_R0_s44", "P3X_TEST_R1_s44", "P3X_TEST_R2_s44"]
 # 7cf82cda93133048431f38f36468ad5b0f81c159f00e53104195f8faab71f47e); a config without it takes the 29 paths
 # (tests/test_reward_shuffle.py: test_existing_items_do_not_see_the_new_code and
 # test_identity_order_reproduces_the_plain_run_bit_for_bit), so the pin is the file with that override.
+# Wave 33b then added the reward_head override (ext/reward_head.py; the file before it was
+# c4be656f8e16179820955d18a55575d0329ce80da39aaf48498dc6d3f9637a0a); a config without it takes the earlier paths
+# (tests/test_reward_head.py compares the code records, tests/test_v1_ddpo.py the resolved configs of the older items;
+# test_w29_pilots.py::test_control_run_trains_exactly_like_the_plain_recipe runs them), so the pin is the 33b file.
 B1BA8EB_SHA256 = {"algorithms/policy.py": "3ceb8c7a08521320a7a48808fb6d259e8a90f8f72fac8acc9980be304fff4b9a",
-                  "ext/train_variant.py": "c4be656f8e16179820955d18a55575d0329ce80da39aaf48498dc6d3f9637a0a"}
+                  "ext/train_variant.py": "5a462c285e07437c14b097783c29d751d3ce5279b30bd75b8816275920eac95c"}
 W26I_PRIORITY = {"P2X_REG_smoke": 180,
                  "P2X_REG_ddpo_kl_s42": 181,
                  "P2X_REG_ddpo_mse_s42": 182,
