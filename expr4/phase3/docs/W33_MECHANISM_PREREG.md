@@ -298,7 +298,9 @@ a simulation by the reviewer of the statistics showed that the main test needs m
 - **`ode`.** Steps 10 / 20 / 30 to 49 of the evaluation sampler, in its number format (bfloat16) and on its rounded time grid, with a new
   cross-attention cache. Start step 20 is the state at which the `high06` arm of G2 (section 2) hands over from the adapter to Base.
 - The network sees t in bfloat16, as in every other clip of this project: 0.8 becomes 0.80078125, 0.6 becomes 0.6015625, 0.4 becomes
-  0.400390625. The largest rounding on the 100-step grid is 0.003125. It is recorded per clip.
+  0.400390625. `sde`: each exact time is rounded to the nearest bfloat16 value (largest error 0.001875). `ode`: the evaluation sampler
+  computes its whole 50-step grid in bfloat16, which is less exact (largest error 0.0028125, at t = 0.62; 0.001875 from t = 0.6 on), and
+  takes its step sizes from that grid. The largest error is recorded per clip.
 - All seeds are functions of prompt, trunk, level and branch, so a repeated item gives the same clips.
 
 ### 9.2 Checks

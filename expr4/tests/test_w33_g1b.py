@@ -309,6 +309,23 @@ def test_failed_s1_stops_before_the_first_clip(world, monkeypatch):
         {"stock_from_10_of_50", "stock_from_30_of_50", "own_from_2_of_10", "own_from_6_of_10"}
 
 
+def test_a_score_that_is_not_finite_never_passes(world, monkeypatch):
+    from ext import score as S
+    real = S.score_set
+
+    def scored(cfg, man, out, **kw):
+        r = real(cfg, man, out, **kw)
+        rows = _rows(out / "per_clip.csv")
+        next(x for x in rows if x["silent"] != "1")["m3"] = ""                                   # how a NaN is stored
+        C.write_csv(out / "per_clip.csv", rows, list(rows[0]))
+        return r
+    monkeypatch.setattr(S, "score_set", scored)
+    with pytest.raises(ValueError, match="could not convert"):                                   # the runner writes FAIL
+        _run(world)
+    monkeypatch.undo()
+    assert _run(world)["failed"] == []
+
+
 def test_a_retried_completion_is_the_same_clip(world, monkeypatch):
     cfg, pol, exp, out = world
     base = G.resolve_model(cfg, "base", pol)
