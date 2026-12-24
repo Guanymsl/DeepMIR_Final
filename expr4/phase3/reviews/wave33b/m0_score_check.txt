@@ -1,0 +1,71 @@
+M0 SCORE CHECK of wave 33b (our reward head path against an independent implementation, real audio, CPU)
+
+1. RULES, written 2026-12-24T08:33:39Z, before any score of our path exists
+   (seen so far of the other side: only the first 3 rows of its table, x_dev_000/001/002 k0)
+- Other side: table out/c4/s3_pool_scores.csv of the hack-theory analysis (c4_multihead.py), column m0 and column m3.
+  It was computed on the CPU, float32, 2 threads. Column ref_m3 is the older stored M3 score of the same clip
+  (GPU, fp16 autocast); it is a yardstick only.
+- Clips: pool "base" of ext/X06_bonpool; prompt ids sorted, positions 0, 12, 25, 37 of 50 =
+  x_dev_000, x_dev_012, x_dev_025, x_dev_037; candidates k0, k1, k2. 12 clips. No clip is exchanged afterwards.
+- Our side: the code of the bundle (commit 2f77217), config of W33_E2B_M0_s42, reward_head.build -> HeadReward,
+  one score() call per prompt with its 3 clips as torch float32 [3, 2, T], as in train.py. device "cpu".
+- PASS needs all of:
+  a) M0: max |ours - theirs| <= 1e-3 over the 12 clips
+  b) M3 (M3Reward of the same bundle): max |ours - theirs| <= 1e-3
+  c) heads clearly different: |our M0 - our M3| > 0.01 (10 x the tolerance) on each of the 12 clips, and comparing
+     our M0 with their m3 column fails a) on each clip (so a swapped head is noticed)
+- Also reported: correlation within prompts (scores centred per prompt, 12 clips pooled; and per prompt with n = 3),
+  and max |m3 - ref_m3| of the other side on the same clips (CPU against GPU).
+- Known before the run: the reward classes compare the server's protocol with the frozen pin, and the pin says
+  mert_dtype = "float32 with CUDA fp16 autocast". On a CPU the server says "float32", so the unchanged pin must refuse
+  (tested first, expected: refusal). For the scores the config points to a copy of the pin in which only this one
+  field is "float32". No code is changed.
+
+2. RESULT, written after the run (section 1 above is unchanged; its text alone has sha256 874c5df5ac1eba07...)
+
+a) M0 PASS. b) M3 PASS. c) FAIL on 1 of 12 clips, so the check as a whole is FAIL by the rules of section 1.
+The limit in c) was not changed afterwards. What failed is the size of the gap between the two heads on one clip
+(x_dev_037 k1: 0.0084, required 0.01), not the agreement of our scores.
+
+clip              our M0     their m0    diff      our M3     their m3    diff      stored M3 (GPU)
+x_dev_000|k0      0.238598    0.238598   0.0e+00   -0.158025   -0.158025   0.0e+00   -0.158181
+x_dev_000|k1      0.205082    0.205082   0.0e+00   -0.262433   -0.262433   0.0e+00   -0.263126
+x_dev_000|k2      0.033571    0.033571   0.0e+00   -0.366165   -0.366165   0.0e+00   -0.366379
+x_dev_012|k0     -0.193873   -0.193873   0.0e+00   -0.279201   -0.279201   0.0e+00   -0.278861
+x_dev_012|k1     -0.691912   -0.691912   0.0e+00   -1.217292   -1.217292   0.0e+00   -1.217124
+x_dev_012|k2     -0.506459   -0.506459   0.0e+00   -1.010041   -1.010041   0.0e+00   -1.010740
+x_dev_025|k0     -0.496415   -0.496415   0.0e+00   -1.266903   -1.266903   0.0e+00   -1.267630
+x_dev_025|k1      0.101576    0.101576   0.0e+00   -0.244842   -0.244842   0.0e+00   -0.245474
+x_dev_025|k2     -1.276784   -1.276784   0.0e+00   -1.804276   -1.804276   0.0e+00   -1.805167
+x_dev_037|k0     -0.733242   -0.733242   0.0e+00   -0.971779   -0.971779   0.0e+00   -0.971788
+x_dev_037|k1     -0.122556   -0.122556   0.0e+00   -0.130992   -0.130992   0.0e+00   -0.130335
+x_dev_037|k2     -0.088644   -0.088644   0.0e+00   -0.251102   -0.251102   0.0e+00   -0.251323
+M0: max |ours - theirs| 0.00e+00  (limit 0.001)  correlation within prompts, pooled 1.000000; per prompt 1.000000 1.000000 1.000000 1.000000
+M3: max |ours - theirs| 0.00e+00  (limit 0.001)  correlation within prompts, pooled 1.000000; per prompt 1.000000 1.000000 1.000000 1.000000
+M3 yardstick, CPU against stored GPU: theirs max 8.90e-04, ours max 8.90e-04
+swapped head: |our M0 - our M3| min 0.008 max 0.770; |our M0 - their m3| min 0.008; |our M3 - their m0| min 0.008; correlation within prompts of our M0 with their m3 0.956
+RESULT {'m0': True, 'm3': True, 'heads differ': False} FAIL
+
+- The 24 numbers are equal to the last printed digit, not only within 1e-3.
+- Second half of c): our M0 against their m3 column breaks the 1e-3 limit on 12 of 12 clips (smallest difference
+  0.0084, 8 times the limit). A swapped head would be noticed by the values. It would NOT be noticed by the ranking:
+  M0 and M3 rank the clips of a prompt alike (0.956 on these clips; 0.944 over the 800 clips of the other side's table).
+- Same table, all 800 clips: |m0 - m3| median 0.36, above 0.01 on 98.6 %, above 0.001 on 99.6 %.
+- CPU against stored GPU scores of M3: max 8.9e-04 on the 12 clips, 7.1e-03 over the 800.
+- Unchanged pin on the CPU: refused as expected (NonRetryableError, "official_protocol differs from the frozen pin").
+  The scores were made with a copy of the pin with one changed field (mert_dtype), in the test folder. No code changed.
+
+What this does not show:
+- Both sides use the same adapter and encoder code and the same official load_head. An error in those, or a wrong or
+  mislabelled M0 file, would be the same on both sides. Tested here: our server wrapper, head exchange, transport, call.
+- Nothing ran on a GPU. In training the encoder runs with fp16 autocast; M0 was not scored that way.
+
+Run: Slurm job w33b-m0chk on the ws node, 2 cores, --mem 12G, no GPU, 2026-12-24T08:38:04Z to 08:40:02Z, exit 0.
+Sampled peak RAM 5.1 GiB (guard, stop at 11.5). Server start about 10 s, 3.6 s per clip.
+Code: bundle expr4_w33b_v1, manifest fbdbfa0e..., 1074 files rechecked on the cluster before the run.
+RM feature cache: 1240 files before and after. One file outside the test folder was rewritten when the reward server
+started (08:39:11Z): refs/main of roberta-base in the Hugging Face cache of the Robust_RM checkout, 40 bytes, and its
+content is the name of the only snapshot there. No other changed file was found in the four folders searched
+(robust_rm_m3, ext/X06_bonpool, hack_theory_20261223, expr4_cpu).
+Files: m0chk/score12.py, job.sbatch, submit.sh, compare12.py (written while the job ran, before our scores were seen),
+m0chk/pulled/. sha256: ours.csv 6660549f22cbd408..., their table 0010e292af7e7b1c... (same as the original).
