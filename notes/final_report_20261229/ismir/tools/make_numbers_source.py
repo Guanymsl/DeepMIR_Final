@@ -216,12 +216,13 @@ pb = J("data/w29/w29_probe.json"); v = pb["summary"]["Y_ddpo"] / pb["summary"]["
 add("DDPO drift / random drift", f"{v:.1f}", "data/w29/w29_probe.json", "summary.Y_ddpo / summary.Y_rand_mean", v, [rf"${v:.1f}\times$ the mean of five random LoRA displacements"])
 
 head("Table tab:v1 and text: 1.5 SFT and the mean ensemble on test100 (`SFT_STATS_CORE`, `SFT_STATS_MEANO`, `W28B_STATS_MEANO`)")
-KF, MF, WF = "data/w28b/sft_stats_core.json", "data/w28b/sft_stats_meano.json", "data/w28b/stats_meano.json"
-K, KM, WM = (J(f)["comparisons"] for f in (KF, MF, WF))
+KF, MF, WF, RF = "data/w28b/sft_stats_core.json", "data/w28b/sft_stats_meano.json", "data/w28b/stats_meano.json", "data/w28b/sft_stats_r2.json"
+K, KM, WM, KR = (J(f)["comparisons"] for f in (KF, MF, WF, RF))
+assert all(KR[k] == K[k] for k in (f"R0{w}_s{s}__vs__S0" for w in "er" for s in SEEDS))  # same R0 records in both statistics files
 for name, tag, d, file, key, ok in (
         ("SFT DDPO", "SFT DDPO", K, KF, "D_s{}__vs__S0", 2), ("SFT NFT 1e-4", "SFT NFT", K, KF, "N_s{}__vs__S0", 0),
         ("SFT mean ensemble", "SFT mean ens.", KM, MF, "M_s{}__vs__S0", 0), ("SFT R0 EMA", "SFT R0 (EMA)", K, KF, "R0e_s{}__vs__S0", 3),
-        ("SFT R1 EMA", "SFT R1 (EMA)", K, KF, "R1e_s{}__vs__S0", 3), ("1.5 Base mean ensemble", "1.5 mean ens.", WM, WF, "M_s{}__vs__B0", 0)):
+        ("SFT R1 EMA", "SFT R1 (EMA)", K, KF, "R1e_s{}__vs__S0", 3), ("SFT R2 EMA", "SFT R2 (EMA)", KR, RF, "R2e_s{}__vs__S0", 3), ("1.5 Base mean ensemble", "1.5 mean ens.", WM, WF, "M_s{}__vs__B0", 0)):
     cs = [d[key.format(s)] for s in SEEDS]; cells = []
     for m, f in (("m3", "+.2f"), ("fad", "+.2f"), ("centroid_hz", "+.0f")):
         v = [get(c, m)[0] for c in cs]; shown = f"${min(v):{f}}$ to ${max(v):{f}}$"; cells.append(shown)
@@ -241,11 +242,24 @@ v = [get(KM[f"M_s{s}__vs__S0"], "m3") for s in SEEDS]; assert v[0][1][1] < 0 and
 v = [get(K[f"N_s{s}__vs__S0"], "m3") for s in SEEDS]; assert v[0][1][1] < 0 < min(v[1][1][0], v[2][1][0]); add("SFT NFT vs untrained, M3", f"{v[1][0]:+.2f}, {v[2][0]:+.2f}; {v[0][0]:+.2f}", KF, "comparisons.N_s*__vs__S0.m3 (all CIs exclude 0)", v, ["M3 rises at seeds 43 and 44 but falls at seed 42"])
 w = [abs(get(K[f"N_s{s}__vs__S0"], "centroid_hz")[0]) for s in SEEDS]; add("SFT NFT vs untrained, centroid range", f"{min(w):.0f}--{max(w):.0f}", KF, "comparisons.N_s*__vs__S0.centroid_hz", w, [f"$-{max(w):.0f}$ to $-{min(w):.0f}$"])
 v = [get(K[f"D_s{s}__vs__S0"], "m3") for s in SEEDS]; assert min(x[0] for x in v) < 0 < max(x[0] for x in v); add("SFT DDPO M3 not replicated", "DDPO keeps the bounds in 2/3 seeds without a replicated M3 gain", KF, "comparisons.D_s*__vs__S0.m3", v)
-v = [K[f"{a}e_s{s}__vs__S0"]["gq"]["gq"] for a in ("R0", "R1") for s in SEEDS]; assert set(v) == {"NONINF"}; add("SFT R0, R1 EMA labels", "always as NONINF", KF, "comparisons.R{0,1}e_s*__vs__S0.gq.gq", v)
-v = [K[f"{a}r_s{s}__vs__S0"]["gq"]["gq"] for a in ("R0", "R1") for s in SEEDS]; assert sum(x != "FAIL" for x in v) == 1; add("SFT R0, R1 raw labels", "in only 1 of 6 runs with raw weights", KF, "comparisons.R{0,1}r_s*__vs__S0.gq.gq", v)
+KA = K | KR
+v = [KA[f"{a}e_s{s}__vs__S0"]["gq"]["gq"] for a in ("R0", "R1", "R2") for s in SEEDS]; assert set(v) == {"NONINF"}; add("SFT R0, R1, R2 EMA labels", "always as NONINF", f"{KF} , {RF}", "comparisons.R{0,1,2}e_s*__vs__S0.gq.gq", v, ["R0, R1 and R2 after 200 updates keep them in 3/3 seeds each with EMA weights, always as NONINF"])
+v = [KA[f"{a}r_s{s}__vs__S0"]["gq"]["gq"] for a in ("R0", "R1", "R2") for s in SEEDS]; assert sum(x != "FAIL" for x in v) == 1; add("SFT R0, R1, R2 raw labels", "in only 1 of 9 runs with raw weights", f"{KF} , {RF}", "comparisons.R{0,1,2}r_s*__vs__S0.gq.gq", v)
 RR = [K[f"R1e_s{s}__vs__R0e_s{s}"] for s in SEEDS]
-v = [get(c, "centroid_hz") for c in RR]; assert v[0][1][0] > 0; add("SFT R1 minus R0 (EMA), centroid", f"{min(x[0] for x in v):.0f}--{max(x[0] for x in v):.0f}", KF, "comparisons.R1e_s*__vs__R0e_s*.centroid_hz", v, [f"R1 darkens {min(x[0] for x in v):.0f}--{max(x[0] for x in v):.0f}\\,Hz less than R0"])
-v = [get(c, "m3") for c in RR]; assert v[0][1][1] < 0 and all(x[0] < 0 for x in v); add("SFT R1 minus R0 (EMA), M3", "with slightly lower M3", KF, "comparisons.R1e_s*__vs__R0e_s*.m3", v)
+v = [get(c, "centroid_hz") for c in RR]; assert v[0][1][0] > 0 and all(x[0] > 0 for x in v); add("SFT R1 minus R0 (EMA), centroid", f"{min(x[0] for x in v):.0f}--{max(x[0] for x in v):.0f}", KF, "comparisons.R1e_s*__vs__R0e_s*.centroid_hz", v, [f"With EMA, R1 darkens {min(x[0] for x in v):.0f}--{max(x[0] for x in v):.0f}\\,Hz and R2"])
+v = [get(c, "m3") for c in RR]; assert v[0][1][1] < 0 and all(x[0] < 0 for x in v); add("SFT R1 minus R0 (EMA), M3", "with slightly lower M3", KF, "comparisons.R1e_s*__vs__R0e_s*.m3", v, ["both with slightly lower M3"])
+R2 = [KR[f"R2e_s{s}__vs__R0e_s{s}"] for s in SEEDS]
+v = [get(c, "centroid_hz") for c in R2]; assert v[0][1][0] > 0 and all(x[0] > 0 for x in v); add("SFT R2 minus R0 (EMA), centroid", f"{min(x[0] for x in v):.0f}--{max(x[0] for x in v):.0f}", RF, "comparisons.R2e_s*__vs__R0e_s*.centroid_hz", v, [f"R2 {min(x[0] for x in v):.0f}--{max(x[0] for x in v):.0f}\\,Hz less than R0"])
+v = [get(c, "m3") for c in R2]; assert v[0][1][1] < 0 and all(x[0] < 0 for x in v); add("SFT R2 minus R0 (EMA), M3", "both with slightly lower M3", RF, "comparisons.R2e_s*__vs__R0e_s*.m3", v)
+v = [get(KR[f"R2e_s{s}__vs__S0"], "fad") for s in SEEDS]; assert all(x[1][0] < 0 < x[0] < x[1][1] for x in v); add("SFT R2 EMA FAD not resolved", "Its EMA $\\Delta$FAD is worse but unresolved", RF, "comparisons.R2e_s*__vs__S0.fad_delta.ci95", v)
+v = [KR[f"R2r_s{s}__vs__S0"] for s in SEEDS]; assert all(not bounds(c)["F"] and get(c, "fad")[1][0] > 0 for c in v)
+for m, f in (("m3", "+.2f"), ("fad", "+.2f")):
+    w = [get(c, m)[0] for c in v]; add(f"SFT R2 raw {m}", f"${min(w):{f}}$ to ${max(w):{f}}$", RF, f"comparisons.R2r_s*__vs__S0.{m}", w, [f"gain more M3 (${min(w):{f}}$ to ${max(w):{f}}$)" if m == "m3" else f"fail the FAD bound in 3/3 seeds, with $\\Delta$FAD ${min(w):{f}}$ to ${max(w):{f}}$ and every CI above zero"])
+for a, d, f in (("R1", K, KF), ("R2", KR, RF)):  # ensembles against R0 on SFT: FAD unresolved with EMA, replicated worse with raw weights
+    assert all(x[1][0] < 0 < x[1][1] for x in (get(d[f"{a}e_s{s}__vs__R0e_s{s}"], "fad") for s in SEEDS))
+    v = [get(d[f"{a}r_s{s}__vs__R0r_s{s}"], "fad") for s in SEEDS]; assert v[0][1][0] > 0 and all(x[0] > 0 for x in v); w = [x[0] for x in v]
+    add(f"SFT {a} minus R0 (raw), FAD", f"{a} (${min(w):+.2f}$ to ${max(w):+.2f}$)", f, f"comparisons.{a}r_s*__vs__R0r_s*.fad_delta (EMA pairs: all CIs include zero)", v, [f"{a} (${min(w):+.2f}$ to ${max(w):+.2f}$)", "FAD is unresolved with EMA but worse with raw weights for both R1"])
+assert all(get(KR[f"R2r_s{s}__vs__S0"], "m3")[0] > get(KR[f"R2e_s{s}__vs__S0"], "m3")[0] for s in SEEDS)
 
 head("Table tab:v1 and text: ACE-Step v1 on test100 (`V1C_TEST_STATS`, `V1E_TEST_STATS`)")
 V, vf = J("data/v1c/v1c_test_stats.json")["comparisons"], "data/v1c/v1c_test_stats.json"
@@ -280,11 +294,11 @@ assert [E[f"E_s{s}__vs__V0"]["gq"]["gq"] for s in SEEDS] == ["PASS", "FAIL", "FA
 # "Only one mitigation passes in more than one training seed, and only on v1": count PASS over seeds 42-44 for every arm on every generator
 npass = {(g, a): sum(d[k.format(s)]["gq"]["gq"] == "PASS" for s in SEEDS) for g, d, arms in (
     ("v1", V, {"F": "F_s{}__vs__V0", "S": "S_s{}__vs__V0"}), ("v1", E, {"E": "E_s{}__vs__V0"}), ("v1", DD, {"D": "D_s{}__vs__V0"}),
-    ("v1", Q, {a: a + "_s{}__vs__V0" for a in ("R0e", "R1e", "R0r", "R1r")}), ("SFT", K, {a: a + "_s{}__vs__S0" for a in ("D", "N", "R0e", "R1e", "R0r", "R1r")})) for a, k in arms.items()}
+    ("v1", Q, {a: a + "_s{}__vs__V0" for a in ("R0e", "R1e", "R0r", "R1r")}), ("SFT", K, {a: a + "_s{}__vs__S0" for a in ("D", "N", "R0e", "R1e", "R0r", "R1r")}), ("SFT", KR, {a: a + "_s{}__vs__S0" for a in ("R2e", "R2r")})) for a, k in arms.items()}
 npass |= {("1.5", f"{a}_{w}"): sum(P[s][f"{a}e_{w}_u200__vs__B0"]["gq"]["gq"] == "PASS" for s in SEEDS) for a in ("R0", "R1", "R2", "R3") for w in ("ema", "raw")}
 assert {k for k, n in npass.items() if n > 1} == {("v1", "R0e"), ("v1", "R1e")} and npass["v1", "R0e"] == npass["v1", "R1e"] == 3
 assert not any(n for (g, a), n in npass.items() if g != "v1" and a[:2] in ("R0", "R1"))
-add("only one recipe passes in more than one training seed", "only on v1, R0 and R1 EMA, 3/3 each", f"{qf} ; {vf} ; {ef} ; {df} ; {KF} ; data/p3e/*.json", "count gq.gq == PASS over seeds 42-44, all arms at 200 updates or the original recipes", {f"{g} {a}": n for (g, a), n in npass.items()}, ["Only one mitigation passes in more than one training seed, and only on v1", "Only the strong reference with EMA weights passed in more than one training seed, and only on v1"])
+add("only one recipe passes in more than one training seed", "only on v1, R0 and R1 EMA, 3/3 each", f"{qf} ; {vf} ; {ef} ; {df} ; {KF} ; {RF} ; data/p3e/*.json", "count gq.gq == PASS over seeds 42-44, all arms at 200 updates or the original recipes", {f"{g} {a}": n for (g, a), n in npass.items()}, ["Only one mitigation passes in more than one training seed, and only on v1", "Only the strong reference with EMA weights passed in more than one training seed, and only on v1"])
 assert not any(K[f"{a}_s{s}__vs__S0"]["gq"]["gq"] == "PASS" for a in ("D", "R0e", "R1e") for s in SEEDS)
 rep = lambda v: (all(x[0] > 0 for x in v) or all(x[0] < 0 for x in v)) and not v[0][1][0] <= 0 <= v[0][1][1]
 cs = [DD[f"D_s{s}__vs__V0"] for s in SEEDS]

@@ -728,3 +728,22 @@ Share of the full effect that is kept (95 % interval over prompts). FAD column: 
 - **Independent review:** a reviewer who had not made the edits recomputed every new number from the JSON files (all correct) and raised eight wording and checker points (one required, five recommended, two style). All eight are fixed. Afterwards nine deliberate errors in the text or the table were each caught by the checker. Not checked by the reviewer: the step from audio to JSON, and this section.
 - **Still open in the report:** R2 on SFT (`SFT_R2_s44` was training at 18:08Z; its test, `SFT_STATS_R2` and `MATRIX_full` follow without Claude), the listening study, and the 12/27 freeze.
 - **Note on Slurm:** a queued job may briefly show the reason `InvalidAccount`. This cluster has no accounting database, the reason went away by itself, and it blocked nothing.
+
+## 42. 2026-12-24 21:00Z (2026-12-25 05:00 Taiwan): R2 on SFT read; report updated; what the 5090 still runs
+
+- **Result (preregistered: SFT_PREREG Q7).** `SFT_STATS_R2` (PASS), test100, each arm against untrained 1.5 SFT on the same card, 200 updates, seeds 42/43/44:
+
+| Arm | ΔM3 | ΔFAD | ΔKL-PaSST | Δcentroid (Hz) | Gate by seed |
+|---|---|---|---|---|---|
+| R2, EMA (primary) | +0.092 / +0.094 / +0.113 | +0.143 / +0.166 / +0.182 | −0.004 / −0.003 / −0.024 | −73 / −60 / −67 | NONINF / NONINF / NONINF |
+| R2, raw | +0.208 / +0.186 / +0.199 | +0.362 / +0.470 / +0.401 | −0.035 / −0.016 / −0.046 | −192 / −96 / −71 | FAIL / FAIL / FAIL |
+
+- **Reading.** With EMA weights R2 stays inside all quality bounds in 3/3 seeds, but it earns no PASS: no quality metric improves significantly. NONINF is not an improvement. All three raw failures break the FAD bound, and every raw FAD interval lies above zero. Against R0 (EMA) R2 darkens less (+94 / +109 / +71 Hz, all intervals above zero) and gains less M3 (−0.036 / −0.038 / −0.024, all intervals below zero). The main conclusion of the report does not change.
+- **Against the ensembles:** with raw weights both have worse FAD than R0 on SFT, replicated: R1 +0.292 / +0.196 / +0.263, R2 +0.273 / +0.144 / +0.156 (the R2 interval of seed 43 includes zero). With EMA weights all six FAD intervals against R0 include zero. This is now stated in the appendix.
+- **`MATRIX_full` (PASS):** 94 records, 88 comparisons against the arm's own base, 0 refused. Not copied into the repository.
+- **Report:** the SFT paragraph, one row in the table of other generators, and one appendix paragraph. Body and references still end on page 6. Data in `ismir/data/w28b/sft_stats_r2.json`, assertions in `tools/make_numbers_source.py`.
+- **Independent review:** a reviewer who had not made the edits recomputed every new number (all correct), compared the new data file with the hash the cluster recorded, re-read the wording changed after the v1 review, and saw twelve deliberate errors caught by the checker. One recommended and three style points; all four are applied. Afterwards only the checker was run (four more deliberate errors caught); nobody re-read the last edits. Not checked: raw audio and per-prompt scores, raw-weight numbers against a second source.
+- **`P2X_REG_smoke` FAIL (2708), by its own preregistered rule.** The five short training runs passed all their checks. The failed check is the gradient parity of the checkpoint diagnostic: the gradient of the KL sum and of the weighted MSE sum differ by 0.43 % to 0.48 % (cosine 0.99999), and the preregistered limit is 0.1 %. The values themselves agree to 3e-7. The cause was not investigated. The limit is not changed after the fact, so the REG arms (items 931–936, 954–963) do not start.
+- **`P2X_RUB_base4030_5090` FAIL (2722):** a code error after scoring (`dict(want)` on a value that is not a mapping, `rubric_variant.py` line 768 in the deployed bundle), not a result. `P2X_RUB_full_gate` needs this item, so it will not run either.
+- **5090:** only `P2X_RUB_full_pilot25_s42` (2723) runs, 25 rounds at about 405 s each, then its own evaluation. After it no `e4x_` item left on lane 0 can start: each one waits for a gate that failed (checked item by item in the live plan at 20:49Z). Not needed for the 12/29 report. Nothing new was deployed.
+- **Still open in the report:** the listening study, e-mail addresses and individual contributions (team), and the 12/27 freeze.

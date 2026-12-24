@@ -271,11 +271,12 @@ SFT NFT & $-0.53$ to $+1.04$ & $+3.23$ to $+13.48$ & $-1396$ to $-1144$ & 0/3\\
 SFT mean ens. & $-2.03$ to $+0.86$ & $+4.19$ to $+13.87$ & $-1149$ to $-621$ & 0/3\\
 SFT R0 (EMA) & $+0.13$ to $+0.14$ & $+0.03$ to $+0.17$ & $-168$ to $-139$ & 3/3\\
 SFT R1 (EMA) & $+0.11$ to $+0.12$ & $+0.11$ to $+0.22$ & $-80$ to $-66$ & 3/3\\
+SFT R2 (EMA) & $+0.09$ to $+0.11$ & $+0.14$ to $+0.18$ & $-73$ to $-60$ & 3/3\\
 \midrule
 1.5 mean ens. & $-0.15$ to $+0.97$ & $+2.98$ to $+8.76$ & $-1087$ to $-501$ & 0/3\\
 \bottomrule
 \end{tabular}
-\caption{Other generators, and the mean ensemble on 1.5 Base, on frozen test100 (ranges over seeds 42--44; centroid in Hz; each against its own untrained weights). NFT and ensemble rows use $\cRef = 10^{-4}$ unless stated, R0 and R1 the P3E recipe ($\cRef = 1$; 3{,}200 rollouts). GQ counts seeds that keep the bounds, which alone is not an improvement; $^{\dagger}$: all of them earn PASS. On D100 v1 NFT passed in 3/3 seeds.}
+\caption{Other generators, and the mean ensemble on 1.5 Base, on frozen test100 (ranges over seeds 42--44; centroid in Hz; each against its own untrained weights). NFT and ensemble rows use $\cRef = 10^{-4}$ unless stated, R0--R2 the P3E recipe ($\cRef = 1$; 3{,}200 rollouts). GQ counts seeds that keep the bounds, which alone is not an improvement; $^{\dagger}$: all of them earn PASS. On D100 v1 NFT passed in 3/3 seeds.}
 \label{tab:v1}
 \end{table}
 
@@ -285,7 +286,7 @@ SFT R1 (EMA) & $+0.11$ to $+0.12$ & $+0.11$ to $+0.22$ & $-80$ to $-66$ & 3/3\\
 
 At 200 updates (Table~\ref{tab:p3e}, Fig.~\ref{fig:panels2}c) all 24 evaluations raise the arm's own reward with CIs above zero, which does not show higher quality. M3 also rises in all 24, including R3, which never trains on it. The EMA weights (primary) keep all three bounds in 9 of 12 runs, but 8 of these are NONINF, i.e.\ no significant improvement. The single PASS (R2, seed 44) rests on a CLAP lower bound of $+0.0011$, is not replicated and has significantly worse FAD ($+0.26$ $[+0.07, +0.41]$). The raw weights (secondary) keep the bounds in 1 of 12 runs and fail FAD in the other 11. FAD is worse than Base in all 24, with a CI above zero in 8 of 12 EMA runs; by our replication rule this holds in all four arms, although within the $+0.50$ margin. EMA weights also move less (mean $\Delta$M3 is 0.42 of raw), so we do not credit averaging itself.
 
-\textbf{R1 darkens less but is not shown to be a better reward.} Against R0 (EMA, seeds 42/43/44, RTX~5090), R1 darkens less ($+49$/$+74$/$+82$\,Hz) but gains less M3 ($-0.017$/$-0.024$/$-0.019$); all six CIs exclude zero, but the M3 loss is not reproduced on a second GPU. Its higher PQ is part of its own reward. CLAP, FAD and KL-PaSST differences are unresolved. R3, trained without M3, shows no consistent darkening ($-8$ to $+12$\,Hz).
+\textbf{R1 darkens less but is not shown to be a better reward.} Against R0 (EMA, seeds 42/43/44, RTX~5090), R1 darkens less ($+49$/$+74$/$+82$\,Hz) but gains less M3 ($-0.017$/$-0.024$/$-0.019$); all six CIs exclude zero, but the M3 loss is not reproduced on a second GPU. R1's higher PQ is part of its reward. CLAP, FAD and KL-PaSST differences are unresolved. R3, trained without M3, shows no consistent darkening ($-8$ to $+12$\,Hz).
 
 \begin{table}[t]
 \centering\scriptsize\setlength{\tabcolsep}{2.4pt}
@@ -337,7 +338,7 @@ R1, EMA & 5090 & $-0.0037$ & $+0.391$ & $+0.022$ & $+0.073$ & $-63$\\
 
 Only the P3E recipe (preregistered) passes in every seed on v1: with EMA weights R0 and R1 both earn PASS in 3/3 seeds, and FAD is 0.23--0.41 better than untrained v1, replicated in both arms. The gain in M3 is small ($+0.12$ to $+0.15$), and the audio still darkens by 131--200\,Hz. Raw weights gain 3.1--3.7 times as much M3 but pass in only 1 of 3 seeds per arm; all four failures break the KL-PaSST bound. R1 darkens 35--57\,Hz less than R0, with no replicated difference in M3, CLAP, FAD or KL-PaSST. EMA weights move less, and P3E also changes LR and rollout count, so we credit no single component. After 200 updates the same two arms earn no PASS on 1.5 Base or SFT.
 
-On 1.5 SFT (preregistered) original NFT breaks all three bounds in 3/3 seeds; M3 rises at seeds 43 and 44 but falls at seed 42, which diverged late in training and is kept. DDPO keeps the bounds in 2/3 seeds without a replicated M3 gain. R0 and R1 after 200 updates keep them in 3/3 seeds each with EMA weights, always as NONINF, but in only 1 of 6 runs with raw weights. With EMA, R1 darkens 73--93\,Hz less than R0, with slightly lower M3. R2 on SFT has not run yet.
+On 1.5 SFT (preregistered) original NFT breaks all three bounds in 3/3 seeds; M3 rises at seeds 43 and 44 but falls at seed 42, which diverged late in training and is kept. DDPO keeps the bounds in 2/3 seeds without a replicated M3 gain. R0, R1 and R2 after 200 updates keep them in 3/3 seeds each with EMA weights, always as NONINF, but in only 1 of 9 runs with raw weights. With EMA, R1 darkens 73--93\,Hz and R2 71--109\,Hz less than R0, both with slightly lower M3.
 
 \textbf{Direction-changing pilots} (Tables~\ref{tab:w29} and~\ref{tab:w32}, Appendix). On D100 we compare two preregistered variants with plain NFT at $\cRef = 0.3$, which gains $+0.61$ M3 and darkens by 470\,Hz at seed 42. There, a Lagrangian constraint keeps the spectral centroid near Base ($-34$\,Hz), and an advantage orthogonalized to the centroid within each prompt group overshoots (1.12 times Base). Both fail the control-relative gate at seed 42, which cancelled the preregistered replication but does not refute the methods; seeds 43 and 44 are a disclosed exploratory deviation. In this three-seed check both reduced the darkening (at seed 44 both end above Base) while M3 still rose, by 41--77\,\% of the control's gain, but only one of six gates passed. FAD is lower than the control's, but not at matched M3 (Appendix~\ref{app:xm}). Per unit of M3, orthogonalization shifts loudness and end fade more than the control at seeds 42 and 43: by our preregistered rule this is displacement, not a quality improvement.
 
@@ -548,6 +549,8 @@ s44 & $-633$ $[-720, -552]$ & $+0.27$ $[+0.03, +0.51]$ & $-0.50$ $[-0.75, -0.27]
 \textbf{Two brakes on DDPO.} AdamW's $\epsilon$ limits 40--43\,\% of the coordinates ($\sqrt{\hat v} < 10\epsilon$; original NFT 0.1--4.3\,\%, strong-reference NFT 4.6--19\,\%), and removing it would make the update about 15\,\% longer (in length, not squared length). Halving $\beta$ raises the replay-normalized squared displacement by 2--7\,\% in 5/5 paired seeds. At these sizes neither accounts for the remaining shortfall of about 25\,\% in squared length relative to a pure-noise AdamW replay (source unidentified). The replay has not been run on the checkpoints of the $\epsilon$-versus-KL test.
 
 \textbf{Base clips against real clips.} The interaction in Section~\ref{sec:results} confirms an earlier value of $+0.321$ $[+0.175, +0.459]$ on 32 disjoint prompts.
+
+\textbf{R2 on SFT.} Its EMA $\Delta$FAD is worse but unresolved. Raw weights gain more M3 ($+0.19$ to $+0.21$) but fail the FAD bound in 3/3 seeds, with $\Delta$FAD $+0.36$ to $+0.47$ and every CI above zero. Against R0 on SFT, FAD is unresolved with EMA but worse with raw weights for both R1 ($+0.20$ to $+0.29$) and R2 ($+0.14$ to $+0.27$), replicated in both cases.
 
 \textbf{Mean ensemble on SFT and v1.} On SFT its smaller darkening is not replicated, and M3 falls below the untrained model at seeds 42 and 43 ($-2.03$, $-1.40$). On v1, against single-reward NFT it replicates better FAD (by 0.41--0.59) and less darkening (by 168--361\,Hz), with lower M3 at seed 42 and without passing the gate against it in any seed.
 
