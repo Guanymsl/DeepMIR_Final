@@ -1,0 +1,61 @@
+# C6 analysis script, fix 1. Written 2026-12-24T01:29:57Z on <NODE>.
+# Why: job 2624 (hackth-c6) scored the Base pool (1600 clips, done 2026-12-24T01:23Z); the analysis then stopped with
+#   ValueError: could not convert string to float: ''   (c6_dissociation.py line 140, load_arm).
+#   Cause: the val20 'formal' per_clip.csv of all 36 arm folders (P3E_CK_R0..R3 x s42..s44 x base/raw_u200/ema_u200)
+#   has a blank m3 column (kl_passt and gen_seconds are blank too; centroid_hz is filled).
+# What changed: a blank arm metric is read as NaN and reported as null / 'n/a'. The arm metrics (m3, centroid_hz)
+#   are descriptive only (arms_metrics and the last printed lines); no statistic or label of C6_PREREG.md uses them.
+# State when this was written: the analysis writes and prints only at its end, so it had produced no output;
+#   out/c6/c6.json did not exist; no C6 statistic had been seen by anyone.
+# Check before this stamp: the patched script ran end to end on synthetic inputs, once with a blank and once with
+#   a numeric m3 column; exit 0 both times, identical statistics, and a planted double dissociation was recovered.
+8c5d8c1ca47c258b09edc30d0861a2314b70ac302d20ff80e0684c4ce7f41991  c6_dissociation_v1_stamped.py
+17de7eca44572fe4d59a678666d66eb7ed04a3e471f91c7e100e40d35d7af561  c6_dissociation.py
+a16c89cc9ba9805b6bf3a1653d934fb6bb27ec8af7cc2ed84d380b913bdc88b3  c6_run.sh
+1127b68e97e6edbccfbdfed959c6cab6604daa8e9dc0251bf86ae242b6cebeca  c6_audiobox_pool.py
+1782d8e5e52629d6c757360cc2fcf1714959793f244ba1b62c613a7ba03f517b  C6_PREREG.md
+398e1e1b061760a824ee33895092c04f0cd9fe5e2c700c09834db9e776772ce5  <SHARED>/hack_theory_20261223/out/c6/ab_pool.csv
+d3038f2d5705459f853528ac67e599500d48ae744bedc51a133f6b787e2a8c26  <SHARED>/hack_theory_20261223/out/c6/ab_pool_parity.json
+0529e25dba569edab3e4ba4251f11b5aed56c3bb935abf7ca6cee975d9531de6  <SHARED>/hack_theory_20261223/out/c6/ab_pool_meta.json
+# out/c6 at this moment:
+#   total 176
+#   drwxrwxr-x 1 <USER> <USER>     94 Dec 24 00:58 .
+#   drwxrwxr-x 1 <USER> <USER>    160 Dec 24 01:23 ..
+#   -rw-rw-r-- 1 <USER> <USER> 168722 Dec 24 01:23 ab_pool.csv
+#   -rw-rw-r-- 1 <USER> <USER>    880 Dec 24 00:57 ab_pool_meta.json
+#   -rw-rw-r-- 1 <USER> <USER>   3861 Dec 24 00:58 ab_pool_parity.json
+# c6.json exists: no; .rc_c6 = 1
+# diff (stamped version -> fix 1):
+#   130a131,139
+#   > def fnum(v):
+#   >     # fix 1 (2026-12-24): the val20 "formal" per_clip.csv files have a blank m3 column; the arm metrics are
+#   >     # descriptive only (arms_metrics + the last printed lines), so a blank becomes NaN -> null / "n/a".
+#   >     try:
+#   >         return float(v)
+#   >     except (TypeError, ValueError):
+#   >         return float("nan")
+#   > 
+#   > 
+#   140c149
+#   <     return vp, {s: emb(z, s)[order] for s in SPACES}, {x: np.array([float(per[p][x]) for p in vp]) for x in ("m3", "centroid_hz")}
+#   ---
+#   >     return vp, {s: emb(z, s)[order] for s in SPACES}, {x: np.array([fnum(per[p][x]) for p in vp]) for x in ("m3", "centroid_hz")}
+#   152c161
+#   <             MET[(sub, a, s)] = {x: float((ma[x] - mb[x]).mean()) for x in ma}
+#   ---
+#   >             MET[(sub, a, s)] = {x: (float((ma[x] - mb[x]).mean()) if np.isfinite(ma[x] - mb[x]).all() else None) for x in ma}
+#   237c246,247
+#   <         print("   val20 %-18s dM3 %+.3f dcentroid %+.0f" % (k, v["m3"], v["centroid_hz"]))
+#   ---
+#   >         print("   val20 %-18s dM3 %s dcentroid %s" % (k, "n/a" if v["m3"] is None else "%+.3f" % v["m3"],
+#   >                                                      "n/a" if v["centroid_hz"] is None else "%+.0f" % v["centroid_hz"]))
+# end of the failed job log:
+#   Traceback (most recent call last):
+#     File "<SHARED>/hack_theory_20261223/code/c6_dissociation.py", line 147, in <module>
+#       vb, eb, mb = load_arm(a, s, "base")
+#                    ^^^^^^^^^^^^^^^^^^^^^^
+#     File "<SHARED>/hack_theory_20261223/code/c6_dissociation.py", line 140, in load_arm
+#       return vp, {s: emb(z, s)[order] for s in SPACES}, {x: np.array([float(per[p][x]) for p in vp]) for x in ("m3", "centroid_hz")}
+#                                                                       ^^^^^^^^^^^^^^^^
+#   ValueError: could not convert string to float: ''
+#   [job] end 2026-12-24T01:23:46Z rc=1

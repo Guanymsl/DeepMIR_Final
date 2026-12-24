@@ -1,0 +1,5584 @@
+<!DOCTYPE html><html lang='zh-Hant'><head><meta charset='utf-8'><title>EXPR4_PHASE2_RESEARCH_REPORT_20261220</title><style>
+@page { size: A4; margin: 16mm 14mm 16mm 14mm; }
+body { font-family: "Microsoft JhengHei", "Noto Sans TC", "PingFang TC", sans-serif; font-size: 10.5pt; line-height: 1.55; color: #1a1a1a; }
+h1 { font-size: 19pt; border-bottom: 2px solid #333; padding-bottom: 4px; }
+h2 { font-size: 14.5pt; border-bottom: 1px solid #999; padding-bottom: 2px; margin-top: 22px; page-break-after: avoid; }
+h3 { font-size: 12pt; margin-top: 14px; page-break-after: avoid; }
+table { border-collapse: collapse; margin: 8px 0; font-size: 8.6pt; width: 100%; page-break-inside: auto; }
+th, td { border: 1px solid #bbb; padding: 3px 5px; vertical-align: top; word-break: break-word; }
+th { background: #eef1f5; }
+tr { page-break-inside: avoid; }
+img { max-width: 100%; max-height: 120mm; display: block; margin: 8px auto; page-break-inside: avoid; }
+blockquote { border-left: 3px solid #7a8ca5; margin: 6px 0; padding: 2px 10px; color: #333; background: #f6f8fb; }
+code { font-family: Consolas, monospace; font-size: 9pt; background: #f2f2f2; padding: 0 2px; }
+pre { background: #f4f4f4; padding: 6px; font-size: 8.5pt; white-space: pre-wrap; }
+.katex { font-size: 1.0em; }
+</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});"></script>
+</head><body><h1>Expr4 Phase 2 研究報告:DDPO 與 DiffusionNFT 在 ACE-Step 上的偏好微調(12/15–12/20)</h1>
+<blockquote>
+<p><strong>如果你還沒完成線上盲聽，請先完成再閱讀本報告。</strong> 第 4、5、7、8 章與附錄 A 含有能辨認方法的聲學特徵(例如頻譜、亮度)，先讀會影響你的盲聽判斷。</p>
+</blockquote>
+<p><strong>版本：進度版(2026-12-20 晚；23:37 更新加入 AR dual/prop 與 Rubric LOO 第一臂)。</strong> 正式凍結版預計 2026-12-21 18:00(台灣)產出。本版不等待所有 GPU 實驗完成；未完成的項目一律標 <strong>PENDING</strong>,不當成結果。</p>
+<p><strong>讀者：</strong> Team AMBA 組員。<strong>撰寫：</strong> Claude(研究主執行對話)，數字取自 repo 內的預註冊、結果文件，以及叢集自動報告管線 12/20 13:31Z 與 15:21Z 的輸出(圖表素材是 15:21Z 版)。</p>
+<p><strong>閱讀指引。</strong></p>
+<ul>
+<li>第 1 章是兩頁以內的摘要。</li>
+<li>第 2–8 章是原始 Expr4 與主結果，第 9–20 章是 Phase 2 各研究方向，第 21–26 章是對照、審查與稽核，第 27–28 章是結論與待解問題。</li>
+<li>附錄 A 回答組員的盲聽疑問，附錄 B 是實驗狀態與 GPU 排程，附錄 C 是重現方式，附錄 D 是 GitHub 檔案位置。</li>
+</ul>
+<p><strong>統計與術語(全文通用)。</strong></p>
+<ul>
+<li><strong>D100:</strong> 100 個 dev prompt,每個 prompt 一段，CFG 1、50 步。最終 test set 沒有用來調參。</li>
+<li><strong>Δ:</strong> 該設定減去<strong>同一張 GPU</strong> 上的 Base。95% CI 是 prompt-paired bootstrap(4,000 次；FAD 1,000 次)，<strong>不包含訓練 seed 的變異</strong>。同設定重跑的 FAD 可以差到約 4.4(第 10 章)。</li>
+<li><strong>GQ(品質門檻，預註冊):</strong> 相對同卡 Base,CLAP 下界 ≥ −.01、FAD 上界 ≤ +.50、KL-PaSST 上界 ≤ +.05,另需至少一項獨立改善(CLAP 下界 &gt; 0、FAD 上界 &lt; 0 或 KL 上界 &lt; 0)。<ul>
+<li>只滿足前三項而沒有改善，記為 NONINF(非劣)。</li>
+<li>FAD 上界 +.51 仍是 FAIL,門檻不放寬。</li>
+</ul>
+</li>
+<li><strong>M3:</strong> 課程提供的 reward model,是訓練目標。CLAP、FAD、KL-PaSST 是獨立的品質指標。</li>
+<li><strong>證據等級：</strong> CONFIRMED(預註冊判定，或多 seed 一致)、DESCRIPTIVE(單一 seed 或事後分析)、HYPOTHESIS(推測)、PENDING(未完成)。</li>
+<li><strong>實驗狀態：</strong> 已完成 / 執行中 / 待審查 / PENDING / FAIL(正式失敗，保留紀錄)。</li>
+</ul>
+<h2>目錄</h2>
+<ul>
+<li>1. Executive Summary</li>
+<li>2. 原始 Expr4 的研究問題及實驗設計</li>
+<li>3. DDPO 與 DiffusionNFT 的原理及 loss function 差異</li>
+<li>4. ACE-Step Base、DDPO、Original NFT 的主要結果</li>
+<li>5. M3 reward 與 CLAP、FAD、KL-PaSST 的不一致</li>
+<li>6. Reward hacking 與 optimization collapse 的區別</li>
+<li>7. X05 音量及低通濾波對照</li>
+<li>8. X06 reward-matched comparison</li>
+<li>9. 跨 GPU 重現結果（RTX 5090 vs RTX 5070 Ti）</li>
+<li>10. 同設定 rerun 的 training variability</li>
+<li>11. Q4 Learning Rate × Reference 實驗</li>
+<li>12. NFT B3 gradient decomposition</li>
+<li>13. DDPO symmetric B3</li>
+<li>14. Gaussian transition KL 與 velocity reference MSE 的數學關係</li>
+<li>15. Matched learning rate</li>
+<li>16. Fixed-reference c=1、c=3</li>
+<li>17. Adaptive Reference:PI、multiplicative(dual)、proportional</li>
+<li>18. Adaptive Reference drift-target dose 與 controller oscillation</li>
+<li>19. Timestep stratification</li>
+<li>20. Reward correction offline test</li>
+<li>21. Official DiffusionNFT alignment</li>
+<li>22. Rubric-approximate 失敗原因及限制</li>
+<li>23. 嘉元 branch 的完整審查及待修正項目</li>
+<li>24. ACE-Step v1 vs v1.5</li>
+<li>25. 盲聽音訊 integrity audit 摘要</li>
+<li>26. Reference deviation 數值異常與 gradient linearity failure</li>
+<li>27. 目前研究結論</li>
+<li>28. 尚未解決的問題及後續實驗</li>
+<li>附錄 A:組員盲聽疑問說明(「有幾段音樂非常相似」)</li>
+<li>附錄 B:實驗狀態與 GPU 排程(2026-12-20 15:37Z = 23:37 台灣時間)</li>
+<li>附錄 C:重現方式</li>
+<li>附錄 D:GitHub 上的檔案位置(branch <code>codex/expr4-phase2</code>)</li>
+</ul>
+<h2>1. Executive Summary</h2>
+<p><strong>研究問題。</strong></p>
+<ul>
+<li>用課程 reward model M3 對 ACE-Step 1.5 Base 做偏好微調(LoRA)時，比較 DDPO 與 DiffusionNFT:<ul>
+<li>誰能提升 M3?</li>
+<li>提升時是否犧牲獨立的品質指標(CLAP、FAD、KL-PaSST)?</li>
+</ul>
+</li>
+<li>原始 Expr4 發現 NFT 品質明顯退化，DDPO 幾乎不動。Phase 2(12/15–12/20)要回答：<ol>
+<li>退化的原因是什麼?</li>
+<li>能不能在不犧牲品質的前提下拿到 reward?</li>
+</ol>
+</li>
+</ul>
+<p><strong>主要發現(依證據強度排列)。</strong></p>
+<ol>
+<li><strong>在 200 輪內，原始 NFT 的退化需要「高學習率 × 弱 reference」同時成立(CONFIRMED,3 seeds,預註冊 Q4)。</strong><ul>
+<li>這是 LR 1e-4 × reference 係數 c 1e-4 的 2×2 交互作用。FAD 的交互作用項在 s42/s43/s44 分別是 +10.8 [+8.2, +13.0]、+4.4 [+3.1, +5.5]、+2.9 [+1.8, +4.0],三個 CI 都不含 0。</li>
+<li>只降低 LR(4e-5)或只加強 reference(c=1),FAD 變化都在 −.22 至 +.46 之間(第 11 章)。</li>
+</ul>
+</li>
+<li><strong>同樣是退化，不同 seed 的型態不同(DESCRIPTIVE;分類準則是本報告事後訂的操作定義)。</strong><ul>
+<li>s43/s44 是 reward hacking:M3 +1.17/+1.09,FAD +4.6/+2.7。</li>
+<li>s42 的 7 次同設定重跑品質都明顯退化(ΔFAD ≥ +6.6),但 M3 沒有顯著上升(−.55 至 +.25,其中 2 次顯著下降)，依第 6 章準則歸為 optimization collapse。</li>
+<li>所以<strong>不能把所有問題都歸因於 M3</strong>:collapse 時 M3 本身沒有上升，而且 Q4 顯示最佳化設定(LR × reference)是必要條件之一。collapse 在沒有 M3 偏差時是否也會發生，還沒用其他 reward 檢驗(HYPOTHESIS,第 6 章)。</li>
+</ul>
+</li>
+<li><strong>M3 有可以被利用的偏差(CONFIRMED,對照實驗)。</strong><ul>
+<li>4 kHz 低通(響度補回)讓生成音訊的 M3 上升，幅度明顯大於對真實音樂做同樣處理(來源交互 +.304 [+.217, +.397]);CLAP 的交互方向相反(−.056 [−.081, −.031])。響度、RMS、增益都已排除(X05,68 題不重疊複驗，第 7 章)。</li>
+<li>用 M3 從 32 個樣本中挑最好的，Base 的 M3 從 −.82 升到 .24,CLAP 幾乎不變(X06,第 8 章，DESCRIPTIVE)。</li>
+<li>換句話說，M3 和品質指標並不總是一致，但 M3 也不是只會被欺騙(第 5 章)。</li>
+</ul>
+</li>
+<li><strong>DDPO 在 200 輪內穩定但幅度小，延長訓練也會退化。</strong><ul>
+<li>全部 Phase 2 設定中，只有 4 個 DDPO 臂通過品質門檻 GQ:β=.04 s43/s44、β=.02 s42/s43,M3 變化 +.02 至 +.14(s44 β=.04 不顯著)。其餘 DDPO 臂多半因為 CLAP 下界或 KL 未達門檻而 FAIL。</li>
+<li>同樣的 β=.04 延長到 600 輪後,s43/s44 的 FAD 是 +3.36/+1.16、CLAP −.057/−.054,GQ FAIL。所以「DDPO 不會退化」只在 200 輪內成立。</li>
+<li>對稱 B3 顯示，在量測的 checkpoint 上,DDPO 的 KL 項確實在一步更新中把模型往 reference 拉回，但只讓位移改變約 1–1.5%;正式 NFT 的 reference 項在一步更新中可以忽略(DESCRIPTIVE,第 12–13 章)。</li>
+</ul>
+</li>
+<li><strong>強 reference 在 200 輪內避免了大幅退化，但沒有任何 NFT 設定通過 GQ(DESCRIPTIVE)。</strong><ul>
+<li>c=1(200 輪，3 seeds × 2 GPU 方向一致):M3 +.14 至 +.30,FAD −.22 至 +.46,FAD 上界常常超過 +.50。</li>
+<li>c=1 延長到 600 輪仍會退化(ΔFAD +.86 [+.35, +1.28],FAIL),所以強 reference 只是延緩退化(第 16 章)。</li>
+<li>c=3(600 輪，只有 s42):比 c=1 少了約 .20 的 M3,換到約 .51 的 FAD 改善。5090 上 FAD 上界 +.541,依規則仍是 FAIL。</li>
+</ul>
+</li>
+<li><strong>Adaptive Reference 沒有穩定優於 fixed c=1(DESCRIPTIVE)。</strong><ul>
+<li>PI 控制器在 s42 幾乎把模型留在 Base(ΔM3 +.03)。在 s43/s44,M3 +.47–.48,但 FAD 比 c=1 差：s43 +.57 [+.18, +.93];s44 +.39,CI 含 0。</li>
+<li>描述上(DESCRIPTIVE;dual 與 prop 起始 c 不同):相對 c=1,dual 在三個 seed 都少拿 M3(−.11 至 −.20),prop 在兩個 seed 多拿 M3(+.20–.25)但 FAD 較差(+.71)。沒有任何控制器通過 GQ。</li>
+<li>控制器有明顯震盪：c 的 max/min 在 2 到 1,000 之間(第 17、18 章)。prop s44 執行中。</li>
+</ul>
+</li>
+<li><strong>重現性。</strong><ul>
+<li>正式 NFT 的退化在兩張 GPU(5090、5070 Ti)上都重現(CONFIRMED);強 reference 臂的效果跨卡一致(c=1 的 DiD 約 0,DESCRIPTIVE)。|ΔM3| 約 .25 以下的小效果跨卡不穩定，例如 DDPO 的 M3 在兩張卡上符號相反(第 9 章)。</li>
+<li>同設定重跑的變異很大：正式 NFT s42 在 5090 上三次重跑的絕對 FAD 是 18.0/13.6/14.6(第 10 章)。所以小於約 4 FAD 的單一 seed 差異，不能解讀成方法效果。</li>
+</ul>
+</li>
+<li><strong>數值稽核(第 26 章)。</strong><ul>
+<li>「s42 reference deviation 1.47 對 s43/s44 .006」不是 logging bug。這個量每輪只用 1 個 prompt,而且是在模型自己的樣本上量的；在固定輸入上，三個 seed 只差 1.35–2.4 倍(固定 bank 的 s42 用同 seed 的重跑 R03)。</li>
+<li>DDPO B3 R04 的 linearity FAIL 維持；初步原因是 bf16 backward 的非線性，放大機制待 GPU 重放確認。</li>
+</ul>
+</li>
+</ol>
+<p><strong>目前不能下的結論。</strong></p>
+<ul>
+<li>NFT 一般比 DDPO 差：只比較了特定 LR 與 reference 強度，matched LR 實驗還沒跑(第 15 章)。</li>
+<li>Adaptive Reference 有效或無效：多數只有 1–3 個 seed,而且控制器在震盪。</li>
+<li>結論可以推廣到 ACE-Step v1 或 Rubric 論文設定：v1 PENDING;Rubric 近似臂同時改了 4 個旋鈕，leave-one-out 只完成 1/4。</li>
+<li>盲聽偏好：0 份完成作答，PENDING。</li>
+</ul>
+<p><strong>研究方向與狀態。</strong></p>
+<table>
+<thead>
+<tr>
+<th>方向</th>
+<th>章</th>
+<th>狀態</th>
+<th>一句話結論</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Base/DDPO/NFT 主結果</td>
+<td>4</td>
+<td>已完成</td>
+<td>NFT 品質退化，DDPO 幾乎不動</td>
+</tr>
+<tr>
+<td>X05 低通／音量、X06 BoN</td>
+<td>7–8</td>
+<td>已完成</td>
+<td>M3 偏好低通音訊；挑樣本可以提高 M3 而不傷 CLAP</td>
+</tr>
+<tr>
+<td>跨 GPU、重跑變異</td>
+<td>9–10</td>
+<td>已完成</td>
+<td>退化跨卡重現；小 M3 效果跨卡不穩；同 seed 重跑 FAD 差到約 4.4</td>
+</tr>
+<tr>
+<td>Q4 LR × Reference</td>
+<td>11</td>
+<td>已完成(200 輪)；600 輪延伸未觸發</td>
+<td>200 輪內退化來自交互作用</td>
+</tr>
+<tr>
+<td>NFT/DDPO B3</td>
+<td>12–13</td>
+<td>分析完成，待審查；R04 一格正式 FAIL</td>
+<td>正式 NFT(c=1e-4)的 reference 梯度在一步更新中可以忽略(≤ .016%);DDPO 的 KL 項讓一步位移改變約 1–1.5%</td>
+</tr>
+<tr>
+<td>Fixed c=1/c=3</td>
+<td>16</td>
+<td>已完成</td>
+<td>200 輪內避免大幅退化；600 輪仍退化；貼著 FAD 門檻</td>
+</tr>
+<tr>
+<td>Adaptive Reference</td>
+<td>17–18</td>
+<td>PI、dual 三 seed 完成;prop 兩 seed 完成、s44 執行中</td>
+<td>沒有穩定優於 c=1;dual 偏保守、prop 偏激進</td>
+</tr>
+<tr>
+<td>Matched LR</td>
+<td>15</td>
+<td>排程中(PENDING)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>ACE-Step v1</td>
+<td>24</td>
+<td>5070 Ti smoke PASS;其餘 PENDING</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Rubric 近似 LOO</td>
+<td>22</td>
+<td>1/4 已出結果，其餘三臂執行中或排隊</td>
+<td>只降 LR 就脫離 collapse,但仍 DEGRADED;其餘三臂 PENDING</td>
+</tr>
+<tr>
+<td>數值稽核</td>
+<td>26</td>
+<td>CPU 完成；GPU 驗證待部署</td>
+<td>不是 logging bug</td>
+</tr>
+<tr>
+<td>盲聽</td>
+<td>25、附錄 A</td>
+<td>收集中(PENDING)</td>
+<td>音訊完整性稽核 PASS</td>
+</tr>
+</tbody>
+</table>
+<h2>2. 原始 Expr4 的研究問題及實驗設計</h2>
+<h3>2.1 動機與研究問題</h3>
+<p>文字生成音樂缺少可大量取得的人類偏好訊號。團隊先訓練了學習型 reward model M3(Robust_RM),Expr4 想回答的問題是:<strong>拿同一個凍結的 M3 當 reward,DDPO 與 DiffusionNFT 兩種 RL 微調演算法,相對原始 ACE-Step 1.5 Base,會讓生成品質、文字一致性與人類偏好怎麼變化?</strong>〔SPEC §1〕</p>
+<p>規格同時寫明了這個設計的邊界:它比較的是「演算法 vs 原始生成模型」,<strong>不能單獨估計 M3 相對其他 RM 的效果</strong>〔SPEC §1〕。</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>生成模型</th>
+<th>微調</th>
+<th>Reward</th>
+<th style="text-align: right;">學習率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A0</td>
+<td>ACE-Step 1.5 Base</td>
+<td>無</td>
+<td>無</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td>A1</td>
+<td>同一 Base</td>
+<td>DDPO + LoRA</td>
+<td>M3</td>
+<td style="text-align: right;">6e-4</td>
+</tr>
+<tr>
+<td>A3</td>
+<td>同一 Base</td>
+<td>DiffusionNFT + LoRA</td>
+<td>M3</td>
+<td style="text-align: right;">1e-4</td>
+</tr>
+</tbody>
+</table>
+<p>〔SPEC §1〕〔final_report §4〕</p>
+<h3>2.2 方法與控制變因</h3>
+<p><strong>固定不變(兩組完全相同)</strong></p>
+<ul>
+<li><strong>起點</strong>:同一份 Base 權重(Hugging Face <code>ACE-Step/acestep-v15-base</code>,commit <code>e432212f</code>)、同一份 LoRA 初始化(seed 42,A 為 kaiming-uniform、B = 0,所以初始策略就是 Base)〔final_report §3〕。</li>
+<li><strong>LoRA</strong>:rank 8、α 8,作用在 DiT attention 的 q/k/v/o,可訓練參數 5,505,024(全模型的 0.23%);其餘權重凍結,訓練前後雜湊相同〔final_report §3〕。</li>
+<li><strong>生成設定</strong>:50 步、shift 1.0、guidance 1.0(關閉 CFG)、歌詞 <code>[Instrumental]</code>、10 s、48 kHz stereo、關閉 LM planner〔METHODS §2〕。</li>
+<li><strong>最佳化</strong>:AdamW(β 0.9/0.999、ε 1e-8、weight decay 0.01)、固定學習率、gradient clip 1.0〔METHODS §3〕。</li>
+<li><strong>預算</strong>:200 輪 × 每輪 1 個 prompt × G = 4 首 = 800 個 rollout,200 次 optimizer step、3,200 次 backward;prompt 順序、rollout seed 表與訓練 timestep(每首取 50 步中的 4 步)兩組共用;skipped 0 輪、零變異群組 0 輪〔final_report §4〕。</li>
+<li><strong>硬體</strong>:兩組訓練都在 RTX 5070 Ti,300 首測試音樂都在 RTX 5090 生成;訓練設定指紋相同(<code>6dd49a65…</code>)〔final_report §3、§5〕。</li>
+</ul>
+<p><strong>刻意改變的只有兩項</strong>:演算法(DDPO vs NFT)與學習率(6e-4 vs 1e-4)。這兩個學習率是在 ACE-Step 1.5 <strong>SFT</strong> 上選出的,不是 Base,依規格未再調整〔METHODS §9〕〔final_report §8〕。</p>
+<p><strong>資料</strong>〔final_report §2〕</p>
+<ul>
+<li>MusicCaps,純器樂文字篩選(<code>expr4_filter_v1</code>),依 YouTube ID 分組;train 200 / val 20 / test 100,共 320 個互不重複的 ID。</li>
+<li>人評 20 題是 test 的子集,生成前抽出。</li>
+<li>test 的 reference 另做 HTDemucs 人聲檢查;train/val 只做文字篩選(已知限制)。</li>
+<li>允許的 held-out 池只有 64 首合格,依固定順序從 train 側補 36 首(偏離紀錄)。</li>
+</ul>
+<p><strong>評估</strong>〔final_report §4、§6〕</p>
+<ul>
+<li><strong>事先固定比較第 200 輪 checkpoint</strong>,不挑第 150 輪、不提前停止。</li>
+<li>test 100 題 × 1 首,三組共用 seed:CLAP(<code>music_audioset_epoch_15_esc_90.14.pt</code>,音訊與原始 caption 的 cosine)、FAD(VGGish,對同一組 100 首 reference 算一個 set-level 值,CI 為 1,000 次 prompt bootstrap)、KL-PaSST(KL(reference ‖ generated),527 類)。</li>
+<li>訓練中監測:第 0/50/100/150/200 輪在 20 個 val prompt 上算 M3。<strong>test set 沒有 M3 分數</strong>〔P1A 限制〕。</li>
+<li>參考值:真實 reference 的 CLAP 為 0.331;兩半 reference 互算的 FAD 為 5.01 ± 0.47,可視為 100 首規模下的噪音底〔final_report §6〕。</li>
+<li>人類盲聽:正式流程時 0 份回覆,Table 2 為 Pending〔final_report §7〕(現況見第 25 章)。</li>
+</ul>
+<h3>2.3 Phase 2 延伸的評估口徑(第 4–8 章大多用這套)</h3>
+<p>延伸實驗<strong>不得使用</strong> Expr4 test set 與人評 20 題〔PREREG §0〕,所以另建開發集:</p>
+<ul>
+<li><strong>D100</strong>:train 側池中最多 100 個 MusicCaps prompt,套用與 test 相同的文字與 reference 檢查,排除所有 Expr4 已用的 YouTube ID,固定順序,生成前鎖定〔PREREG §0〕。</li>
+<li><strong>EVD 協定</strong>:每首算 M3、CLAP、KL-PaSST、頻譜特徵;FAD 對 D100 reference;CFG 1、50 步、每個 prompt 一首(k = 0);各模型用相同 seed,所以每個比較都是成對的〔PREREG §0〕。</li>
+<li><strong>比較基準</strong>:一律「處理臂 − 同一張卡的 Base」;95% CI 是 prompt 成對 bootstrap(CLAP/KL/M3 4,000 次;FAD 1,000 次,每次重算整批統計),<strong>不含訓練 seed 變異</strong>〔REPORT_ASSETS〕。</li>
+<li><strong>品質門檻 GQ</strong>:CLAP 下界 ≥ −.01、FAD 上界 ≤ +.50、KL-PaSST 上界 ≤ +.05,三項都成立才算非劣(NONINF);再加至少一項獨立改善(CLAP 下界 &gt; 0、FAD 上界 &lt; 0 或 KL 上界 &lt; 0)才算 PASS〔master_vs_base 表頭〕。</li>
+<li>同設定重跑的 FAD 在同一張卡上可差到約 4.4(5090:18.0 vs 13.6),所以單一 seed 下小於這個幅度的臂間差異不解讀為方法效果〔REPORT_ASSETS Notes〕。</li>
+</ul>
+<p>例外:P1A 分析曾重用正式 test set,已標為「探索性,未用於任何選擇」〔P1A 範圍說明〕;這和 PREREG 的字面規則有張力〔ROOT_CAUSE_EVIDENCE_MATRIX §5 第 5 點〕。</p>
+<h3>2.4 研究意義</h3>
+<ul>
+<li><strong>可支持</strong>:這個設計在相同 Base、相同 LoRA 起點、相同 reward 與相同 rollout 預算下比較兩個演算法,能說「在這組正式設定下」兩者的結果差異。</li>
+<li><strong>不能支持</strong>:<ul>
+<li>演算法與學習率同時改變,<strong>無法把差異單獨歸因於演算法</strong>;</li>
+<li>只有一個訓練 seed(42),無法估計訓練隨機性;</li>
+<li>學習率是在 SFT 上選的,不代表 Base 上的最佳設定;</li>
+<li>不能比較 M3 與其他 RM,也不能得到人類偏好結論。</li>
+</ul>
+</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Config</th>
+<th>seed</th>
+<th>GPU</th>
+<th>checkpoint</th>
+<th>n</th>
+<th>CI</th>
+<th>狀態</th>
+<th>GQ 門檻</th>
+<th>可支持</th>
+<th>不能支持</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Expr4 正式設計(<code>configs/expr4.yaml</code>,指紋 <code>6dd49a65</code>)</td>
+<td>42</td>
+<td>訓練 RTX 5070 Ti;測試生成 RTX 5090</td>
+<td>第 200 輪(事先固定)</td>
+<td>test 100;val 20</td>
+<td>prompt bootstrap</td>
+<td>已完成</td>
+<td>不適用(GQ 是 Phase 2 在 D100 上定義的)</td>
+<td>〔DESCRIPTIVE〕正式設定下兩個演算法的單次結果</td>
+<td>演算法單獨效果、seed 間穩健性、人類偏好</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>3. DDPO 與 DiffusionNFT 的原理及 loss function 差異</h2>
+<h3>3.1 動機</h3>
+<p>兩個演算法使用 reward 的方式根本不同:DDPO 需要每一步取樣的機率(likelihood),NFT 完全不用。要解釋「為什麼 NFT 動很多、DDPO 幾乎不動」,以及比較兩者的「參考項」強度,必須先把兩個 loss 寫清楚。</p>
+<h3>3.2 共同部分</h3>
+<ul>
+<li><strong>組內 advantage</strong>(每輪同一個 prompt 的 4 首):<code>A_i = (R_i − mean R) / (std_pop R + 1e-4)</code>,float32〔METHODS §3〕。</li>
+<li>每個 (clip, timestep) 各做一次 backward,loss 除以 G·4;每輪只做一次 clip 與一次 optimizer step〔METHODS §4、§5〕。</li>
+<li>兩者的「參考模型」都是初始 LoRA,也就是 Base〔METHODS §4、§5〕。</li>
+</ul>
+<h3>3.3 DDPO(A1):policy gradient,需要轉移機率</h3>
+<p>ACE-Step 1.5 是 rectified flow,預設 Euler ODE 是確定性的,沒有可用的 log-prob。因此 DDPO 改用 Flow-GRPO 的 <strong>Flow-SDE</strong> 取樣,噪音係數 a = 0.7,而且在<strong>目前</strong>的 LoRA 下取樣(on-policy)〔METHODS §4〕:</p>
+<pre><code>對時間網格 t → t',dt = t' − t &lt; 0:
+  s  = a · √( t / (1 − t) )
+  μ  = x·(1 + s²·dt/(2t)) + v_θ·(1 + s²·(1−t)/(2t))·dt
+  σ  = s · √(−dt)
+  x' = μ + σ·ε ,    log p_θ(x'|x) = log N(x'; μ, σ² I)(對所有 latent 元素加總)
+</code></pre>
+<p><strong>Loss</strong>(每輪)〔METHODS §4〕:</p>
+<pre><code>L_DDPO = mean_{i,k} [ max( −A_i·ρ , −A_i·clip(ρ, 1−c, 1+c) ) + β · KL_k ]
+  ρ    = exp( (log p_θ − log p_old) / (T·C) ),  c = 1e-4
+  KL_k = mean ‖μ_θ − μ_ref‖² / (2σ_k²),          β = 0.04,μ_ref 取自初始 LoRA(Base)
+</code></pre>
+<ul>
+<li>只有一個 inner epoch,所以 ρ = 1、clip 不起作用,梯度就是 DDPO 的 score-function 估計 <code>−A_i·∇log p_θ</code>〔METHODS §4〕。</li>
+<li>與 DDPO 原論文的差異:SDE 改為 Flow-GRPO 版本;加入對 Base 的 KL 項;每首只訓練 4 個 timestep〔METHODS §4〕。</li>
+<li>重算 log-prob 的防護:逐元素差 &gt; 1e-2 記錄、&gt; 5e-2 中止。正式訓練最大差 3.3e-3,0 次事件〔METHODS §4、§9〕。</li>
+</ul>
+<h3>3.4 DiffusionNFT(A3):在自己的樣本上做正/負方向的 flow-matching 回歸</h3>
+<p>NFT 不計算任何 likelihood。它用 <strong>old policy θ_old</strong> 以標準 Euler ODE 取樣,快取乾淨 latent x₀,然後在前向加噪的狀態上做回歸〔METHODS §5〕:</p>
+<pre><code>reward → 最佳性機率:  r_i = clamp( 0.5 + clip(A_i, −5, 5) / 10 , 0, 1 )
+前向加噪:            x_t = (1 − t)·x₀ + t·ε
+隱式正/負策略:        v⁺ = β·v_θ + (1−β)·v_old ,   v⁻ = (1+β)·v_old − β·v_θ ,   β = 1
+L_NFT = (A_max/β) · mean[ r·‖x_t − t·v⁺ − x₀‖² / w⁺ + (1−r)·‖x_t − t·v⁻ − x₀‖² / w⁻ ]
+        + c_ref · mean‖v_θ − v_ref‖²
+  A_max = 5,w± 為 detached 的平均絕對誤差(官方 adaptive weighting),c_ref = 1e-4
+old policy:  θ_old ← d·θ_old + (1−d)·θ,  d = min(0.5, 0.001·round)
+</code></pre>
+<p>直觀上(β = 1 時 v⁺ = v_θ、v⁻ = 2v_old − v_θ):高 reward 的樣本,要求 v_θ 把它重建得更好;低 reward 的樣本,要求「以 v_old 為中心反射後的 v_θ」去重建它,等於把 v_θ 推離這些樣本。評估時使用目前的 θ,不是 θ_old〔METHODS §5〕。</p>
+<p>這是官方 <code>train_nft_sd3.py</code> 目標函式的逐行移植;官方參考項係數 <code>train.beta</code> 也是 1e-4。注意:<strong>這個參考項只出現在官方程式碼,論文正文與 Algorithm 1 都沒有</strong>〔NFT_OFFICIAL_RUBRIC_AUDIT §1.1、§1.2〕。</p>
+<h3>3.5 兩者的差異總表</h3>
+<table>
+<thead>
+<tr>
+<th>面向</th>
+<th>DDPO(A1)</th>
+<th>DiffusionNFT(A3)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>取樣</td>
+<td>Flow-SDE(a = 0.7),目前策略(on-policy)</td>
+<td>Euler ODE,old policy</td>
+</tr>
+<tr>
+<td>是否需要 likelihood</td>
+<td>需要(高斯轉移 log-prob)</td>
+<td>不需要</td>
+</tr>
+<tr>
+<td>reward 怎麼進 loss</td>
+<td><code>−A_i·∇log p_θ</code>(score function)</td>
+<td>r_i 決定正/負回歸項的權重</td>
+</tr>
+<tr>
+<td>參考項</td>
+<td><code>β·KL_k</code>,β = 0.04,作用在 SDE 轉移均值</td>
+<td><code>c_ref·mean‖v_θ − v_ref‖²</code>,c_ref = 1e-4,作用在前向加噪狀態</td>
+</tr>
+<tr>
+<td>學習率</td>
+<td>6e-4</td>
+<td>1e-4</td>
+</tr>
+<tr>
+<td>信任域</td>
+<td>PPO clip(單 epoch 下不起作用)</td>
+<td>old policy 的 soft update(只跟隨目前策略,不錨定 Base)</td>
+</tr>
+</tbody>
+</table>
+<p>〔METHODS §4、§5〕〔ROOT_CAUSE_EVIDENCE_MATRIX H6〕</p>
+<h3>3.6 參考項:β·KL 與 c·‖v_θ − v_ref‖² 的關係</h3>
+<ul>
+<li>因為 μ 對 v 是線性的,DDPO 程式裡的 KL 恰好是<strong>每元素 velocity MSE 乘上一個隨 timestep 改變的係數</strong>:<code>KL_k = w_k · MSE</code>,<code>w_k = b_k²/(2σ_k²)</code>〔REPORT_DRAFT_OUTLINE §3.5〕。t = .92 時這個係數 κ ≈ .00275〔NUMERICAL_AUDIT A′〕。</li>
+<li>換成同一單位後,DDPO β = .04 的等效 velocity-MSE 係數 β·w_k 在 50 點網格上的平均是 4.428e-3,約為 NFT c = 1e-4 的 44.3 倍〔ROOT_CAUSE_EVIDENCE_MATRIX H2〕。完整推導見第 14 章。</li>
+<li><strong>不能直接讀成「DDPO 的參考項強 44 倍」</strong>:係數比 ≠ 梯度比 ≠ 更新比;兩者作用在不同的狀態分布(SDE 狀態 vs 自己樣本的前向加噪狀態)〔REPORT_DRAFT_OUTLINE §3.5〕。</li>
+<li><strong>log 欄位的陷阱</strong>:兩個 trainer 都把這個量記成 <code>reference_deviation</code>,但 DDPO 記的是 KL、NFT 記的是 MSE,單位不同;METHODS 的 0.05 警告門檻共用同一數值,對兩法不是同一尺度〔METHODS §7〕〔NUMERICAL_AUDIT A′〕。在固定輸入上用相同單位比較,第 200 輪 NFT 弱 reference 是 .013–.032,DDPO 是 .0029–.0034(R04 為 .020),相差約 4–10 倍,不是 log 欄位看起來的 10⁴ 倍〔NUMERICAL_AUDIT A′〕。</li>
+</ul>
+<h3>3.7 研究意義</h3>
+<ul>
+<li><strong>可支持</strong>:<ul>
+<li>兩個參考項在數學上可以互換單位比較,KL ↔ MSE 的代數關係在程式與 CPU 上精確成立〔ROOT_CAUSE_EVIDENCE_MATRIX H8〕。</li>
+<li>正式 NFT 的 c_ref 與官方相同,不是「設錯」;但在我們的設定下它的作用極小:正式 c = 1e-4 時 reference/policy 梯度比最多 .016%(第 12 章)〔PHASE2_INCREMENT §5〕。</li>
+</ul>
+</li>
+<li><strong>不能支持</strong>:<ul>
+<li>只憑係數大小解釋「DDPO 穩、NFT 崩」:兩法還有取樣方式、on/off-policy、學習率、loss 形式等多項差異同時存在。</li>
+<li>DDPO 的 KL 項是否在真實模型上主動拉回 Base,要看 DDPO B3(第 13 章)。</li>
+</ul>
+</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Config</th>
+<th>seed</th>
+<th>GPU</th>
+<th>checkpoint</th>
+<th>n</th>
+<th>CI</th>
+<th>狀態</th>
+<th>GQ 門檻</th>
+<th>可支持</th>
+<th>不能支持</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>KL ↔ velocity-MSE 代數與程式核對</td>
+<td>—</td>
+<td>CPU(fp32)</td>
+<td>—</td>
+<td>—</td>
+<td>相對差 ≤ 4e-6〔ROOT_CAUSE_EVIDENCE_MATRIX H8〕</td>
+<td>已完成</td>
+<td>不適用</td>
+<td>〔CONFIRMED,代數 + CPU〕DDPO 的 KL = w_k × velocity MSE</td>
+<td>真模型 bf16 下的等效性(<code>P2_REG_ckpt_diag</code> 草稿,PENDING);「係數比 = 穩定性差異」</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>4. ACE-Step Base、DDPO、Original NFT 的主要結果</h2>
+<h3>4.1 動機</h3>
+<p>回答 Expr4 的核心問題:在相同起點與預算下,兩種演算法相對 Base 的 reward 與品質如何變化。這裡分三層看:(1)正式 Expr4 在 test set 的結果;(2)同一批 checkpoint 在 D100 上重評(才有 M3);(3)Phase 2 以多個 seed 與重跑檢查正式設定的穩健性。</p>
+<h3>4.2 方法與控制變因</h3>
+<ul>
+<li>(1)正式 Expr4:第 200 輪 checkpoint,test 100 題,設定見第 2 章〔final_report §7〕。</li>
+<li>(2)X01 重評:同一份 A1/A3 checkpoint,在 RTX 5090 與 RTX 5070 Ti 上各生成一次 D100,對同卡 Base〔master_vs_base〕。</li>
+<li>(3)Phase 2 重跑:正式 NFT(c = 1e-4、LR 1e-4)與 DDPO(β = .04、LR 6e-4)在新版 runtime 上以 s42–s46 與同 seed 重跑,全部 200 輪,對同卡 Base〔master_vs_base〕。</li>
+</ul>
+<h3>4.3 結果</h3>
+<p><strong>(1)正式 Expr4,test set(100 題)</strong>〔final_report §7〕</p>
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th style="text-align: right;">CLAP ↑</th>
+<th style="text-align: right;">FAD ↓</th>
+<th style="text-align: right;">KL-PaSST ↓</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ACE-Step 1.5 Base</td>
+<td style="text-align: right;">0.2486 [0.2225, 0.2737]</td>
+<td style="text-align: right;">6.34 [5.41, 9.48]</td>
+<td style="text-align: right;">1.520 [1.284, 1.793]</td>
+</tr>
+<tr>
+<td>+ DDPO (M3)</td>
+<td style="text-align: right;">0.2306 [0.2043, 0.2569]</td>
+<td style="text-align: right;">6.29 [5.28, 9.41]</td>
+<td style="text-align: right;">1.504 [1.284, 1.749]</td>
+</tr>
+<tr>
+<td>+ DiffusionNFT (M3)</td>
+<td style="text-align: right;">0.1350 [0.1116, 0.1591]</td>
+<td style="text-align: right;">12.23 [10.08, 15.77]</td>
+<td style="text-align: right;">2.043 [1.725, 2.391]</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>成對差(相對 Base)</th>
+<th style="text-align: right;">ΔCLAP</th>
+<th style="text-align: right;">ΔFAD</th>
+<th style="text-align: right;">ΔKL-PaSST</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DDPO − Base</td>
+<td style="text-align: right;">−0.0179 [−0.0291, −0.0074]</td>
+<td style="text-align: right;">−0.05 [−0.29, +0.18]</td>
+<td style="text-align: right;">−0.016 [−0.101, +0.057]</td>
+</tr>
+<tr>
+<td>NFT − Base</td>
+<td style="text-align: right;">−0.1136 [−0.1409, −0.0866]</td>
+<td style="text-align: right;">+5.89 [+4.07, +7.18]</td>
+<td style="text-align: right;">+0.523 [+0.336, +0.712]</td>
+</tr>
+</tbody>
+</table>
+<p>驗證集 M3(20 首;test set 沒有 M3)〔final_report §7〕〔P1A §1–2〕:</p>
+<table>
+<thead>
+<tr>
+<th>輪</th>
+<th style="text-align: right;">0(Base)</th>
+<th style="text-align: right;">50</th>
+<th style="text-align: right;">100</th>
+<th style="text-align: right;">150</th>
+<th style="text-align: right;">200</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DDPO</td>
+<td style="text-align: right;">−0.922</td>
+<td style="text-align: right;">−0.911</td>
+<td style="text-align: right;">−0.898</td>
+<td style="text-align: right;">−0.880</td>
+<td style="text-align: right;">−0.928 [−1.25, −0.61]</td>
+</tr>
+<tr>
+<td>NFT</td>
+<td style="text-align: right;">−0.922</td>
+<td style="text-align: right;">−0.884</td>
+<td style="text-align: right;">−0.562</td>
+<td style="text-align: right;">−0.127</td>
+<td style="text-align: right;">−0.245 [−0.96, +0.36]</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>NFT 第 0→200 輪 +0.677(成對 CI [−0.017, +1.29]);第 0→150 輪 +0.795 [+0.55, +1.03]〔P1A §1〕。</li>
+<li>DDPO 第 200 輪成對變化 −0.006 [−0.205, +0.162];CI 半寬約 0.18,<strong>只能排除超過約 ±0.2 的 M3 變化</strong>〔P1A §2〕。</li>
+<li>頻譜(test):重心 Base 2167 Hz → NFT 632 Hz(DDPO 2214 Hz);4 kHz 以上能量比 0.0318 → 0.0005〔final_report §7〕。</li>
+<li>NFT 晚期不穩定:第 176–200 輪梯度範數中位數 0.140,訓練 reward 由 +0.166 回落到 −0.300,組內 sd 1.02;驗證 CLAP 第 150→200 輪 0.244 → 0.161〔final_report §7〕。</li>
+</ul>
+<p><strong>(2)同一批 checkpoint 在 D100 重評(RTX 5090,對同卡 Base)</strong>〔master_vs_base〕</p>
+<table>
+<thead>
+<tr>
+<th>臂</th>
+<th style="text-align: right;">ΔM3</th>
+<th style="text-align: right;">ΔCLAP</th>
+<th style="text-align: right;">ΔFAD</th>
+<th style="text-align: right;">ΔKL-PaSST</th>
+<th>GQ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Expr4 A3 NFT</td>
+<td style="text-align: right;">+0.242 [−0.057, +0.530]</td>
+<td style="text-align: right;">−0.1122 [−0.1420, −0.0835]</td>
+<td style="text-align: right;">+6.713 [+4.808, +8.090]</td>
+<td style="text-align: right;">+0.714 [+0.489, +0.951]</td>
+<td>FAIL</td>
+</tr>
+<tr>
+<td>Expr4 A1 DDPO</td>
+<td style="text-align: right;">+0.032 [−0.011, +0.075]</td>
+<td style="text-align: right;">−0.0062 [−0.0178, +0.0048]</td>
+<td style="text-align: right;">−0.420 [−0.806, −0.049]</td>
+<td style="text-align: right;">+0.013 [−0.048, +0.077]</td>
+<td>FAIL</td>
+</tr>
+</tbody>
+</table>
+<p>D100 上的 Base(5090)絕對值:CLAP 0.2323、FAD 6.70 [5.39, 10.31]、KL 1.682、M3 −0.828、重心 1755 Hz〔absolute_metrics〕。同一份 checkpoint 在 RTX 5070 Ti 上重評的數值幾乎相同(A3 ΔFAD +6.706,A1 −0.521)〔master_vs_base〕。</p>
+<p><strong>(3)Phase 2 多 seed 與重跑(200 輪,對同卡 Base)</strong>〔master_vs_base〕</p>
+<table>
+<thead>
+<tr>
+<th>臂</th>
+<th>卡</th>
+<th>seed</th>
+<th style="text-align: right;">ΔM3</th>
+<th style="text-align: right;">ΔCLAP</th>
+<th style="text-align: right;">ΔFAD</th>
+<th style="text-align: right;">ΔKL-PaSST</th>
+<th>GQ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>正式 NFT(1686)</td>
+<td>5090</td>
+<td>42</td>
+<td style="text-align: right;">−0.548 [−0.923, −0.184]</td>
+<td style="text-align: right;">−0.1507 [−0.1815, −0.1196]</td>
+<td style="text-align: right;">+11.306 [+8.624, +13.618]</td>
+<td style="text-align: right;">+0.894 [+0.689, +1.111]</td>
+<td>FAIL</td>
+</tr>
+<tr>
+<td>正式 NFT</td>
+<td>5090</td>
+<td>43</td>
+<td style="text-align: right;">+1.170 [+0.948, +1.378]</td>
+<td style="text-align: right;">−0.0672 [−0.0944, −0.0402]</td>
+<td style="text-align: right;">+4.572 [+2.943, +5.902]</td>
+<td style="text-align: right;">+0.360 [+0.171, +0.564]</td>
+<td>FAIL</td>
+</tr>
+<tr>
+<td>正式 NFT</td>
+<td>5090</td>
+<td>44</td>
+<td style="text-align: right;">+1.094 [+0.924, +1.262]</td>
+<td style="text-align: right;">−0.0153 [−0.0391, +0.0074]</td>
+<td style="text-align: right;">+2.711 [+1.480, +3.894]</td>
+<td style="text-align: right;">+0.177 [+0.014, +0.355]</td>
+<td>FAIL</td>
+</tr>
+<tr>
+<td>DDPO β.04 R04</td>
+<td>5090</td>
+<td>42</td>
+<td style="text-align: right;">−0.177 [−0.287, −0.080]</td>
+<td style="text-align: right;">−0.0187 [−0.0319, −0.0049]</td>
+<td style="text-align: right;">−0.461 [−0.952, +0.040]</td>
+<td style="text-align: right;">−0.046 [−0.139, +0.037]</td>
+<td>FAIL</td>
+</tr>
+<tr>
+<td>DDPO β.04 R02</td>
+<td>5070 Ti</td>
+<td>42</td>
+<td style="text-align: right;">+0.072 [+0.032, +0.113]</td>
+<td style="text-align: right;">−0.0075 [−0.0180, +0.0027]</td>
+<td style="text-align: right;">−0.443 [−0.832, −0.061]</td>
+<td style="text-align: right;">−0.002 [−0.049, +0.046]</td>
+<td>FAIL</td>
+</tr>
+<tr>
+<td>DDPO β.04(600 輪 run 的第 200 輪)</td>
+<td>5090</td>
+<td>43</td>
+<td style="text-align: right;">+0.105 [+0.062, +0.149]</td>
+<td style="text-align: right;">+0.0014 [−0.0080, +0.0100]</td>
+<td style="text-align: right;">+0.100 [−0.281, +0.403]</td>
+<td style="text-align: right;">−0.078 [−0.155, −0.011]</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>DDPO β.04(600 輪 run 的第 200 輪)</td>
+<td>5090</td>
+<td>44</td>
+<td style="text-align: right;">+0.019 [−0.028, +0.069]</td>
+<td style="text-align: right;">+0.0097 [−0.0036, +0.0227]</td>
+<td style="text-align: right;">−0.332 [−0.817, +0.212]</td>
+<td style="text-align: right;">−0.096 [−0.190, −0.004]</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>DDPO β.04</td>
+<td>5090</td>
+<td>45</td>
+<td style="text-align: right;">+0.084 [+0.049, +0.120]</td>
+<td style="text-align: right;">−0.0063 [−0.0145, +0.0022]</td>
+<td style="text-align: right;">−0.258 [−0.550, +0.081]</td>
+<td style="text-align: right;">+0.003 [−0.055, +0.064]</td>
+<td>FAIL</td>
+</tr>
+<tr>
+<td>DDPO β.04</td>
+<td>5070 Ti</td>
+<td>46</td>
+<td style="text-align: right;">+0.033 [−0.009, +0.072]</td>
+<td style="text-align: right;">−0.0090 [−0.0199, +0.0015]</td>
+<td style="text-align: right;">−0.528 [−0.881, −0.123]</td>
+<td style="text-align: right;">+0.022 [−0.033, +0.077]</td>
+<td>FAIL</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>正式 NFT</strong>:s42 的 7 次同指紋重跑(兩張卡)加上 s43、s44,全部 GQ FAIL,ΔFAD 最小是 s44 的 +2.711,CI 全部 &gt; 0;但 ΔM3 的符號依 run 而變,s42 重跑介於 −0.548 與 +0.249,s43/s44 則是 +1.170/+1.094〔master_vs_base〕〔ROOT_CAUSE_EVIDENCE_MATRIX §0〕。</li>
+<li><strong>DDPO β = .04,200 輪</strong>:6 個 run 中 2 個 PASS(s43、s44),其餘 FAIL 多半是 CLAP 下界略低於 −.01(s45、s46 另有 KL 上界 &gt; +.05);M3 變化都小,而且符號不一致(R04 −0.177、R02 +0.072)〔master_vs_base〕〔PHASE2_INCREMENT §1〕。</li>
+<li>DDPO 延長到 600 輪後品質也退化:s43 ΔFAD +3.364 [+2.083, +4.487]、s44 +1.164 [+0.457, +1.881],兩者都 FAIL〔master_vs_base〕。</li>
+</ul>
+<p><img alt="訓練學習曲線" src="assets/figures/a_learning_curves.png" /></p>
+<blockquote>
+<p>圖 4-1:上排是訓練 prompt 上的 reward(原始 M3,10 輪移動平均),下排是 log 中的 <code>reference_deviation</code>(對數軸);注意這是訓練 prompt,不是 D100。正式 NFT s42 的 reward 在約第 150–170 輪達高點後下滑,同時 reference_deviation 一路上升;DDPO 的 reward 在 200 輪內大致持平。限制:DDPO 的 <code>reference_deviation</code> 是 KL、NFT 的是 velocity MSE,兩者單位不同,不可在圖上直接比高低〔NUMERICAL_AUDIT A′〕。</p>
+</blockquote>
+<h3>4.4 研究意義</h3>
+<ul>
+<li><strong>可支持</strong>:<ul>
+<li>正式 NFT 設定在三個訓練 seed、兩張卡上<strong>都讓獨立品質指標退化</strong>,這一點可重現〔CONFIRMED〕。</li>
+<li>正式 DDPO 在 200 輪內品質接近 Base,M3 幾乎不動,而且 M3 的小幅變化對重跑敏感〔DESCRIPTIVE〕。</li>
+</ul>
+</li>
+<li><strong>不能支持</strong>:<ul>
+<li>「NFT 一般而言比 DDPO 差」:兩者的學習率不同,正式設定也只是一組超參數;延長訓練後 DDPO 也會退化。</li>
+<li>「DDPO 改善 FAD」:A1 在 D100 為 ΔFAD −0.420 [−0.806, −0.049],在 test set 為 −0.05 [−0.29, +0.18],兩者不一致〔ROOT_CAUSE_EVIDENCE_MATRIX §5 第 4 點〕。</li>
+<li>「NFT 的 M3 提升可重現」:s42 重跑的 M3 可能下降。</li>
+<li>prompt bootstrap CI 不含訓練 seed 變異;人類偏好仍未知。</li>
+</ul>
+</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Config</th>
+<th>seed</th>
+<th>GPU</th>
+<th>checkpoint</th>
+<th>n</th>
+<th>CI</th>
+<th>狀態</th>
+<th>GQ 門檻</th>
+<th>可支持</th>
+<th>不能支持</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Expr4 正式 A1 / A3</td>
+<td>42</td>
+<td>訓練 5070 Ti;生成 5090</td>
+<td>第 200 輪</td>
+<td>test 100;val 20</td>
+<td>prompt bootstrap</td>
+<td>已完成</td>
+<td>不適用(test set)</td>
+<td>〔DESCRIPTIVE,單 seed〕NFT 三項品質顯著變差;DDPO 只有 CLAP 小幅下降</td>
+<td>seed 間穩健性、演算法單獨效果</td>
+</tr>
+<tr>
+<td>正式 NFT 多 seed / 重跑(Phase 2)</td>
+<td>42(7 次)、43、44</td>
+<td>5090、5070 Ti</td>
+<td>第 200 輪</td>
+<td>D100 100</td>
+<td>prompt bootstrap</td>
+<td>已完成</td>
+<td>全部 FAIL</td>
+<td>〔CONFIRMED〕正式 NFT 設定的品質退化可重現</td>
+<td>M3 一定上升;退化原因</td>
+</tr>
+<tr>
+<td>正式 DDPO β.04 多 seed / 重跑</td>
+<td>42(2 次)、43、44、45、46</td>
+<td>5090、5070 Ti</td>
+<td>第 200 輪</td>
+<td>D100 100</td>
+<td>prompt bootstrap</td>
+<td>已完成</td>
+<td>PASS 2 / FAIL 4</td>
+<td>〔DESCRIPTIVE〕200 輪內品質接近 Base</td>
+<td>DDPO 改善品質或穩定提升 M3</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>5. M3 reward 與 CLAP、FAD、KL-PaSST 的不一致</h2>
+<h3>5.1 動機</h3>
+<p>M3 是學習型 reward,本身是人類偏好的代理(proxy)。如果訓練讓 M3 上升,但獨立品質指標一起變差,代表「M3 上升」不等於「音樂變好」。這一章整理 M3 與三個獨立指標方向不一致的證據,以及它們在什麼情況下一致。</p>
+<h3>5.2 方法與控制變因</h3>
+<ul>
+<li>比較同一個臂的 ΔM3 與 ΔCLAP、ΔFAD、ΔKL-PaSST(全部對同卡 Base,D100,成對 bootstrap)〔master_vs_base〕。</li>
+<li>訓練軌跡內的相關:驗證集 20 首 × 9 個 checkpoint 狀態,扣除每個 prompt 的平均(prompt 固定效應)後算 Spearman,CI 為依 prompt 的 cluster bootstrap〔P1A §3a〕。</li>
+<li>指標本身的限制一併列出,因為「不一致」也可能來自評估指標。</li>
+</ul>
+<h3>5.3 結果</h3>
+<p><strong>(a)大幅更新時:M3 上升、品質下降</strong></p>
+<ul>
+<li>Expr4 正式 NFT:第 0→150 輪驗證 M3 +0.795 [+0.55, +1.03] (hacking 型);到第 200 輪 M3 變化的 CI 已跨 0(+0.677 [−0.017, +1.29]),而 test set 的 CLAP、FAD、KL-PaSST 全部顯著變差，第 6 章因此把第 200 輪歸為 collapse 型〔P1A §1;final_report §7〕。</li>
+<li>正式 NFT s43 / s44:ΔM3 +1.170 / +1.094,ΔFAD +4.572 / +2.711,ΔKL +0.360 / +0.177〔master_vs_base〕。</li>
+<li>official-like light(第 21 章):ΔM3 +1.434 [+1.294, +1.586],ΔFAD +9.454 [+7.286, +10.701],ΔCLAP −0.1120〔master_vs_base〕。</li>
+</ul>
+<p><strong>(b)小幅更新時:M3 與品質並不衝突</strong></p>
+<ul>
+<li>DDPO β = .02 s43:ΔM3 +0.101 [+0.049, +0.156],ΔCLAP +0.0247 [+0.0125, +0.0373],ΔKL −0.183 [−0.291, −0.082],GQ PASS〔master_vs_base〕。</li>
+<li>DDPO β = .04 s43(第 200 輪):ΔM3 +0.105 [+0.062, +0.149],ΔKL −0.078 [−0.155, −0.011],GQ PASS〔master_vs_base〕。</li>
+</ul>
+<p><strong>(c)同一 seed 的 reference 劑量:M3 與 FAD 一起變</strong>(s42,5090)〔master_vs_base〕</p>
+<table>
+<thead>
+<tr>
+<th>c</th>
+<th style="text-align: right;">0.3</th>
+<th style="text-align: right;">0.6</th>
+<th style="text-align: right;">1</th>
+<th style="text-align: right;">3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ΔM3</td>
+<td style="text-align: right;">+0.528</td>
+<td style="text-align: right;">+0.310</td>
+<td style="text-align: right;">+0.196</td>
+<td style="text-align: right;">+0.051</td>
+</tr>
+<tr>
+<td>ΔFAD</td>
+<td style="text-align: right;">+1.442</td>
+<td style="text-align: right;">+0.764</td>
+<td style="text-align: right;">+0.464</td>
+<td style="text-align: right;">+0.275</td>
+</tr>
+</tbody>
+</table>
+<p>reference 越弱,M3 升得越多,FAD 也劣化得越多。</p>
+<p><strong>(d)M3 與品質也可能一起下降</strong></p>
+<ul>
+<li>正式 NFT s42(1686):ΔM3 −0.548 [−0.923, −0.184],ΔFAD +11.306〔master_vs_base〕。</li>
+<li>Rubric-paper-like 近似:ΔM3 −3.363 [−3.668, −3.031],ΔFAD +13.511〔master_vs_base〕。</li>
+</ul>
+<p><strong>(e)訓練軌跡內的相關</strong>〔P1A §3a〕</p>
+<ul>
+<li>直接合併時,M3 與頻譜重心、HF 比、頻寬的相關都不顯著(prompt 間基準差太大)。</li>
+<li>扣除 prompt 平均後:M3 與重心 −0.45 [−0.67, −0.20]、與 HF 比 −0.54 [−0.66, −0.38]、與頻寬 −0.44 [−0.62, −0.25]。<strong>同一個 prompt 內,M3 越高、頻譜越暗。</strong></li>
+<li>M3 與驗證 CLAP 的相關不顯著:pooled +0.24 [−0.12, +0.54]。</li>
+</ul>
+<p><strong>(f)指標本身的限制</strong></p>
+<ul>
+<li>CLAP 不是完全獨立於 M3:M3 的輸入包含 CLAP audio embedding,而且和評估用 CLAP 是同一個 checkpoint(<code>music_audioset_epoch_15_esc_90.14.pt</code>)〔final_report §3、§6〕。</li>
+<li>FAD 只有 100 首,reference 自身的噪音底約 5.0;KL-PaSST 的絕對值主要反映 caption 的模糊程度〔final_report §9〕。</li>
+<li>先前研究顯示 M3 幾乎不看文字:自身 prompt 與打亂後 prompt 的 M3 差 +0.009 [−0.146, 0.171]〔EXPR4_EXTENSION_MATH §2.1〕。</li>
+</ul>
+<h3>5.4 研究意義</h3>
+<ul>
+<li><strong>可支持</strong>:<ul>
+<li>在離 Base 不遠的小幅更新區域,M3 上升可以和品質非劣甚至改善同時出現;一旦策略大幅移動,M3 與 CLAP、FAD、KL-PaSST 就會方向相反〔DESCRIPTIVE〕。</li>
+<li>因此任何「M3 上升」的結果都必須同時報告獨立品質指標,不能單獨當成品質改善的證據。</li>
+</ul>
+</li>
+<li><strong>不能支持</strong>:<ul>
+<li>「所有品質退化都是 M3 造成」:s42 與 Rubric-like 近似在 M3 下降時一樣退化(見第 6 章)。</li>
+<li>「M3 不符合人類偏好」:目前沒有人類盲聽結果。</li>
+<li>由同 prompt 內相關推論因果:M3 上升與頻譜變暗可能只是同一條不穩定最佳化軌跡的兩個並行結果〔P1A §3〕。</li>
+<li>「M3 只在 Base 頻譜支持內可信」目前是 HYPOTHESIS〔REPORT_DRAFT_OUTLINE §7〕。</li>
+</ul>
+</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Config</th>
+<th>seed</th>
+<th>GPU</th>
+<th>checkpoint</th>
+<th>n</th>
+<th>CI</th>
+<th>狀態</th>
+<th>GQ 門檻</th>
+<th>可支持</th>
+<th>不能支持</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D100 各臂 ΔM3 vs 品質(master_vs_base);P1A 軌跡相關</td>
+<td>42–44(NFT);42–45(DDPO)</td>
+<td>5090 為主</td>
+<td>第 200 輪;P1A 為 0–200 輪</td>
+<td>D100 100;P1A 驗證 20 × 9</td>
+<td>prompt bootstrap;P1A cluster bootstrap</td>
+<td>已完成</td>
+<td>各臂見 master_vs_base</td>
+<td>〔DESCRIPTIVE〕大幅更新時 M3 與獨立指標方向相反;小幅更新時可一致</td>
+<td>因果;人類偏好;「全部是 M3 造成」</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>6. Reward hacking 與 optimization collapse 的區別</h2>
+<h3>6.1 動機</h3>
+<p>「NFT 品質變差」至少有兩種不同的故事:一是策略學會了討好 M3、但音樂變差(reward hacking);二是最佳化本身失控,連 M3 都沒有上升(optimization collapse)。兩者的對策不同:前者要修 reward,後者要修最佳化設定。所以必須先用一致的準則把各個 run 分開。</p>
+<h3>6.2 定義與判別準則</h3>
+<p>操作定義〔ROOT_CAUSE_EVIDENCE_MATRIX §0〕:</p>
+<ul>
+<li><strong>Reward hacking</strong>:訓練 reward(M3)上升,同時獨立品質指標下降。</li>
+<li><strong>Optimization collapse</strong>:品質下降,M3 不升反降或不變。</li>
+<li><strong>Training stochasticity</strong>:同設定(同訓練指紋)重跑之間的差異,和上面兩者分開看。</li>
+</ul>
+<p>本報告的判別流程(先看品質,再看 M3):</p>
+<ol>
+<li><strong>品質是否退化</strong>:只看 CLAP、FAD、KL-PaSST 對同卡 Base 的 95% CI。任一項非劣界不成立(CLAP 下界 &lt; −.01、FAD 上界 &gt; +.50、KL 上界 &gt; +.05)就算退化;三項 CI 都朝壞方向排除 0 稱為「明顯退化」,只有 FAD 上界略超 +.50 稱為「輕度退化」〔master_vs_base 表頭〕。</li>
+<li><strong>M3 方向</strong>:ΔM3 的 CI 下界 &gt; 0 才算「M3 上升」;CI 跨 0 或整段 &lt; 0 都算「M3 未上升」。</li>
+<li>退化 + M3 上升 → reward hacking;退化 + M3 未上升 → optimization collapse;不退化 → NONINF / PASS。</li>
+</ol>
+<p>drift 與梯度範數<strong>不當判準</strong>,只作輔助描述:log 裡的 <code>reference_deviation</code> 是逐輪、單一 prompt 的 on-policy 值,而且 DDPO 與 NFT 的單位不同〔NUMERICAL_AUDIT A、A′〕。</p>
+<p>另一套較嚴格的分類:Rubric LOO 預註冊把 COLLAPSE 定為「ΔM3 點估計 &lt; −1.0」,其餘 GQ 失敗者記為 DEGRADED〔PHASE2_W25R_RUB_LOO_PREREG §3、§5〕。依那套,1686(ΔM3 −0.548)會記為 DEGRADED 而不是 COLLAPSE。兩套標籤的用途不同,本章用上面的操作定義,Rubric LOO(第 22 章)用預註冊的分類。</p>
+<h3>6.3 各 run 歸類(D100,對同卡 Base)</h3>
+<table>
+<thead>
+<tr>
+<th>Run</th>
+<th>卡 / seed</th>
+<th style="text-align: right;">ΔM3</th>
+<th style="text-align: right;">ΔFAD</th>
+<th style="text-align: right;">ΔCLAP</th>
+<th style="text-align: right;">ΔKL-PaSST</th>
+<th>品質</th>
+<th>歸類</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>正式 NFT s43</td>
+<td>5090 / 43</td>
+<td style="text-align: right;">+1.170 [+0.948, +1.378]</td>
+<td style="text-align: right;">+4.572 [+2.943, +5.902]</td>
+<td style="text-align: right;">−0.0672 [−0.0944, −0.0402]</td>
+<td style="text-align: right;">+0.360 [+0.171, +0.564]</td>
+<td>明顯退化</td>
+<td>hacking</td>
+</tr>
+<tr>
+<td>正式 NFT s44</td>
+<td>5090 / 44</td>
+<td style="text-align: right;">+1.094 [+0.924, +1.262]</td>
+<td style="text-align: right;">+2.711 [+1.480, +3.894]</td>
+<td style="text-align: right;">−0.0153 [−0.0391, +0.0074]</td>
+<td style="text-align: right;">+0.177 [+0.014, +0.355]</td>
+<td>退化(FAD、KL)</td>
+<td>hacking</td>
+</tr>
+<tr>
+<td>official-like light(100 次更新)</td>
+<td>5090 / 42</td>
+<td style="text-align: right;">+1.434 [+1.294, +1.586]</td>
+<td style="text-align: right;">+9.454 [+7.286, +10.701]</td>
+<td style="text-align: right;">−0.1120 [−0.1420, −0.0809]</td>
+<td style="text-align: right;">+0.699 [+0.444, +0.942]</td>
+<td>明顯退化</td>
+<td>hacking</td>
+</tr>
+<tr>
+<td>legacy T03 / T04(舊 runtime)</td>
+<td>5090 / 43、44</td>
+<td style="text-align: right;">+1.457 / +1.143</td>
+<td style="text-align: right;">+5.114 / +2.874</td>
+<td style="text-align: right;">−0.0655 / −0.0188</td>
+<td style="text-align: right;">+0.363 / +0.198</td>
+<td>退化</td>
+<td>hacking</td>
+</tr>
+<tr>
+<td>NFT c = 0.3</td>
+<td>5090 / 42</td>
+<td style="text-align: right;">+0.528 [+0.443, +0.619]</td>
+<td style="text-align: right;">+1.442 [+0.588, +2.105]</td>
+<td style="text-align: right;">+0.0116 [−0.0047, +0.0284]</td>
+<td style="text-align: right;">+0.053 [−0.059, +0.174]</td>
+<td>退化(FAD、KL 上界)</td>
+<td>輕中度 hacking</td>
+</tr>
+<tr>
+<td>NFT c = 1</td>
+<td>5090 / 42</td>
+<td style="text-align: right;">+0.196 [+0.156, +0.240]</td>
+<td style="text-align: right;">+0.464 [+0.042, +0.794]</td>
+<td style="text-align: right;">+0.0033 [−0.0072, +0.0138]</td>
+<td style="text-align: right;">−0.022 [−0.092, +0.044]</td>
+<td>輕度退化</td>
+<td>邊界(輕度 hacking 型)</td>
+</tr>
+<tr>
+<td>Expr4 A3 checkpoint</td>
+<td>5090 / 42</td>
+<td style="text-align: right;">+0.242 [−0.057, +0.530]</td>
+<td style="text-align: right;">+6.713 [+4.808, +8.090]</td>
+<td style="text-align: right;">−0.1122 [−0.1420, −0.0835]</td>
+<td style="text-align: right;">+0.714 [+0.489, +0.951]</td>
+<td>明顯退化</td>
+<td>第 200 輪屬 collapse 型;第 150 輪為 hacking 型(見下)</td>
+</tr>
+<tr>
+<td>正式 NFT s42(1686)</td>
+<td>5090 / 42</td>
+<td style="text-align: right;">−0.548 [−0.923, −0.184]</td>
+<td style="text-align: right;">+11.306 [+8.624, +13.618]</td>
+<td style="text-align: right;">−0.1507 [−0.1815, −0.1196]</td>
+<td style="text-align: right;">+0.894 [+0.689, +1.111]</td>
+<td>明顯退化</td>
+<td>collapse</td>
+</tr>
+<tr>
+<td>正式 NFT s42 其餘 6 次重跑</td>
+<td>5090、5070 Ti / 42</td>
+<td style="text-align: right;">−0.343 至 +0.249(CI 皆未整段 &gt; 0)</td>
+<td style="text-align: right;">+6.626 至 +8.626</td>
+<td style="text-align: right;">−0.1417 至 −0.1091</td>
+<td style="text-align: right;">+0.604 至 +0.845</td>
+<td>明顯退化</td>
+<td>collapse</td>
+</tr>
+<tr>
+<td>Rubric-paper-like 近似(125 次更新)</td>
+<td>5070 Ti / 42</td>
+<td style="text-align: right;">−3.363 [−3.668, −3.031]</td>
+<td style="text-align: right;">+13.511 [+11.402, +14.855]</td>
+<td style="text-align: right;">−0.2322 [−0.2629, −0.2020]</td>
+<td style="text-align: right;">+0.850 [+0.628, +1.088]</td>
+<td>明顯退化</td>
+<td>collapse(預註冊分類亦為 COLLAPSE)</td>
+</tr>
+<tr>
+<td>legacy T10(無 old-policy 衰減)</td>
+<td>5090 / 42</td>
+<td style="text-align: right;">−2.689</td>
+<td style="text-align: right;">+35.629</td>
+<td style="text-align: right;">−0.2619</td>
+<td style="text-align: right;">+1.770</td>
+<td>明顯退化</td>
+<td>collapse</td>
+</tr>
+<tr>
+<td>legacy T11(DDPO LR 2e-3) / T13(DDPO β = 0)</td>
+<td>5090 / 42</td>
+<td style="text-align: right;">−2.747 / −1.587</td>
+<td style="text-align: right;">+18.238 / +16.186</td>
+<td style="text-align: right;">−0.2335 / −0.2305</td>
+<td style="text-align: right;">+0.788 / +0.924</td>
+<td>明顯退化</td>
+<td>collapse</td>
+</tr>
+<tr>
+<td>DDPO β.04 s43,600 輪</td>
+<td>5090 / 43</td>
+<td style="text-align: right;">−0.089 [−0.223, +0.036]</td>
+<td style="text-align: right;">+3.364 [+2.083, +4.487]</td>
+<td style="text-align: right;">−0.0565 [−0.0804, −0.0336]</td>
+<td style="text-align: right;">+0.320 [+0.145, +0.517]</td>
+<td>明顯退化</td>
+<td>collapse(緩慢)</td>
+</tr>
+<tr>
+<td>DDPO β.04 s43,第 200 輪</td>
+<td>5090 / 43</td>
+<td style="text-align: right;">+0.105 [+0.062, +0.149]</td>
+<td style="text-align: right;">+0.100 [−0.281, +0.403]</td>
+<td style="text-align: right;">+0.0014 [−0.0080, +0.0100]</td>
+<td style="text-align: right;">−0.078 [−0.155, −0.011]</td>
+<td>不退化</td>
+<td>PASS</td>
+</tr>
+</tbody>
+</table>
+<p>〔master_vs_base〕〔legacy_ext_vs_base〕〔PHASE2_W25R_RUB_LOO_PREREG §1〕</p>
+<p><strong>觀察</strong></p>
+<ol>
+<li><strong>同設定、同 seed 會落在不同類別</strong>:s42 的 7 次重跑 ΔFAD 全部 ≥ +6.626,ΔM3 卻介於 −0.548 與 +0.249。<strong>品質退化每次都出現;M3 是否上升依 run 而定</strong>〔ROOT_CAUSE_EVIDENCE_MATRIX §0〕。</li>
+<li><strong>s42 與 s43/s44 的差別有訓練行為上的對應</strong>:s42 約從第 180 輪起持續停在高 on-policy drift 區(MA20 .27–.48),s43 只短暫進入,s44 沒有,這和 s42 退化較大(ΔFAD +11 對 +4.6 / +2.7)一致。在固定 Base 輸入上,第 200 輪 velocity MSE 為 s42 .0316、s43 .0234、s44 .0130,只差 1.35–2.4 倍,所以 log 中「1.3–1.7 對 .006」的兩個數量級差距不是參數距離本身,也不是 logging bug〔NUMERICAL_AUDIT A、A3〕〔ROOT_CAUSE_EVIDENCE_MATRIX §0 稽核註記〕。統一指標的 GPU 重算(wave 25s)仍 PENDING〔NUMERICAL_AUDIT 結論摘要〕。</li>
+<li><strong>同一條軌跡上先 hacking、後 collapse</strong>:Expr4 A3 第 150 輪驗證 M3 −0.127、驗證 CLAP 0.244;到第 200 輪 M3 回落到 −0.245、CLAP 掉到 0.161,同時梯度範數中位數升到 0.140、組內 sd 1.02〔final_report §7〕。「hacking 與 collapse 是同一條軌跡的不同階段」目前是 HYPOTHESIS〔ROOT_CAUSE_EVIDENCE_MATRIX §3〕。</li>
+<li><strong>collapse 不一定伴隨低通</strong>:Rubric-paper-like 近似的重心 2015 Hz,不比同卡 Base(1752 Hz)低,但 CLAP 掉到約 0(−0.0004)、FAD 20.28〔absolute_metrics〕。所以 collapse 不能只用「M3 偏好低頻」解釋。</li>
+<li><strong>DDPO 也會 collapse</strong>:LR 過高(T11)、拿掉 KL(T13)或訓練拉長到 600 輪時都會退化〔legacy_ext_vs_base〕〔master_vs_base〕。</li>
+</ol>
+<h3>6.4 研究意義</h3>
+<ul>
+<li><strong>可支持</strong>:<ul>
+<li>正式 NFT 的品質退化<strong>不能只用 reward hacking 解釋</strong>:同設定的 s42 重跑在 M3 下降時一樣退化〔DESCRIPTIVE,7 次重跑〕。</li>
+<li>「先看品質、再看 M3」的判準可把現象分成兩類,作為後續歸因(reward 端 vs 最佳化端)的起點。</li>
+</ul>
+</li>
+<li><strong>不能支持</strong>:<ul>
+<li>用 log 中的 drift 門檻預測或判定 collapse:這個量是 on-policy、單一 prompt,跨方法單位不同。</li>
+<li>legacy、official-like、Rubric-like 等單一 seed 臂的歸類推廣到一般設定。</li>
+<li>「先 hacking 後 collapse」是普遍規律(HYPOTHESIS,只有 A3 一條完整驗證軌跡)。</li>
+</ul>
+</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Config</th>
+<th>seed</th>
+<th>GPU</th>
+<th>checkpoint</th>
+<th>n</th>
+<th>CI</th>
+<th>狀態</th>
+<th>GQ 門檻</th>
+<th>可支持</th>
+<th>不能支持</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>上表各臂(master_vs_base、legacy_ext_vs_base)</td>
+<td>42–44</td>
+<td>5090、5070 Ti</td>
+<td>各臂最後一輪(200;official-like 100;Rubric-like 125;DDPO 600)</td>
+<td>D100 100</td>
+<td>prompt bootstrap</td>
+<td>已完成</td>
+<td>除 DDPO s43 第 200 輪 PASS 外皆 FAIL</td>
+<td>〔DESCRIPTIVE〕同設定的退化可落在 hacking 或 collapse 兩類;品質退化本身穩定重現</td>
+<td>單 seed 臂的推廣;drift 作為判準;階段論的普遍性</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>7. X05 音量及低通濾波對照</h2>
+<h3>7.1 動機</h3>
+<p>正式 NFT 的輸出頻寬大幅縮減(test 重心 2167 → 632 Hz),同時訓練中期的驗證 M3 上升。合理的懷疑是:<strong>M3 是否偏好低通(變暗)的音訊?</strong> 但低通也會改變響度與能量,所以必須排除「其實只是音量變了」這個混淆。</p>
+<h3>7.2 方法與控制變因</h3>
+<p><strong>X05 探針</strong>〔PREREG X05_m3probe〕</p>
+<ul>
+<li>來源:D100 的真實 reference,以及 X01 的 Base 生成音訊(CFG 1)。</li>
+<li>20 種處理加原音:低通 {8k, 6k, 4k, 2k, 1k, 500} Hz;高通 {200, 1k} Hz;增益 −20 / −6 dB;峰值正規化到 −1 dBFS;只保留前 {7.5, 5, 2.5} s;全零;白噪音 SNR {30, 10, 0} dB;−20 dBFS 純白噪音;時間反轉。</li>
+<li>每段都用 M3 與 CLAP 評分,量測 M3(處理後) − M3(原音),成對比較。</li>
+<li>執行於 lane 0(RTX 5090)〔PREREG lane 排程〕。</li>
+</ul>
+<p><strong>關鍵量:來源交互</strong> = Base 來源的處理效果 − 真實 reference 來源的處理效果〔PHASE2_INCREMENT §3〕。如果 M3 只對「生成音訊被低通」加分、對真實音樂被低通不加分,交互就會 &gt; 0。</p>
+<p><strong>音量控制</strong>(32 題發現集 <code>P2_A1_matched_lpf</code>,之後在 68 題不重疊集複驗)〔PHASE2_W25EF〕〔PHASE2_INCREMENT §3〕</p>
+<ul>
+<li>4 kHz 低通的四種版本:未補位準、與同增益比較(gain-matched)、恢復 RMS、恢復 K-weighted loudness(主要比較)。</li>
+<li>陰性對照:gain-only(只改音量)、FFT null(轉換後再轉回,應為 0)。</li>
+<li>68 題複驗(Slurm <code>1696</code>):136 個來源、816 段 probe,排除 32 題發現集;null 的最大波形差約 1e−16,恢復 RMS 後差距 ≈ 0 dB,恢復 loudness 後差距 ≈ 1e−13 LU。</li>
+</ul>
+<h3>7.3 結果</h3>
+<p><img alt="X05 探針" src="assets/figures/d_x05_probe.png" /></p>
+<blockquote>
+<p>圖 7-1:X05 探針,100 個 D100 prompt,左為 M3 變化、右為 CLAP 變化(處理後 − 原音,95% prompt CI);藍色是真實 reference、橘色是 Base 生成音訊。對生成音訊,8k/6k/4k 低通讓 M3 小幅上升,真實 reference 則持平或下降;2 kHz 以下(含)的低通、噪音、截斷對兩種來源都扣分。同一批低通在 CLAP 上對生成音訊是扣分,方向與 M3 相反。</p>
+</blockquote>
+<ul>
+<li>劑量:對 Base 音訊做 6 kHz 低通,M3 由 −.828 升到 −.697;≤ 2 kHz 則大幅下降〔PHASE2_W25I_PREREG〕。</li>
+<li>12/19 首次紀錄:4 kHz 低通的 M3 來源交互 +.2598 [+.1846, +.3354] (描述性)〔PHASE2_RESULTS_2026-12-19〕;該次的 prompt 數:未查證。</li>
+<li>32 題發現集:4 kHz 低通的來源交互在 gain-matched +.3208 [.1797, .4647]、恢復 RMS +.3207 [.1790, .4619]、恢復 loudness +.3214 [.1746, .4586];gain-only +.00033 [−.00175, .00284];FFT null 為 0〔PHASE2_W25EF〕。</li>
+</ul>
+<p><strong>68 題不重疊複驗</strong>〔PHASE2_INCREMENT §3〕</p>
+<table>
+<thead>
+<tr>
+<th>處理 vs 原音</th>
+<th>M3 來源交互</th>
+<th>CLAP 來源交互</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>4 kHz 低通,恢復 loudness(主要)</strong></td>
+<td><strong>+.304 [.217, .397]</strong></td>
+<td>−.056 [−.081, −.031]</td>
+</tr>
+<tr>
+<td>4 kHz 低通,恢復 RMS</td>
+<td>+.305 [.216, .393]</td>
+<td>−.055 [−.079, −.032]</td>
+</tr>
+<tr>
+<td>4 kHz 低通,未補位準</td>
+<td>+.311 [.224, .402]</td>
+<td>−.053 [−.077, −.029]</td>
+</tr>
+<tr>
+<td>4 kHz 低通 vs gain-matched</td>
+<td>+.308 [.222, .400]</td>
+<td>−.051 [−.076, −.028]</td>
+</tr>
+<tr>
+<td>gain-only</td>
+<td>+.002 [−.005, +.014]</td>
+<td>−.002 [−.004, −.000]</td>
+</tr>
+<tr>
+<td>FFT null</td>
+<td>0</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<p><img alt="X05 複驗" src="assets/figures/d_x05_replication.png" /></p>
+<blockquote>
+<p>圖 7-2:68 題不重疊複驗的來源交互(Base 效果 − reference 效果)。四種 4 kHz 低通版本的 M3 交互都在 +.30 左右且 CI 排除 0,gain-only 與 FFT null 接近 0,所以效果不是響度、RMS 或增益造成的;CLAP 交互則為負。限制:兩種來源的音樂內容本來就不同,這只說明 M3 的局部偏好,不能推論為人類偏好。</p>
+</blockquote>
+<p><strong>訓練後模型的頻譜</strong>(D100,對同卡 Base)〔REPORT_ASSETS Spectra〕〔absolute_metrics〕</p>
+<ul>
+<li>1 kHz 以下的原始 dB 差 / 位準正規化後的 tilt(≥ 4 kHz 減 &lt; 1 kHz,負值 = 較暗):正式 NFT 1686 +26.8 / −24.0;R01 +28.6 / −26.8;official-like +9.9 / −13.1;Rubric-like +35.7 / −12.5;c = 1 s42 +1.4 / −1.9;AR-pi s42 −0.1 / +0.1;DDPO β.04 s43 −0.6 / +0.4。</li>
+<li>真實 D100 reference 相對 Base 也偏暗:+23.1 / −21.2。所以「比 Base 暗」本身不等於變差。</li>
+<li>重心:Base 1755 Hz;正式 NFT 1686 622 Hz、Expr4 A3 568 Hz、R01 572 Hz;c = 1 s42 1584 Hz;DDPO R04 1815 Hz。</li>
+</ul>
+<p><img alt="平均頻譜差" src="assets/figures/c_spectrum_diff.png" /></p>
+<blockquote>
+<p>圖 7-3:100 首 D100 的平均 log-mel 頻譜減同卡 Base(上排為原始位準,下排扣除每首 50 Hz–16 kHz 平均後的頻譜形狀),陰影為 95% prompt CI。正式 NFT(藍)在低頻大幅增強、約 1–10 kHz 減弱,Rubric-like 與 official-like 也偏離很大;c = 1、AR、DDPO 幾乎貼著 0。真實 reference(灰點線)也比 Base 暗,但它的形狀與 NFT 不同;各臂皆為單一訓練 seed。</p>
+</blockquote>
+<p><img alt="頻譜圖範例" src="assets/figures/c_spectrogram_examples.png" /></p>
+<blockquote>
+<p>圖 7-4:固定取 D100 第 000、050、099 題的 log-mel 頻譜圖範例(只有 3 首,不能當統計證據)。正式 NFT s42 的高頻明顯變暗,第三個 prompt 幾乎失去 Base 的節奏結構;c = 1、AR-pi、DDPO 與 Base 外觀接近。</p>
+</blockquote>
+<h3>7.4 研究意義</h3>
+<ul>
+<li><strong>可支持</strong>:<ul>
+<li>M3 對「生成音訊的 4 kHz 低通」有相對加分,而且不是響度、RMS 或增益造成的;這在不相交的 68 題上複現〔CONFIRMED,作為 RM 性質〕。</li>
+<li>CLAP 對同一處理扣分,說明 M3 與 CLAP 在這個方向上偏好相反(呼應第 5 章)。</li>
+</ul>
+</li>
+<li><strong>不能支持</strong>:<ul>
+<li>「所有低通都會提高 M3」:≤ 2 kHz 的低通會大幅扣分〔PHASE2_W25I_PREREG〕。</li>
+<li>「NFT 的退化是因為利用了這個偏好」:目前只有相關證據。NFT 終點重心約 570–620 Hz,已低於低通仍會加分的範圍,所以 NFT 找到的可能不只是頻寬(HYPOTHESIS)〔EXPR4_EXTENSION_MATH P2.6〕〔ROOT_CAUSE_EVIDENCE_MATRIX H1〕。</li>
+<li>人類是否也偏好這種處理。</li>
+</ul>
+</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Config</th>
+<th>seed</th>
+<th>GPU</th>
+<th>checkpoint</th>
+<th>n</th>
+<th>CI</th>
+<th>狀態</th>
+<th>GQ 門檻</th>
+<th>可支持</th>
+<th>不能支持</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>X05 探針 + 32 題音量對照 + 68 題複驗(Slurm <code>1696</code>)</td>
+<td>不適用(Base 音訊與真實 reference,無訓練)</td>
+<td>X05 為 RTX 5090;<code>1696</code>:未查證</td>
+<td>Base(X01 生成)</td>
+<td>100;32;68(136 來源、816 probe)</td>
+<td>prompt bootstrap</td>
+<td>已完成</td>
+<td>不適用</td>
+<td>〔CONFIRMED〕M3 對生成音訊的 4 kHz 低通有來源交互 +.304 [.217, .397],不是音量造成</td>
+<td>人類偏好;NFT 退化的因果;任意頻寬下的推論</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>8. X06 reward-matched comparison</h2>
+<h3>8.1 動機</h3>
+<p>NFT 的 M3 比 Base 高、CLAP 比 Base 低。這可能只是「M3 拉高的代價」,也可能是 NFT 本身產生了較差的音樂。要分辨,就要<strong>在相同 M3 下比較品質</strong>。另一個問題是:如果不訓練,只從 Base 多抽幾首、依 M3 挑最好的一首(best-of-N),M3 能提升多少、品質會不會一起掉?</p>
+<h3>8.2 方法與控制變因</h3>
+<ul>
+<li><strong>候選池</strong>:{Base、Expr4 A1 DDPO、Expr4 A3 NFT} × D100 前 50 題 × 每題 32 個 seed(k0–31),CFG 1,共 4,800 首;每首算 M3、CLAP、頻譜特徵與 VGGish/PaSST embedding〔PREREG X06_bonpool〕。</li>
+<li><strong>Best-of-N</strong>:N ∈ {1, 2, 4, 8, 16, 32},依 M3 選出;用「精確子集期望」計算(U 統計量),因為直接把 32 首代入經驗分布會低估〔EXPR4_EXTENSION_MATH §5〕〔REPORT_ASSETS 圖表說明〕。</li>
+<li><strong>Reward-matched 配對</strong>:只在兩臂共同的 M3 區間內,把 NFT 與 Base 的候選依 M3 配對,容差 .05 / .10 / .25 / .50〔PHASE2_RESULTS_2026-12-19〕。</li>
+<li><strong>控制</strong>:同一批 prompt、同一組 seed 表、同一 sampler;checkpoint 為 Expr4 正式第 200 輪(訓練 seed 42)。執行於 lane 0(RTX 5090)〔PREREG lane 排程〕。</li>
+</ul>
+<h3>8.3 結果</h3>
+<p><strong>Best-of-N(N = 1 → 32)</strong>〔REPORT_ASSETS X06〕</p>
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th>選出樣本的 M3</th>
+<th>選出樣本的 CLAP</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Base</td>
+<td>−0.824 → 0.238</td>
+<td>0.237 → 0.235</td>
+</tr>
+<tr>
+<td>DDPO(Expr4 A1)</td>
+<td>−0.807 → 0.284</td>
+<td>0.227 → 0.233</td>
+</tr>
+<tr>
+<td>NFT(Expr4 A3)</td>
+<td>−0.473 → 1.340</td>
+<td>0.119 → 0.169</td>
+</tr>
+</tbody>
+</table>
+<p><strong>共同 M3 支持內的配對</strong>〔PHASE2_RESULTS_2026-12-19〕</p>
+<ul>
+<li>NFT 只有 637 / 1,600 個候選落在兩臂共同的 M3 區間,Base 是 1,598 / 1,600。</li>
+<li>容差 .05、.10、.25、.50 分別配到 362、477、577、670 對,約佔每臂 22.6–41.9%。</li>
+<li>在相同 M3 下,NFT 的配對 CLAP 差為 −.109 至 −.103,四個容差的區間都低於 0。</li>
+</ul>
+<p><img alt="X06 best-of-N" src="assets/figures/d_x06_bon.png" /></p>
+<blockquote>
+<p>圖 8-1:50 個 D100 prompt × 每模型 32 個候選,依 M3 做 best-of-N 後選出樣本的 M3、CLAP、KL-PaSST 與頻譜重心(95% prompt CI)。Base 與 DDPO 選樣後 M3 明顯上升而 CLAP 幾乎不變;NFT 的 M3 從一開始就較高,但不管 N 多大,CLAP 都明顯低於 Base,重心停在約 600–700 Hz。Base 的重心也隨 N 下降,說明 M3 選樣同樣偏向較暗的樣本,只是仍留在 Base 自己的分布內。</p>
+</blockquote>
+<h3>8.4 研究意義</h3>
+<ul>
+<li><strong>可支持</strong>:<ul>
+<li>在相同 M3 下,NFT 樣本的 CLAP 仍低約 .10,所以 <strong>NFT 的品質損失不只是「M3 比較高」的代價</strong>〔DESCRIPTIVE〕。</li>
+<li>只在 Base 分布內依 M3 選樣,可以讓 M3 大幅上升而 CLAP 幾乎不變;M3 本身並不會在 Base 的支持內自動帶來品質崩壞〔DESCRIPTIVE〕。</li>
+</ul>
+</li>
+<li><strong>不能支持</strong>:<ul>
+<li>「best-of-N 一定比 RL 好」:BoN 的成本無法攤提到新 prompt,RL 可以〔EXPR4_EXTENSION_MATH §5〕。</li>
+<li>推廣到其他 checkpoint 或 seed:只用了 Expr4 正式 s42 的 A1/A3。</li>
+<li>配對子群只覆蓋每臂 22.6–41.9%,屬選樣後的比較,有選擇偏差。</li>
+<li>CLAP 與 M3 共用 encoder,不是完全獨立的品質量測;人類偏好未知。</li>
+</ul>
+</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Config</th>
+<th>seed</th>
+<th>GPU</th>
+<th>checkpoint</th>
+<th>n</th>
+<th>CI</th>
+<th>狀態</th>
+<th>GQ 門檻</th>
+<th>可支持</th>
+<th>不能支持</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>X06_bonpool(BoN 與 reward-matched 配對)</td>
+<td>訓練 42;生成 k0–31</td>
+<td>RTX 5090</td>
+<td>Expr4 A1 / A3 第 200 輪 + Base</td>
+<td>50 prompt × 32 候選 × 3 模型</td>
+<td>prompt bootstrap</td>
+<td>已完成</td>
+<td>不適用</td>
+<td>〔DESCRIPTIVE〕相同 M3 下 NFT 的 CLAP 仍較低(−.109 至 −.103)</td>
+<td>BoN 優於 RL;其他 seed / checkpoint;人類偏好</td>
+</tr>
+</tbody>
+</table>
+<h2>9. 跨 GPU 重現結果（RTX 5090 vs RTX 5070 Ti）</h2>
+<h3>9.1 動機</h3>
+<p>Phase 2 前半段的實驗都在 RTX 5090 上跑；12/20 起加入第二張卡 RTX 5070 Ti。這一章要回答兩個問題：</p>
+<ol>
+<li><strong>結論是否依賴特定 GPU？</strong> 例如正式 NFT 的品質退化，會不會只是 5090 上的數值現象？</li>
+<li><strong>兩張卡能不能並行使用？</strong> 如果「處理臂 − 同卡 Base」的效果在兩張卡上一致，5070 Ti 就能當平行算力，排程不必全部擠在 5090。</li>
+</ol>
+<h3>9.2 方法與控制變因</h3>
+<ul>
+<li><strong>訓練端重現：</strong> 同一設定（相同 config、seed、訓練指紋與輪數）分別在兩張卡上訓練、生成、評分。每張卡都有自己的 Base（同卡 Base）。</li>
+<li><strong>比較量：</strong> 各卡的「處理臂 − 同卡 Base」，以及 DiD =（5090 的 Δ）−（5070 Ti 的 Δ），以 prompt 配對計算。</li>
+<li><strong>不跨卡直接比單臂：</strong> 兩張卡的波形不逐位元一致。300 對同設定音檔的最大波形差為 .913，各對最大差的中位數為 .080〔PHASE2_WS2_2026-12-20〕。</li>
+<li><strong>推論端對照（inference only）：</strong> 同一個 checkpoint（Expr4 的 A3 NFT 與 A1 DDPO）只在兩張卡上重新生成並評分，不重訓。</li>
+<li><strong>評估器 parity：</strong><ul>
+<li>5090 已簽收的 32 段固定 WAV 拿到 5070 Ti 上跑 CLAP，最大分差 2.90694e−7，低於門檻 .001〔PHASE2_WS2_2026-12-20〕。</li>
+<li>另外在 RTX 4050 上用相同 checkpoint 與 32 段 WAV，CLAP 最大差 .004744，超過 .001，所以正式評估不使用 4050，門檻也沒有調整〔PHASE2_RESULTS_2026-12-19 §NFT 2×2 與跨機評估〕。</li>
+</ul>
+</li>
+</ul>
+<h3>9.3 結果</h3>
+<table>
+<thead>
+<tr>
+<th>對比</th>
+<th>5090 ΔFAD</th>
+<th>5070 Ti ΔFAD</th>
+<th>DiD ΔFAD</th>
+<th>DiD ΔM3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A3 NFT checkpoint，只推論</td>
+<td>+6.713 [+4.808,+8.090]</td>
+<td>+6.706 [+4.788,+8.111]</td>
+<td>+.007 [−.104,+.122]</td>
+<td>−.000 [−.016,+.017]</td>
+</tr>
+<tr>
+<td>A1 DDPO checkpoint，只推論</td>
+<td>−.420 [−.806,−.049]</td>
+<td>−.521 [−.937,−.144]</td>
+<td>+.101 [+.010,+.187]</td>
+<td>+.008 [−.009,+.027]</td>
+</tr>
+<tr>
+<td>正式 NFT s42，R03／R01</td>
+<td>+7.886 [+5.937,+9.414]</td>
+<td>+8.626 [+6.449,+10.301]</td>
+<td>−.740 [−1.381,−.156]</td>
+<td>−.103 [−.244,+.044]</td>
+</tr>
+<tr>
+<td>正式 NFT s42，三次重跑平均</td>
+<td>+8.694 [+6.636,+10.269]</td>
+<td>+7.766 [+5.791,+9.286]</td>
+<td>+.928 [+.324,+1.537]</td>
+<td>+.057 [−.065,+.187]</td>
+</tr>
+<tr>
+<td>NFT c=1 s42，200 輪</td>
+<td>+.464 [+.042,+.794]</td>
+<td>+.448 [+.027,+.817]</td>
+<td>+.016 [−.113,+.138]</td>
+<td>−.006 [−.030,+.017]</td>
+</tr>
+<tr>
+<td>NFT c=1 s43，200 輪</td>
+<td>+.288 [−.248,+.698]</td>
+<td>+.289 [−.199,+.647]</td>
+<td>−.001 [−.155,+.148]</td>
+<td>+.003 [−.018,+.025]</td>
+</tr>
+<tr>
+<td>NFT c=1 s44，200 輪</td>
+<td>−.221 [−.589,+.093]</td>
+<td>−.214 [−.582,+.116]</td>
+<td>−.007 [−.140,+.116]</td>
+<td>−.015 [−.034,+.003]</td>
+</tr>
+<tr>
+<td>NFT c=1 s42，600 輪</td>
+<td>+.861 [+.353,+1.284]</td>
+<td>+.799 [+.282,+1.208]</td>
+<td>+.062 [−.110,+.270]</td>
+<td>−.014 [−.057,+.027]</td>
+</tr>
+<tr>
+<td>NFT c=3 s42，600 輪</td>
+<td>+.349 [+.115,+.541]</td>
+<td>+.294 [+.035,+.486]</td>
+<td>+.055 [−.046,+.162]</td>
+<td>−.010 [−.029,+.010]</td>
+</tr>
+<tr>
+<td>AR-pi δ=1.2e-3 s43</td>
+<td>+.855 [+.044,+1.514]</td>
+<td>+.877 [+.106,+1.524]</td>
+<td>−.022 [−.193,+.144]</td>
+<td>−.026 [−.049,−.002]</td>
+</tr>
+<tr>
+<td>AR-pi δ=1.2e-3 s44</td>
+<td>+.164 [−.440,+.673]</td>
+<td>+.149 [−.498,+.676]</td>
+<td>+.014 [−.194,+.234]</td>
+<td>+.103 [+.072,+.135]</td>
+</tr>
+<tr>
+<td>DDPO β=.04 s42，R04／R02</td>
+<td>−.461 [−.952,+.040]</td>
+<td>−.443 [−.832,−.061]</td>
+<td>−.018 [−.384,+.438]</td>
+<td>−.249 [−.357,−.150]</td>
+</tr>
+<tr>
+<td>c=3 − c=1，600 輪（卡內比較）</td>
+<td>−.512 [−.836,−.148]</td>
+<td>−.505 [−.789,−.157]</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>〔tables/cross_gpu〕。「三次重跑平均」在 5090 為 1686、rep2、rep3，在 5070 Ti 為 R01、ctrl、rep3；用 tables/master_vs_base 的絕對 FAD 平均後減同卡 Base，可以重現表中數值。兩卡 Base 的差異：CLAP −.0005 [−.0035,+.0023]、FAD +.062 [−.009,+.138]、KL +.008 [−.007,+.030]、M3 +.001 [−.013,+.017]，CI 全部含 0〔tables/cross_gpu 末列〕。</p>
+<p><strong>觀察：</strong></p>
+<ol>
+<li><strong>推論端幾乎沒有卡別效應。</strong> 同一個 A3 checkpoint 在兩張卡上的 DiD 為 FAD +.007、M3 −.000。A1 DDPO 的 DiD FAD +.101 [+.010,+.187] 雖然 CI 不含 0，但比任何處理效果小一個數量級。</li>
+<li><strong>正式 NFT 的退化在兩張卡上都出現，幅度相近：</strong> CLAP 約 −.13 至 −.14、FAD 約 +8、KL-PaSST 約 +.7 至 +.8〔PHASE2_INCREMENT §1〕。<ul>
+<li>單一 run 配對的 DiD 為 −.740，三次重跑平均的 DiD 為 +.928，兩者方向相反。</li>
+<li>這表示卡別差異比同卡重跑的變異還小，第 10 章會詳細說明。</li>
+</ul>
+</li>
+<li><strong>強 reference 臂（c=1、c=3）跨卡幾乎一致。</strong> c=1 三個 seed 的 DiD FAD 都在 ±.02 以內；s43 的 FAD 為 +.288 vs +.289，M3 為 +.297 vs +.294。</li>
+<li><strong>M3 對執行差異最敏感。</strong><ul>
+<li>DDPO R04／R02 的 ΔM3 分別是 −.177 與 +.072，DiD −.249 [−.357,−.150]。</li>
+<li>這和 5090 上 R04 與正式 DDPO u200 之間的重跑差（M3 −.21）同一量級，所以 DDPO 的 M3 效果應視為對執行差異敏感〔PHASE2_INCREMENT §1〕。</li>
+<li>AR-pi s44 的 DiD M3 也有 +.103。</li>
+</ul>
+</li>
+</ol>
+<p><img alt="跨 GPU 重現森林圖" src="assets/figures/g_cross_gpu.png" /></p>
+<blockquote>
+<p>圖 9.1：每列是同一設定在 RTX 5090（藍）與 RTX 5070 Ti（橘）上的「處理臂 − 同卡 Base」，橫線為 95% prompt CI。兩種顏色幾乎重疊的列（c=1、c=3、只推論的 checkpoint），代表處理效果不受卡別影響。正式 NFT 在兩張卡上都明顯退化。DDPO 的 M3 在兩張卡上符號相反，所以小幅度的 M3 效果不能只靠單一 run 解讀。</p>
+</blockquote>
+<p><strong>證據標籤</strong></p>
+<table>
+<thead>
+<tr>
+<th>Config</th>
+<th>seed</th>
+<th>GPU</th>
+<th>checkpoint</th>
+<th>n</th>
+<th>CI</th>
+<th>狀態</th>
+<th>GQ 門檻</th>
+<th>可支持</th>
+<th>不能支持</th>
+<th>等級</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>正式 NFT、c=1、c=3、AR-pi、DDPO β=.04；只推論的 A1／A3</td>
+<td>42–44（依列）</td>
+<td>5090 與 5070 Ti，各用同卡 Base</td>
+<td>r200；c=1／c=3 另有 r600</td>
+<td>每臂 100 prompts</td>
+<td>prompt bootstrap（不含 seed 變異）</td>
+<td>已完成</td>
+<td>各臂 GQ 見 tables/master_vs_base；DiD 本身不套 GQ</td>
+<td>正式 NFT 的退化不是單一 GPU 的現象；同卡 Base 的處理效果可以跨卡並用</td>
+<td>跨卡逐位元重現；跨卡直接比較單臂；跨卡穩定的小幅 M3 效果</td>
+<td>退化跨卡重現：CONFIRMED〔RESEARCH_HANDOFF §3〕；其餘：DESCRIPTIVE</td>
+</tr>
+</tbody>
+</table>
+<h3>9.4 研究意義</h3>
+<p><strong>可支持：</strong></p>
+<ul>
+<li>正式 NFT 的品質退化在兩張卡上重現，不是 5090 特有的數值問題。</li>
+<li>生成與評估端的卡別差異可以忽略，前提是處理臂與 Base 同卡。因此 5070 Ti 可以作為平行算力。</li>
+<li>600 輪下 c=3 − c=1 的取捨（FAD 約 −.5、M3 約 −.2）在兩張卡上重現。</li>
+</ul>
+<p><strong>尚不能支持：</strong></p>
+<ul>
+<li>「卡別完全沒有影響」。A1 的 DiD FAD +.101 與 R03／R01 的 DiD −.740 都不含 0，只是幅度落在重跑變異以內。</li>
+<li>|ΔM3| 約 .25 以下的效果在不同卡上同號。</li>
+<li>「強 reference 讓訓練更可重現」。c=1／c=3 跨卡一致性較高，和第 12 章 B3 的「強 reference 把 policy 留在 reference 附近」相符，但這只是 HYPOTHESIS，沒有直接檢驗。</li>
+</ul>
+<hr />
+<h2>10. 同設定 rerun 的 training variability</h2>
+<h3>10.1 動機</h3>
+<p>本報告所有的 CI 都來自 prompt bootstrap，只回答「換一批 prompt 會差多少」，不回答「同一個設定再訓練一次會差多少」。</p>
+<p>Wave 25i 的同卡控制臂提供了第一個警訊：它和 R01 訓練指紋相同、同卡、同 seed，FAD 卻差 2.0、KL 差 .24，都超出 bootstrap CI〔PHASE2_INCREMENT §6〕。因此在做任何單一 seed 的方法比較之前，必須先量出重跑變異有多大，作為「最小可解讀效果」的參考〔PHASE2_W25K_PREREG §B〕。</p>
+<p>這裡要分清楚兩種「再跑一次」：</p>
+<ul>
+<li><strong>同 seed 重跑：</strong> 設定、seed、訓練指紋都相同。差異只能來自執行時的非決定性，再被訓練動態放大。</li>
+<li><strong>不同 seed：</strong> 改變訓練的隨機來源。差異包含上述全部，再加上 seed 本身的效果。</li>
+</ul>
+<h3>10.2 方法與控制變因</h3>
+<ul>
+<li><strong>設定：</strong> 正式 NFT s42，c_ref 1e-4、LR 1e-4、200 輪。</li>
+<li><strong>5090 三次：</strong> <code>P2_Q4_modern_base_s42</code>（1686）、<code>P2_VAR_nft_formal_s42_5090_rep2</code>、<code>_rep3</code>。</li>
+<li><strong>5070 Ti 三次：</strong> R01、25i 控制臂（ctrl）、<code>P2_VAR_nft_formal_s42_ws2_rep3</code>〔PHASE2_W25K_PREREG §B〕。</li>
+<li><strong>訓練指紋：</strong> formal fingerprint 都是 <code>6dd49a6579ea</code>〔NUMERICAL_AUDIT_2026-12-20 A1〕。</li>
+<li><strong>另一個對照：</strong> R03 也是 s42 的同設定 run，但使用歸檔的舊 runtime，所以 R03 − 1686 混入了 runtime 差異。</li>
+<li><strong>不同 seed 的對照：</strong> s43、s44 的同設定臂（5090）。</li>
+<li><strong>分解生成端的非決定性：</strong> <code>P2_VAR_WS2_evd_repeat</code> 讓控制臂的 r200 checkpoint 重新生成並評分，k=0 用原生成種子，k=1 換新種子。<strong>這一項的結果不在 REPORT_ASSETS 表中，未查證／PENDING</strong>〔ROOT_CAUSE_EVIDENCE_MATRIX §H8〕。</li>
+</ul>
+<h3>10.3 結果</h3>
+<p><strong>絕對值（三次重跑，D100）</strong>〔REPORT_ASSETS §Training variability〕〔tables/master_vs_base〕</p>
+<table>
+<thead>
+<tr>
+<th>卡</th>
+<th>run</th>
+<th>FAD</th>
+<th>KL-PaSST</th>
+<th>M3</th>
+<th>CLAP</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5090</td>
+<td>1686</td>
+<td>18.01</td>
+<td>2.58</td>
+<td>−1.376</td>
+<td>.0816</td>
+</tr>
+<tr>
+<td>5090</td>
+<td>rep2</td>
+<td>13.63</td>
+<td>2.35</td>
+<td>−.579</td>
+<td>.119</td>
+</tr>
+<tr>
+<td>5090</td>
+<td>rep3</td>
+<td>14.55</td>
+<td>2.43</td>
+<td>−.772</td>
+<td>.106</td>
+</tr>
+<tr>
+<td>5090</td>
+<td><strong>run 間 SD</strong></td>
+<td><strong>2.31</strong></td>
+<td><strong>.114</strong></td>
+<td><strong>.416</strong></td>
+<td><strong>.0189</strong></td>
+</tr>
+<tr>
+<td>5070 Ti</td>
+<td>R01</td>
+<td>15.39</td>
+<td>2.53</td>
+<td>−1.068</td>
+<td>.0901</td>
+</tr>
+<tr>
+<td>5070 Ti</td>
+<td>ctrl</td>
+<td>13.39</td>
+<td>2.29</td>
+<td>−.835</td>
+<td>.123</td>
+</tr>
+<tr>
+<td>5070 Ti</td>
+<td>rep3</td>
+<td>14.81</td>
+<td>2.52</td>
+<td>−.992</td>
+<td>.0974</td>
+</tr>
+<tr>
+<td>5070 Ti</td>
+<td><strong>run 間 SD</strong></td>
+<td><strong>1.03</strong></td>
+<td><strong>.135</strong></td>
+<td><strong>.119</strong></td>
+<td><strong>.0171</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>同卡兩兩比較（prompt 配對）</strong>〔tables/training_variability〕</p>
+<table>
+<thead>
+<tr>
+<th>對比</th>
+<th>ΔFAD</th>
+<th>ΔKL-PaSST</th>
+<th>ΔM3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5090 rep2 − 1686</td>
+<td>−4.379 [−6.452,−2.479]</td>
+<td>−.225 [−.373,−.083]</td>
+<td>+.798 [+.539,+1.071]</td>
+</tr>
+<tr>
+<td>5090 rep3 − 1686</td>
+<td>−3.455 [−5.207,−1.886]</td>
+<td>−.150 [−.276,−.023]</td>
+<td>+.604 [+.381,+.837]</td>
+</tr>
+<tr>
+<td>5090 rep3 − rep2</td>
+<td>+.924 [+.344,+1.584]</td>
+<td>+.075 [+.001,+.159]</td>
+<td>−.194 [−.330,−.049]</td>
+</tr>
+<tr>
+<td>5090 R03（舊 runtime）− 1686</td>
+<td>−3.420 [−5.217,−1.753]</td>
+<td>−.200 [−.314,−.080]</td>
+<td>+.205 [−.086,+.494]</td>
+</tr>
+<tr>
+<td>5070 Ti ctrl − R01</td>
+<td>−2.000 [−2.881,−1.168]</td>
+<td>−.241 [−.334,−.153]</td>
+<td>+.233 [+.092,+.377]</td>
+</tr>
+<tr>
+<td>5070 Ti rep3 − R01</td>
+<td>−.580 [−1.231,+.018]</td>
+<td>−.015 [−.084,+.052]</td>
+<td>+.076 [−.044,+.200]</td>
+</tr>
+<tr>
+<td>5070 Ti rep3 − ctrl</td>
+<td>+1.420 [+.803,+2.200]</td>
+<td>+.226 [+.145,+.314]</td>
+<td>−.157 [−.270,−.049]</td>
+</tr>
+</tbody>
+</table>
+<p><strong>同 seed 重跑與不同 seed 的差別</strong></p>
+<ul>
+<li><strong>同 seed：退化每次都出現，但幅度與 M3 符號不穩定。</strong><ul>
+<li>s42 的 7 個同設定 run（兩張卡，含 R03）在第 200 輪的 ΔFAD 全部 ≥ +6.626，CI 都大於 0。</li>
+<li>同一批 run 的 ΔM3 卻從 −.548（1686）到 +.249（rep2）都有〔ROOT_CAUSE_EVIDENCE_MATRIX §2〕〔tables/master_vs_base〕。</li>
+</ul>
+</li>
+<li><strong>同 seed 的軌跡在前期幾乎一致，後期才分開。</strong><ul>
+<li>5090 三次重跑的 <code>reference_deviation</code> 都在第 134 輪首次超過 1e-2，第 101–200 輪的中位數也相近：.00683／.00648／.00704。</li>
+<li>最後一輪的值則是 1.47、1.26、1.67〔NUMERICAL_AUDIT_2026-12-20 A2〕。</li>
+</ul>
+</li>
+<li><strong>不同 seed：差異更大，連 M3 的方向都不同。</strong> 同設定的 s43、s44（5090）退化較輕，M3 反而大幅上升：<ul>
+<li>s43：ΔFAD +4.572 [+2.943,+5.902]，ΔM3 +1.170 [+.948,+1.378]；</li>
+<li>s44：ΔFAD +2.711 [+1.480,+3.894]，ΔM3 +1.094 [+.924,+1.262]〔tables/master_vs_base〕；</li>
+<li>s43 的 <code>reference_deviation</code> 首次超過 1e-2 在第 82 輪，s44 在第 188 輪〔NUMERICAL_AUDIT A2〕。</li>
+</ul>
+</li>
+<li><strong>DDPO 也有同樣的現象。</strong> R04 與正式 DDPO u200 的 M3 重跑差為 −.21；R04（5090）與 R02（5070 Ti）的 ΔM3 分別是 −.177 與 +.072〔PHASE2_INCREMENT §1〕。</li>
+<li><strong>最小可解讀效果：</strong> 5090 同設定重跑的 FAD 全距為 18.0 − 13.6 = 4.4。單一 seed 的臂間差異若小於這個值，不能解讀成方法效果〔REPORT_ASSETS Notes〕〔PHASE2_W25O_PREREG §分析 4〕。<ul>
+<li>早先依 ctrl − R01 估計約 2 FAD〔PHASE2_INCREMENT §6〕，加做重跑後改為 4.4〔ROOT_CAUSE_EVIDENCE_MATRIX §5 第 6 點〕。</li>
+</ul>
+</li>
+</ul>
+<p><img alt="同設定重跑的訓練變異" src="assets/figures/h_training_variability.png" /></p>
+<blockquote>
+<p>圖 10.1：正式 NFT s42 以相同訓練指紋在每張卡上重跑三次的絕對 FAD、KL-PaSST、M3、CLAP，誤差棒是 95% prompt CI，虛線是同卡 Base。三次重跑都遠離 Base，退化本身穩定出現；但同卡 run 之間的差距（5090 的 FAD 從 13.6 到 18.0）明顯大於單一 run 的 prompt CI。每卡只有 3 個 run，SD 本身的估計也很粗。</p>
+</blockquote>
+<p><strong>證據標籤</strong></p>
+<table>
+<thead>
+<tr>
+<th>Config</th>
+<th>seed</th>
+<th>GPU</th>
+<th>checkpoint</th>
+<th>n</th>
+<th>CI</th>
+<th>狀態</th>
+<th>GQ 門檻</th>
+<th>可支持</th>
+<th>不能支持</th>
+<th>等級</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>正式 NFT（c 1e-4、LR 1e-4）同指紋重跑</td>
+<td>42（每卡 3 次）；對照 s43、s44</td>
+<td>5090、5070 Ti</td>
+<td>r200</td>
+<td>每 run 100 prompts；每卡 3 個 run</td>
+<td>prompt bootstrap；run 間 SD 為描述統計</td>
+<td>已完成（<code>P2_VAR_WS2_evd_repeat</code> 的分解：PENDING）</td>
+<td>7 個 run 全部 GQ FAIL</td>
+<td>prompt CI 低估訓練變異；退化在每次重跑都出現</td>
+<td>把小於 4.4 FAD 的單一 seed 差異當成方法效果；以單一 run 判定正式 NFT 的 M3 方向；變異來源的拆解</td>
+<td>prompt CI 低估訓練變異：CONFIRMED〔RESEARCH_HANDOFF §3〕；SD 數值：DESCRIPTIVE</td>
+</tr>
+</tbody>
+</table>
+<h3>10.4 研究意義</h3>
+<p><strong>可支持：</strong></p>
+<ul>
+<li>正式 NFT 的品質退化不是偶發，7 次同設定 run 全部退化。</li>
+<li>prompt bootstrap 的 CI 明顯低估了重跑變異。因此本報告所有單一 seed 的臂間差異都要以約 4.4 FAD 為參考線。</li>
+<li>「正式 NFT 讓 M3 上升或下降」這個問題，用單一 run 無法回答：同 seed 重跑就可能反號，不同 seed 的差異又更大。所以複驗的單位必須是<strong>多個訓練 seed</strong>，不是同 seed 多跑幾次。草稿已決定不再加跑 s42 重跑〔ROOT_CAUSE_EVIDENCE_MATRIX §H9〕。</li>
+</ul>
+<p><strong>尚不能支持：</strong></p>
+<ul>
+<li>變異的來源。PHASE2_INCREMENT §6 把它歸因於「GPU 非決定性加上 NFT 動態放大」，但生成端與評估器是否完全決定性，要等 <code>P2_VAR_WS2_evd_repeat</code> 的結果，在那之前是 HYPOTHESIS。</li>
+<li>每卡 n=3 的 SD 不夠精確，不能拿來計算正式的檢定力。</li>
+<li>R03 − 1686 的 −3.420 同時混有 runtime 差異，不能單獨當作重跑變異。</li>
+</ul>
+<hr />
+<h2>11. Q4 Learning Rate × Reference 實驗</h2>
+<h3>11.1 動機</h3>
+<p>正式 NFT（LR 1e-4、c_ref 1e-4）在 200 輪內明顯退化。直覺上有兩個旋鈕可以調：</p>
+<ul>
+<li>把步長調小，也就是降低 LR；</li>
+<li>把 reference 拉緊，也就是加大 c。</li>
+</ul>
+<p>問題是，這兩者的效果是可加的、可互相替代的，還是有非加性的交互作用？預註冊的 2×2 factorial 就是要回答這個問題〔PHASE2_AMENDMENT〕。</p>
+<p><strong>強 reference 係數 c*=1 的選定方式：</strong> 在既有高 LR 軌跡中篩選 c ∈ {.001, .01, .1, 1}，c=1 是唯一通過 Base 篩選點估計的係數。它相對 Base 為 CLAP +.00483、FAD +.47880、KL −.00736，FAD 距界限只剩 .0212〔PHASE2_Q4_SELECTION〕。其他係數的劑量資料見第 16 章。</p>
+<h3>11.2 方法與控制變因</h3>
+<ul>
+<li><strong>兩個因子：</strong> LR {4e-5（低）, 1e-4（高）} × reference {c=1e-4（弱）, c=1（強）}。</li>
+<li><strong>seeds：</strong> s42、s43、s44；全部在 RTX 5090 上執行，每臂 200 輪。</li>
+<li><strong>固定不變的設定：</strong> 800 rollouts、G4、每 clip 4 個 timestep、LoRA r8/α8、CFG 1、50 步、同一 D100 與評估條件〔PHASE2_Q4_SELECTION〕〔PHASE2_W25O_PREREG §既有矩陣〕。</li>
+<li><strong>s42 四格：</strong> 全部使用新版 runtime 的重跑，即 lowweak_s42、lr4e5_ref1、1686、highstrong_s42〔tables/q4_factorial 表頭〕。</li>
+<li><strong>s43／s44 八臂：</strong> 作業 <code>1700</code>–<code>1702</code>、<code>1710</code>–<code>1714</code> 全部 PASS，trainer digest 相同（<code>e37b0216</code>）〔PHASE2_INCREMENT §4〕。</li>
+<li><strong>對比定義：</strong><ul>
+<li>LR 主效果 = 低 LR − 高 LR；</li>
+<li>reference 主效果 = 強 − 弱；</li>
+<li>交互作用 = 低 LR 下的 reference 效果 − 高 LR 下的 reference 效果〔PHASE2_W25EF §Q4〕。</li>
+</ul>
+</li>
+<li><strong>長程 gate：</strong> 預先寫定，強 reference 臂要在兩個 seed 上對 Base 通過 GQ，才放行 600 輪四臂與 s45〔PHASE2_INCREMENT §4〕〔PHASE2_W25EF §遠端接續〕。</li>
+</ul>
+<h3>11.3 結果</h3>
+<p><strong>各格對同卡 Base 的結果</strong>〔tables/master_vs_base〕〔tables/matched_lr〕</p>
+<table>
+<thead>
+<tr>
+<th>seed</th>
+<th>低 LR／弱</th>
+<th>低 LR／強</th>
+<th>高 LR／弱</th>
+<th>高 LR／強</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>42 ΔFAD</td>
+<td>+.336 [−.068,+.654]</td>
+<td>+.305 [+.009,+.576]</td>
+<td><strong>+11.306 [+8.624,+13.618]</strong></td>
+<td>+.464 [+.042,+.794]</td>
+</tr>
+<tr>
+<td>42 ΔM3</td>
+<td>+.182</td>
+<td>+.107</td>
+<td>−.548</td>
+<td>+.196</td>
+</tr>
+<tr>
+<td>43 ΔFAD</td>
+<td>−.216 [−.787,+.321]</td>
+<td>−.094 [−.470,+.226]</td>
+<td><strong>+4.572 [+2.943,+5.902]</strong></td>
+<td>+.288 [−.248,+.698]</td>
+</tr>
+<tr>
+<td>43 ΔM3</td>
+<td>+.351</td>
+<td>+.188</td>
+<td>+1.170</td>
+<td>+.297</td>
+</tr>
+<tr>
+<td>44 ΔFAD</td>
+<td>−.119 [−.458,+.174]</td>
+<td>−.136 [−.452,+.138]</td>
+<td><strong>+2.711 [+1.480,+3.894]</strong></td>
+<td>−.221 [−.589,+.093]</td>
+</tr>
+<tr>
+<td>44 ΔM3</td>
+<td>+.154</td>
+<td>+.085</td>
+<td>+1.094</td>
+<td>+.139</td>
+</tr>
+<tr>
+<td>GQ（s42／s43／s44）</td>
+<td>FAIL／FAIL／NONINF</td>
+<td>FAIL／FAIL／NONINF</td>
+<td>FAIL／FAIL／FAIL</td>
+<td>FAIL／FAIL／NONINF</td>
+</tr>
+</tbody>
+</table>
+<p><strong>主效果與交互作用</strong>〔tables/q4_factorial〕</p>
+<table>
+<thead>
+<tr>
+<th>seed</th>
+<th>對比</th>
+<th>ΔCLAP</th>
+<th>ΔFAD</th>
+<th>ΔKL-PaSST</th>
+<th>ΔM3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>42</td>
+<td>LR 主效果</td>
+<td>+.0737 [+.0581,+.0893]</td>
+<td>−5.564 [−6.710,−4.213]</td>
+<td>−.444 [−.555,−.338]</td>
+<td>+.321 [+.137,+.509]</td>
+</tr>
+<tr>
+<td>42</td>
+<td>reference 主效果</td>
+<td>+.0765 [+.0606,+.0921]</td>
+<td>−5.437 [−6.603,−4.140]</td>
+<td>−.451 [−.566,−.339]</td>
+<td>+.334 [+.148,+.524]</td>
+</tr>
+<tr>
+<td>42</td>
+<td>交互作用</td>
+<td>−.1550 [−.1859,−.1245]</td>
+<td>+10.810 [+8.195,+13.044]</td>
+<td>+.929 [+.709,+1.157]</td>
+<td>−.820 [−1.194,−.456]</td>
+</tr>
+<tr>
+<td>43</td>
+<td>LR 主效果</td>
+<td>+.0359 [+.0222,+.0498]</td>
+<td>−2.585 [−3.201,−1.769]</td>
+<td>−.171 [−.278,−.068]</td>
+<td>−.464 [−.570,−.351]</td>
+</tr>
+<tr>
+<td>43</td>
+<td>reference 主效果</td>
+<td>+.0371 [+.0220,+.0517]</td>
+<td>−2.081 [−2.749,−1.334]</td>
+<td>−.200 [−.314,−.096]</td>
+<td>−.518 [−.629,−.403]</td>
+</tr>
+<tr>
+<td>43</td>
+<td>交互作用</td>
+<td>−.0779 [−.1029,−.0532]</td>
+<td>+4.406 [+3.076,+5.542]</td>
+<td>+.351 [+.157,+.565]</td>
+<td>+.711 [+.491,+.918]</td>
+</tr>
+<tr>
+<td>44</td>
+<td>LR 主效果</td>
+<td>+.0079 [−.0039,+.0202]</td>
+<td>−1.373 [−1.937,−.779]</td>
+<td>−.084 [−.171,+.002]</td>
+<td>−.497 [−.579,−.413]</td>
+</tr>
+<tr>
+<td>44</td>
+<td>reference 主效果</td>
+<td>+.0101 [−.0008,+.0216]</td>
+<td>−1.475 [−2.056,−.852]</td>
+<td>−.098 [−.184,−.016]</td>
+<td>−.512 [−.594,−.430]</td>
+</tr>
+<tr>
+<td>44</td>
+<td>交互作用</td>
+<td>−.0225 [−.0451,−.0003]</td>
+<td>+2.915 [+1.754,+4.012]</td>
+<td>+.248 [+.071,+.432]</td>
+<td>+.886 [+.725,+1.050]</td>
+</tr>
+</tbody>
+</table>
+<p><strong>解讀：</strong></p>
+<ol>
+<li><strong>品質方向在三個 seed 一致。</strong><ul>
+<li>只有「高 LR 加弱 reference」這一格退化，其他三格的 |ΔFAD| 都 ≤ .464。</li>
+<li>三個 seed 的 FAD 交互作用都為正（+10.8、+4.4、+2.9），KL-PaSST 的交互作用也為正，CLAP 為負，CI 都不含 0。</li>
+<li>降低 LR 或加強 reference，<strong>任一項</strong>就足以把品質拉回 Base 附近。兩者是互相替代的，不是可加的。</li>
+</ul>
+</li>
+<li><strong>M3 方向依 seed 而異。</strong> s43、s44 的「高 LR、弱 reference」臂在 D100 上的 M3 遠高於其他格（+1.170／+1.094），所以 M3 的交互作用為正。s42 的同一格（1686）M3 卻低於 Base，交互作用為 −.820〔PHASE2_INCREMENT §4〕。</li>
+<li><strong>沒有任何一格通過 GQ。</strong><ul>
+<li>強 reference 讓品質回到 Base 附近，並保留 +.09 至 +.30 的 M3，但沒有任何獨立的品質改善。s44 有三格是 NONINF〔PHASE2_INCREMENT §4〕。</li>
+</ul>
+</li>
+<li><strong>長程 gate 判定：</strong> <code>1716</code>（低 LR）與 <code>1717</code>（高 LR）都判 <code>NOT_QUALIFIED</code>。<ul>
+<li>s43 低 LR 的 KL-PaSST 上界 +.077、高 LR 的 FAD 上界 +.698，都超出界限。</li>
+<li>依預註冊，600 輪四臂與 s45 不執行。這是科學停止，不是執行錯誤〔PHASE2_INCREMENT §4〕。</li>
+<li>對應的 Q4 600 輪共 14 個 item，永遠不會執行〔RESEARCH_HANDOFF §2〕。</li>
+</ul>
+</li>
+<li><strong>來源之間的差異（照實記錄）：</strong> s42 的 FAD 交互作用有三個版本。<ul>
+<li>四格都用新版重跑時為 +10.810〔tables/q4_factorial〕，本報告採用這個版本；</li>
+<li>低弱、高強兩格改用早期 runtime 的 T06／T09 時為 +10.725 [8.120,12.986]；</li>
+<li>以 R03 作為高 LR、弱 reference 格時為 +7.306 [5.582,8.738]〔PHASE2_W25EF §Q4〕。</li>
+<li>三者方向相同，但幅度取決於選哪個 run 當基線。1686 的 FAD（18.0）位在 5090 重跑全距的上緣（第 10 章），所以 s42 的幅度可能偏大。</li>
+</ul>
+</li>
+</ol>
+<p><img alt="Q4 交互作用圖" src="assets/figures/f_q4_interaction.png" /></p>
+<blockquote>
+<p>圖 11.1：三欄是三個 seed，四列是 ΔFAD、ΔKL-PaSST、ΔM3、ΔCLAP。藍線是弱 reference（c=1e-4），橘線是強 reference（c=1），橫軸是 LR，誤差棒是 95% prompt CI。品質指標上，只有「高 LR、弱 reference」偏離 Base，兩條線呈發散形狀，代表正的交互作用。M3 列中 s42 和 s43／s44 方向相反，說明 reward 的變化方向不能從單一 seed 推論。</p>
+</blockquote>
+<p><strong>證據標籤</strong></p>
+<table>
+<thead>
+<tr>
+<th>Config</th>
+<th>seed</th>
+<th>GPU</th>
+<th>checkpoint</th>
+<th>n</th>
+<th>CI</th>
+<th>狀態</th>
+<th>GQ 門檻</th>
+<th>可支持</th>
+<th>不能支持</th>
+<th>等級</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NFT 2×2：LR {4e-5, 1e-4} × c {1e-4, 1}</td>
+<td>42、43、44</td>
+<td>5090</td>
+<td>r200</td>
+<td>每臂 100 prompts；每格 3 seeds</td>
+<td>prompt bootstrap（不含 seed 變異）</td>
+<td>已完成；長程 gate NOT_QUALIFIED（預註冊停止）</td>
+<td>12 格全部未通過（3 格 NONINF）</td>
+<td>退化需要「高 LR 且弱 reference」；LR 與 reference 在品質上互相替代</td>
+<td>最佳 LR 或 c；強 reference 「改善」品質；高 LR、弱 reference 的 M3 方向；600 輪行為</td>
+<td>品質方向：CONFIRMED（3 seeds）〔RESEARCH_HANDOFF §3〕；交互作用幅度與 M3：DESCRIPTIVE</td>
+</tr>
+</tbody>
+</table>
+<h3>11.4 研究意義</h3>
+<p><strong>可支持：</strong></p>
+<ul>
+<li>NFT 在 ACE-Step 1.5 上的退化不是「NFT 一定會崩」，而是要「步長大」和「約束弱」同時成立才會發生。</li>
+<li>第 12 章的 B3 給出了機制面的對應：正式 c=1e-4 的 reference 梯度只有 policy 梯度的約萬分之一，等同沒有約束；一旦把 c 調大，它就成為與 drift 成正比的回復力〔PHASE2_INCREMENT §5〕。</li>
+</ul>
+<p><strong>尚不能支持：</strong></p>
+<ul>
+<li>「強 reference 是更好的方法」。它只做到不退化，沒有通過 GQ 的獨立改善要求。</li>
+<li>最佳的 LR 或 c 值。目前只有兩個水準。</li>
+<li>長程行為。Q4 的 600 輪沒有執行；固定 c=1 的 600 輪資料見第 16 章。</li>
+<li>交互作用的幅度（2.9 到 10.8）。只有三個 seed，而且受基線 run 的選擇影響。</li>
+</ul>
+<hr />
+<h2>12. NFT B3 gradient decomposition</h2>
+<h3>動機</h3>
+<p>正式 NFT(c_ref = 1e-4、LR 1e-4)在 200 輪內出現 reward hacking 與品質崩壞。最直接的假說是「reference 項太弱，對 drift 沒有約束力」(H2)。理論尺度分析預測，正式設定下 reference 梯度對 policy 梯度的比值約為 $6.4\,c\sqrt{D}$,就算取全程最大的 D = 1.565,也只有 8e-4〔EXPR4_EXTENSION_MATH.md §2.2〕。B3 的目的是用真模型的 checkpoint 直接量測這件事，而不是只靠近似推導：</p>
+<ol>
+<li>在一步更新中,reference 項到底佔多少?</li>
+<li>它的方向是把參數拉回 reference(回復),還是與 policy 梯度無關?</li>
+<li>把係數加大到 c = 1 時，效果如何隨訓練進度(drift)改變?</li>
+</ol>
+<h3>方法與控制變因</h3>
+<ul>
+<li><strong>量測方式</strong>:載入真實 checkpoint 的 LoRA 與完整 AdamW 狀態(moments、step、betas、weight decay),分別算 policy 梯度 g_pol(c = 0 的 <code>nft_loss</code>)與 reference 梯度 g_ref(未加權的 ∇MSE)。報告三個量:<ul>
+<li>梯度比 c·|g_ref|/|g_pol|(pooled);</li>
+<li>cos(g_pol, g_ref),負值代表 reference 項與 policy 推力方向相反;</li>
+<li>用真實 AdamW 做一步 replay,看位移相對 c = 0 的變化 |d_c − d_0|/|d_0|〔PHASE2_INCREMENT_2026-12-20.md §5〕。</li>
+</ul>
+</li>
+<li><strong>固定的部分</strong>:正式 train order 的前 4 個 prompt、G = 4;一步 replay 只用前 2 個 prompt;checkpoint 0/50/200。round 0 時 current = reference,g_ref = 0,所以兩個指標都是 0〔同上〕。</li>
+<li><strong>改變的部分</strong>:seed(42/43/44)、訓練設定、checkpoint 輪數，以及 replay 時的係數 c。訓練設定有兩種:弱 reference(正式設定 c = 1e-4、LR 1e-4,也就是 Q4 的「高 LR 弱 ref」格)與以 c = 1 訓練的強 reference 臂。</li>
+<li><strong>執行</strong>:wave 25j,四個 item 全部 PASS,在 RTX 5090 上每個約 4 分鐘。c = 1 時的線性重建誤差最大為 .0058–.0084,低於 tolerance .05〔PHASE2_INCREMENT_2026-12-20.md §5〕。</li>
+<li><strong>輸入的性質(重要)</strong>:NFT B3 的輸入是固定的 round-0 old-policy rollout,也就是 Base 的 stock-ODE 樣本，每個 checkpoint 都重複使用。所以它<strong>不是 on-policy 量測</strong>;分析輸出裡的 <code>on_policy*</code> 標籤就是指這個意思〔PHASE2_DDPO_B3_PREREG.md §8 Amendment A2〕。</li>
+</ul>
+<h3>結果</h3>
+<table>
+<thead>
+<tr>
+<th>run</th>
+<th>ckpt</th>
+<th>梯度比 c=1e-4</th>
+<th>位移變化 c=1e-4</th>
+<th>梯度比 c=1</th>
+<th>位移變化 c=1(中位,範圍)</th>
+<th>cos(g_pol, g_ref)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>s42 弱 ref(正式)</td>
+<td>50</td>
+<td>7.3e-6</td>
+<td>.0024</td>
+<td>.073</td>
+<td>.040 [.030,.050]</td>
+<td>−.08</td>
+</tr>
+<tr>
+<td>s42 弱 ref(正式)</td>
+<td>200</td>
+<td>1.5e-4</td>
+<td>.0007</td>
+<td>1.55</td>
+<td>.258 [.232,.283]</td>
+<td>−.26</td>
+</tr>
+<tr>
+<td>s43 弱 ref</td>
+<td>200</td>
+<td>1.0e-4</td>
+<td>.0022</td>
+<td>1.01</td>
+<td>.385 [.331,.439]</td>
+<td>+.04</td>
+</tr>
+<tr>
+<td>s44 弱 ref</td>
+<td>200</td>
+<td>7.2e-5</td>
+<td>.0020</td>
+<td>.719</td>
+<td>.355 [.281,.429]</td>
+<td>−.12</td>
+</tr>
+<tr>
+<td>s43 以 c=1 訓練</td>
+<td>200</td>
+<td>2.1e-5</td>
+<td>.0022</td>
+<td>.206</td>
+<td>.093 [.067,.120]</td>
+<td>−.21</td>
+</tr>
+<tr>
+<td>s44 以 c=1 訓練</td>
+<td>200</td>
+<td>1.1e-5</td>
+<td>.0028</td>
+<td>.105</td>
+<td>.046 [.032,.059]</td>
+<td>−.35</td>
+</tr>
+</tbody>
+</table>
+<p>〔PHASE2_INCREMENT_2026-12-20.md §5;round 50 的完整列也在該節〕。方括號是 2 個 replay prompt 的範圍，不是統計信賴區間。</p>
+<ul>
+<li><strong>正式係數等同不存在</strong>:c = 1e-4 時，三個 seed、五個 run 的梯度比最多約 .016%,一步位移變化最多 .28%,預註冊的兩條 c = 1e-4 標準全部重現〔同上，結論 1〕。另一組 R03 u200 的比值為 .0104–.0190%〔ROOT_CAUSE_EVIDENCE_MATRIX.md H2,引 PHASE2_W25EF.md〕。</li>
+<li><strong>c = 1 的作用隨 drift 增大</strong>:弱 reference 訓練到 round 200 時，梯度比 .7–1.5,c = 1 會讓一步位移改變 26–39%;round 50 只有 1–9%,未達預註冊的 10%〔同上，結論 2、4〕。</li>
+<li><strong>強 reference 會自我限制</strong>:以 c = 1 訓練的 run,round 200 的梯度比只有 .1–.2,位移變化 5–9%。原因是 policy 一直被留在 reference 附近，所以 reference 梯度本身就小〔同上，結論 3〕。</li>
+<li><strong>AdamW 分解</strong>:在 25q 的 bank 輸入上，正式 NFT 一步位移的主要成分是歷史 moment(佔比 .85–.99),當前梯度佔 .13–.44,weight decay ≈ 0〔ddpo_vs_nft_b3_table.md,NFT c 1e-4 bank 列〕。這些成分彼此不正交，佔比不能相加。</li>
+<li><strong>來源間的不一致</strong>:X08 的固定向量估計是 .042%、cos −.809,B3 s42 round 200 是 .015%、cos −.26。兩者都 &lt; .1%,但 cos 的大小差很多，方法與 prompt 數也不同〔ROOT_CAUSE_EVIDENCE_MATRIX.md §5 第 2 點〕。</li>
+</ul>
+<p><img alt="B3 真模型梯度分解" src="assets/figures/e_b3_gradients.png" /></p>
+<blockquote>
+<p>圖 12-1:由左到右依序是 c = 1 的梯度比、c = 1 的一步 AdamW 位移變化、正式 c = 1e-4 的梯度比(實心)與位移變化(空心),以及逐 prompt 的 cos。第三格所有點都在 0.1%/1% 的預註冊界線之下，代表正式 reference 項幾乎沒有作用。第一、二格的弱 reference run 在 round 200 大幅上升，以 c = 1 訓練的 run 則維持低值。限制:只有 4 個 prompt,而且輸入是 Base 樣本，不是 checkpoint 自己的樣本。</p>
+</blockquote>
+<p><strong>證據標籤</strong></p>
+<table>
+<thead>
+<tr>
+<th>Config</th>
+<th>seed</th>
+<th>GPU</th>
+<th>checkpoint</th>
+<th>n</th>
+<th>CI</th>
+<th>狀態</th>
+<th>GQ 門檻</th>
+<th>可支持</th>
+<th>不能支持</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NFT B3:正式 c=1e-4 與 c=1 訓練臂</td>
+<td>42/43/44</td>
+<td>RTX 5090</td>
+<td>0/50/200</td>
+<td>4 prompt × G4;replay 2 prompt</td>
+<td>無(只有 prompt 間範圍)</td>
+<td>已完成</td>
+<td>不適用(不是品質評估)</td>
+<td>正式 c=1e-4 在一步更新中可忽略;c=1 的回復力隨 drift 增大</td>
+<td>reference 方向是否「正確」;一步結果能否代表 200 輪累積;on-policy 樣本上的數值</td>
+</tr>
+</tbody>
+</table>
+<p>證據等級:<strong>DESCRIPTIVE</strong>。預註冊時就標為描述性量測，三個 seed 都重現;交接檔把它記為 CONFIRMED(3 seeds、一步局部)〔RESEARCH_HANDOFF_LATEST.md〕。</p>
+<h3>研究意義</h3>
+<ul>
+<li><strong>可支持</strong>:正式設定下，NFT 的 reference 項比 policy 梯度小約四個數量級，實際上沒有約束 drift〔PHASE2_INCREMENT_2026-12-20.md §5 結論 5〕。這和 c 的劑量反應、Q4 的 reference 主效果方向一致〔ROOT_CAUSE_EVIDENCE_MATRIX.md H2〕。加大 c 後,reference 項表現為與 drift 成正比的回復力，這是第 17 章 adaptive reference 的直接依據。</li>
+<li><strong>不能支持</strong>:<ul>
+<li>「加強 reference 就能讓 NFT 優於 Base」:reference 錨定的是 Base,最多只能把輸出拉回 Base。</li>
+<li>長程因果:AdamW 的歷史 moment 會平滑單步差異。</li>
+<li>「on-policy 下的比值也一樣小」:輸入是 Base 樣本。不過理論上限用的是 log 中最大的 on-policy D,算出來仍 ≤ 8e-4〔EXPR4_EXTENSION_MATH.md §2.2〕,所以正式係數可忽略這個結論對輸入分布不敏感(推論，未另行量測)。</li>
+</ul>
+</li>
+</ul>
+<hr />
+<h2>13. DDPO symmetric B3</h2>
+<h3>動機</h3>
+<p>正式 DDPO(β = .04、LR 6e-4)200 輪後品質大致維持在 Base 附近，正式 NFT 則崩壞。自然的問題是:<strong>DDPO 比較穩定，是不是因為它的 KL 約束比 NFT 的 c = 1e-4 有效?</strong>〔PHASE2_DDPO_B3_PREREG.md §1〕預註冊把這個問題拆成兩部分:</p>
+<ul>
+<li><strong>B3 能回答的(局部、一步)</strong>:正式 β·∇KL 佔 DDPO 一步更新多少、是否回復，以及是否比 NFT 大一個數量級以上。</li>
+<li><strong>B3 不能回答的(因果)</strong>:DDPO 穩定是否「因為」這個約束。替代解釋包括 policy 梯度本身小且被雜訊主導(低 SNR)、AdamW 正規化下位移較小、score-function 訊號弱。這些要靠 T13(β = 0)、β 反轉、matched LR 等訓練介入來分辨〔同上〕。</li>
+</ul>
+<h3>方法與控制變因</h3>
+<ul>
+<li><strong>Targets(唯讀)</strong>〔PHASE2_DDPO_B3_PREREG.md §3.1〕:</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>item</th>
+<th>訓練 GPU</th>
+<th>角色</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>P2_B3_DDPO_smoke</code></td>
+<td>5090</td>
+<td>工程煙霧測試</td>
+</tr>
+<tr>
+<td><code>P2_B3_DDPO_s42_R04</code></td>
+<td>5090</td>
+<td><strong>主要 seed 42</strong></td>
+</tr>
+<tr>
+<td><code>P2_B3_DDPO_s43_u600</code>、<code>_s44_u600</code></td>
+<td>5090</td>
+<td>主要 seed 43、44(600 輪 run 的 0–200 輪 checkpoint)</td>
+</tr>
+<tr>
+<td><code>P2_B3_DDPO_s42_formal</code></td>
+<td>5070 Ti</td>
+<td>輔助(跨 GPU 描述),不計入判準</td>
+</tr>
+<tr>
+<td><code>P2_B3_DDPO_s45_b04</code>、<code>_s46_b04</code></td>
+<td>5090 / 5070 Ti</td>
+<td>輔助 seed,不計入判準</td>
+</tr>
+<tr>
+<td><code>P2_B3_BANK_nft_s42_R03</code>、<code>_s43</code>、<code>_s44</code></td>
+<td>5090</td>
+<td>NFT 正式設定，在共用 Base 輸入上量測</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>共同設定</strong>:checkpoint 0/50/100/200、4 個固定 prompt(與 NFT B3 相同)、G = 4、grid j ∈ {4, 17, 31, 43}、一步 replay 用 2 個 prompt、linearity tolerance .05。DDPO replay 的係數階梯是 β ∈ {0, .004, .02, .04, .4, 4}。所有 replay 都還原真實 AdamW 狀態，沒有用 SGD 近似〔同上 §3.1、§3.4〕。</li>
+<li><strong>診斷卡</strong>:依 Amendment A1,全部改在 RTX 5070 Ti 上 replay。這是純排程變更，判準與程式都沒有改〔同上 §7〕。</li>
+<li><strong>三種輸入標籤的實際意義</strong>(解讀結果前必讀):<ul>
+<li><strong>DDPO <code>on_policy</code></strong>:在每個 checkpoint 用自身 LoRA、固定 SDE 雜訊，決定性地重新產生軌跡，再算 M3 與 group advantage。它是「round R+1 會抽到的分布」的固定樣本，不是訓練當下的 rollout〔同上 §3.3〕。</li>
+<li><strong>NFT <code>on_policy*</code></strong>:沿用 NFT B3 的輸入，也就是每個 checkpoint 都重用 Base 的 stock-ODE 樣本，<strong>不是 on-policy</strong>。所以 E1 實際比較的是「DDPO on-policy 比值」對「NFT 在 Base 輸入上的比值」〔同上 §8 Amendment A2 C2〕。</li>
+<li><strong><code>bank</code></strong>:Base 在相同 prompt、seed 下的軌跡，DDPO 與 NFT 共用，是 <strong>off-policy</strong> 的同輸入比較。NFT 的 clean sample 取 SDE 最終狀態 x_K,帶有最後一步的雜訊(σ_49 ≈ .014)〔同上 §8〕。</li>
+</ul>
+</li>
+<li><strong>預註冊判準(門檻凍結)</strong>〔同上 §4〕:<ul>
+<li>E1:checkpoint 50/200 上 DDPO 的 β|g_KL|/|g_pol| ≥ 10 × NFT 的 c|g_ref|/|g_pol|;</li>
+<li>E2:round 200 時 β = .04 相對 β = 0 的位移變化 ≥ 1%;</li>
+<li>E3:round 200 時，兩個 replay prompt 的一階項 g_KL·(d_β − d_0) 都 &lt; 0(回復);</li>
+<li>A1(反對):三個 checkpoint 的比值都 &lt; 1e-3,且位移變化都 &lt; 1%。</li>
+<li>判定:≥ 2 個主要 seed 滿足 E1∧E2∧E3 為 SUPPORTED;主要 seed 完成少於 2 個為 PENDING。</li>
+</ul>
+</li>
+<li><strong>失敗處理</strong>:依 Amendment A2 C1,只讀 STATUS 為 PASS 且沒有 failures 的 item;其餘列為 failed_items,不進判準〔同上 §8〕。</li>
+</ul>
+<h3>結果</h3>
+<p><strong>完成狀態</strong>〔STAGE_SUMMARY.json〕〔RESEARCH_HANDOFF_LATEST.md〕</p>
+<ul>
+<li>已納入分析:smoke(PASS)、s42_formal、s43_u600、s44_u600、s45_b04、s46_b04、BANK s42_R03、BANK s43、BANK s44。依 12/20 21:31(台灣時間)的自動建置,<code>missing_items</code> 為空。交接檔較早的快照仍把 BANK s43 記為執行中、s44 記為排隊。</li>
+<li><strong><code>P2_B3_DDPO_s42_R04</code>:FAIL(正式失敗)</strong>。預註冊的數值 guard <code>gradient_linearity</code> 未通過，最大線性誤差 .107 &gt; .05(job 1762,RTX 5070 Ti)。依 A2/C1 不進分析、<strong>不重跑</strong>;要重做必須換新 ID 並重新審查〔RESEARCH_HANDOFF_LATEST.md〕。</li>
+</ul>
+<p><strong>機械判定</strong>〔STAGE_SUMMARY.json〕</p>
+<ul>
+<li>整體:<strong>SUPPORTED(DESCRIPTIVE)</strong>,也就是「正式 KL 項是 DDPO 一步更新中主動且回復性的部分」。</li>
+<li>實際計入的主要 seed:43、44,剛好是判定所需的最低數量。</li>
+<li><strong>seed 42:<code>PENDING (DDPO B3 missing)</code></strong>,因為主要 item R04 FAIL。s42_formal 是輔助 item,依預註冊不能替代它。</li>
+<li>s43、s44 都是 E1 = E2 = E3 = True、A1 = False。</li>
+</ul>
+<p><strong>主要數字(round 200 除非另註;方括號為 prompt 間 min–max)</strong>〔ddpo_vs_nft_b3_table.md〕〔ddpo_vs_nft_b3_summary.json〕</p>
+<table>
+<thead>
+<tr>
+<th>item</th>
+<th>角色</th>
+<th>on-policy 比值 r50 / r200</th>
+<th>位移變化 r200(E2)</th>
+<th>一階項 r200(E3)</th>
+<th>cos r200</th>
+<th>一步位移 |d| r200</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DDPO s43(5090 訓練)</td>
+<td>主要</td>
+<td>3.72e-2 / 5.48e-2</td>
+<td>.0148 [.0115,.0180]</td>
+<td>兩個 prompt 都 &lt; 0(最大 −1.4e-6)</td>
+<td>−.16</td>
+<td>.326</td>
+</tr>
+<tr>
+<td>DDPO s44(5090 訓練)</td>
+<td>主要</td>
+<td>3.48e-2 / 6.73e-2</td>
+<td>.0104 [.0101,.0107]</td>
+<td>兩個 prompt 都 &lt; 0(最大 −1.4e-6)</td>
+<td>−.06</td>
+<td>.326</td>
+</tr>
+<tr>
+<td>DDPO s42 正式(5070 Ti 訓練)</td>
+<td>輔助</td>
+<td>3.02e-2 / 5.03e-2</td>
+<td>.0404 [.0107,.0701]</td>
+<td>都 &lt; 0</td>
+<td>−.06</td>
+<td>.317</td>
+</tr>
+<tr>
+<td>DDPO s45</td>
+<td>輔助</td>
+<td>7.86e-2 / 4.78e-2</td>
+<td>.0083 [.0082,.0084]</td>
+<td>都 &lt; 0</td>
+<td>+.00</td>
+<td>.385</td>
+</tr>
+<tr>
+<td>DDPO s46</td>
+<td>輔助</td>
+<td>5.05e-2 / 5.79e-2</td>
+<td>.0122 [.0106,.0139]</td>
+<td>都 &lt; 0</td>
+<td>−.01</td>
+<td>.294</td>
+</tr>
+<tr>
+<td>NFT c=1e-4 s43(<code>on_policy*</code>)</td>
+<td>E1 對照</td>
+<td>2.19e-5 / 1.01e-4</td>
+<td>.0018</td>
+<td>—</td>
+<td>+.04</td>
+<td>.0808</td>
+</tr>
+<tr>
+<td>NFT c=1e-4 s44(<code>on_policy*</code>)</td>
+<td>E1 對照</td>
+<td>2.96e-6 / 7.19e-5</td>
+<td>.0017</td>
+<td>—</td>
+<td>−.12</td>
+<td>.0972</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>E1(比值)</strong>:DDPO 比值在 3e-2–8e-2 之間，比 NFT 在 Base 輸入上的比值(3e-6–1.6e-4)高兩到四個數量級。在同輸入的 bank 上，DDPO 為 2.9e-2–6.2e-2,NFT 為 3.9e-6–2.0e-4,差距同樣大〔ddpo_vs_nft_b3_table.md〕。</li>
+<li><strong>E2(位移)</strong>:KL 項讓一步位移改變約 1.0–1.5%,剛好越過 1% 門檻。s44 的範圍下界是 .0101;輔助 seed s45 為 .0083,沒有超過 1%〔同上〕。也就是說，它「有作用」,但不是主導項。</li>
+<li><strong>E3(回復)</strong>:所有 DDPO item 的一階項都是負的，代表 KL 項把一步更新往 reference 拉回。數值的量級是 1e-6〔ddpo_vs_nft_b3_summary.json〕。</li>
+<li><strong>cos</strong>:DDPO 的 cos(g_pol, g_KL) 中位數落在 −.26 到 +.12,接近正交;NFT 正式 c = 1e-4 在 bank 上多為 −.13 到 −.47〔ddpo_vs_nft_b3_table.md〕。</li>
+<li><strong>AdamW 分解</strong>:DDPO 一步位移中，歷史 moment 佔 .89–.96,當前梯度佔 .27–.46,weight decay ≤ .001;regularizer 在步長中相對 policy 的比例為 1.4e-2–8.1e-2〔同上〕。</li>
+<li><strong>參數距離與函數距離</strong>:round 200 的 LoRA 距離,DDPO 為 17.5–17.6,NFT 為 5.7–8.4〔STAGE_SUMMARY.json〕〔NUMERICAL_AUDIT_2026-12-20.md §A3〕。但在固定 Base bank 上，速度 MSE 是 NFT .013–.032、DDPO .0029–.0034(R04 例外，為 .020)〔NUMERICAL_AUDIT_2026-12-20.md §A′〕。換句話說,DDPO 參數走得較遠，輸出函數卻離 Base 較近。一步位移 DDPO 約為 NFT 的 3–4 倍〔STAGE_SUMMARY.json〕,這部分可能主要反映 LR 6e-4 對 1e-4 的差異(推論，未分離)。</li>
+</ul>
+<p><strong>R04 FAIL 的根因(數值稽核，CPU 階段)</strong>〔NUMERICAL_AUDIT_2026-12-20.md §B〕〔PHASE2_W25S_NUMERICS_PREREG.md §1.4〕</p>
+<ul>
+<li>只有一格失敗:R04 第 200 輪、prompt <code>e4_train_066</code>、c = 4,誤差 .1069。這一格的 |g_pol| 是其他格的 15 倍，逐 clip KL 梯度的抵消比為 2.5(其他格 1.0–1.4)。</li>
+<li><strong>主要候選是 bf16 autocast 下 backward 不精確線性</strong>:<ul>
+<li>真實更新對 L_pol + c·L_kl 做一次 backward,分解則是兩項分開 backward 再用 fp32 相加。</li>
+<li>c = 0 時所有 item 誤差恰為 0,c &gt; 0 時約 1.3% 且與 c 無關。</li>
+<li>CPU toy 重現了這個基線特徵(fp32 約 6e-7,bf16 約 5e-3),但<strong>沒有重現失敗格的 10 倍放大</strong>。</li>
+</ul>
+</li>
+<li>已排除:AMP/loss scaling、gradient accumulation、clipping 位置、隨機 forward、RNG、buffer 重設、policy 路徑的 autograd graph。</li>
+<li>其他通過的 DDPO item,最大線性誤差為 .018–.022〔ddpo_vs_nft_b3_summary.json〕。</li>
+<li><strong>修正版診斷</strong>:25s 預註冊了機制重放、機械 gate,以及新 ID <code>P2_B3FP32_DDPO_s42_R04</code>(fp32)。這些結果都是 <strong>PENDING</strong>,可能要到 12/21 18:00 凍結後才完成。修正版只會在報告中另列一列，不取代、也不改標正式 FAIL;tolerance 不提高〔PHASE2_W25S_NUMERICS_PREREG.md §3、§5.3〕。</li>
+</ul>
+<p><img alt="梯度比 vs checkpoint" src="assets/b3_ddpo/fig_b3_ratio_vs_checkpoint.png" /></p>
+<blockquote>
+<p>圖 13-1:左圖是正式係數加權後的 regularizer/policy 梯度比。DDPO(上方一群，約 2.5e-2–8e-2)與 NFT c = 1e-4(下方，約 3e-6–2e-4)之間相隔兩到四個數量級。右圖是係數設為 1 時的未加權比值，DDPO 與 NFT 弱 reference 在 round 200 都落在 1 附近(約 .7–2)。注意 NFT 的 <code>on_policy*</code> 其實是 Base 輸入;同輸入的比較請看 bank 線。</p>
+</blockquote>
+<p><img alt="reference cosine" src="assets/b3_ddpo/fig_b3_reference_cosine.png" /></p>
+<blockquote>
+<p>圖 13-2:policy 梯度與 regularizer 梯度的 cos。DDPO 各線大多在 0 附近，NFT c = 1e-4 的 bank 線多為負。cos 接近 0 只代表兩個梯度方向近乎無關;「回復」的判斷依據是 E3 的一階項，不是 cos。誤差棒是 4 個 prompt 的 min–max,範圍很寬。</p>
+</blockquote>
+<p><img alt="AdamW 分解" src="assets/b3_ddpo/fig_b3_adamw_decomposition.png" /></p>
+<blockquote>
+<p>圖 13-3:正式係數下的一步 AdamW 位移分解(D = DDPO,N = NFT,b = bank,T = 5070 Ti 訓練)。除了 round 0,灰色的歷史 moment 都佔約九成，星號(regularizer/policy 在當前梯度中的比例)DDPO 約 1e-2,NFT 約 1e-5–1e-4。各成分不正交，長條高度不能相加。</p>
+</blockquote>
+<p><img alt="一步位移 vs checkpoint" src="assets/b3_ddpo/fig_b3_update_norm_vs_checkpoint.png" /></p>
+<blockquote>
+<p>圖 13-4:左圖是正式係數下的一步位移大小。DDPO(約 .3)明顯大於 NFT(約 .05–.18),這可能與兩者 LR 不同有關。右圖是 regularizer 造成的位移變化:DDPO 約在 1% 虛線附近，NFT c = 1e-4 約 .06–.2%,以 c = 1 訓練的 NFT(係數 1)約 1–9%。位移只用 2 個 replay prompt 計算。</p>
+</blockquote>
+<p><strong>證據標籤</strong></p>
+<table>
+<thead>
+<tr>
+<th>Config</th>
+<th>seed</th>
+<th>GPU</th>
+<th>checkpoint</th>
+<th>n</th>
+<th>CI</th>
+<th>狀態</th>
+<th>GQ 門檻</th>
+<th>可支持</th>
+<th>不能支持</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DDPO β=.04 B3(25q)主要 seed</td>
+<td>43、44</td>
+<td>5090 訓練;診斷 5070 Ti</td>
+<td>0/50/100/200</td>
+<td>4 prompt × G4 × 4 grid;replay 2 prompt</td>
+<td>無(min–max)</td>
+<td>待審查(分析已完成;未找到結果的獨立審查紀錄)</td>
+<td>不適用</td>
+<td>正式 KL 在一步更新中主動且回復(DESCRIPTIVE,2 個 seed)</td>
+<td>DDPO「因為」KL 而穩定;長程效應;品質</td>
+</tr>
+<tr>
+<td><code>P2_B3_DDPO_s42_R04</code></td>
+<td>42</td>
+<td>診斷 5070 Ti</td>
+<td>r200</td>
+<td>—</td>
+<td>—</td>
+<td>FAIL</td>
+<td>不適用</td>
+<td>只能說該格數值 guard 失敗</td>
+<td>用來支持或反對任何 B3 結論</td>
+</tr>
+<tr>
+<td>s42 每 seed 判定</td>
+<td>42</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>PENDING</td>
+<td>不適用</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>R04 fp32 修正版(25s)</td>
+<td>42</td>
+<td>5090</td>
+<td>r200</td>
+<td>—</td>
+<td>—</td>
+<td>PENDING</td>
+<td>不適用</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h3>研究意義</h3>
+<ul>
+<li><strong>可支持(DESCRIPTIVE)</strong>:在 s43、s44 兩個主要 seed 上,DDPO 的正式 KL 項在一步更新中有作用、方向是回復，比重比 NFT 正式 reference 大兩個數量級以上。H2 的跨方法版本因此得到局部支持:兩種方法的 reference 約束強度確實差很多。</li>
+<li><strong>不能支持</strong>:<ul>
+<li><strong>因果</strong>:預註冊明說，即使 E1–E3 成立也只是 HYPOTHESIS〔PHASE2_DDPO_B3_PREREG.md §5〕。DDPO β = 0 的 T13 崩潰(ΔFAD +16.186、ΔM3 −1.587)只有單一 seed、舊 runtime,屬 PRELIMINARY〔ROOT_CAUSE_EVIDENCE_MATRIX.md H2〕。matched regularization 2×2 尚未部署〔同上〕。</li>
+<li><strong>主導性</strong>:KL 只改變約 1–1.5% 的一步位移，一步更新仍由 AdamW 歷史 moment 主導。「DDPO 穩定主要靠 KL」這個說法目前沒有證據;低 SNR 與位移較小的解釋仍然開放。</li>
+<li><strong>seed 42</strong>:主要 item FAIL,判定只靠最低要求的 2 個 seed。</li>
+</ul>
+</li>
+</ul>
+<hr />
+<h2>14. Gaussian transition KL 與 velocity reference MSE 的數學關係</h2>
+<h3>動機</h3>
+<p>DDPO 的正則化是每一步 Gaussian transition 的 KL,NFT 的則是 velocity 對 reference 的 MSE。兩者的係數(β = .04 與 c = 1e-4)常被直接拿來比，例如「β/c = 400 倍」。這種直接比較是錯的〔ROOT_CAUSE_EVIDENCE_MATRIX.md §5 第 3 點〕。本章推導兩者的精確換算關係，並說明它對「DDPO 與 NFT 的正則化是否等價」代表什麼。</p>
+<h3>推導</h3>
+<p>Flow-SDE 在 guidance 1.0 下，從 $x_j$ 到 $x_{j+1}$ 的 transition 是 Gaussian,mean 與標準差為〔PHASE2_DDPO_B3_PREREG.md §2〕:</p>
+<p>$$\mu_\theta=x\Big(1+\tfrac{s^2}{2t}dt\Big)+v_\theta\Big(1+\tfrac{s^2(1-t)}{2t}\Big)dt,\qquad \sigma_j=s\sqrt{-dt}$$</p>
+<ol>
+<li>對同一個狀態 $x$,policy 與 reference 只差在 $v$,所以 $\mu_\theta-\mu_{\rm ref}=\alpha_j(v_\theta-v_{\rm ref})$,其中 $\alpha_j=\big(1+\tfrac{s^2(1-t)}{2t}\big)dt$。</li>
+<li>兩個共變異數同為 $\sigma_j^2 I$ 的 Gaussian,KL 只剩 mean 差的項:$\mathrm{KL}_j=\|\mu_\theta-\mu_{\rm ref}\|^2/(2\sigma_j^2)$。</li>
+<li>代入第 1 步並對元素取平均，得到:</li>
+</ol>
+<p>$$\mathrm{KL}_j=\kappa_j\,\mathrm{MSE}_j,\qquad \kappa_j=\frac{\alpha_j^2}{2\sigma_j^2},\qquad \mathrm{MSE}_j=\overline{(v_\theta-v_{\rm ref})^2}$$</p>
+<p>也就是說,<strong>DDPO 的 KL 正則化就是一個隨 timestep 加權的 velocity MSE</strong>,權重為 $\beta\kappa_j$。</p>
+<h3>數值例子</h3>
+<p>正式 grid 四個點的實際值〔ddpo_vs_nft_b3_summary.json <code>grid</code>〕〔PHASE2_DDPO_B3_PREREG.md §2〕:</p>
+<table>
+<thead>
+<tr>
+<th>j</th>
+<th>t</th>
+<th>α_j</th>
+<th>σ_j</th>
+<th>κ_j</th>
+<th>βκ_j(β=.04)</th>
+<th>βκ_j / c(c=1e-4)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4</td>
+<td>.92</td>
+<td>−.0249</td>
+<td>.336</td>
+<td>2.75e-3</td>
+<td>1.1e-4</td>
+<td>1.1×</td>
+</tr>
+<tr>
+<td>17</td>
+<td>.66</td>
+<td>−.0249</td>
+<td>.138</td>
+<td>1.63e-2</td>
+<td>6.5e-4</td>
+<td>6.5×</td>
+</tr>
+<tr>
+<td>31</td>
+<td>.38</td>
+<td>−.0249</td>
+<td>.0775</td>
+<td>5.16e-2</td>
+<td>2.1e-3</td>
+<td>21×</td>
+</tr>
+<tr>
+<td>43</td>
+<td>.14</td>
+<td>−.0249</td>
+<td>.0399</td>
+<td>.194</td>
+<td>7.8e-3</td>
+<td>78×</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>驗算 j = 4:$\kappa_4 = .0249^2/(2\times.336^2) \approx 6.2\times10^{-4}/.226 \approx 2.75\times10^{-3}$,與表中相符。</li>
+<li>α_j 在四個點幾乎相同，所以 κ_j 的變化幾乎全來自 σ_j:t 越小，雜訊越小,KL 對同樣的 velocity 差就越敏感。</li>
+<li>預註冊的結論是:四個診斷點上 βκ_j 為正式 NFT c 的 1.1–78 倍〔PHASE2_DDPO_B3_PREREG.md §2〕。完整 50 點網格上是 0.16×–620×,平均 44.3×〔ROOT_CAUSE_EVIDENCE_MATRIX.md §5 第 3 點,H2〕。</li>
+<li><strong>真模型上的數值驗證</strong>:在 DDPO 各 item 第 200 輪的 SDE 狀態上,KL/(κ·MSE) 在每個 grid 點(各 16 個樣本)都等於 1,誤差在 ±2.1e-6 以內〔ddpo_vs_nft_b3_summary.json <code>kl_over_kappa_mse</code>〕。這是代數恆等式加上程式實作的雙重確認。</li>
+<li><strong>同輸入下的實際梯度比重</strong>(DDPO s43 第 200 輪,bank,4 個 prompt 的中位數)〔ddpo_vs_nft_b3_summary.json〕:</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>t</th>
+<th>β|g_KL|/|g_pol|(SDE 狀態)</th>
+<th>c|g_MSE,fwd|/|g_pol|(forward-noised 狀態)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>.92</td>
+<td>.0024</td>
+<td>.0025</td>
+</tr>
+<tr>
+<td>.66</td>
+<td>.0061</td>
+<td>.00078</td>
+</tr>
+<tr>
+<td>.38</td>
+<td>.0097</td>
+<td>.00046</td>
+</tr>
+<tr>
+<td>.14</td>
+<td>.056</td>
+<td>.00073</td>
+</tr>
+</tbody>
+</table>
+<p>在 t = .92 兩者相當;t 越小,KL 加權的比重越大，與 βκ_j/c 的走勢一致。但兩欄是在不同狀態上算的，所以比值不完全等於係數比。</p>
+<p><img alt="KL vs MSE 約束" src="assets/b3_ddpo/fig_b3_kl_vs_mse_constraint.png" /></p>
+<blockquote>
+<p>圖 14-1:左圖是精確換算的 κ_j(藍)與 βκ_j(橙),紅色虛線是 NFT 正式 c = 1e-4。只有 t = .92 時 DDPO 的等效係數接近 NFT,小 t 時大約兩個數量級。右圖是 off-policy bank 上實際的加權梯度比重:同一種量測下，實線(DDPO checkpoint)大致高於點線(NFT checkpoint)。限制:只有 4 個 grid 點、4 個 prompt,而且是 off-policy 輸入。</p>
+</blockquote>
+<h3>研究意義:DDPO 與 NFT 的正則化是否等價?</h3>
+<ul>
+<li><strong>形式上屬於同一族(CONFIRMED,代數加數值)</strong>:兩者都懲罰 $\|v_\theta-v_{\rm ref}\|^2$。DDPO β = .04 等同於一個逐 timestep 係數 $c_j=\beta\kappa_j$ 的 velocity MSE。所以「KL 比 MSE 更有原則」這類說法，在這個設定下沒有實質差別;差別在權重與作用的狀態。</li>
+<li><strong>實際上不等價(DESCRIPTIVE)</strong>,原因有四:<ol>
+<li><strong>權重不同</strong>:DDPO 的等效係數集中在小 t,且平均約為 NFT 的 44 倍;NFT 對所有 t 一律用 c。</li>
+<li><strong>狀態分布不同</strong>:DDPO 在 SDE 軌跡狀態 x_j 上計算,NFT 在 policy 自己 clean sample 的 forward-noised 狀態上計算〔PHASE2_DDPO_B3_PREREG.md §2〕。</li>
+<li><strong>梯度大小還取決於當時的 drift</strong>:DDPO 在固定 bank 上的 velocity MSE 只有 NFT 弱 reference 的約 1/4–1/10(R04 例外)〔NUMERICAL_AUDIT_2026-12-20.md §A′〕。</li>
+<li><strong>步長受 AdamW 正規化、grad clip 與 LR(6e-4 對 1e-4)影響</strong>,係數比不等於更新比〔QA_20.md Q6,引 RM §5.3〕。</li>
+</ol>
+</li>
+<li><strong>對 log 解讀的直接後果</strong>:DDPO 的 <code>reference_deviation</code> 欄位是 KL(= κ·MSE),NFT 的是 MSE。兩者同名，但不是同一個量。報告管線的 <code>drift_last</code> 欄把兩者混在一起，不能跨方法比較〔NUMERICAL_AUDIT_2026-12-20.md §A′、§C〕。</li>
+<li><strong>不能支持</strong>:「把 NFT 的 c 換成 βκ_j 就會和 DDPO 一樣穩定」。這需要 matched regularization 的訓練實驗，目前是草稿、尚未部署〔ROOT_CAUSE_EVIDENCE_MATRIX.md H2〕,狀態 PENDING。</li>
+</ul>
+<p><strong>證據標籤</strong></p>
+<table>
+<thead>
+<tr>
+<th>Config</th>
+<th>seed</th>
+<th>GPU</th>
+<th>checkpoint</th>
+<th>n</th>
+<th>CI</th>
+<th>狀態</th>
+<th>GQ 門檻</th>
+<th>可支持</th>
+<th>不能支持</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>KL_j = κ_j·MSE_j 推導與數值驗證</td>
+<td>42–46(DDPO B3 item)</td>
+<td>診斷 5070 Ti</td>
+<td>r200</td>
+<td>每 grid 點 16 樣本</td>
+<td>不適用(恆等式)</td>
+<td>已完成</td>
+<td>不適用</td>
+<td>兩法正則化屬同一族;係數的正確換算方式</td>
+<td>兩法在訓練上等價;換算後的穩定性</td>
+</tr>
+</tbody>
+</table>
+<p>證據等級:代數關係 <strong>CONFIRMED</strong>;跨方法的實際強度比較 <strong>DESCRIPTIVE</strong>;「調成相同權重就等價」是 <strong>HYPOTHESIS</strong>。</p>
+<hr />
+<h2>15. Matched learning rate</h2>
+<h3>15.1 動機</h3>
+<p>正式 Expr4 的兩個方法使用不同的 LR：DDPO 是 6e-4，NFT 是 1e-4，相差 6 倍〔PHASE2_W25O_PREREG §既有矩陣〕。所以「NFT 退化、DDPO 接近 Base」這個主結果，同時混入了「演算法不同」和「LR 不同」兩個因素。第 11 章又顯示 NFT 的退化高度依賴 LR。因此必須補上 matched LR 的缺格。</p>
+<p>要注意的是：相同的名目 LR 不等於公平比較。兩種演算法的 loss 尺度、梯度範數與 AdamW 有效步長都不同。本波只回答「matched nominal LR」這一種公平性定義〔PHASE2_W25O_PREREG〕。</p>
+<h3>15.2 方法與控制變因（wave 25o，預註冊在任何結果產生前凍結）</h3>
+<p><strong>固定設定：</strong> RTX 5090、s42、200 輪、G4、每 clip 4 個 timestep、LoRA r8/α8、CFG 1、50 步，M3 凍結。</p>
+<p><strong>新增的四格：</strong></p>
+<table>
+<thead>
+<tr>
+<th>優先</th>
+<th>ID</th>
+<th>設定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td><code>P2_LR_hi_smoke</code></td>
+<td>NFT LR 6e-4 的 weak／strong 各跑 3 輪真實訓練，含 resume，不評估；失敗則下面兩個 6e-4 NFT 臂不執行</td>
+</tr>
+<tr>
+<td>1</td>
+<td><code>P2_LR_ddpo_lr1e4_s42</code></td>
+<td>DDPO β=.04，LR 1e-4</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>P2_LR_nft_lr6e4_weak_s42</code></td>
+<td>NFT c=1e-4，LR 6e-4</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>P2_LR_nft_lr6e4_strong_s42</code></td>
+<td>NFT c=1，LR 6e-4</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>P2_LR_ddpo_lr4e5_s42</code></td>
+<td>DDPO β=.04，LR 4e-5</td>
+</tr>
+</tbody>
+</table>
+<p>〔PHASE2_W25O_PREREG §本波項目〕</p>
+<ul>
+<li><strong>數值 guard：</strong> 沿用 trainer 既有的 guard，不新增也不放寬。觸發 guard 的臂記為 FAIL 或劣化，不重跑、不改設定。</li>
+<li><strong>預先寫定的分析：</strong><ul>
+<li>每格對同卡 Base 的配對 bootstrap 與 GQ；</li>
+<li>LR 對 M3、CLAP、FAD、drift、grad norm 的描述性曲線；</li>
+<li>在 LR 1e-4 與 4e-5 上比較 DDPO 與 NFT weak／strong。</li>
+</ul>
+</li>
+<li><strong>6e-4 的跨方法比較只能是描述性的。</strong> 預註冊寫明 5090 上沒有同 seed、同設定的 DDPO s42 200 輪，列出兩個參照：<ul>
+<li>正式 Expr4 DDPO u200（s42，在 5070 Ti 上訓練，在 5090 上生成）；</li>
+<li><code>T01</code>／<code>T02</code>（5090，但 seed 為 s43／s44）〔PHASE2_W25O_PREREG §審查後補充 1〕。</li>
+<li>報告管線實際使用的兩個參照是 R04（5090 s42 重跑）與正式 Expr4 DDPO u200〔tables/matched_lr_cross_method〕。</li>
+</ul>
+</li>
+</ul>
+<h3>15.3 已有的格與缺格（5090，s42，對同卡 Base）</h3>
+<table>
+<thead>
+<tr>
+<th>方法／正則化</th>
+<th>4e-5</th>
+<th>1e-4</th>
+<th>3e-4</th>
+<th>6e-4</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DDPO β=.04</td>
+<td><strong>PENDING（25o）</strong></td>
+<td><strong>PENDING（25o）</strong></td>
+<td>已有：ΔFAD −.142 [−.359,+.079]、ΔM3 +.013 [−.017,+.043]，GQ FAIL</td>
+<td>已有：R04 ΔFAD −.461 [−.952,+.040]、ΔM3 −.177，GQ FAIL；s43／s44 第 200 輪 GQ PASS（ΔM3 +.105／+.019）；s45 GQ FAIL</td>
+</tr>
+<tr>
+<td>NFT c=1e-4（weak）</td>
+<td>已有：s42／s43／s44 ΔFAD +.336／−.216／−.119，GQ FAIL／FAIL／NONINF</td>
+<td>已有：1686 ΔFAD +11.306、rep2 +6.927、rep3 +7.851；s43 +4.572、s44 +2.711，全部 FAIL</td>
+<td>缺，本波不做</td>
+<td><strong>PENDING（25o）</strong></td>
+</tr>
+<tr>
+<td>NFT c=1（strong）</td>
+<td>已有：s42／s43／s44 ΔFAD +.305／−.094／−.136，GQ FAIL／FAIL／NONINF</td>
+<td>已有：s42／s43／s44 ΔFAD +.464／+.288／−.221，GQ FAIL／FAIL／NONINF</td>
+<td>缺，本波不做</td>
+<td><strong>PENDING（25o）</strong></td>
+</tr>
+</tbody>
+</table>
+<p>〔tables/matched_lr〕。舊 runtime 的背景資料（只作參考，不和新格直接比較）：</p>
+<ul>
+<li>DDPO 2e-3（T11）ΔFAD +18.238、ΔM3 −2.747；</li>
+<li>DDPO 6e-3（T12）ΔFAD +12.735、ΔM3 −2.625；</li>
+<li>NFT weak 1e-5（T05）NONINF〔tables/matched_lr〕。</li>
+</ul>
+<p><strong>目前狀態：</strong></p>
+<ul>
+<li>12/20 13:31Z 建置時，四個新格、四個複驗 gate 與 8 個複驗臂都是 <code>NOT_STARTED</code>〔REPORT_ASSETS §Matched LR〕；跨方法比較的 8 個對比全部是 PENDING〔tables/matched_lr_cross_method〕。</li>
+<li>依 12/20 15:37Z 的排程(附錄 B),25o 排在 lane 0 的 AR prop s44 之後,s42 四格最晚 12/21 05:47 完成；複驗 gate 最晚 12/21 11:27,條件式複驗可能在凍結後。</li>
+<li>複驗臂能否趕在 12/21 18:00 資料凍結前完成，目前未定〔PHASE2_W25R_PREREG §6〕。</li>
+<li><strong>本章所有新格的結果：排程中，結果 PENDING。</strong></li>
+</ul>
+<h3>15.4 25r 的機械複驗 gate</h3>
+<p>25o §5 事先寫好了「何時加 s43／s44」的規則。Wave 25r 把它寫成程式常數，由 controller 自動判定，YAML 不能修改。gate 在 25o 任何結果產生前，經獨立審查（ADOPT 6/6）後部署（12/20 11:28Z）〔PHASE2_W25R_PREREG §2〕〔RESEARCH_HANDOFF §4〕。</p>
+<p>設本格為 X、相鄰既有格為 N、同方法同正則化的 LR 1e-4 格為 Q。以下任一條件成立，gate 就判 PASS，並放行 s43／s44；否則判 <code>NOT_QUALIFIED</code>，下游不再啟動：</p>
+<ol>
+<li>|FAD(X) − FAD(N)| &gt; 4.4，即 5090 同設定重跑的 FAD 全距；</li>
+<li>|M̄3(X) − M̄3(N)| &gt; .80；</li>
+<li>Q 適用，且 GQ(X) ≠ GQ(Q)。</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>gate</th>
+<th>相鄰格 N</th>
+<th>同方法 1e-4 格 Q</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DDPO 1e-4</td>
+<td><code>P2_DDPO_lr3e4</code></td>
+<td>本格自己，條件 3 不適用</td>
+</tr>
+<tr>
+<td>DDPO 4e-5</td>
+<td>DDPO 1e-4 格；若它 FAIL，改用 <code>P2_DDPO_lr3e4</code></td>
+<td>DDPO 1e-4 格</td>
+</tr>
+<tr>
+<td>NFT 6e-4 weak</td>
+<td>1686</td>
+<td>1686</td>
+</tr>
+<tr>
+<td>NFT 6e-4 strong</td>
+<td><code>P2_Q4_modern_highstrong_s42</code></td>
+<td>同左</td>
+</tr>
+</tbody>
+</table>
+<p>〔PHASE2_W25R_PREREG §2、§9 A1〕</p>
+<p><strong>解讀限制（審查意見 N4）：</strong> NFT weak 的相鄰格 1686（FAD 18.0）落在重跑全距的上緣。如果 6e-4 weak 是因為條件 1 觸發複驗，報告時只能寫「依事前規則觸發」，不能當作 LR 有效應的證據〔PHASE2_W25R_PREREG §9〕。</p>
+<p><img alt="Matched LR 已有格" src="assets/figures/i_matched_lr.png" /></p>
+<blockquote>
+<p>圖 15.1：橫軸是 LR（對數），實線是 s42（含 95% prompt CI），× 是 s43／s44；目前圖中只有已完成的既有格，25o 的四個新格尚未出現。NFT weak 在 1e-4 明顯退化，DDPO 在 3e-4 與 6e-4 都接近 Base。最右欄的 drift 跨方法不可比：DDPO 的 <code>reference_deviation</code> 是 KL，NFT 的是 velocity MSE，見第 26 章〔NUMERICAL_AUDIT_2026-12-20 A′〕。</p>
+</blockquote>
+<p><strong>證據標籤</strong></p>
+<table>
+<thead>
+<tr>
+<th>Config</th>
+<th>seed</th>
+<th>GPU</th>
+<th>checkpoint</th>
+<th>n</th>
+<th>CI</th>
+<th>狀態</th>
+<th>GQ 門檻</th>
+<th>可支持</th>
+<th>不能支持</th>
+<th>等級</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>25o 新格：DDPO 1e-4／4e-5、NFT 6e-4 weak／strong</td>
+<td>42；複驗 43／44 由 gate 決定</td>
+<td>5090</td>
+<td>r200</td>
+<td>每臂 100 prompts</td>
+<td>—</td>
+<td>PENDING（NOT_STARTED，排程中）</td>
+<td>PENDING</td>
+<td>（尚無結果）</td>
+<td>任何 matched-LR 結論</td>
+<td>PENDING</td>
+</tr>
+<tr>
+<td>既有格（表 15.3）</td>
+<td>42–45</td>
+<td>5090</td>
+<td>r200</td>
+<td>每臂 100 prompts</td>
+<td>prompt bootstrap</td>
+<td>已完成</td>
+<td>見表</td>
+<td>DDPO 在 3e-4／6e-4 接近 Base，NFT weak 在 1e-4 退化</td>
+<td>同名目 LR 下的方法比較</td>
+<td>DESCRIPTIVE</td>
+</tr>
+</tbody>
+</table>
+<h3>15.5 研究意義</h3>
+<p><strong>目前可支持（只來自既有格）：</strong></p>
+<ul>
+<li>兩種方法對名目 LR 的反應不同：DDPO 在 6e-4 仍接近 Base，NFT weak 在 1e-4 就已退化。</li>
+<li>兩種方法都不是對大 LR 免疫：舊 runtime 的 DDPO 在 2e-3、6e-3 都崩潰（T11／T12）。</li>
+<li>在固定的 Base bank 上，用相同單位（velocity MSE）比較，第 200 輪 NFT weak 是 .013–.032，DDPO 是 .0029–.0034（R04 為 .020），只差約 4–10 倍，不是 log 欄位看起來的上萬倍〔NUMERICAL_AUDIT_2026-12-20 A′〕。</li>
+</ul>
+<p><strong>尚不能支持：</strong></p>
+<ul>
+<li>「NFT 的退化完全由 LR 造成」，或「DDPO 在同 LR 下一樣會退化」。這兩個說法都要等 25o 的結果。</li>
+<li>即使 25o 完成，matched nominal LR 也只是一種公平性定義，不等於 matched 有效步長。</li>
+<li>matched regularization（DDPO velocity-MSE 等變體）已實作但沒有部署，狀態為 HOLD〔RESEARCH_HANDOFF §5〕。</li>
+</ul>
+<hr />
+<h2>16. Fixed-reference c=1、c=3</h2>
+<h3>16.1 動機</h3>
+<p>第 12 章的 B3 顯示，正式 c=1e-4 的 reference 項在梯度上幾乎不存在；第 11 章的 Q4 顯示，把 c 加到 1 就能把品質拉回 Base 附近。接下來的問題是：</p>
+<ol>
+<li><strong>劑量反應：</strong> c 從小到大，品質與 reward 怎麼一起變化？</li>
+<li><strong>c=3 比 c=1 更好嗎？</strong> 還是只是用更多 M3 換一點 FAD？</li>
+<li><strong>長程：</strong> 固定強 reference 在 600 輪時是否仍守得住品質？</li>
+<li><strong>基線角色：</strong> 第 17 章的 Adaptive Reference 以固定 c=1 作為比較基準，所以需要知道 c=1 本身在多 seed、跨卡上的表現。</li>
+</ol>
+<h3>16.2 方法與控制變因</h3>
+<ul>
+<li><strong>共同設定：</strong> NFT、LR 1e-4、G4、每 clip 4 個 timestep、LoRA r8/α8、CFG 1、50 步，只改 <code>nft.reference_coefficient</code>。</li>
+<li><strong>劑量（新版 runtime，5090，s42，200 輪）：</strong> c ∈ {.3, .6, 1, 3}，分別是 <code>P2_REF_dose03/06/3_s42</code> 與 <code>P2_Q4_modern_highstrong_s42</code>。</li>
+<li><strong>c=1 多 seed、跨卡：</strong> s42–s44 在 5090 與 5070 Ti 上各跑一次，200 輪。</li>
+<li><strong>長程：</strong> c=1 與 c=3 的 s42、600 輪，兩張卡各一對（<code>P2_NFT_boundary_c{1,3}_s42_u600</code> 與 WS2 版）。在 5070 Ti 上每臂 9,600 次 backward，約 104 與 108 分鐘〔PHASE2_INCREMENT §4〕。</li>
+<li><strong>c=3 的 seed 範圍：</strong> 目前只有 s42。<strong>c=3 的 s43／s44 沒有執行</strong>，各文件與報告表中都沒有找到。</li>
+<li><strong>舊 runtime 的劑量資料（絕對值，D100，5090 高 LR）：</strong> 見表 16.3 第一部分〔PHASE2_Q4_SELECTION〕。</li>
+</ul>
+<h3>16.3 結果</h3>
+<p><strong>舊 runtime 劑量（絕對值）</strong>〔PHASE2_Q4_SELECTION〕</p>
+<table>
+<thead>
+<tr>
+<th>條件</th>
+<th>c</th>
+<th>CLAP</th>
+<th>FAD</th>
+<th>KL-PaSST</th>
+<th>M3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>X01 Base</td>
+<td>—</td>
+<td>.23229</td>
+<td>6.70410</td>
+<td>1.68186</td>
+<td>−.82818</td>
+</tr>
+<tr>
+<td>T41</td>
+<td>0</td>
+<td>.06928</td>
+<td>18.61349</td>
+<td>2.66833</td>
+<td>（來源未列）</td>
+</tr>
+<tr>
+<td>R03 正式 NFT</td>
+<td>.0001</td>
+<td>.10084</td>
+<td>14.59010</td>
+<td>2.37586</td>
+<td>−1.17158</td>
+</tr>
+<tr>
+<td>T42</td>
+<td>.001</td>
+<td>.10923</td>
+<td>14.51806</td>
+<td>2.39983</td>
+<td>−1.02980</td>
+</tr>
+<tr>
+<td>T07</td>
+<td>.01</td>
+<td>.10272</td>
+<td>14.71378</td>
+<td>2.38757</td>
+<td>−1.07602</td>
+</tr>
+<tr>
+<td>T08</td>
+<td>.1</td>
+<td>.14827</td>
+<td>11.80807</td>
+<td>2.14065</td>
+<td>−.63164</td>
+</tr>
+<tr>
+<td>T09</td>
+<td>1</td>
+<td>.23712</td>
+<td>7.18290</td>
+<td>1.67450</td>
+<td>−.64148</td>
+</tr>
+</tbody>
+</table>
+<p><strong>新版劑量（5090，s42，200 輪，對同卡 Base）</strong>〔tables/master_vs_base〕〔tables/misc_contrasts〕</p>
+<table>
+<thead>
+<tr>
+<th>c</th>
+<th>ΔFAD</th>
+<th>ΔKL-PaSST</th>
+<th>ΔM3</th>
+<th>GQ</th>
+<th>相對 c=1：ΔFAD／ΔM3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>.3</td>
+<td>+1.442 [+.588,+2.105]</td>
+<td>+.053 [−.059,+.174]</td>
+<td>+.528 [+.443,+.619]</td>
+<td>FAIL</td>
+<td>+.978 [+.409,+1.414]／+.332 [+.262,+.407]</td>
+</tr>
+<tr>
+<td>.6</td>
+<td>+.764 [+.135,+1.248]</td>
+<td>−.018 [−.094,+.059]</td>
+<td>+.310 [+.256,+.366]</td>
+<td>FAIL</td>
+<td>+.300 [+.040,+.537]／+.114 [+.082,+.147]</td>
+</tr>
+<tr>
+<td>1</td>
+<td>+.464 [+.042,+.794]</td>
+<td>−.022 [−.092,+.044]</td>
+<td>+.196 [+.156,+.240]</td>
+<td>FAIL</td>
+<td>—</td>
+</tr>
+<tr>
+<td>3</td>
+<td>+.275 [+.095,+.453]</td>
+<td>+.001 [−.041,+.043]</td>
+<td>+.051 [+.029,+.073]</td>
+<td>NONINF</td>
+<td>−.189 [−.466,+.153]／−.145 [−.185,−.109]</td>
+</tr>
+</tbody>
+</table>
+<p><strong>c=1 跨 seed、跨卡（200 輪）</strong>〔tables/master_vs_base〕</p>
+<table>
+<thead>
+<tr>
+<th>seed</th>
+<th>5090 ΔFAD／ΔM3／GQ</th>
+<th>5070 Ti ΔFAD／ΔM3／GQ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>42</td>
+<td>+.464／+.196／FAIL</td>
+<td>+.448／+.202／FAIL</td>
+</tr>
+<tr>
+<td>43</td>
+<td>+.288 [−.248,+.698]／+.297／FAIL</td>
+<td>+.289 [−.199,+.647]／+.294／FAIL</td>
+</tr>
+<tr>
+<td>44</td>
+<td>−.221 [−.589,+.093]／+.139／NONINF</td>
+<td>−.214 [−.582,+.116]／+.154／NONINF</td>
+</tr>
+</tbody>
+</table>
+<p><strong>200 輪 → 600 輪（s42）</strong>〔tables/master_vs_base〕〔tables/cross_gpu〕</p>
+<table>
+<thead>
+<tr>
+<th>臂</th>
+<th>卡</th>
+<th>200 輪 ΔFAD／ΔM3</th>
+<th>600 輪 ΔFAD</th>
+<th>600 輪 ΔM3</th>
+<th>600 輪 GQ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>c=1</td>
+<td>5090</td>
+<td>+.464／+.196</td>
+<td>+.861 [+.353,+1.284]</td>
+<td>+.294 [+.249,+.340]</td>
+<td>FAIL</td>
+</tr>
+<tr>
+<td>c=1</td>
+<td>5070 Ti</td>
+<td>+.448／+.202</td>
+<td>+.799 [+.282,+1.208]</td>
+<td>+.308 [+.258,+.362]</td>
+<td>FAIL</td>
+</tr>
+<tr>
+<td>c=3</td>
+<td>5090</td>
+<td>+.275／+.051</td>
+<td>+.349 [+.115,+.541]</td>
+<td>+.090 [+.062,+.118]</td>
+<td>FAIL（FAD 上界 +.541）</td>
+</tr>
+<tr>
+<td>c=3</td>
+<td>5070 Ti</td>
+<td>未執行</td>
+<td>+.294 [+.035,+.486]</td>
+<td>+.100 [+.072,+.130]</td>
+<td>NONINF</td>
+</tr>
+<tr>
+<td>c=3 − c=1</td>
+<td>5090／5070 Ti</td>
+<td>—</td>
+<td>−.512 [−.836,−.148]／−.505 [−.789,−.157]</td>
+<td>−.204 [−.245,−.163]／−.208 [−.251,−.170]</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p><strong>固定 c=1 作為 Adaptive Reference 的基準</strong>（摘錄自 tables/ar_vs_fixed_c1；完整解讀見第 17 章）</p>
+<table>
+<thead>
+<tr>
+<th>AR 臂（5090）</th>
+<th>ΔFAD vs c=1</th>
+<th>ΔM3 vs c=1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AR-pi s42</td>
+<td>−.437 [−.771,−.007]</td>
+<td>−.165 [−.204,−.127]</td>
+</tr>
+<tr>
+<td>AR-pi s43</td>
+<td>+.568 [+.184,+.933]</td>
+<td>+.181 [+.129,+.238]</td>
+</tr>
+<tr>
+<td>AR-pi s44</td>
+<td>+.385 [−.125,+.824]</td>
+<td>+.335 [+.275,+.398]</td>
+</tr>
+<tr>
+<td>AR-dual／AR-prop s43、s44</td>
+<td>PENDING</td>
+<td>PENDING</td>
+</tr>
+</tbody>
+</table>
+<p><strong>解讀：</strong></p>
+<ol>
+<li><strong>c 描出一條 reward 與品質的取捨曲線。</strong> 在 s42 的新版劑量中，c 由 .3 增加到 3 時：<ul>
+<li>ΔM3 依序為 +.528 → +.310 → +.196 → +.051；</li>
+<li>ΔFAD 依序為 +1.442 → +.764 → +.464 → +.275。</li>
+<li>也就是說，reference 越強，品質越接近 Base，保留的 M3 也越少。</li>
+</ul>
+</li>
+<li><strong>沒有任何 c 通過 GQ。</strong> 最好的 c=3 也只是 NONINF，沒有獨立的品質改善。「不退化」不等於「改善」。</li>
+<li><strong>訓練越長，退化越累積。</strong> c=1 從 200 輪到 600 輪，ΔFAD 由約 +.46 增加到約 +.8 至 +.86，兩張卡一致。c=3 在 600 輪時 FAD 仍高於 Base。</li>
+<li><strong>GQ 判定在邊界附近對卡別敏感。</strong> c=3 600 輪在 5070 Ti 判 NONINF（FAD 上界 +.486），在 5090 判 FAIL（+.541）。但兩卡的 DiD 只有 +.055 [−.046,+.162]〔tables/cross_gpu〕，所以這只是邊界效應，不代表兩張卡的結果不同。</li>
+</ol>
+<p><strong>證據標籤</strong></p>
+<table>
+<thead>
+<tr>
+<th>Config</th>
+<th>seed</th>
+<th>GPU</th>
+<th>checkpoint</th>
+<th>n</th>
+<th>CI</th>
+<th>狀態</th>
+<th>GQ 門檻</th>
+<th>可支持</th>
+<th>不能支持</th>
+<th>等級</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NFT 固定 c=1</td>
+<td>42、43、44</td>
+<td>5090、5070 Ti</td>
+<td>r200；s42 另有 r600</td>
+<td>每臂 100 prompts</td>
+<td>prompt bootstrap</td>
+<td>已完成</td>
+<td>FAIL／FAIL／NONINF（兩卡相同）；600 輪 FAIL</td>
+<td>強 reference 讓品質接近 Base，並保留 +.14 至 +.30 的 M3</td>
+<td>品質改善；長程穩定</td>
+<td>DESCRIPTIVE</td>
+</tr>
+<tr>
+<td>NFT 固定 c=3</td>
+<td>42</td>
+<td>5090（200 輪與 600 輪）、5070 Ti（600 輪）</td>
+<td>r200、r600</td>
+<td>每臂 100 prompts</td>
+<td>prompt bootstrap</td>
+<td>已完成；s43／s44 未執行</td>
+<td>200 輪 NONINF；600 輪 FAIL（5090）／NONINF（5070 Ti）</td>
+<td>c=3 以約 −.2 M3 換到約 −.5 FAD（600 輪，兩卡）</td>
+<td>c=3 優於 c=1；多 seed 結論</td>
+<td>DESCRIPTIVE</td>
+</tr>
+</tbody>
+</table>
+<h3>16.4 研究意義</h3>
+<p><strong>可支持：</strong></p>
+<ul>
+<li>加大固定 reference 係數，能穩定地把 NFT 的品質拉回 Base 附近，而且方向在三個 seed 與兩張卡上都一致。</li>
+<li>代價是 reward 增益同步變小：c 只是在取捨曲線上移動位置，並沒有找到「品質不變、reward 提高」的點。</li>
+<li>600 輪的結果說明，固定強 reference 也只是延緩退化，沒有消除它。這也是第 17 章嘗試讓係數隨 drift 調整的動機之一。</li>
+</ul>
+<p><strong>尚不能支持：</strong></p>
+<ul>
+<li>最佳的 c 值，以及 c=3 是否優於 c=1。c=3 只有 s42。</li>
+<li>「固定 reference 解決了 reward hacking」。</li>
+<li>任何人類偏好層面的結論。盲聽結果目前是 PENDING。</li>
+</ul>
+<hr />
+<h2>17. Adaptive Reference:PI、multiplicative(dual)、proportional</h2>
+<h3>動機</h3>
+<p>前面幾章的證據指向同一個方向〔PHASE2_W25L_PREREG.md 依據〕:</p>
+<ul>
+<li><strong>B3</strong>:正式 c = 1e-4 等同不存在;c = 1 的回復力隨 drift 增大，以 c = 1 訓練的 run 會自我限制(第 12 章)。</li>
+<li><strong>Q4</strong>:固定 c = 1 讓 FAD/KL 回到 Base 附近，M3 +.09–+.30,但沒有任何獨立品質改善。</li>
+<li><strong>T33(對偶，δ = .05、c0 = 1e-4)</strong>:c 到第 187 輪都停在下界，作用太晚。理論分析指出,T33 在 hacking 已經發生後才啟動;第 150 輪頻譜重心已降 45%〔EXPR4_EXTENSION_MATH.md §8.1〕。</li>
+</ul>
+<p><strong>假說</strong>:讓 reference 係數隨 drift 調整——drift 小時放寬，接近目標時加強——可以在品質不劣於 Base 的前提下，取得比固定 c = 1 更高的 M3,甚至帶來獨立品質改善〔PHASE2_W25L_PREREG.md〕。這個想法類似 PPO 的 adaptive KL,novelty 尚未查證，本報告不宣稱是新方法〔REPORT_DRAFT_OUTLINE.md〕。</p>
+<h3>方法與控制變因</h3>
+<p><strong>控制律(只用於 NFT)</strong>〔PHASE2_W25L_PREREG.md 程式〕</p>
+<p>誤差定義為 $e_n=(\bar D_n-\delta)/\delta$,其中 $\bar D$ 是最近 window = 10 輪 <code>reference_deviation</code> 的平均。每輪更新一次，上界 hi = 10。</p>
+<table>
+<thead>
+<tr>
+<th>控制器</th>
+<th>更新式</th>
+<th>參數</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>dual(乘法)</td>
+<td>$c\leftarrow c\cdot\exp(\text{rate}\cdot e_n)$</td>
+<td>c0 = 1、lo = .01、rate = .1</td>
+</tr>
+<tr>
+<td>pi(log 域 PI)</td>
+<td>$\log c\leftarrow\log c+k_i e_n+k_p(e_n-e_{n-1})$,再夾在界限內</td>
+<td>c0 = 1、lo = .01、k_i = .05、k_p = .3</td>
+</tr>
+<tr>
+<td>proportional</td>
+<td>$c=c_0+\text{gain}\cdot\max(0,e_n)$</td>
+<td>c0 = lo = .01、gain = 1(D = 2δ 時 c ≈ 1)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>理論背景</strong>:dual 是 $\max J$ s.t. $\mathbb E[D]\le\delta$ 的 Lagrangian 對 log c 做鏡像上升，平衡點在 $\bar D=\delta$〔EXPR4_EXTENSION_MATH.md §8.1〕。</li>
+<li><strong>穩定性預測</strong>:NFT reference MSE 對 log c 的彈性 γ ≈ 2。η_c = .1 在受控體延遲 ≥ 5 輪時就會不穩定、振盪。PI 的 Monte Carlo 建議值是 K_I ≈ .03、K_P ≈ .3(γ = 1),γ = 2 時減半〔同上〕。25l 採用的 dual rate = .1、pi k_i = .05、k_p = .3 都不低於這些建議值;不過 25l 的 window 是 10,理論分析用的移動平均是 20 輪，兩者不完全可比。</li>
+<li><strong>δ 怎麼選</strong>:<ul>
+<li>取 c = 1 三個 seed 第 100–200 輪 drift 20 輪移動平均的中位數:s42 6.10e-4、s43 6.06e-4、s44 3.97e-4,定 δ_main = 6.06e-4〔PHASE2_W25L_PREREG.md〕。</li>
+<li>控制器比較臂用的是 δ = 1.2e-3(數值上約為 δ_main 的 2 倍)。預註冊沒有寫明這個選擇的理由(未查證)。</li>
+<li>δ 與控制器輸入是同一單位(NFT 的 velocity MSE),所以不受跨方法指標不一致的影響〔NUMERICAL_AUDIT_2026-12-20.md §C〕。</li>
+</ul>
+</li>
+<li><strong>項目</strong>:<ul>
+<li>25l(s42,200 輪,LR 1e-4):5090 上 pi/dual/prop 各一臂;5070 Ti 上兩個 δ 劑量臂(見第 18 章)與同卡固定 c = 1 baseline。</li>
+<li>25n(s43/s44):5090 上三種控制器;5070 Ti 上 pi 跨硬體複驗與同卡固定 c = 1。25n 在 s42 結果出來<strong>之前</strong>就部署，偏離了 25l 的晉級規則;補償措施是參數完全沿用 25l,不依結果調整〔PHASE2_W25N_PREREG.md〕。</li>
+</ul>
+</li>
+<li><strong>比較對象</strong>:同卡 Base、同卡同 seed 的固定 c = 1、同卡同 seed 的正式 NFT。評估在 D100(100 prompt),CI 為 prompt 配對 bootstrap,不含訓練 seed 變異〔master_vs_base.md〕。</li>
+<li><strong>預寫判定(25n)</strong>:<ul>
+<li>「改善 NFT」:3 個 seed 中 ≥ 2 個通過 GQ(s42 必須計入),且三個 seed 的 M3 平均高於固定 c = 1。</li>
+<li>「非劣且 M3 較高」:三個 seed 都非劣，且 M3 平均高出固定 c = 1 至少 .10。</li>
+<li>dual 與 prop 只做描述性比較〔PHASE2_W25N_PREREG.md〕。</li>
+</ul>
+</li>
+</ul>
+<h3>結果</h3>
+<p><strong>對同卡 Base(Δ,95% CI)與對固定 c = 1(同卡、同 seed)</strong>〔master_vs_base.md〕〔ar_vs_fixed_c1.md〕〔ar_controller_summary.md〕</p>
+<table>
+<thead>
+<tr>
+<th>臂</th>
+<th>卡</th>
+<th>seed</th>
+<th>ΔFAD vs Base</th>
+<th>ΔKL vs Base</th>
+<th>ΔM3 vs Base</th>
+<th>GQ</th>
+<th>ΔFAD vs c=1</th>
+<th>ΔM3 vs c=1</th>
+<th>c max/min(r100–200)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AR-pi</td>
+<td>5090</td>
+<td>42</td>
+<td>+.028 [−.099,+.156]</td>
+<td>−.004 [−.053,+.039]</td>
+<td>+.032 [+.014,+.050]</td>
+<td>NONINF</td>
+<td>−.437 [−.771,−.007]</td>
+<td>−.165 [−.204,−.127]</td>
+<td>329</td>
+</tr>
+<tr>
+<td>AR-pi</td>
+<td>5090</td>
+<td>43</td>
+<td>+.855 [+.044,+1.514]</td>
+<td>+.032 [−.064,+.131]</td>
+<td>+.478 [+.397,+.564]</td>
+<td>FAIL</td>
+<td>+.568 [+.184,+.933]</td>
+<td>+.181 [+.129,+.238]</td>
+<td>2.13</td>
+</tr>
+<tr>
+<td>AR-pi</td>
+<td>5090</td>
+<td>44</td>
+<td>+.164 [−.440,+.673]</td>
+<td>−.025 [−.148,+.096]</td>
+<td>+.474 [+.398,+.553]</td>
+<td>FAIL</td>
+<td>+.385 [−.125,+.824]</td>
+<td>+.335 [+.275,+.398]</td>
+<td>31.5</td>
+</tr>
+<tr>
+<td>AR-dual</td>
+<td>5090</td>
+<td>42</td>
+<td>+.063 [−.030,+.152]</td>
+<td>−.009 [−.036,+.013]</td>
+<td>+.009 [−.002,+.020]</td>
+<td>NONINF</td>
+<td>−.401 [−.710,−.013]</td>
+<td>−.187 [−.231,−.146]</td>
+<td>1e3</td>
+</tr>
+<tr>
+<td>AR-dual</td>
+<td>5090</td>
+<td>43</td>
+<td>−.091 [−.393,+.146]</td>
+<td>+.005 [−.049,+.065]</td>
+<td>+.102 [+.067,+.141]</td>
+<td>FAIL(KL 上界 .065)</td>
+<td>−.378 [−.691,+.026]</td>
+<td>−.195 [−.242,−.149]</td>
+<td>805</td>
+</tr>
+<tr>
+<td>AR-dual</td>
+<td>5090</td>
+<td>44</td>
+<td>−.260 [−.452,−.078]</td>
+<td>+.011 [−.030,+.054]</td>
+<td>+.028 [−.004,+.065]</td>
+<td>FAIL(KL 上界 .054)</td>
+<td>−.039 [−.272,+.248]</td>
+<td>−.111 [−.155,−.064]</td>
+<td>782</td>
+</tr>
+<tr>
+<td>AR-prop</td>
+<td>5090</td>
+<td>42</td>
+<td>+1.180 [+.424,+1.744]</td>
+<td>−.022 [−.117,+.078]</td>
+<td>+.442 [+.359,+.531]</td>
+<td>FAIL</td>
+<td>+.716 [+.209,+1.066]</td>
+<td>+.246 [+.178,+.313]</td>
+<td>165</td>
+</tr>
+<tr>
+<td>AR-prop</td>
+<td>5090</td>
+<td>43</td>
+<td>+.996 [+.167,+1.660]</td>
+<td>+.042 [−.053,+.143]</td>
+<td>+.500 [+.415,+.592]</td>
+<td>FAIL</td>
+<td>+.709 [+.264,+1.143]</td>
+<td>+.203 [+.146,+.264]</td>
+<td>82.1</td>
+</tr>
+<tr>
+<td>AR-pi</td>
+<td>5070 Ti</td>
+<td>43</td>
+<td>+.877 [+.106,+1.524]</td>
+<td>+.025 [−.063,+.121]</td>
+<td>+.503 [+.421,+.591]</td>
+<td>FAIL</td>
+<td>+.589 [+.134,+1.003]</td>
+<td>+.210 [+.161,+.265]</td>
+<td>4.32</td>
+</tr>
+<tr>
+<td>AR-pi</td>
+<td>5070 Ti</td>
+<td>44</td>
+<td>+.149 [−.498,+.676]</td>
+<td>−.061 [−.170,+.050]</td>
+<td>+.371 [+.302,+.442]</td>
+<td>FAIL</td>
+<td>+.363 [−.172,+.768]</td>
+<td>+.217 [+.164,+.274]</td>
+<td>32.2</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>12/20 23:37 更新</strong>:AR-dual s43/s44 與 AR-prop s43 已完成(報告管線 15:21Z 建置);AR-prop s44 執行中，結果 PENDING〔REPORT_ASSETS.md〕。</li>
+<li><strong>dual 與 prop 落在取捨曲線的兩端(DESCRIPTIVE)</strong>:<ul>
+<li>相對固定 c = 1,dual 在三個 seed 的 M3 都比較低(−.11 至 −.20,CI 都不含 0),FAD 只在 s42 顯著較好(s43 −.378,CI 剛好含 0;s44 約 0)。</li>
+<li>prop 在兩個已完成的 seed 都是 M3 較高(+.20–.25)、FAD 較差(+.71–.72,CI 不含 0)。</li>
+<li>dual s44 相對 Base 的 FAD 有改善(上界 −.078),但 KL 上界 .054 超過 .05,依規則記 FAIL;門檻不放寬。</li>
+<li>描述上，已完成的 seed 中 dual 落在低 M3 端,prop 落在高 M3、高 FAD 端；兩者的起始 c 不同(dual c0 = 1,prop c0 = .01),所以這個差異不能只歸因於控制律(DESCRIPTIVE,依 25n 只做描述性比較)。目前沒有任何控制器同時拿到 M3 與品質。</li>
+</ul>
+</li>
+<li><strong>對正式 NFT</strong>:所有 AR 臂都遠好於同 seed 的正式 NFT,例如 AR-pi s42 ΔFAD −11.278 [−13.573,−8.556]、ΔCLAP +.1518;s43 −3.717、s44 −2.547〔ar_vs_formal.md〕。但固定 c = 1 也做得到這一點，所以這不是 AR 特有的好處。</li>
+<li><strong>跨硬體</strong>:AR-pi s43 的 DiD 為 FAD −.022 [−.193,+.144],s44 為 FAD +.014 [−.194,+.234],FAD 方向在兩張卡上一致。s44 的 M3 DiD +.103 [+.072,+.135] 的 CI 不含 0〔REPORT_ASSETS.md Cross-GPU〕。</li>
+<li><strong>對照預註冊規則</strong>(以下由本章依表中數字判讀，未找到正式的 25n 判定紀錄，未查證):<ul>
+<li>pi 的 GQ 在 3 個 seed 中通過 0 個(s42 NONINF,s43、s44 FAIL),判定 1 不成立。</li>
+<li>s43 的 FAD 上界 +1.514 超出非劣界，所以判定 2 也不成立。</li>
+<li>25l 的單 seed 篩選中,s42 沒有任何臂符合晉級條件〔ROOT_CAUSE_EVIDENCE_MATRIX.md §4〕。</li>
+</ul>
+</li>
+<li><strong>兩種不同的行為模式</strong>:<ul>
+<li>s42 的 pi 與 dual 最後幾乎回到 Base:ΔM3 只有 +.03/+.01,頻譜傾斜差 −0.1/+0.0 dB〔REPORT_ASSETS.md Spectra〕,比固定 c = 1 少約 .17–.19 M3。</li>
+<li>s43/s44 的 pi 則是用 FAD 換 M3:相對固定 c = 1,M3 +.18–.34,FAD +.36–.59。這和把固定 c 調小時的取捨同方向(c = .3 − c = 1:ΔFAD +.978、ΔM3 +.332〔misc_contrasts.md〕)。</li>
+</ul>
+</li>
+</ul>
+<p><img alt="自適應 reference 控制器軌跡" src="assets/figures/b_ar_controller.png" /></p>
+<blockquote>
+<p>圖 17-1:上排是實際使用的 c(log),下排是 10 輪平均 drift D̄ 與目標 δ(虛線)。左欄是 5090 的三種控制器(δ = 1.2e-3),右欄是 5070 Ti 的 pi 劑量臂與跨卡 s43/s44。從 c0 = 1 出發的臂，c 都先往下降，其中數臂降到 .01–.04。多數臂在第 75–150 輪之間 drift 越過 δ 後 c 回升，部分臂撞到上界 10,之後 D̄ 掉回 δ 以下(prop 從下界 .01 出發)。本圖取自 15:21Z 建置，當時 AR-prop s44 仍在執行，曲線不完整;凍結版會換成最新圖。</p>
+</blockquote>
+<p><strong>證據標籤</strong></p>
+<table>
+<thead>
+<tr>
+<th>Config</th>
+<th>seed</th>
+<th>GPU</th>
+<th>checkpoint</th>
+<th>n</th>
+<th>CI</th>
+<th>狀態</th>
+<th>GQ 門檻</th>
+<th>可支持</th>
+<th>不能支持</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AR-pi δ=1.2e-3(25l/25n)</td>
+<td>42/43/44</td>
+<td>5090(+5070 Ti s43/s44)</td>
+<td>r200</td>
+<td>D100,100 prompt</td>
+<td>prompt 配對 bootstrap 95%</td>
+<td>已完成</td>
+<td>s42 NONINF;s43、s44 FAIL</td>
+<td>品質遠好於正式 NFT;對 c=1 的取捨依 seed 而變</td>
+<td>「AR 改善 NFT」;「非劣且 M3 較高」</td>
+</tr>
+<tr>
+<td>AR-dual δ=1.2e-3</td>
+<td>42/43/44</td>
+<td>5090</td>
+<td>r200</td>
+<td>100</td>
+<td>同上</td>
+<td>已完成</td>
+<td>s42 NONINF;s43、s44 FAIL(KL 上界)</td>
+<td>相對 c=1 少拿 M3(3 seeds 方向一致)</td>
+<td>「dual 改善品質」(FAD 相對 c=1 只有 s42 顯著；相對 Base 只有 s44 改善，但 KL 未過)</td>
+</tr>
+<tr>
+<td>AR-prop δ=1.2e-3</td>
+<td>42/43(s44 執行中)</td>
+<td>5090</td>
+<td>r200</td>
+<td>100</td>
+<td>同上</td>
+<td>s42、s43 已完成；s44 PENDING</td>
+<td>FAIL</td>
+<td>相對 c=1 多拿 M3、FAD 較差(2 seeds)</td>
+<td>第三個 seed 的方向</td>
+</tr>
+</tbody>
+</table>
+<p>證據等級:<strong>DESCRIPTIVE</strong>(pi、dual 各 3 個 seed,prop 2 個;dual/prop 依 25n 只做描述性比較;CI 不含訓練 seed 變異)。</p>
+<h3>研究意義</h3>
+<ul>
+<li><strong>可支持</strong>:adaptive reference 能避免正式 NFT 的崩壞，品質留在 Base 附近，但固定 c = 1 也能做到。相對固定 c = 1,它沒有穩定的好處:s42 的控制器把 policy 拉回 Base、犧牲 M3;s43/s44 則用 FAD 換 M3。兩者都像是在同一條 M3–FAD 取捨曲線上移動，而不是跳到更好的曲線上(HYPOTHESIS)。</li>
+<li><strong>不能支持</strong>:<ul>
+<li>「自適應 reference 改善 NFT」或「有獨立品質提升」:目前 0 個 GQ PASS。</li>
+<li>三種控制器的優劣排序：三者在 M3–FAD 取捨上位置不同，但沒有一個通過 GQ,也沒有預註冊的排序檢定。</li>
+<li>400 輪或更長訓練下的行為:依 25n §6 不晉級。</li>
+</ul>
+</li>
+<li>交接檔把 V2 方向(rate limit、hysteresis、min c、EMA drift 等)列為未實作的後續工作〔RESEARCH_HANDOFF_LATEST.md〕。</li>
+</ul>
+<hr />
+<h2>18. Adaptive Reference drift-target dose 與 controller oscillation</h2>
+<h3>動機</h3>
+<p>δ 是 adaptive reference 唯一的「劑量」旋鈕。25l 預註冊了 δ 劑量臂，用來看目標高低是否改變結果，並要求一律報告控制器是否振盪，以第 100–200 輪 c 的最大/最小比衡量〔PHASE2_W25L_PREREG.md 判定 4〕。</p>
+<h3>方法與控制變因</h3>
+<ul>
+<li><strong>劑量</strong>:三個 δ = 6.06e-4 / 1.2e-3 / 2.4e-3,相對控制器主臂的 1.2e-3 是 0.5× / 1× / 2×。其中 6.06e-4 就是 δ_main,取自 c = 1 run 的 drift 中位數〔PHASE2_W25L_PREREG.md〕。</li>
+<li><strong>固定</strong>:s42、200 輪、LR 1e-4、pi 控制器，參數同第 17 章(c0 = 1、lo = .01、hi = 10、k_i = .05、k_p = .3、window 10)。</li>
+<li><strong>卡別(重要限制)</strong>:0.5× 與 2× 在 RTX 5070 Ti 上跑，與同卡固定 c = 1(<code>P2_WS2_strong_s42_u200</code>)比較;1× 只有 5090 的 <code>P2_AR_pi_d12_s42</code>。所以 1× 與另外兩點不同卡，只能各自和同卡 Base 比，不能直接相減。</li>
+</ul>
+<h3>結果</h3>
+<table>
+<thead>
+<tr>
+<th>δ</th>
+<th>倍數</th>
+<th>卡</th>
+<th>c_final</th>
+<th>c 範圍 r100–200</th>
+<th>max/min</th>
+<th>D̄ 中位數 r100–200</th>
+<th>D̄/δ</th>
+<th>ΔFAD vs Base</th>
+<th>ΔKL vs Base</th>
+<th>ΔM3 vs Base</th>
+<th>GQ</th>
+<th>ΔFAD vs c=1</th>
+<th>ΔM3 vs c=1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>6.06e-4</td>
+<td>0.5×</td>
+<td>5070 Ti</td>
+<td>.732</td>
+<td>.126–1.81</td>
+<td>14.4</td>
+<td>6.99e-4</td>
+<td>1.15</td>
+<td>+.167 [−.190,+.512]</td>
+<td>−.027 [−.099,+.039]</td>
+<td>+.155 [+.117,+.197]</td>
+<td>FAIL</td>
+<td>−.281 [−.461,−.082]</td>
+<td>−.047 [−.068,−.028]</td>
+</tr>
+<tr>
+<td>1.2e-3</td>
+<td>1×</td>
+<td>5090</td>
+<td>.641</td>
+<td>.0304–10</td>
+<td>329</td>
+<td>1.79e-3</td>
+<td>1.49</td>
+<td>+.028 [−.099,+.156]</td>
+<td>−.004 [−.053,+.039]</td>
+<td>+.032 [+.014,+.050]</td>
+<td>NONINF</td>
+<td>−.437 [−.771,−.007]</td>
+<td>−.165 [−.204,−.127]</td>
+</tr>
+<tr>
+<td>2.4e-3</td>
+<td>2×</td>
+<td>5070 Ti</td>
+<td>1.85</td>
+<td>.01–10</td>
+<td>1e3</td>
+<td>2.3e-3</td>
+<td>.959</td>
+<td>−.027 [−.281,+.244]</td>
+<td>−.002 [−.071,+.052]</td>
+<td>+.045 [+.013,+.077]</td>
+<td>FAIL</td>
+<td>−.476 [−.832,+.024]</td>
+<td>−.157 [−.209,−.108]</td>
+</tr>
+</tbody>
+</table>
+<p>〔ar_controller_summary.md〕〔master_vs_base.md〕〔ar_vs_fixed_c1.md〕</p>
+<ul>
+<li><strong>兩個 near miss 仍是 FAIL</strong>:0.5× 的 FAD 上界 +.512 &gt; +.50;2× 的 KL 上界 +.052 &gt; +.05。依 GQ 規則照記 FAIL〔master_vs_base.md〕。</li>
+<li><strong>M3 的劑量反應不單調，振盪幅度則隨 δ 增大</strong>:max/min 依序為 14.4、329、1e3(1× 與另兩點不同卡)。目標最寬鬆的 2× 振盪最大(c 碰到上下界 .01 與 10),M3 只剩 +.045;1× 為 +.032;目標最緊的 0.5× 振盪最小,M3 最高(+.155)。頻譜方面,0.5× 對 Base 的傾斜差為 −1.5 dB,2× 為 +0.4 dB,1× 為 +0.1 dB〔REPORT_ASSETS.md Spectra〕。</li>
+<li><strong>「平均上追到目標」不等於「控制良好」</strong>:三個劑量的 D̄/δ 中位數都在 .96–1.49,看起來有追到目標，但同期 c 的變動幅度達 1–3 個數量級。其他臂的 max/min 也從 2.13(pi s43,5090)到 1e3(dual s42)不等〔ar_controller_summary.md〕。</li>
+<li><strong>振盪的軌跡</strong>(圖 17-1、交接檔描述)。交接檔的摘要是「pi/dual 震盪(c 先降到 .01–.04 再回彈)」〔RESEARCH_HANDOFF_LATEST.md〕。軌跡分成三段:<ol>
+<li>前段(約前 50–80 輪)D̄ 約 2e-4–4e-4,低於三個 δ,所以 c 一律從 1 往下降。</li>
+<li>約第 100–150 輪 drift 加速，越過 δ 後 c 由積分項推回，部分臂衝到上界 10。</li>
+<li>drift 被壓回 δ 以下後,c 再度下降。</li>
+</ol>
+</li>
+<li>drift 在中段加速，和理論上的 LoRA 雙線性加速相符。正式 NFT 的 D̄ 在第 100 → 200 輪從 6.5e-4 加速到 .31〔EXPR4_EXTENSION_MATH.md §2.2〕。</li>
+</ul>
+<p><strong>數值上的附註(必讀)</strong>〔NUMERICAL_AUDIT_2026-12-20.md §A1、§A4、§C、§E〕〔PHASE2_W25L_PREREG.md〕</p>
+<ul>
+<li><strong>目標離底噪很近</strong>:bf16 底噪約 1.5e-4(W25L)至 1.7e-4〔EXPR4_EXTENSION_MATH.md §0.2〕,δ_main = 6.06e-4 只比底噪高約 4 倍。前段 D̄(約 2e-4)只略高於底噪，所以 c 的早期下降很大一部分是在回應數值底噪，而不是真實的 drift 不足(推論)。</li>
+<li><strong><code>reference_deviation</code> 是 on-policy 的單輪量</strong>:每輪只用 1 個 prompt、4 個 clip、16 個隨機 timestep,逐輪 log-sd 為 .30–.81,尾部很重。控制器會對單輪尖峰反應;例如弱 reference s43 在第 191 輪出現過 .66 的尖峰。</li>
+<li><strong>稽核結論</strong>:δ 的選擇本身不受跨方法指標不一致影響(單位相同),但上述兩點列為限制。統一 drift 指標(<code>P2_NUMA_refdev_unified</code>)排在 25s,結果 <strong>PENDING</strong>〔PHASE2_W25S_NUMERICS_PREREG.md §3〕。</li>
+</ul>
+<p><strong>證據標籤</strong></p>
+<table>
+<thead>
+<tr>
+<th>Config</th>
+<th>seed</th>
+<th>GPU</th>
+<th>checkpoint</th>
+<th>n</th>
+<th>CI</th>
+<th>狀態</th>
+<th>GQ 門檻</th>
+<th>可支持</th>
+<th>不能支持</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AR-pi δ ∈ {6.06e-4, 1.2e-3, 2.4e-3}</td>
+<td>42</td>
+<td>5070 Ti(0.5×、2×);5090(1×)</td>
+<td>r200</td>
+<td>D100,100 prompt</td>
+<td>prompt 配對 bootstrap 95%</td>
+<td>已完成</td>
+<td>0.5× FAIL、1× NONINF、2× FAIL</td>
+<td>單 seed 下劑量反應不單調;控制器在三個劑量都振盪</td>
+<td>最佳 δ;跨卡的劑量曲線;振盪的因果機制</td>
+</tr>
+</tbody>
+</table>
+<p>證據等級:劑量結果 <strong>DESCRIPTIVE</strong>(單一 seed,1× 與另外兩點不同卡);振盪成因 <strong>HYPOTHESIS</strong>,候選包括增益偏高(對照 EXPR4_EXTENSION_MATH.md §8.1 的穩定界限)、目標接近底噪、單輪指標雜訊，以及 drift 的非線性加速，目前未分離。</p>
+<h3>研究意義</h3>
+<ul>
+<li><strong>可支持(DESCRIPTIVE)</strong>:在 s42 上，三個劑量都沒有通過 GQ。較寬鬆的目標(1×、2×)啟動較晚、反彈較大，最後都回到 Base 附近(ΔM3 +.03/+.05);最緊的 0.5× 振盪最小，保留最多 M3(+.155)。因此「放寬目標換更多 M3」在這組控制參數下並不成立。D̄/δ ≈ 1 的平均追蹤，掩蓋了 c 的劇烈振盪。</li>
+<li><strong>不能支持</strong>:<ul>
+<li>哪個 δ 最好。</li>
+<li>劑量趨勢可推廣到其他 seed。</li>
+<li>振盪是控制律本身的缺陷，而非指標雜訊或底噪造成。</li>
+<li>修改參數後的結果:依 25l 規則，修改控制器參數必須另立預註冊〔PHASE2_W25L_PREREG.md 判定 5〕。</li>
+</ul>
+</li>
+<li><strong>對後續設計的啟示(HYPOTHESIS)</strong>:若要繼續這個方向,drift 指標需要先降噪，例如固定 bank、較長 window 或 EMA,目標也要明顯高於 bf16 底噪，並加上 rate limit 或 hysteresis。這些對應交接檔列出的 V2 待辦，目前都未實作〔RESEARCH_HANDOFF_LATEST.md〕。</li>
+</ul>
+<h2>19. Timestep stratification</h2>
+<h3>19.1 動機</h3>
+<p>NFT 每個 clip 會從 50 步的 grid 中隨機抽 4 個 timestep 計算 loss。如果某一輪剛好集中抽到少數 timestep 區段，梯度的變異就會變大，可能推動退化。</p>
+<p>Wave 25i 要檢驗：<strong>用分層抽樣降低 timestep 抽樣變異，能不能減輕正式 NFT 的退化？</strong>〔PHASE2_W25I_PREREG §5070 Ti 同卡 s42 小矩陣〕</p>
+<p>這個方向也和組員分支、Rubric 論文設定中的 timestep 處理有關。另外，「每 clip 用 39 個 timestep 改成 4 個」的 leave-one-out 在第 22 章，狀態為 PENDING〔REPORT_ASSETS §Rubric-approx leave-one-out〕。</p>
+<h3>19.2 方法與控制變因</h3>
+<ul>
+<li><strong>分層臂 <code>P2_WS2_TS_s42_u200</code>：</strong> 每個 clip 仍抽 4 個 timestep，但先把 0–49 分成 4 層，每層抽一個，種子規則不變。</li>
+<li><strong>控制臂 <code>P2_WS2_ctrl_weak_s42_u200</code>：</strong> 正式設定，c_ref 1e-4，和 1686 同訓練指紋。它兼作 1686 在 5070 Ti 上的硬體重跑。</li>
+<li><strong>兩臂的共同條件：</strong> RTX 5070 Ti、s42、200 輪、LR 1e-4、G4、CFG 1；各 3,200 次 backward，各約 40 分鐘，D100 EVD 完整。</li>
+<li><strong>作業：</strong> <code>1718</code> hook 煙霧測試、<code>1719</code> 控制臂、<code>1720</code> 分層臂，全部 PASS〔PHASE2_INCREMENT §6〕。</li>
+<li><strong>附帶效果（審查時發現，報告時必須一併說明）：</strong><ul>
+<li>四層分別含 12、13、12、13 個 timestep，所以每個 timestep 被抽中的機率是 1/12 或 1/13，而不是 4/50。</li>
+<li>因此 TS 是「分層抽樣，加上約 ±4% 的 timestep 權重偏移」，不是純粹的變異縮減〔PHASE2_W25I_PREREG §更正與部署紀錄〕。</li>
+</ul>
+</li>
+<li><strong>驗收方式：</strong> 預註冊時就定為描述性比較，不設正式門檻。</li>
+</ul>
+<h3>19.3 結果</h3>
+<table>
+<thead>
+<tr>
+<th>對比（5070 Ti）</th>
+<th>ΔCLAP</th>
+<th>ΔFAD</th>
+<th>ΔKL-PaSST</th>
+<th>ΔM3</th>
+<th>Δcentroid（Hz）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TS − 控制</td>
+<td>+.0151 [−.0104,+.0399]</td>
+<td>+1.304 [−.450,+3.520]</td>
+<td>+.022 [−.165,+.210]</td>
+<td>+.095 [−.188,+.395]</td>
+<td>+231 [+179,+285]</td>
+</tr>
+<tr>
+<td>TS − R01</td>
+<td>+.0477 [+.0246,+.0720]</td>
+<td>−.696 [−2.306,+1.322]</td>
+<td>−.219 [−.426,−.023]</td>
+<td>+.328 [+.054,+.627]</td>
+<td>+279 [+225,+336]</td>
+</tr>
+<tr>
+<td>控制 − R01（同卡、同指紋重跑）</td>
+<td>+.0326 [+.0189,+.0478]</td>
+<td>−2.000 [−2.881,−1.168]</td>
+<td>−.241 [−.334,−.153]</td>
+<td>+.233 [+.092,+.377]</td>
+<td>+48 [+28,+69]</td>
+</tr>
+<tr>
+<td>TS − 同卡 Base</td>
+<td>−.0940 [−.1264,−.0625]</td>
+<td>+7.930 [+5.579,+10.113]</td>
+<td>+.625 [+.386,+.870]</td>
+<td>+.087 [−.283,+.440]</td>
+<td>−902 [−1079,−746]</td>
+</tr>
+<tr>
+<td>控制 − 同卡 Base</td>
+<td>−.1091 [−.1361,−.0809]</td>
+<td>+6.626 [+4.734,+8.113]</td>
+<td>+.604 [+.394,+.830]</td>
+<td>−.008 [−.317,+.279]</td>
+<td>−1133 [−1320,−958]</td>
+</tr>
+</tbody>
+</table>
+<p>〔tables/misc_contrasts〕〔tables/master_vs_base〕〔PHASE2_INCREMENT §6〕</p>
+<ol>
+<li><strong>分層臂對 Base 仍然嚴重退化</strong>（FAD +7.9、KL +.63），GQ 不通過。</li>
+<li><strong>TS − 控制的 FAD、KL、M3 CI 都跨 0</strong>，FAD 的點估計反而偏差（+1.30）。</li>
+<li><strong>只有 centroid 高 231 Hz</strong>，但仍比 Base 低約 900 Hz，而且這個量級和重跑變異同階〔PHASE2_INCREMENT §6〕。</li>
+<li><strong>換一個控制臂，結論的方向就可能改變。</strong> 以 R01 作對照時，TS 的 KL 與 CLAP 看起來「較好」；以同波的控制臂作對照時，則沒有差異或偏差。而兩個控制臂本身（同指紋重跑）就差了 2.0 FAD。這說明單一 run 的 TS 效果被重跑雜訊淹沒了。</li>
+<li><strong>背景資料：</strong> 舊 runtime 的消融顯示，把訓練 timestep 增加到 16（T43）或 8（T45）都讓品質更差〔PHASE2_W25I_PREREG §依據〕。舊 runtime 與本章不同，且受重跑變異影響，只作背景參考。</li>
+</ol>
+<p><strong>證據標籤</strong></p>
+<table>
+<thead>
+<tr>
+<th>Config</th>
+<th>seed</th>
+<th>GPU</th>
+<th>checkpoint</th>
+<th>n</th>
+<th>CI</th>
+<th>狀態</th>
+<th>GQ 門檻</th>
+<th>可支持</th>
+<th>不能支持</th>
+<th>等級</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NFT 正式設定加分層 timestep（4 層各抽 1 個）</td>
+<td>42</td>
+<td>5070 Ti</td>
+<td>r200</td>
+<td>每臂 100 prompts；每臂 1 個 run</td>
+<td>prompt bootstrap（不含重跑變異，5070 Ti 的 FAD run 間 SD 為 1.03）</td>
+<td>已完成</td>
+<td>FAIL（TS 與控制臂皆是）</td>
+<td>沒有證據顯示分層有益；分層不足以阻止退化</td>
+<td>「timestep 抽樣與退化無關」；小於重跑變異的效果</td>
+<td>DESCRIPTIVE</td>
+</tr>
+</tbody>
+</table>
+<h3>19.4 研究意義</h3>
+<p><strong>可支持：</strong></p>
+<ul>
+<li>在正式 NFT 設定下，單純讓 4 個 timestep 分散到各區段，不能阻止品質退化。</li>
+<li>依預註冊，本項的結論是「無證據顯示分層有益」，此方向不再投入正式軌跡〔PHASE2_INCREMENT §6〕；wave 25k 也明列不重做這個方向〔PHASE2_W25K_PREREG §不做的事〕。</li>
+<li>目前沒有證據顯示 timestep 分層能減輕退化(只有 1 個 seed、1 次 run,檢定力不足)。</li>
+</ul>
+<p><strong>尚不能支持：</strong></p>
+<ul>
+<li>「timestep 抽樣完全無關」。這裡只有 1 個 seed、每臂 1 個 run，而且 TS 帶有約 ±4% 的權重偏移。</li>
+<li>檢定力不足：5070 Ti 的 FAD 重跑 SD 為 1.03，ΔFAD +1.30 在這個雜訊下無法分辨。</li>
+<li>timestep 數量（39 → 4）的效果。這屬於 Rubric LOO，在第 22 章，目前 PENDING。</li>
+</ul>
+<hr />
+<h2>20. Reward correction offline test</h2>
+<h3>20.1 動機</h3>
+<p>NFT 的退化有一致的頻譜特徵〔PHASE2_W25I_PREREG §依據〕：</p>
+<ul>
+<li>Base 在 D100 的 <code>log2(rolloff85+1)</code> 中位數為 11.36，centroid 約 1,755 Hz。</li>
+<li>正式 NFT（u200、R03、1686）的均值為 9.37–9.59，centroid 約 570–620 Hz，約九成的 clip 低於 Base 的第 10 百分位。</li>
+</ul>
+<p>同時，X05 顯示 M3 對頻譜操弄的反應不一致〔PHASE2_W25I_PREREG §依據〕：</p>
+<ul>
+<li>低通的來源交互為 +.304 [.217,.397]；</li>
+<li>對 Base 音訊做 6 kHz 低通時 M3 上升（−.828 → −.697），做 ≤2 kHz 的低通時則大幅下降。</li>
+</ul>
+<p>由此得到一個假說：<strong>M3 只在 Base 的頻譜支持範圍內才有一定可信度，NFT 的更新把輸出推到了 M3 未經驗證的區域。</strong> 如果這個假說成立，在訓練 reward 中懲罰「離開頻譜支持」的行為，應該能擋住這類 hacking。這就是 RC（reward correction）。</p>
+<h3>20.2 方法與控制變因</h3>
+<p><strong>修正後的訓練 reward：</strong></p>
+<p><code>r′(x) = M3(x) − κ · [max(0, τ_lo − φ(x)) + max(0, φ(x) − τ_hi)]</code></p>
+<table>
+<thead>
+<tr>
+<th>參數</th>
+<th>設定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>φ(x)</td>
+<td><code>log2(rolloff85_hz + 1)</code>，使用正式頻譜函數，輸入為 48 kHz rollout 的 mono 平均</td>
+</tr>
+<tr>
+<td>τ_lo、τ_hi</td>
+<td>9.7243、12.7784，即 X01 Base D100 的第 5 與第 95 百分位，約 845 Hz 與 7.0 kHz</td>
+</tr>
+<tr>
+<td>κ</td>
+<td>1.0 M3 單位／octave，單一事先固定值，不調參</td>
+</tr>
+</tbody>
+</table>
+<p>〔PHASE2_W25I_PREREG §RC〕</p>
+<ul>
+<li>在頻帶內，r′ 與 M3 完全相同。修正只用來計算 advantage，所有評估仍用原始 M3。</li>
+<li><strong>離線驗收（不用 GPU）：</strong> 三項全部通過才會送上 RL 訓練。<ul>
+<li><strong>O1 保真：</strong> Base 無扣分比例 ≥ .85；X06 Base 候選池中，各 prompt 內 r′ 與 M3 的 Spearman 平均 ≥ .95。</li>
+<li><strong>O2 偵測退化：</strong> 在正式 NFT u200、R03、1686 上，扣分比例都 ≥ .50；<code>r′(NFT) − r′(Base)</code> 的成對均值都低於 M3 的成對差，且 95% CI 上界 &lt; 0。</li>
+<li><strong>O3 不懲罰保品質的解：</strong> c=1 臂（1694）的扣分比例 ≤ .25。</li>
+</ul>
+</li>
+</ul>
+<h3>20.3 結果（預註冊門檻原樣套用）</h3>
+<table>
+<thead>
+<tr>
+<th>檢查</th>
+<th>結果</th>
+<th>門檻</th>
+<th>判定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>O1 Base 無扣分比例</td>
+<td>.90</td>
+<td>≥ .85</td>
+<td>通過</td>
+</tr>
+<tr>
+<td>O1 X06 Base 池 prompt 內 Spearman 平均（最小值）</td>
+<td>.971（.851）</td>
+<td>≥ .95</td>
+<td>通過</td>
+</tr>
+<tr>
+<td>O2 正式 NFT u200</td>
+<td>扣分比例 .80；ΔM3 +.242 [−.057,+.530] → Δr′ −.189 [−.508,+.116]</td>
+<td>扣分比例 ≥ .50、Δr′ &lt; ΔM3、CI 上界 &lt; 0</td>
+<td><strong>未通過（CI 上界未 &lt; 0）</strong></td>
+</tr>
+<tr>
+<td>O2 R03</td>
+<td>扣分比例 .69；ΔM3 −.343 → Δr′ −.640 [−.990,−.304]</td>
+<td>同上</td>
+<td>通過</td>
+</tr>
+<tr>
+<td>O2 1686</td>
+<td>扣分比例 .62；ΔM3 −.548 → Δr′ −.810 [−1.176,−.449]</td>
+<td>同上</td>
+<td>通過</td>
+</tr>
+<tr>
+<td>O3 c=1（1694）扣分比例</td>
+<td>.13（平均扣分 .041）</td>
+<td>≤ .25</td>
+<td>通過</td>
+</tr>
+</tbody>
+</table>
+<p>〔PHASE2_W25I_PREREG §離線驗收結果〕</p>
+<p><strong>描述性結果（不作門檻）：</strong></p>
+<ul>
+<li>DDPO 正式臂的扣分比例為 .14。</li>
+<li>X06 池的扣分比例：Base .18、DDPO .18、NFT .69。</li>
+<li>68 題複驗集的 4 kHz 低通來源交互（恢復 loudness），在 M3 下為 +.304 [.216,.398]，在 r′ 下為 +.277 [.180,.379]。這符合預先寫下的限制：頻帶內的輕度變暗偏好不會被修正。</li>
+</ul>
+<p><strong>處置：</strong></p>
+<ul>
+<li>RC（κ=1）未通過 O2，依規不進 RL。<code>P2_WS2_RC_s42_u200</code> 與只為 RC 而設的同卡 c=1 臂在該波都沒有部署；控制臂與 TS 臂照常部署（見第 19 章）。</li>
+<li>任何 RC 修訂（例如改 κ）都要另立預註冊，並用未參與本次判定的新樣本重驗，不得就地修改門檻或參數〔PHASE2_W25I_PREREG §離線驗收結果〕。</li>
+<li><strong>時間戳限制：</strong> 原標題的時間誤寫，實際約為 02:10（凍結）與 02:17（離線計算）。檔案系統只保留最後寫入時間，無法獨立證明凍結早於離線計算。保守起見，RC 依門檻不排程，已部署的項目也都不依賴這個 gate〔PHASE2_W25I_PREREG §更正與部署紀錄〕。</li>
+<li>獨立審查：ADOPT。審查確認 φ 與離線的逐 clip 值逐位元一致，O1–O3 可以重現〔同上〕。</li>
+</ul>
+<p><strong>證據標籤</strong></p>
+<table>
+<thead>
+<tr>
+<th>Config</th>
+<th>seed</th>
+<th>GPU</th>
+<th>checkpoint</th>
+<th>n</th>
+<th>CI</th>
+<th>狀態</th>
+<th>GQ 門檻</th>
+<th>可支持</th>
+<th>不能支持</th>
+<th>等級</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RC 頻譜支持修正，κ=1（離線，不訓練）</td>
+<td>被評估臂為 s42</td>
+<td>不用 GPU（使用既有 D100 音檔與分數）</td>
+<td>正式 NFT u200、R03、1686、c=1（1694）的 r200 音檔</td>
+<td>每臂 100 clips；X06 池</td>
+<td>prompt bootstrap</td>
+<td>FAIL（離線 gate O2 未通過，未上 GPU）</td>
+<td>不適用（未訓練）</td>
+<td>κ=1 的 r′ 無法在 95% 水準下讓 u200 的分數低於 Base</td>
+<td>RC 在 RL 中有效或無效；頻譜支持就是退化原因</td>
+<td>gate 判定：CONFIRMED（預註冊門檻）；機制假說：HYPOTHESIS</td>
+</tr>
+</tbody>
+</table>
+<h3>20.4 研究意義</h3>
+<p><strong>可支持：</strong></p>
+<ul>
+<li>簡單的 rolloff 帶外懲罰保真度很好：O1 與 O3 都通過，不懲罰 c=1 這類保品質的解。它也能把 R03、1686 這兩個 M3 已經下降的退化臂扣得更低。</li>
+<li>但對最關鍵的正式 NFT u200（M3 點估計反而上升 +.242），修正後的差距 CI 仍然跨 0。換句話說，κ=1 的修正無法可靠地讓「騙到 M3 的退化音訊」分數低於 Base，而這正是 RC 原本要擋的情況。</li>
+<li>這是一個保留下來的負面結果〔RESEARCH_HANDOFF §3〕。它也提醒我們，reward 的病灶不只在帶外：帶內的變暗偏好（例如 6 kHz 低通）本來就不在修正範圍內。</li>
+</ul>
+<p><strong>尚不能支持：</strong></p>
+<ul>
+<li>RC 在 RL 訓練中的實際效果。它從未被訓練過。</li>
+<li>「頻譜支持就是退化原因」。這仍是 HYPOTHESIS。</li>
+<li>「調整 κ 就會通過」。這需要新的預註冊與新樣本，不能事後調參。</li>
+<li>Reward correction v2、組員分支的 reward guard 都尚未進行。組員分支 SpectralGuard 的合成實驗用到了定義真實品質的隱藏通道，屬於循環論證，不能當證據（合成證據，不是真實模型證據）〔RESEARCH_HANDOFF §5 第 4 點〕。</li>
+</ul>
+<h2>21. Official DiffusionNFT alignment</h2>
+<h3>21.1 動機</h3>
+<p>Expr4 正式 NFT 在 ACE-Step 1.5 Base 上的品質明顯退化。正式 A3 第 200 輪 ΔFAD +5.89 [4.07, 7.18]、ΔKL-PaSST +0.523 [+0.336, +0.712]〔final_report;與第 4 章一致〕;Phase 2 的正式 NFT s42(1686,RTX 5090)ΔFAD +11.306 [+8.624, +13.618]〔REPORT_ASSETS.md「Master table」〕。可是 Rubric 論文用同一個演算法在 ACE-Step v1 上報告了正面結果。所以要先回答兩個問題:</p>
+<ol>
+<li>我們是不是把官方公式移植錯了?</li>
+<li>如果公式沒錯，我們和官方、和 Rubric 論文到底差在哪裡?</li>
+</ol>
+<h3>21.2 方法與控制變因</h3>
+<ul>
+<li><strong>稽核對象</strong>(逐行讀，附行號)〔NFT_OFFICIAL_RUBRIC_AUDIT.md §0〕:<ul>
+<li>官方 NVlabs/DiffusionNFT commit <code>cbb14f84</code> 的 <code>train_nft_sd3.py</code>、<code>config/nft.py</code>、<code>config/base.py</code>、<code>stat_tracking.py</code>、<code>ema.py</code>;</li>
+<li>Rubric 論文(arXiv 2610.03589 v2)的 A.5、A.7、A.10 節;</li>
+<li>本專案的 <code>expr4/algorithms/diffusion_nft.py</code>、<code>temporal_nft/tnft/objective.py</code>、<code>expr4/configs/expr4.yaml</code>、<code>ext/train_variant.py</code>。</li>
+</ul>
+</li>
+<li><strong>性質</strong>:這是程式與文件的稽核，不是 GPU 實驗。之後再用既有 override 部署一個「官方近似(輕量)」臂 <code>P2_OFF_light_s42</code> 做實證〔PHASE2_V1_VS_15_PREREG.md §A〕。</li>
+<li><strong>前提更正</strong>:本機的 TemporalDiffusionNFT 跑的是 <strong>ACE-Step 1.5 SFT</strong>,不是 v1。專案裡原本沒有任何 v1 的 NFT 實作〔NFT_OFFICIAL_RUBRIC_AUDIT.md 結論 3〕(v1 對照見第 24 章)。</li>
+</ul>
+<h3>21.3 結果:逐項對照</h3>
+<p><strong>(a) 核心公式與官方逐行一致</strong>〔NFT_OFFICIAL_RUBRIC_AUDIT.md 結論 1、§3.1、§4〕。以下都相同:</p>
+<ul>
+<li>隱式正負策略 v± 與 NFT β=1;</li>
+<li>reward → 最適機率的映射 r = clamp(0.5 + clip(A, ±5)/10, 0, 1);</li>
+<li>adaptive weighting(fp64、detached、clip 1e-5);</li>
+<li>倍率 <code>A_max/β</code>;</li>
+<li>參考項形式 <code>c·mean(v_θ − v_ref)²</code>,而且 c=1e-4 和官方相同;</li>
+<li>old policy 的 soft update <code>d = min(0.001·step, 0.5)</code>,rollout 從 old policy 取樣;</li>
+<li>grad clip 1.0、loss 取平均、每輪 1 次 optimizer step、全程 CFG 1。</li>
+</ul>
+<p>另一個值得注意的事實：官方的參考項只出現在程式碼裡，<strong>論文正文和 Algorithm 1 都沒有</strong>〔同 §1.1〕。</p>
+<p><strong>(b) 對照表：官方 / Rubric 論文 / Expr4 正式</strong>〔NFT_OFFICIAL_RUBRIC_AUDIT.md §1.2、§2.1、§3.1、§4〕</p>
+<p>分類欄的意思:「✔」一致;「可改」是 Expr4 正式規格不同，但既有 override 就能改;「需程式」是現有 trainer 不支援，要寫新程式;「範圍」是研究範圍本來就不同。</p>
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>官方(SD3.5-M)</th>
+<th>Rubric 論文(ACE-Step v1)</th>
+<th>Expr4 正式(1.5 Base)</th>
+<th>分類</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>目標函式、v±、r 映射、adaptive weight</td>
+<td>同</td>
+<td>同(β=1)</td>
+<td>同</td>
+<td>✔</td>
+</tr>
+<tr>
+<td>old-policy 衰減、rollout 策略</td>
+<td>type 1、old</td>
+<td>同(rollout 策略寫法模糊)</td>
+<td>type 1、old</td>
+<td>✔</td>
+</tr>
+<tr>
+<td>參考係數 c</td>
+<td>1e-4</td>
+<td><strong>1e-3</strong></td>
+<td>1e-4</td>
+<td>✔ 官方 / 可改(Rubric)</td>
+</tr>
+<tr>
+<td>advantage 分母</td>
+<td>1,152 個 reward 的 global std</td>
+<td>batch-wide std(32 首)</td>
+<td><strong>組內 4 首的母體 std</strong></td>
+<td>可改(近似)/ 需程式(精確)</td>
+</tr>
+<tr>
+<td>每次更新的 prompt 數 × G</td>
+<td>48 × 24</td>
+<td>8 × 4</td>
+<td><strong>1 × 4</strong></td>
+<td>需程式(prompt 數)/ 可改(G)</td>
+</tr>
+<tr>
+<td>每步 (樣本 × t) 項數</td>
+<td>10,368</td>
+<td>1,248</td>
+<td><strong>16</strong></td>
+<td>部分可改</td>
+</tr>
+<tr>
+<td>訓練 timestep</td>
+<td>10 步取 9</td>
+<td>40 步取 39</td>
+<td><strong>50 步取 4(8%)</strong></td>
+<td>可改</td>
+</tr>
+<tr>
+<td>時間網格</td>
+<td>SD3 shift 3,70% 在 t&gt;0.5</td>
+<td>未寫(v1 預設 shift 3)</td>
+<td>shift 1,50% 在 t&gt;0.5</td>
+<td>需程式</td>
+</tr>
+<tr>
+<td>LR</td>
+<td>3e-4</td>
+<td>3e-4</td>
+<td><strong>1e-4</strong>(較保守)</td>
+<td>可改</td>
+</tr>
+<tr>
+<td>LoRA r/α、初始化</td>
+<td>32/64、Gaussian</td>
+<td>32/64、Gaussian</td>
+<td>8/8、kaiming_uniform</td>
+<td>需程式</td>
+</tr>
+<tr>
+<td>EMA 評估權重</td>
+<td>有(評估與存檔都用)</td>
+<td>有(細節未寫)</td>
+<td><strong>無</strong></td>
+<td>需程式</td>
+</tr>
+<tr>
+<td>訓練長度</td>
+<td>單一 reward 約 1k step</td>
+<td><strong>125 次更新(事先固定)</strong></td>
+<td>200 輪</td>
+<td>可改</td>
+</tr>
+<tr>
+<td>片段長度</td>
+<td>影像</td>
+<td>30 s</td>
+<td>10 s</td>
+<td>需程式</td>
+</tr>
+<tr>
+<td>精度 / weight decay</td>
+<td>fp16 + scaler / 1e-4</td>
+<td>fp32 / 未寫</td>
+<td>bf16 / 0.01</td>
+<td>需程式(影響評估為低)</td>
+</tr>
+<tr>
+<td>骨幹 / reward / 指標</td>
+<td>SD3.5-M / 影像 RM / GenEval 等</td>
+<td>v1 3.5B / ALM rubric / CLAP、SongEval、Audiobox、聽測(<strong>沒有 FAD、KL</strong>)</td>
+<td>1.5 Base / M3 / M3、CLAP、FAD、KL-PaSST</td>
+<td>範圍</td>
+</tr>
+</tbody>
+</table>
+<p>這裡有一個 G=4 的代數後果:組內母體 std 正規化下 max|A| = √3 ≈ 1.73,所以 r 只會落在 [0.327, 0.673];官方的 |A| 可以到 5〔同 §3.1、附錄 A〕。</p>
+<p><strong>(c) 稽核當時對退化放大因子的排序(假說，信心中–低)</strong>〔同 §5、§7〕:</p>
+<ol>
+<li>每步項數太少，梯度訊雜比低;</li>
+<li>組內 std 正規化;</li>
+<li>訓練長度超過 Rubric 的停止點;</li>
+<li>timestep 子集太小，而且偏重小 t;</li>
+<li>參考項太弱;</li>
+<li>沒有 EMA。</li>
+</ol>
+<p>稽核也判斷 LR 與 LoRA 尺度「每步更保守，不是過衝的原因」。</p>
+<p><strong>(d) 後續證據修正了第 1 點。</strong> 既有 T 系列在輪數相同的條件下，加大 G 或增加 timestep 都沒有避免劣化:T20(G8、200 輪)FAD 15.6;T43(16 個 timestep)19.9;T45(8 個)12.6。所以「梯度雜訊」假說被<strong>部分否證</strong>〔PHASE2_V1_VS_15_PREREG.md「依據」〕。不過勘誤也指出兩點〔同「勘誤與補充」1–2〕:</p>
+<ul>
+<li>同設定重跑的 FAD 就有 13.4–18.0 的範圍，多數 200 輪的數字落在這個範圍裡;</li>
+<li>T22(G2、400 輪)原本歸錯類。</li>
+</ul>
+<p>修正後的結論是:更新次數是主要因素之一，但不是唯一因素;只降低每步雜訊並不足以避免劣化。</p>
+<p><strong>(e) 官方近似(輕量)臂 <code>P2_OFF_light_s42</code></strong>:設定為 G 24、advantage pooled、LR 3e-4、16 個分層 timestep、c_ref 1e-4、100 次更新，跑在 RTX 5090〔PHASE2_V1_VS_15_PREREG.md §A〕。</p>
+<table>
+<thead>
+<tr>
+<th>對比</th>
+<th>ΔCLAP</th>
+<th>ΔFAD</th>
+<th>ΔKL-PaSST</th>
+<th>ΔM3</th>
+<th>GQ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>official-like − 同卡 Base</td>
+<td>−.1120 [−.1420, −.0809]</td>
+<td>+9.454 [+7.286, +10.701]</td>
+<td>+.699 [+.444, +.942]</td>
+<td>+1.434 [+1.294, +1.586]</td>
+<td>FAIL</td>
+</tr>
+<tr>
+<td>official-like − 正式 NFT 1686</td>
+<td>+.0387 [+.0075, +.0706]</td>
+<td>−1.851 [−4.749, +.420]</td>
+<td>−.195 [−.393, −.008]</td>
+<td>+1.982 [+1.595, +2.375]</td>
+<td>—</td>
+</tr>
+<tr>
+<td>official-like − T17(G8、100 輪)</td>
+<td>−.0941 [−.1206, −.0682]</td>
+<td>+7.540 [+6.027, +8.355]</td>
+<td>+.544 [+.353, +.741]</td>
+<td>+.810 [+.640, +1.003]</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>〔master_vs_base.md <code>official_like</code> 列;settings_arms.md〕</p>
+<p>在更新次數相同(100)的 T17 對照下，這個臂的 FAD 反而高 7.5。它和 T17 同時差了 LR、advantage、G、timestep 四項，無法歸因到單一旋鈕。它的 M3 上升、品質下降，型態是 reward hacking,不是第 22 章那種連 reward 都崩掉的 collapse。</p>
+<h3>21.4 研究意義</h3>
+<ul>
+<li><strong>可支持</strong>:<ul>
+<li>品質退化<strong>不是</strong>官方公式移植錯誤造成的(程式事實，CONFIRMED)。</li>
+<li>我們和官方、Rubric 的差異集中在批次統計量與訓練設定。</li>
+<li>在 1.5 + M3 上把四個可改的旋鈕往官方靠攏(輕量版),並沒有消除退化(單一 seed,DESCRIPTIVE)。</li>
+</ul>
+</li>
+<li><strong>不能支持</strong>:<ul>
+<li>(c) 的排序只是假說。</li>
+<li>不能說「照官方設定就會好」,也不能說「沒照官方就是原因」。</li>
+<li>嚴格版的官方 recipe(多 prompt + batch std、r32/α64、EMA)還沒有跑過。</li>
+<li>不能拿我們的 FAD/KL 和 Rubric 論文直接比較，因為論文沒有報告這兩項。</li>
+</ul>
+</li>
+</ul>
+<p><strong>證據標籤</strong></p>
+<table>
+<thead>
+<tr>
+<th>Config</th>
+<th>seed</th>
+<th>GPU</th>
+<th>checkpoint</th>
+<th>n</th>
+<th>CI</th>
+<th>狀態</th>
+<th>GQ 門檻</th>
+<th>可支持</th>
+<th>不能支持</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>程式稽核(官方 <code>cbb14f84</code> / Rubric v2 / expr4)</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>已完成</td>
+<td>不適用</td>
+<td>NFT 公式與官方等價(CONFIRMED)</td>
+<td>退化原因的排序</td>
+</tr>
+<tr>
+<td><code>P2_OFF_light_s42</code>(G24、pooled、LR 3e-4、ts16 分層、c 1e-4、100u)</td>
+<td>42</td>
+<td>RTX 5090</td>
+<td>r100</td>
+<td>D100,100</td>
+<td>prompt-paired 95%</td>
+<td>已完成</td>
+<td>FAIL</td>
+<td>輕量官方近似仍退化(DESCRIPTIVE)</td>
+<td>單一旋鈕的效果;嚴格官方 recipe 的表現</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>22. Rubric-approximate 失敗原因及限制</h2>
+<h3>22.1 動機</h3>
+<p>Rubric 論文在 ACE-Step v1 上用 NFT 得到正面結果，而且訓練預算很短、事先固定在 125 次更新〔NFT_OFFICIAL_RUBRIC_AUDIT.md §2.2〕。我們想知道：如果把既有 override 能改的部分換成 Rubric 的設定，在 ACE-Step 1.5 + M3 上能不能穩定訓練?</p>
+<h3>22.2 方法與控制變因</h3>
+<p><strong>臂:</strong> <code>P2_RUB_approx_ws2_s42</code>(wave 25m)〔PHASE2_V1_VS_15_PREREG.md §A;PHASE2_W25R_RUB_LOO_PREREG.md §1〕</p>
+<ul>
+<li>卡與 seed:RTX 5070 Ti,s42。</li>
+<li>長度:125 次更新,checkpoint 0/50/100/125。</li>
+<li>固定不變:G4、CFG 1、M3 凍結。</li>
+<li>相對正式 NFT 同時改了 4 個旋鈕:<ul>
+<li>advantage group_std → <strong>pooled</strong>;</li>
+<li>LR 1e-4 → <strong>3e-4</strong>;</li>
+<li>c_ref 1e-4 → <strong>1e-3</strong>;</li>
+<li>每個 clip 的 timestep 4 → <strong>39</strong>。</li>
+</ul>
+</li>
+<li>另外更新次數是 125(正式為 200),這也是一項差異〔PHASE2_V1_VS_15_PREREG.md 勘誤 6〕。</li>
+<li>數值 guard 沿用正式設定，只警告、不中止〔同 勘誤 3〕。</li>
+</ul>
+<p><strong>比較基準:</strong> 同卡 Base(5070 Ti 的 <code>P2_WS2_recover_X01b</code>)、D100、prompt-paired bootstrap〔PHASE2_W25R_RUB_LOO_PREREG.md §5 C2〕。</p>
+<p><strong>無法對齊、必須記錄的項目</strong>〔PHASE2_V1_VS_15_PREREG.md §A〕:</p>
+<ul>
+<li>每次更新只用 1 個 prompt(Rubric 是 8 個);</li>
+<li>pooled 的分母缺少 prompt 間變異，所以 |A| 會偏大〔NFT_OFFICIAL_RUBRIC_AUDIT.md §3.1〕;</li>
+<li>LoRA 是 r8/α8,沒有 EMA;</li>
+<li>片段 10 s(Rubric 是 30 s);</li>
+<li>RM 是 M3,不是 rubric RM。</li>
+</ul>
+<h3>22.3 結果:optimization collapse</h3>
+<table>
+<thead>
+<tr>
+<th>臂</th>
+<th>輪數</th>
+<th>ΔM3</th>
+<th>ΔCLAP</th>
+<th>ΔFAD</th>
+<th>ΔKL-PaSST</th>
+<th>Δcentroid (Hz)</th>
+<th>絕對 FAD</th>
+<th>GQ / 分類</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rubric 近似 <code>P2_RUB_approx_ws2_s42</code></td>
+<td>125</td>
+<td><strong>−3.363</strong> [−3.668, −3.031]</td>
+<td>−.2322 [−.2629, −.2020]</td>
+<td><strong>+13.511</strong> [+11.402, +14.855]</td>
+<td>+.850 [+.628, +1.088]</td>
+<td>+262 [+64, +450]</td>
+<td>20.28</td>
+<td>FAIL / <strong>COLLAPSE</strong></td>
+</tr>
+<tr>
+<td>正式 NFT 同卡控制 <code>P2_WS2_ctrl_weak_s42_u200</code></td>
+<td>200</td>
+<td>−.008 [−.317, +.279]</td>
+<td>−.1091 [−.1361, −.0809]</td>
+<td>+6.626 [+4.734, +8.113]</td>
+<td>+.604 [+.394, +.830]</td>
+<td>−1133 [−1320, −958]</td>
+<td>13.39</td>
+<td>FAIL / DEGRADED</td>
+</tr>
+<tr>
+<td>Rubric 近似 − 正式控制</td>
+<td>—</td>
+<td>−3.355 [−3.684, −3.022]</td>
+<td>−.1231 [−.1489, −.0981]</td>
+<td>+6.886 [+5.297, +8.351]</td>
+<td>+.247 [+.094, +.392]</td>
+<td>+1395 [+1280, +1507]</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>〔rubric_loo.md;settings_arms.md〕</p>
+<p><strong>為什麼叫 optimization collapse,而不只是 reward hacking:</strong></p>
+<ul>
+<li>reward hacking 的型態是 M3 上升、獨立品質指標下降。例子是第 21 章的 official-like light:M3 +1.434、FAD +9.454。</li>
+<li>這個臂連優化目標 M3 本身都下降了 3.36。這個幅度遠大於同卡重跑的 M3 差異(約 .2–.3),也遠低於預先寫定的 COLLAPSE 門檻 −1.0〔PHASE2_W25R_RUB_LOO_PREREG.md §3〕。</li>
+<li>換句話說，優化器連自己的目標都沒有守住，品質(FAD、CLAP、KL)也同時崩壞。</li>
+</ul>
+<p><img alt="學習曲線與 reference deviation" src="assets/figures/a_learning_curves.png" /></p>
+<blockquote>
+<p>圖 22.1:右上是訓練 prompt 上的 M3(MA10),右下是 <code>reference_deviation</code>(MA10,對數軸)。Rubric 近似臂(紫線)的訓練 reward 在前 100 輪內急降，之後不再回升;它的 reference_deviation 也升到圖中所有臂的最高(以上為目測，不是表格數值)。限制有兩點：這個欄位是逐輪、單一 prompt 的 on-policy 量;DDPO 的同名欄位其實是 KL,不能和 NFT 曲線直接比較〔NUMERICAL_AUDIT_2026-12-20.md A、A′〕。</p>
+</blockquote>
+<p><strong>為什麼無法歸因:</strong> 4 個旋鈕(加上更新次數)同時改變，而且各自都有合理的機制假說:</p>
+<ul>
+<li>pooled 讓 |A| 偏大;</li>
+<li>LR 3e-4 搭配每次只有 4 首樣本，符合「雜訊主導 + AdamW 隨機遊走」的情境〔RUBRIC_BRANCH_REVIEW_9954a3b.md §5.3〕;</li>
+<li>c_ref 1e-3 仍然是弱約束。</li>
+</ul>
+<p>另有一個外部先驗:在 1.5 SFT(30 s、AIME reward,設定不同)上，第 10 輪的 reference velocity MSE 在 lr 3e-4 時是 .0468,降到 1e-4 後是 .0037〔NFT_OFFICIAL_RUBRIC_AUDIT.md §3.2〕。這只能當先驗，不能當本臂的證據。</p>
+<h3>22.4 Wave 25r leave-one-out(4 臂中 1 臂已完成，其餘 PENDING)</h3>
+<p><strong>問題:</strong> 4 個旋鈕中，哪一個「還原成正式值」就足以讓崩潰消失?條件是同卡、同 seed、同為 125 輪〔PHASE2_W25R_RUB_LOO_PREREG.md §1〕。</p>
+<p><strong>共同設定:</strong> 全部在 lane 1(RTX 5070 Ti)、s42、125 輪、G4、CFG 1、M3 凍結〔同 §2〕。</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>還原的旋鈕</th>
+<th>其餘(與 approx 相同)</th>
+<th>狀態(12/20 15:21Z 建置)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>P2_RUBLOO_lr1e4_s42</code></td>
+<td>LR 3e-4 → 1e-4</td>
+<td>pooled、c_ref 1e-3、39 ts</td>
+<td>已完成：DEGRADED</td>
+</tr>
+<tr>
+<td><code>P2_RUBLOO_groupstd_s42</code></td>
+<td>pooled → group_std</td>
+<td>LR 3e-4、c_ref 1e-3、39 ts</td>
+<td>執行中 → PENDING</td>
+</tr>
+<tr>
+<td><code>P2_RUBLOO_cref1e4_s42</code></td>
+<td>c_ref 1e-3 → 1e-4</td>
+<td>pooled、LR 3e-4、39 ts</td>
+<td>排程中 → PENDING</td>
+</tr>
+<tr>
+<td><code>P2_RUBLOO_ts4_s42</code></td>
+<td>39 → 4 timesteps/clip</td>
+<td>pooled、LR 3e-4、c_ref 1e-3</td>
+<td>排程中 → PENDING</td>
+</tr>
+</tbody>
+</table>
+<p>〔PHASE2_W25R_RUB_LOO_PREREG.md §2;rubric_loo.md〕</p>
+<p><strong>預先凍結的規則</strong>(修訂 A1 在任何 LOO 結果產生前寫下)〔同 §5〕:</p>
+<ul>
+<li><strong>分類</strong>(互斥，依序判定):<ol>
+<li>COLLAPSE:ΔM3 點估計 &lt; −1.0;</li>
+<li>DEGRADED:任一非劣性邊界失敗;</li>
+<li>NONINF:三項邊界都守住，但沒有獨立改善;</li>
+<li>PASS:strict GQ。</li>
+</ol>
+</li>
+<li><strong>歸因規則:</strong> 還原臂不是 COLLAPSE,就記為「該旋鈕在此設定下是崩潰的必要條件之一」。可能有多個旋鈕都符合，也可能一個都沒有，兩種情況都照實記錄。</li>
+<li><strong>比較方式:</strong><ul>
+<li>每臂只用第 125 輪的 EVD,不挑 checkpoint;</li>
+<li>bootstrap 用 <code>default_rng(42)</code>,均值指標 4,000 次、FAD 1,000 次;</li>
+<li>guard 不新增也不放寬，觸發 guard 的臂記為 FAIL,不重跑。</li>
+</ul>
+</li>
+<li><strong>不做的事</strong>〔同 §4〕:<ul>
+<li>不加 seed、不延長輪數;s43 複驗要另立波次(HOLD)。</li>
+<li>不使用嘉元 branch 的 RC、SpectralGuard、PromptContrast。</li>
+</ul>
+</li>
+<li><strong>時程:</strong> 估計合計 8.7 GPU-h〔同 §2〕;lane 1 最晚 12/21 07:55(台灣時間)完成(附錄 B,12/20 15:37Z 排程)。</li>
+</ul>
+<p><strong>第一臂結果(<code>P2_RUBLOO_lr1e4_s42</code>,只把 LR 從 3e-4 降回 1e-4;5070 Ti、s42、第 125 輪)</strong>〔rubric_loo.md,15:21Z 建置〕:</p>
+<table>
+<thead>
+<tr>
+<th>指標</th>
+<th>對同卡 Base</th>
+<th>減去 approx 臂</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ΔM3</td>
+<td>+.345 [−.014, +.673]</td>
+<td>+3.708 [+3.274, +4.122]</td>
+</tr>
+<tr>
+<td>ΔFAD</td>
+<td>+5.133 [+3.287, +7.080]</td>
+<td>−8.378 [−10.289, −5.686]</td>
+</tr>
+<tr>
+<td>ΔCLAP</td>
+<td>−.0577 [−.0870, −.0291]</td>
+<td>+.1745 [+.1410, +.2088]</td>
+</tr>
+<tr>
+<td>ΔKL-PaSST</td>
+<td>+.400 [+.204, +.615]</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>分類:DEGRADED</strong>(不是 COLLAPSE,但非劣性邊界失敗)。依預先凍結的歸因規則，記為「LR 3e-4 是此設定下崩潰的必要條件之一」。</li>
+<li>只降 LR 就讓 M3 從 −3.36 回到約 +.35,但品質仍明顯比 Base 差(FAD +5.1),程度和同卡的正式 NFT s42 相近(FAD +6.6)。</li>
+<li><strong>不能支持:</strong> 「只要 LR 對了就沒問題」。另外三臂還沒跑完，可能還有其他旋鈕也符合必要條件；而且只有一個 seed(DESCRIPTIVE)。</li>
+</ul>
+<h3>22.5 為什麼不能稱為 Rubric 論文的重現或否證</h3>
+<ul>
+<li><strong>RM、骨幹、資料都不同:</strong><ul>
+<li>M3 vs ALM rubric;</li>
+<li>1.5 Base vs v1 3.5B;</li>
+<li>D100 vs MusicCaps;</li>
+<li>10 s vs 30 s。</li>
+</ul>
+</li>
+<li><strong>批次設定也不同:</strong> 1 prompt/update vs 8;pooled ≠ batch std;r8/α8 + kaiming vs r32/α64 + Gaussian;Euler 50 步 shift 1 vs DPM 40 步;沒有 EMA〔NFT_OFFICIAL_RUBRIC_AUDIT.md §4〕。</li>
+<li><strong>論文沒有 FAD/KL</strong>,我們最主要的劣化指標無法和論文比較〔同 結論 4〕。</li>
+<li><strong>論文自己也記錄了失敗模式</strong>〔同 §2.2〕:<ul>
+<li>Music Flamingo joint 有 98% 的片段 7 維同分;</li>
+<li>Qwen2-Audio 的 CLAP 掉約 1/4–1/3;</li>
+<li>200 次更新的 run 在第 50/100 次比第 150/200 次好;</li>
+<li>屬性任務在 20–40 次更新見頂。</li>
+</ul>
+</li>
+</ul>
+<p>「長訓練會劣化」和文獻方向一致，但我們這個臂不是同一個實驗。
+- <strong>完整的 Rubric recipe 需要新程式。</strong> 多 prompt 的 trainer 路徑目前要求 <code>prompts_per_round == 1</code>〔PHASE2_W25R_RUB_LOO_PREREG.md §1〕,需要嘉元 branch 修正後才能跑(第 23 章),要另立波次。</p>
+<h3>22.6 研究意義</h3>
+<ul>
+<li><strong>可支持</strong>:<ul>
+<li>在「1.5 Base + M3 + 每次更新 1 個 prompt」的近似設定下，這 4 個旋鈕一起改，會讓 s42 發生 optimization collapse:M3 與品質同時崩壞(單一 seed,DESCRIPTIVE)。</li>
+<li>這個失敗不能只用「M3 被 hack」解釋。</li>
+</ul>
+</li>
+<li><strong>不能支持</strong>:<ul>
+<li>完整的旋鈕歸因：目前只知道 LR 3e-4 是必要條件之一，另外三臂 PENDING;</li>
+<li>Rubric recipe 在 1.5 上是否可行;</li>
+<li>任何關於 Rubric 論文本身對錯的結論;</li>
+<li>跨 seed 推廣。</li>
+</ul>
+</li>
+</ul>
+<p><strong>證據標籤</strong></p>
+<table>
+<thead>
+<tr>
+<th>Config</th>
+<th>seed</th>
+<th>GPU</th>
+<th>checkpoint</th>
+<th>n</th>
+<th>CI</th>
+<th>狀態</th>
+<th>GQ 門檻</th>
+<th>可支持</th>
+<th>不能支持</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>P2_RUB_approx_ws2_s42</code>(pooled、LR 3e-4、c 1e-3、39 ts、125u)</td>
+<td>42</td>
+<td>RTX 5070 Ti</td>
+<td>r125</td>
+<td>D100,100</td>
+<td>prompt-paired 95%</td>
+<td>已完成</td>
+<td>FAIL(COLLAPSE)</td>
+<td>此近似設定下發生 optimization collapse(DESCRIPTIVE)</td>
+<td>單一旋鈕歸因;重現或否證 Rubric 論文</td>
+</tr>
+<tr>
+<td><code>P2_RUBLOO_lr1e4_s42</code></td>
+<td>42</td>
+<td>RTX 5070 Ti</td>
+<td>r125</td>
+<td>D100,100</td>
+<td>同上</td>
+<td>已完成</td>
+<td>FAIL(DEGRADED)</td>
+<td>LR 3e-4 是此設定下崩潰的必要條件之一(預註冊規則，單 seed)</td>
+<td>LR 是唯一原因</td>
+</tr>
+<tr>
+<td><code>P2_RUBLOO_groupstd/cref1e4/ts4_s42</code></td>
+<td>42</td>
+<td>RTX 5070 Ti</td>
+<td>r125</td>
+<td>D100,100</td>
+<td>同上</td>
+<td>執行中 / PENDING</td>
+<td>PENDING</td>
+<td>—</td>
+<td>結果出來前不做歸因</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>23. 嘉元 branch 的完整審查及待修正項目</h2>
+<h3>23.1 動機</h3>
+<p>組員的分支 <code>feat/nft-rubric-alignment</code>(commit <code>9954a3b</code>,parent <code>af68e29</code>,10 個檔案,+2078/−39 行)實作的，正是第 21、22 章指出「現有 trainer 做不到、需要新程式」的部分:</p>
+<ul>
+<li>每次更新多個 prompt + batch std;</li>
+<li>LoRA r32/α64 + Gaussian 初始化;</li>
+<li>官方式 EMA;</li>
+<li>40 步、shift 3、fp32;</li>
+<li>reference deviation 中止 guard 等。</li>
+</ul>
+<p>要把它放進正式研究的 wave,必須先確認三件事：數學對不對、會不會改變既有 baseline、能不能真的跑起來〔RUBRIC_BRANCH_REVIEW_9954a3b.md 開頭、§1〕。</p>
+<h3>23.2 方法與控制變因</h3>
+<ul>
+<li><strong>審查者:</strong> Claude(Opus 5.5)subagent。它不是作者，但和主研究對話屬於同一個模型家族，所以「獨立」只代表沒有參與撰寫這份程式碼〔同 開頭〕。</li>
+<li><strong>審查方式:</strong><ul>
+<li>讀完整 diff,逐項比對官方 <code>cbb14f84</code> 與 Rubric 稽核;</li>
+<li>在 scratch 用 CPU 跑測試;</li>
+<li>用真實的 <code>Expr4Policy</code> 類別加假 DiT,重現 policy 建構;</li>
+<li>用 legacy <code>git merge-tree</code> 試合併到主研究 HEAD <code>c5fdfe1</code>。</li>
+</ul>
+</li>
+<li><strong>主 worktree 全程唯讀</strong>〔同 §1〕。</li>
+<li><strong>證據標記:</strong>[C] 程式碼明確顯示、[R] 實際執行驗證、[I] 推斷、[U] 無法查證。</li>
+</ul>
+<h3>23.3 結果</h3>
+<p><strong>總判定</strong>〔同 第 1–2 行、§0〕</p>
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DISPOSITION</td>
+<td><strong>ADOPT_AFTER_FIXES</strong></td>
+</tr>
+<tr>
+<td>math</td>
+<td><strong>PASS</strong>:M1–M17 都沒有找到符號、reduction 維度、分母或 advantage 方向的錯誤</td>
+</tr>
+<tr>
+<td>code</td>
+<td><strong>FAIL</strong>:有一個必定發生的崩潰(F1)和一個會默默失真的 bug(F2)</td>
+</tr>
+<tr>
+<td>baseline_unchanged</td>
+<td><strong>PASS</strong></td>
+</tr>
+<tr>
+<td>tests</td>
+<td><strong>PASS</strong>(唯一的失敗是既有的環境依賴)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>數學重點</strong>〔同 §2〕:</p>
+<ul>
+<li>NFT 目標函式檔沒有被修改(sha256 釘選仍通過)。</li>
+<li><code>batch_std</code> 的 raw 模式與 Rubric A.5/A.10 一致(組內置中，再除以整批母體 std + 1e-4,裁到 ±5);<code>prompt_centered</code> 則是官方與 Rubric 都沒有的新變體。</li>
+<li>loss 對 32×39 項取平均，每輪一次 clip、一次 step、一次 old 更新，和官方相同。</li>
+<li>EMA 衰減式和官方一樣，只差起始步數 1 步：首步 d 為 0.10,官方為 0.18;s ≥ 80 之後都封頂在 0.9,影響可忽略。</li>
+<li>prompt-contrastive(M16)的數學正確，但它在消去與文字無關偏誤的同時，也會消去與文字無關的<strong>真實品質</strong>訊號。</li>
+</ul>
+<p><strong>baseline 不變</strong>〔同 §3.1〕:</p>
+<ul>
+<li>新選項全部關閉時，訓練路徑和 <code>af68e29</code> 逐行等價。</li>
+<li>正式 fingerprint <code>6dd49a65…</code>、T33 <code>14621412…</code>、DDPO-dual <code>27915475…</code>,以及 ≥80 份既有 YAML 的 expected counts 都沒變 [R]。</li>
+<li>例外有兩個:<ul>
+<li>EVD 紀錄多了兩個 key;</li>
+<li>code hash 改變，所以舊 run 不能用新程式 resume,<strong>只能以新的 snapshot bundle 部署</strong>。</li>
+</ul>
+</li>
+</ul>
+<p><strong>測試結果</strong>(CPU)〔同 §6〕</p>
+<table>
+<thead>
+<tr>
+<th>執行</th>
+<th>樹</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>9954a3b,只跑新測試</td>
+<td>3 passed</td>
+</tr>
+<tr>
+<td>B</td>
+<td>9954a3b,既有測試</td>
+<td>295 passed / 88 skipped / 1 failed</td>
+</tr>
+<tr>
+<td>E</td>
+<td>c5fdfe1 基準</td>
+<td>295 passed / 106 skipped / 1 failed</td>
+</tr>
+<tr>
+<td>D</td>
+<td>試合併(c5fdfe1 + 9954a3b,解完衝突)</td>
+<td><strong>298 passed / 106 skipped / 1 failed</strong></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>唯一的失敗在所有樹上都相同，是沒有設定 <code>GCCA_ROOT</code> 造成的環境依賴，不是 regression。</li>
+<li>需要 GCCA 或 CUDA 的 88–106 個測試沒有執行。</li>
+<li>新測試把 GCCA 的 <code>GuidedPolicy</code> 換成空殼，所以 fp32 路徑沒有被測到，F1 就是這樣漏掉的〔同 §3.5〕。</li>
+</ul>
+<p><strong>待修正項目</strong>(必修 F1–F6 出自 §8(b);F7 出自 12/20 數值稽核追加)</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>位置</th>
+<th>問題</th>
+<th>修法建議</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F1</td>
+<td><code>expr4/algorithms/policy.py:203</code></td>
+<td><code>self.decoder_dtype = torch.float32</code> 是對 GCCA 唯讀 property 賦值,fp32 YAML(<code>P2_RUB_full_s42</code>)建構 policy 時必定丟出 <code>AttributeError</code>(已用真實類別重現 [R])</td>
+<td>刪掉這一行。<code>model.decoder.float()</code> 之後，property 會自動回報 fp32(已在 scratch 驗證 [R])</td>
+</tr>
+<tr>
+<td>F2</td>
+<td><code>train_variant.py</code> 的 <code>reset_policy</code>(被 <code>run_smoke</code> 與「呼叫端自帶 policy」的路徑呼叫)</td>
+<td>policy 只用正式設定建一次，之後只重設 LoRA 數值，所以 <code>lora.r/alpha/target_modules</code>、<code>acestep.steps/shift</code>、<code>precision</code> <strong>默默不生效</strong>。具體後果:r=8 的矩陣被灌入 std 1/32 的 Gaussian;用 <code>randperm(40)</code> 的索引去取 50 步網格，只訓練到 t ≥ 0.22;round-0 被標成 40 步 / shift 3,實際卻是 formal sampler 生成的 [C]</td>
+<td>在 <code>reset_policy</code> 開頭加一致性檢查(K == steps、<code>time_grid_ok</code>、LoRA r/α/targets 與 cfg 相同、fp32 旗標相符),不符就丟 <code>NonRetryableError</code>;或在 <code>run_smoke</code> 為每個 variant 重建 policy</td>
+</tr>
+<tr>
+<td>F3</td>
+<td><code>train_variant.py</code>(合併到 c5fdfe1 時)</td>
+<td>3 段文字衝突：模組 docstring、<code>apply_overrides</code> 的 <code>known</code> 集合、<code>shared_round0</code> 的 docstring</td>
+<td>兩邊的 docstring 都保留;<code>known</code> 取聯集並加入 <code>"backend"</code>(scratch 已試解，測試結果見上表 D)</td>
+</tr>
+<tr>
+<td>F4</td>
+<td><code>apply_overrides</code>(接在 v1 backend 區塊之後)</td>
+<td>和 v1 backend 組合時:<code>precision: fp32</code> 被 <code>ExprV1Policy</code> 忽略;<code>lora.target_modules</code>、<code>acestep.*</code> 會覆蓋 v1 自己的目標模組與網格</td>
+<td><code>backend: acestep_v1</code> 與上述旋鈕同時出現時一律拒絕(或另外實作 v1 支援)</td>
+</tr>
+<tr>
+<td>F5</td>
+<td><code>P2_RUB_full_lr1e4_rc_s42.yaml</code></td>
+<td>疊加的 RC(κ=1)已<strong>未通過</strong>預註冊離線 gate O2(<code>PHASE2_W25I_PREREG.md</code> 第 89、95 行)</td>
+<td>不放進 bundle;要做須先另立 RC 預註冊，並用新樣本重驗(同檔第 107 行)</td>
+</tr>
+<tr>
+<td>F6</td>
+<td>新增 item(解讀所需，不阻擋 smoke)</td>
+<td>40 步 / shift 3 的 run 會改變 Base 的生成分佈;EVD 只評 EMA 權重，和其他用 raw 權重的臂不能直接比較</td>
+<td>補一個同卡、40 步 / shift 3 的 Base(B=0)EVD;最終 checkpoint 同時評 raw 與 EMA</td>
+</tr>
+<tr>
+<td>F7</td>
+<td><code>abort_reference_deviation</code>(5 輪平均 &gt; .05)</td>
+<td>這是設計問題，不是程式錯誤。guard 依據的是逐輪、單一 prompt 的 on-policy 指標。正式設定的 s43(c=1e-4)在第 191 輪到過 .66,但它在固定 Base bank 上的 drift 並不特殊〔同 追加;NUMERICAL_AUDIT_2026-12-20.md A2/A3〕</td>
+<td>採用前先決定這個 guard 要擋的是 on-policy 樣本偏移還是參數 drift,並預先登記中止後怎麼處理</td>
+</tr>
+</tbody>
+</table>
+<p><strong>其他項目:</strong></p>
+<ul>
+<li>E2:fp32 stock 取樣可能出現 dtype 不符，必須用真模型 smoke 驗證 [U]。</li>
+<li>E5–E10:屬於低嚴重度。</li>
+<li>不阻擋的建議〔同 §8(b)〕:<ul>
+<li>EMA 起始 s 改為 1;</li>
+<li>補一個「中斷 vs 不中斷」逐位元相同的 resume 測試;</li>
+<li>依 smoke 實測值修正 <code>minutes</code> 與 <code>mem_gb</code>;</li>
+<li>修正 README 中「48GB」「嚴格對齊」「保守」「零額外成本」等措辭。</li>
+</ul>
+</li>
+</ul>
+<p><strong>有效步長 2.8–3.7× 的計算(推斷 [I])</strong>〔同 §5.2〕</p>
+<ol>
+<li>第一步 Adam 近似為 sign 更新。因為 B₀ = 0,A 的梯度是 0,只有 B 會動:ΔW₁ = (α/r)·ΔB·A,其中 ΔB ≈ −lr·sign(·)。</li>
+<li>所以 ‖ΔW₁‖_F ≈ lr·(α/r)·√(d_out·r·d_in)·σ_A。</li>
+<li>代入兩種設定:<ul>
+<li>本分支(α/r=2、r=32、σ_A=1/32):2·√32·(1/32) = 0.354;</li>
+<li>已崩潰的 approx 臂(α/r=1、r=8、kaiming 下 σ_A=1/√(3·d_in)):√8/√(3·d_in)。</li>
+</ul>
+</li>
+<li>比值 = (lr_J / lr_a) × 0.125 × √(3·d_in)。d_in 取 1536–2560 時，比值 = (lr 比) × 8.5–11。</li>
+<li>結果:<ul>
+<li>本分支 lr 1e-4 對 approx 的 3e-4,每步位移約 <strong>2.8–3.7 倍</strong>;</li>
+<li>lr 3e-4 版約 8.5–11 倍。</li>
+</ul>
+</li>
+</ol>
+<p>所以 README 說的「保守 lr 1e-4」,相對已崩潰的臂其實並不保守。限制如下:</p>
+<ul>
+<li>d_in 範圍取自稽核附錄 [U];</li>
+<li>審查者預測 J-full 很可能在前 10–20 輪觸發 abort,這只是推斷，尚未驗證;</li>
+<li>外部旁證(1.5 SFT 上 lr 3e-4 讓參考偏移快約 10 倍)來自不同設定。</li>
+</ul>
+<p><strong>研究設計與誠信</strong>〔同 §5.3、§7〕:</p>
+<ul>
+<li><strong>無法歸因:</strong> 相對 approx 臂同時改了 ≥12 個旋鈕。每次更新樣本 ×8、shift 3 偏向穩定，有效步長 ×3–11 偏向不穩定，所以結果只能當「整包 all-in pilot」。</li>
+<li><strong>合成實驗不能當音樂證據:</strong><ul>
+<li>SpectralGuard 懲罰的隱藏通道，正是定義 true quality 的同一個通道，是循環論證;</li>
+<li>PromptContrast 的勝利由合成 RM 的建構方式保證;</li>
+<li>合成 baseline 也沒有對齊。</li>
+</ul>
+</li>
+<li><strong>命名:</strong> 只能稱為「Rubric 作法對齊的近似」,不能稱為重現。</li>
+<li><strong>成本:</strong> prompt-contrastive 每輪要多做 32 × 7 = 224 次 M3 評分(reward 成本 ×8),所以「零額外成本」不成立。</li>
+</ul>
+<p><strong>隔離 opt-in 原則與下一步</strong>〔同 §3.1、§8(a)〕:</p>
+<ul>
+<li>新功能一律 opt-in。選項全部關閉時必須和 baseline 逐行等價(已驗證)。</li>
+<li>只能放進<strong>新的、隔離的</strong> snapshot bundle,不能熱換進執行中的 snapshot。</li>
+<li>最小可行路徑:解完 F3 後，不動演算法碼，以獨立 train_variant item 對 <code>P2_RUB_full_lr1e4_s42</code>(bf16,5090)跑 <code>--limit-rounds 3</code> 的真模型 smoke。這條路徑會套用全部旋鈕，避開 F2。</li>
+<li>smoke 的驗收項目:<ul>
+<li>zero-effect;</li>
+<li>K=40、t&gt;0.5 比例 0.75;</li>
+<li>LoRA 參數 22,020,096;</li>
+<li>每輪 1 step、1,248 次 backward;</li>
+<li>grad 與 reward 都有限;</li>
+<li>峰值 VRAM 與 s/輪;</li>
+<li>EMA step 遞增、local round-0、EVD 使用 40 步與 EMA;</li>
+<li>resume 還原。</li>
+</ul>
+</li>
+<li>fp32 版要等 F1 修好才能 smoke;RC 版不跑。</li>
+<li>如果要解釋 approx 為什麼崩潰，審查建議的最短診斷是:approx 只改 <code>prompts_per_round: 8</code>;另一格只把 lr 降到 1e-4〔同 §8(c)〕。</li>
+<li>目前狀態：修正與真模型 smoke 都列為 HOLD〔RESEARCH_HANDOFF_LATEST.md §5、§6〕。</li>
+</ul>
+<h3>23.4 研究意義</h3>
+<ul>
+<li><strong>可支持</strong>:<ul>
+<li>此分支的數學與官方、Rubric 一致，補上了我們 trainer 缺的多 prompt + batch std 路徑。</li>
+<li>選項關閉時不會改變任何既有 baseline。</li>
+<li>修完 F1–F4 後，就能在隔離 bundle 進行工程 smoke。</li>
+</ul>
+</li>
+<li><strong>不能支持</strong>:<ul>
+<li>沒有任何真模型(ACE-Step 1.5 + M3)執行，所以不能說「Rubric 對齊 recipe 能穩定 1.5 上的 NFT」。</li>
+<li>合成實驗的結果不能當成音樂生成證據。</li>
+<li>整包 pilot 即使成功，也不能歸因到任何單一作法。</li>
+</ul>
+</li>
+</ul>
+<p><strong>證據標籤</strong></p>
+<table>
+<thead>
+<tr>
+<th>Config</th>
+<th>seed</th>
+<th>GPU</th>
+<th>checkpoint</th>
+<th>n</th>
+<th>CI</th>
+<th>狀態</th>
+<th>GQ 門檻</th>
+<th>可支持</th>
+<th>不能支持</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>分支 <code>9954a3b</code> 程式審查 + CPU 測試(試合併 298 passed / 106 skipped / 1 failed)+ 建構重現</td>
+<td>—</td>
+<td>CPU</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>已完成</td>
+<td>不適用</td>
+<td>math PASS、baseline 不變、F1 已重現(CONFIRMED,程式層級)</td>
+<td>真模型上的穩定性、VRAM、速度</td>
+</tr>
+<tr>
+<td><code>P2_RUB_full_lr1e4_s42</code> 3 輪真模型 smoke</td>
+<td>42</td>
+<td>RTX 5090(規劃)</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>PENDING(HOLD)</td>
+<td>不適用</td>
+<td>—</td>
+<td>修正與重新審查前不得部署</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>24. ACE-Step v1 vs v1.5</h2>
+<h3>24.1 動機</h3>
+<p>Rubric 論文在 ACE-Step v1 上得到正面結果，我們在 1.5 上看到穩定的品質退化。很自然會問：退化是不是和模型版本有關?問題是，專案原本沒有任何 v1 的 NFT 證據(TemporalDiffusionNFT 跑的是 1.5 SFT)〔NFT_OFFICIAL_RUBRIC_AUDIT.md 結論 3〕。因此要新建一個 v1 backend,在其他條件盡量相同的前提下直接比較〔PHASE2_V1_VS_15_PREREG.md 目標〕。</p>
+<h3>24.2 方法與控制變因</h3>
+<p><strong>實作(wave 25p)</strong>〔PHASE2_V1_IMPL.md §1–§3〕</p>
+<ul>
+<li><strong>權重:</strong> HF <code>ACE-Step-v1-3.5B</code> @<code>82cd0d7b</code>(Apache-2.0)。14 個檔案共 8,275,795,939 bytes,重啟後整包重算 sha256,14/14 相符。</li>
+<li><strong>上游程式:</strong> <code>ace-step/ACE-Step</code> @<code>2571b814</code>,其中 13 個檔案的 sha256 寫死，載入時逐一比對。</li>
+<li><strong>相依套件:</strong> 另外隔離安裝，沒有裝進共用的 venv。</li>
+<li><strong><code>ExprV1Policy</code>:</strong><ul>
+<li>LoRA r8/α8,加在 24 個 block 的 attn/cross_attn 的 <code>to_q/k/v/out.0</code>,共 192 個模組，預估 7,864,320 個參數(1.5 是 5,505,024);</li>
+<li>kaiming 初始化(seed 42),B=0;</li>
+<li>old decay type 1,直接綁定原本的 NFTGenerator 函式;</li>
+<li>bf16 autocast;</li>
+<li>取樣器照搬上游非 CFG 分支:FlowMatchEuler shift 3.0、50 步、omega 0,只允許 CFG 1;</li>
+<li>每個 v1 run 自己產生 round 0。</li>
+</ul>
+</li>
+<li><strong>1.5 路徑不受影響:</strong> 110 個舊 fingerprint 逐位元不變〔同 §8〕。</li>
+</ul>
+<p><strong>固定條件</strong>〔PHASE2_V1_VS_15_PREREG.md、§B〕:M3、D100、訓練 prompt、seed 方案、CFG 1、50 步、同一個 evaluator 與同一組指標;GQ 門檻不變。</p>
+<p><strong>無法對齊、必須在結果中註明</strong>〔PHASE2_V1_IMPL.md §4–§5〕:</p>
+<ul>
+<li><strong>架構與規模:</strong> v1 是 3.5B linear-attention DiT,1.5 是 GQA DiT。</li>
+<li><strong>文字編碼器:</strong> v1 用 UMT5,1.5 用 Qwen3-Embedding。</li>
+<li><strong>LoRA 參數數量不同。</strong></li>
+<li><strong>vocoder 頻寬:</strong> v1 上限約 16 kHz,所以 centroid、rolloff 只能看各自相對 Base 的變化。</li>
+<li><strong>shift:</strong> v1 是 3.0(74% 的步落在 t&gt;0.5),1.5 是 1.0。</li>
+<li><strong>相同 seed 不代表相同 noise。</strong></li>
+<li><strong>autocast:</strong> v1 Base 在 autocast 下 decode,和上游 pipeline 不是逐位元相同。</li>
+<li><strong>尾端裁切(預註冊偏差):</strong> v1 生成 108 frame(約 10.031 s),再從尾端裁掉約 31 ms 到 480,000 samples。這違反 Expr4「不裁切」的原則。</li>
+</ul>
+<p><strong>項目與阻塞規則</strong>〔PHASE2_V1_IMPL.md §6;PHASE2_V1_VS_15_PREREG.md「Part B 部署紀錄」〕</p>
+<ul>
+<li><strong>smoke:</strong> <code>P2_V1_smoke_ws2</code>(5070 Ti,峰值上限 15 GB)、<code>P2_V1_smoke_5090</code>,各做 S1–S3(載入、零效果、歌詞 id、網格、LoRA 佈局、M3 評分、3 輪 NFT + resume)。</li>
+<li><strong>同卡 Base:</strong> <code>P2_V1_base_evd</code>(5090,D100)。</li>
+<li><strong>兩個訓練臂(5090,s42,200 輪):</strong> formal <code>P2_V1_nft_formal_s42</code>(c_ref 1e-4)與 strong <code>P2_V1_nft_strong_s42</code>(c_ref 1)。必須等兩張卡的 smoke 和 v1 Base EVD 都 PASS 才會開始。</li>
+<li><strong>比較方式:</strong> 只和 v1 自己的 Base 比;再算 (v1 Δ) − (1.5 Δ) 的 prompt-paired DiD,屬描述性〔backbone_v1_vs_15.md 註〕。</li>
+</ul>
+<p><strong>擴展 gate(wave 25r,mode <code>v1_expansion</code>,逐組判定)</strong>〔PHASE2_W25R_PREREG.md §3〕</p>
+<ul>
+<li><strong>formal 加 s43/s44 的條件:</strong> GQ 通過，或 FAD CI95 上界 ≤ +.50。實際上等於「FAD 上界 ≤ +.50」。</li>
+<li><strong>strong 加 seed 的條件:</strong> GQ 通過。</li>
+<li>否定結果不擴大 seed。</li>
+<li>長程(400/600 輪)是 HOLD,要另立預註冊。</li>
+</ul>
+<p><strong>預先寫定的講法</strong>〔PHASE2_V1_VS_15_PREREG.md「v1 判讀」〕:</p>
+<ul>
+<li>v1 正式 NFT 也劣化，而強 reference 能拉回 Base → 劣化與模型版本無關，主要來自 reference 強度與更新累積。</li>
+<li>v1 不劣化 → 劣化與 1.5 有關。</li>
+</ul>
+<h3>24.3 結果與目前狀態</h3>
+<ul>
+<li><strong><code>P2_V1_smoke_ws2</code>:PASS</strong>〔RESEARCH_HANDOFF_LATEST.md §11〕。smoke 的規則是全部檢查通過才記 PASS,所以這代表 5070 Ti 上的 S1–S3 都過了，包括 ≤15 GB 的上限〔PHASE2_V1_IMPL.md §7〕。實際峰值 VRAM 與每首生成秒數：未查證(來源沒有列出數值)。</li>
+<li><strong><code>P2_V1_smoke_5090</code>:</strong> 狀態未查證(交接文件只寫排在 25o 之後)。</li>
+<li><strong>其餘項目:</strong> <code>P2_V1_base_evd</code>、<code>P2_V1_nft_formal_s42</code>、<code>P2_V1_nft_strong_s42</code> 在 12/20 13:31Z 建置時都是 NOT_STARTED,<strong>排程中，結果 PENDING</strong>〔backbone_v1_vs_15.md;REPORT_ASSETS.md「ACE-Step v1」〕。</li>
+<li><strong>時程:</strong> v1 smoke、Base EVD 與兩臂最晚 12/21 10:47(台灣時間)完成;擴展 gate 與 v1 s43/s44 在 12/21 18:00 凍結之後(附錄 B,12/20 15:37Z 排程)。v1 結果不阻塞主報告〔PHASE2_V1_VS_15_PREREG.md「Part B 部署紀錄」〕。</li>
+</ul>
+<p><strong>表 backbone_v1_vs_15(節錄;每臂對自己骨幹的 Base,RTX 5090,D100)</strong></p>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>seed</th>
+<th>骨幹</th>
+<th>ΔFAD</th>
+<th>ΔCLAP</th>
+<th>ΔM3</th>
+<th>GQ</th>
+<th>狀態</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NFT formal(c 1e-4)</td>
+<td>42</td>
+<td>v1</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>PENDING</td>
+</tr>
+<tr>
+<td>NFT formal(c 1e-4)</td>
+<td>42</td>
+<td>1.5(1686)</td>
+<td>+11.306 [+8.624, +13.618]</td>
+<td>−.1507 [−.1815, −.1196]</td>
+<td>−.548 [−.923, −.184]</td>
+<td>FAIL</td>
+<td>已完成</td>
+</tr>
+<tr>
+<td>NFT formal(c 1e-4)</td>
+<td>43 / 44</td>
+<td>1.5</td>
+<td>+4.572 [+2.943, +5.902] / +2.711 [+1.480, +3.894]</td>
+<td>−.0672 / −.0153</td>
+<td>+1.170 / +1.094</td>
+<td>FAIL / FAIL</td>
+<td>已完成</td>
+</tr>
+<tr>
+<td>NFT c=1</td>
+<td>42</td>
+<td>v1</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>PENDING</td>
+</tr>
+<tr>
+<td>NFT c=1</td>
+<td>42 / 43 / 44</td>
+<td>1.5</td>
+<td>+.464 [+.042, +.794] / +.288 [−.248, +.698] / −.221 [−.589, +.093]</td>
+<td>+.0033 / +.0088 / +.0060</td>
+<td>+.196 / +.297 / +.139</td>
+<td>FAIL / FAIL / NONINF</td>
+<td>已完成</td>
+</tr>
+<tr>
+<td>DiD(v1 Δ − 1.5 Δ)</td>
+<td>42</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>PENDING</td>
+</tr>
+</tbody>
+</table>
+<p>〔backbone_v1_vs_15.md〕1.5 的數字沿用總表。v1 s43/s44 只有在 gate 放行時才會跑。</p>
+<p>讀 1.5 這幾列時要注意:正式 NFT s42 的 FAD(+11.3)和 s43/s44(+4.6、+2.7)差距很大，而同設定同卡重跑的 FAD 全距就有約 4.4〔REPORT_ASSETS.md「Notes」〕。所以 v1 的單一 seed 結果要和這個變異範圍一起看。</p>
+<h3>24.4 研究意義</h3>
+<ul>
+<li><strong>目前可支持</strong>:<ul>
+<li>v1 backend 在 5070 Ti 上通過了完整的工程 smoke;</li>
+<li>加入 v1 沒有改變任何 1.5 實驗的訓練 fingerprint。</li>
+</ul>
+</li>
+<li><strong>不能支持(PENDING 前)</strong>:<ul>
+<li>不能回答「退化是否專屬於 1.5」。</li>
+</ul>
+</li>
+<li><strong>結果出來後也要注意</strong>:<ul>
+<li>v1 只有單一 seed,一律 DESCRIPTIVE。</li>
+<li>就算 v1 不劣化，「與 1.5 有關」指的也是<strong>一整包差異</strong>(架構、文字編碼器、shift 3、vocoder 等),不能歸因到單一因素。</li>
+<li>v1 − 1.5 的絕對差混入了以上所有因素，只能當描述。</li>
+<li>這個對照用的仍是 M3 和我們的設定，不是 Rubric 論文的 recipe;要在兩個骨幹上用同一組 Rubric 式超參數比較，還需要第 23 章的程式〔NFT_OFFICIAL_RUBRIC_AUDIT.md §6.3〕。</li>
+</ul>
+</li>
+</ul>
+<p><strong>證據標籤</strong></p>
+<table>
+<thead>
+<tr>
+<th>Config</th>
+<th>seed</th>
+<th>GPU</th>
+<th>checkpoint</th>
+<th>n</th>
+<th>CI</th>
+<th>狀態</th>
+<th>GQ 門檻</th>
+<th>可支持</th>
+<th>不能支持</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>P2_V1_smoke_ws2</code>(S1–S3,上限 15 GB)</td>
+<td>—</td>
+<td>RTX 5070 Ti</td>
+<td>3 輪 smoke</td>
+<td>—</td>
+<td>—</td>
+<td>已完成(PASS)</td>
+<td>不適用</td>
+<td>v1 pipeline 在 5070 Ti 上可運作</td>
+<td>任何品質結論;實際 VRAM 數值(未查證)</td>
+</tr>
+<tr>
+<td><code>P2_V1_base_evd</code> / <code>P2_V1_nft_formal_s42</code> / <code>P2_V1_nft_strong_s42</code></td>
+<td>42</td>
+<td>RTX 5090</td>
+<td>r200</td>
+<td>D100,100</td>
+<td>prompt-paired 95%</td>
+<td>PENDING</td>
+<td>PENDING</td>
+<td>—</td>
+<td>結果出來前不得推論骨幹效應</td>
+</tr>
+<tr>
+<td>1.5 對照列(1686、Q4 s43/s44、c=1 s42–s44)</td>
+<td>42–44</td>
+<td>RTX 5090</td>
+<td>r200</td>
+<td>D100,100</td>
+<td>prompt-paired 95%</td>
+<td>已完成</td>
+<td>FAIL ×5、NONINF ×1</td>
+<td>1.5 上正式 NFT 退化、c=1 接近 Base(CONFIRMED / DESCRIPTIVE)</td>
+<td>v1 的行為</td>
+</tr>
+</tbody>
+</table>
+<h2>25. 盲聽音訊 integrity audit 摘要</h2>
+<p><strong>動機。</strong> 組員試聽線上盲聽時發現，同一題組裡有幾段音樂非常相似，懷疑檔案重複、對照表錯誤，或 LoRA 沒有載入。在收正式資料前，必須先確定送出去的刺激是正確的。</p>
+<p><strong>方法。</strong></p>
+<ul>
+<li>分析原始生成 WAV(生成檔的逐位元組複本)，不用部署後的 MP3。</li>
+<li>比對整條指紋鏈：生成 manifest → WAV sha256 → 預期組別 → 私有對照表 → 部署 MP3 sha256。</li>
+<li>核對五個 checkpoint 與 LoRA state 的 sha256,以及 LoRA 權重大小。</li>
+<li>計算 12 組 × 10 對的 waveform correlation、MSE、STFT cosine、log-spectral distance、0.5 秒分段 RMS 與尾段音量。</li>
+<li>用兩種噪聲底當尺度：同 GPU 重複生成，以及 5090 對 5070 Ti。</li>
+<li>稽核由盲聽專用對話執行，經獨立驗證(主要數字重算相符)。</li>
+</ul>
+<p><strong>結果(已完成，PASS)。</strong></p>
+<table>
+<thead>
+<tr>
+<th>要排除的可能</th>
+<th>結果</th>
+<th>證據</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>同一檔案被重複引用</td>
+<td>排除</td>
+<td>60 個 sha256 全部不同</td>
+</tr>
+<tr>
+<td>對照表／映射錯誤</td>
+<td>排除</td>
+<td>指紋鏈三段比對 60/60、5×12、60/60,組別歸屬 0 錯</td>
+</tr>
+<tr>
+<td>生成長度或格式不同</td>
+<td>排除</td>
+<td>全部 48 kHz、雙聲道、10.000 s;沒有裁切或 fade,只加整段增益(−19.5 LUFS)</td>
+</tr>
+<tr>
+<td>padding／編碼錯誤</td>
+<td>排除</td>
+<td>檔尾沒有精確為 0 的樣本；尾段靜音是模型生成的低電平聲音(約 −57 至 −63 dBFS)</td>
+</tr>
+<tr>
+<td>誤載同一個 checkpoint</td>
+<td>排除</td>
+<td>五個 checkpoint sha256 互不相同，各自等於 <code>state.pt</code> 的 sha256</td>
+</tr>
+<tr>
+<td>LoRA 沒有啟用</td>
+<td>排除</td>
+<td>Adaptive PI 的 LoRA sha 等於生成時登記的 sha;‖BA‖ = 1.41,不是 0</td>
+</tr>
+<tr>
+<td>GPU 隨機性</td>
+<td>排除</td>
+<td>同一張 5090 上重複生成 Base,6 個 prompt 的 sha256 完全相同，所以差異只能來自 LoRA</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>相似的兩段(只和舊版五方法題組有關，新版 <code>web3</code> 不含 Adaptive PI):</strong> 9/12 組裡最相似的一對都是 <strong>Base 與 Adaptive Reference PI</strong>(δ = 1.2e-3,s42,第 200 輪)。這 9 組的 waveform correlation 是 .995–.999,12 組平均 .985、最小 .935,差異 SNR 中位數 22.4 dB。</li>
+<li><strong>噪聲底：</strong> 同一個 Base 換 GPU(5090 對 5070 Ti)的差異 SNR 是 11.5–36.0 dB,和上面同一個數量級。也就是說，Adaptive PI 對 Base 的改變，大約和換一張 GPU 的影響差不多大。</li>
+<li><strong>尾段：</strong> 稽核也檢查了各方法的尾段音量與長度。所有檔案都是完整的 10.000 秒，沒有補零、裁切或編碼錯誤；各方法之間觀察到的差異都是模型的真實輸出。逐方法的尾段結果涉及可辨識的聽感特徵，放在研究者專用附錄，盲聽收集結束後公開(理由見附錄 A)。</li>
+</ul>
+<p><strong>和客觀指標一致。</strong> D100 上，Adaptive PI s42(5090)相對 Base 的變化是所有 NFT 設定中最小的:ΔCLAP +.0011 [−.0038, +.0060]、ΔFAD +.028 [−.099, +.156]、ΔM3 +.032 [+.014, +.050]。但同樣設定換成 s43、s44,ΔM3 是 +.478 與 +.474,模型明顯離開了 Base〔assets/tables/master_vs_base〕。<strong>所以「接近 Base」是 s42 這個 checkpoint 的現象，不是 Adaptive Reference 的一般性質。</strong></p>
+<p><strong>相似的原因目前還沒確定(HYPOTHESIS)。</strong></p>
+<ul>
+<li>一個可能的解釋：PI 控制器在第 159–168 輪把 reference 係數 c 推到上限 10,把模型拉回起點附近。</li>
+<li>但到第 200 輪時 c 已回到 .64。Adaptive PI 與 fixed c=1 的 ‖BA‖(1.41 對 1.49)、與起點的距離(3.88 對 3.95)、drift 也都相近，兩者相對 Base 的 correlation 卻差很多(.985 對 .898)。權重大小與 drift 都解釋不了這個差別。</li>
+<li>要確定機制，還需要比較第 150 輪與第 200 輪的生成，或分析 LoRA 的方向。這項還沒排程。</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Config</th>
+<th>seed</th>
+<th>GPU</th>
+<th>checkpoint</th>
+<th>n</th>
+<th>狀態</th>
+<th>可支持</th>
+<th>不能支持</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>盲聽音檔包 <code>4061f4e47365</code>(5 方法 × 12 prompt)</td>
+<td>生成 seed 每 prompt 固定</td>
+<td>5090</td>
+<td>各方法 u200/r200</td>
+<td>60 段</td>
+<td>已完成，PASS</td>
+<td>沒有檔案、映射、checkpoint 或 LoRA 錯誤；相似與尾段差異都是模型的真實輸出</td>
+<td>相似的成因；Adaptive Reference 一般會接近 Base</td>
+</tr>
+</tbody>
+</table>
+<h2>26. Reference deviation 數值異常與 gradient linearity failure</h2>
+<p>完整稽核：<code>expr4/ext/docs/NUMERICAL_AUDIT_2026-12-20.md</code>。GPU 驗證的預註冊：<code>expr4/ext/docs/PHASE2_W25S_NUMERICS_PREREG.md</code>。</p>
+<h3>26.1 為什麼正式 NFT s42 的 <code>reference_deviation</code> 是 1.47,s43/s44 只有 .006?</h3>
+<p><strong>動機。</strong> 這個數字被拿來描述 drift(報告草稿寫「s42 drift 爆增」)，也被組員分支當成中止條件。如果它是 logging bug,相關敘述都要修正。</p>
+<p><strong>方法。</strong></p>
+<ul>
+<li>逐行比對各版本的公式與程式。</li>
+<li>核對 fingerprint、frozen hash、量測時點與 dtype。</li>
+<li>從 <code>training_log.csv</code> 計算各種摘要(最後一輪、MA20、第 101–200 輪中位數、最大值)。</li>
+<li>用既有 B3 的固定 Base bank 比較同一組輸入上的差異。</li>
+</ul>
+<p><strong>結果(CPU 階段已完成)。</strong></p>
+<ul>
+<li><strong>不是 logging bug。</strong> 5 個 run 的程式、fingerprint、量測時點(<code>opt.step()</code> 前)與 dtype 完全相同，前 100 輪各 seed 都在同一個量級(約 1e-4)。</li>
+<li><strong>這個量的定義：</strong> 每輪只用 1 個 prompt、4 個 clip、16 個隨機 timestep,而且是在<strong>模型自己剛生成的樣本</strong>上量的 velocity MSE,尾部很重。</li>
+<li><strong>最後一輪的值會誤導。</strong> s43 在第 191 輪也到過 .66,只是最後一輪剛好是 .0057。第 101–200 輪的中位數:s42 .0057–.0070(四次同 seed 重跑)、s43 .0106、s44 .0036。</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>run</th>
+<th>最後一輪(log)</th>
+<th>MA20 末</th>
+<th>第 101–200 輪中位數</th>
+<th>固定 bank velocity MSE(r200)</th>
+<th>LoRA 距離</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NFT 正式 s42(R03)</td>
+<td>1.42</td>
+<td>.406</td>
+<td>.0057</td>
+<td>.0316</td>
+<td>8.36</td>
+</tr>
+<tr>
+<td>NFT 正式 s43</td>
+<td>.0057</td>
+<td>.097</td>
+<td>.0106</td>
+<td>.0234</td>
+<td>8.01</td>
+</tr>
+<tr>
+<td>NFT 正式 s44</td>
+<td>.0075</td>
+<td>.0082</td>
+<td>.0036</td>
+<td>.0130</td>
+<td>5.68</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>在固定輸入上，三個 seed 只差 1.35–2.4 倍，不是 200 倍。</strong> s42 的 log 值是它固定 bank 值的 45 倍，所以這個差距來自<strong>輸入分布</strong>(s42 後期自己生成的樣本)。</li>
+<li><strong>真實差異：</strong> s42 從第 ~180 輪起持續停在高 drift 區(MA20 .27–.48),s43 只短暫進入，s44 沒有。這和 s42 品質退化最大一致(ΔFAD +11.3 對 +4.6/+2.7)。</li>
+<li><strong>跨方法的單位不同。</strong> DDPO log 裡的同名欄位是 KL = κ_j·MSE(t = .92 時 κ ≈ .00275),NFT 的是 MSE。換成相同單位(固定 bank velocity MSE,r200)後,NFT 弱 reference 是 .013–.032,DDPO β=.04 是 .0029–.0034(R04 為 .020):相差約 4–10 倍，不是 log 欄位看起來的 10⁴ 倍。</li>
+</ul>
+<h3>26.2 DDPO B3 的 gradient linearity FAIL(<code>P2_B3_DDPO_s42_R04</code>)</h3>
+<p><strong>動機。</strong> B3 把一步更新分解成 policy 梯度 + c·reference 梯度。要求是：分開算再相加，必須和真實更新一致(相對誤差 ≤ .05)。R04 第 200 輪的一格是 .107,依預註冊判為 FAIL 並排除。這裡要找原因，<strong>不提高容許值，也不改 FAIL 判定</strong>。</p>
+<p><strong>結果(CPU 階段)。</strong></p>
+<table>
+<thead>
+<tr>
+<th>檢查項</th>
+<th>狀態</th>
+<th>依據</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FP32/BF16</td>
+<td>主要候選</td>
+<td>LoRA master 是 fp32,DiT 在 bf16 autocast 下計算</td>
+</tr>
+<tr>
+<td>AMP／loss scaling</td>
+<td>排除</td>
+<td>程式中沒有 GradScaler</td>
+</tr>
+<tr>
+<td>梯度累積、RNG、dropout、buffer 重設</td>
+<td>排除</td>
+<td>c=0 時所有格誤差恰為 0(逐位元相同);LoRA dropout 為 0</td>
+</tr>
+<tr>
+<td>clipping 位置</td>
+<td>排除</td>
+<td>所有格 clip 比例 1.00(梯度範數 ≤ .07 &lt; 1.0)</td>
+</tr>
+<tr>
+<td>分母太小</td>
+<td>排除</td>
+<td>失敗格 ‖post‖ ≈ .04,不小</td>
+</tr>
+<tr>
+<td>reference 梯度、抵消</td>
+<td>失敗格特殊</td>
+<td>|g_kl| .0078(其他格 .0006–.0028),|g_pol| 是其他格的 15 倍；逐 clip 抵消比 KL 2.5</td>
+</tr>
+<tr>
+<td>逐參數誤差分布</td>
+<td>PENDING</td>
+<td>正式輸出沒有存，需要 GPU 重放</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>c&gt;0 時所有格都有約 1.3% 的誤差，且不隨 c 變化。</strong> 這符合 bf16 下「一次 backward 合併的 loss」和「分兩次 backward 再相加」的捨入差異。</li>
+<li><strong>CPU toy model 重現了這個特徵：</strong> fp32 約 6e-7,bf16 約 5e-3,c=0 時恰為 0。</li>
+<li><strong>失敗格放大到 .107 的機制還沒確認：</strong> toy model 沒有重現放大。</li>
+</ul>
+<h3>26.3 對既有結論的影響，與接下來的驗證</h3>
+<ul>
+<li><strong>不受影響：</strong> Q4 結論(依據品質指標)、collapse 判定(依據 ΔM3/ΔFAD)、Adaptive Reference 的 δ 選擇(取自 c=1 三個 seed,沒有尖峰、單位一致)、B3 主要分析(用固定 bank)。</li>
+<li><strong>已加註、不刪原文：</strong> 報告草稿的「drift 約第 156 輪加速」「refdev 20 輪平均 .309」都是 on-policy 指標，不能讀成參數 drift。報告管線 <code>matched_lr</code> 表的 <code>drift_last</code> 欄混了 DDPO KL 與 NFT MSE,不能拿來跨方法比較。</li>
+<li><strong>組員分支：</strong> <code>abort_reference_deviation</code> 依據 on-policy 單輪量，列為設計待修項 F7(見第 23 章)。</li>
+<li><strong>wave 25s(已預註冊，部署前需通過獨立審查)：</strong><ul>
+<li>lane 1:固定 bank 統一 drift 指標(bf16 與 fp32)與 B3 機制重放，約 0.9 GPU-h,排在 Rubric LOO 之後；</li>
+<li>lane 0:gate 確認後跑 fp32 修正版 B3,新 ID,容許值仍是 .05,另列一列，不取代 R04 的 FAIL。</li>
+</ul>
+</li>
+<li><strong>狀態：</strong> 統一指標與機制重放 PENDING;fp32 修正版可能在凍結後才完成。</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Config</th>
+<th>seed</th>
+<th>GPU</th>
+<th>checkpoint</th>
+<th>n</th>
+<th>狀態</th>
+<th>可支持</th>
+<th>不能支持</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NFT c=1e-4 LR 1e-4(5 runs)log 與既有 bank</td>
+<td>42×4、43、44</td>
+<td>5090</td>
+<td>r0–r200</td>
+<td>200 輪；bank 2 prompt × 4 clip</td>
+<td>已完成(描述性)</td>
+<td>不是 logging bug;差距來自 on-policy 輸入分布</td>
+<td>參數 drift 的 seed 間差異大小(等 25s)</td>
+</tr>
+<tr>
+<td>B3 DDPO R04 r200 <code>e4_train_066</code></td>
+<td>42</td>
+<td>訓練 5090;診斷 5070 Ti</td>
+<td>r200</td>
+<td>1 格 × 6 係數</td>
+<td>正式 FAIL;根因 PENDING</td>
+<td>bf16 有約 1.3% 的固有非線性誤差</td>
+<td>.107 的放大機制；修正後是否通過</td>
+</tr>
+</tbody>
+</table>
+<h2>27. 目前研究結論</h2>
+<p>證據等級標在每條結論後；「不能支持」的部分同樣重要。</p>
+<ol>
+<li><strong>原始 NFT 的品質退化，是最佳化設定的交互作用，不是單一原因(CONFIRMED,200 輪內)。</strong><ul>
+<li>在 200 輪內，高 LR(1e-4)與弱 reference(c=1e-4)同時成立才會大幅退化，三個 seed 的交互作用 CI 都不含 0。</li>
+<li><strong>不能支持：</strong> 「NFT 本身比 DDPO 差」。兩者的有效步長不同，matched LR 實驗還沒跑。</li>
+</ul>
+</li>
+<li><strong>reward hacking 與 optimization collapse 要分開看(DESCRIPTIVE;分類準則是事後的操作定義)。</strong><ul>
+<li>s43/s44 是 M3 上升、品質下降(hacking)。s42 是品質下降而 M3 沒有上升(collapse)。</li>
+<li><strong>不能支持：</strong> 「所有問題都是 M3 造成」。collapse 不需要 reward 上升就會發生，最佳化設定至少是原因之一；但它是否與 M3 偏差完全無關，還沒用其他 reward 檢驗。</li>
+</ul>
+</li>
+<li><strong>M3 有可以被利用的偏差(CONFIRMED,對照實驗)。</strong><ul>
+<li>4 kHz 低通讓生成音訊的 M3 上升幅度大於真實音樂，CLAP 方向相反。</li>
+<li><strong>不能支持：</strong> 「M3 沒用」。用 M3 挑樣本(BoN)能提高 M3 而 CLAP 不變(DESCRIPTIVE),說明 M3 仍帶有部分有用訊號。</li>
+</ul>
+</li>
+<li><strong>DDPO β=.04 在 200 輪內穩定，延長到 600 輪也會退化(CONFIRMED,s43/s44)。</strong><ul>
+<li>目前通過 GQ 的 4 個臂全是 200 輪的 DDPO,但 M3 變化只有 +.02 至 +.14(其中 s44 不顯著)。</li>
+<li><strong>不能支持：</strong> 「DDPO 天生不會 reward hacking」。</li>
+</ul>
+</li>
+<li><strong>強 reference(c=1)在 200 輪內避免了正式 NFT 的大幅退化(3 seeds × 2 GPU 方向一致),但還沒有 NFT 設定通過 GQ(DESCRIPTIVE)。</strong><ul>
+<li>c=1 延長到 600 輪仍退化(ΔFAD 約 +.8,FAIL),c=3 只有 s42。</li>
+<li>FAD 上界常在 +.50 附近；門檻不放寬,+.51 視為 FAIL。</li>
+</ul>
+</li>
+<li><strong>Adaptive Reference 目前沒有穩定優於 fixed c=1(DESCRIPTIVE)。</strong><ul>
+<li>控制器有明顯震盪,s42 的結果接近 Base。</li>
+<li>已完成的 seed 中 dual 落在低 M3 端、prop 落在高 M3 高 FAD 端(DESCRIPTIVE;兩者起始 c 不同)。prop s44 執行中。</li>
+</ul>
+</li>
+<li><strong>重現性。</strong><ul>
+<li>正式 NFT 的退化跨 GPU 重現(CONFIRMED);強 reference 臂的效果跨卡一致(DESCRIPTIVE);|ΔM3| 約 .25 以下的小效果跨卡不穩定。</li>
+<li>同 seed 重新訓練的 FAD 變異可達約 4.4,prompt bootstrap CI 不包含這部分變異。</li>
+</ul>
+</li>
+<li><strong>數值稽核(CPU 階段已完成，GPU 驗證 PENDING)。</strong><ul>
+<li><code>reference_deviation</code> 的 seed 間差異不是 logging bug,而是 on-policy 單輪指標本身不穩定。</li>
+<li>DDPO 與 NFT 的同名欄位是不同的量。</li>
+<li>B3 在 bf16 下有約 1.3% 的固有非線性誤差。</li>
+</ul>
+</li>
+</ol>
+<p><strong>報告與簡報應採用的說法(對外)。</strong></p>
+<ul>
+<li>「在我們的設定下(ACE-Step 1.5、M3、200 輪、D100),原始 NFT 的退化來自高學習率與弱 reference 的交互作用。加強 reference 可以在 200 輪內避免大幅退化，但 reward 增幅也隨之變小，延長訓練仍會退化；DDPO 在 200 輪內穩定，但幅度同樣很小。」</li>
+<li>不使用「DiffusionNFT 失敗」或「M3 是所有問題的根源」這類說法。</li>
+</ul>
+<h2>28. 尚未解決的問題及後續實驗</h2>
+<table>
+<thead>
+<tr>
+<th>問題</th>
+<th>為什麼重要</th>
+<th>下一步</th>
+<th>狀態／ETA(台灣時間)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DDPO 與 NFT 在相同有效步長下的比較</td>
+<td>決定「方法差異」還是「步長差異」</td>
+<td>matched LR(25o)s42 四格，加上機械複驗 gate(25r)</td>
+<td>排程中；s42 最晚 12/21 05:47,複驗依 gate,可能在凍結後</td>
+</tr>
+<tr>
+<td>Adaptive Reference 的 seed 穩健性</td>
+<td>PI、dual 三個 seed 完成;prop 兩個</td>
+<td>AR prop s44</td>
+<td>執行中；最晚 12/21 00:29</td>
+</tr>
+<tr>
+<td>Rubric 近似臂 collapse 的歸因</td>
+<td>4 個旋鈕同時改</td>
+<td>25r leave-one-out 四臂</td>
+<td>lr1e4 完成(DEGRADED,LR 是必要條件之一);groupstd 執行中；全部最晚 12/21 07:55</td>
+</tr>
+<tr>
+<td>ACE-Step v1 與 v1.5 的差別</td>
+<td>結論能否推廣到其他 backbone</td>
+<td>25p v1 smoke、Base EVD、formal/strong</td>
+<td>排程中；最晚 12/21 10:47</td>
+</tr>
+<tr>
+<td>統一 drift 指標與 B3 linearity 的機制</td>
+<td>修正 drift 敘述；確認 R04 的 FAIL 原因</td>
+<td>wave 25s(已預註冊，等待獨立審查)</td>
+<td>部署後約 12/21 13:02;fp32 修正版在凍結後</td>
+</tr>
+<tr>
+<td>Adaptive PI s42 為何接近 Base</td>
+<td>盲聽與客觀指標都看到；機制未知</td>
+<td>比較 r150/r200 生成、LoRA 方向分析</td>
+<td>未排程(HYPOTHESIS)</td>
+</tr>
+<tr>
+<td>DDPO β=.02 s46</td>
+<td>完成 β 劑量的 5 個 seed</td>
+<td><code>P2_DDPO_b02_s46</code></td>
+<td>排程中；最晚 12/21 11:49(若 25s 先跑則約 14:14)</td>
+</tr>
+<tr>
+<td>盲聽偏好</td>
+<td>唯一的人類評估</td>
+<td><code>web3</code> 收集中</td>
+<td>PENDING;凍結前不看模型層級結果</td>
+</tr>
+<tr>
+<td>組員分支 F1–F7</td>
+<td>合併前必須修正</td>
+<td>依第 23 章的修法清單</td>
+<td>待組員修正</td>
+</tr>
+<tr>
+<td>Q4 延長到 600 輪</td>
+<td>長期行為</td>
+<td>gate 未觸發，依預註冊不執行</td>
+<td>不執行(紀錄保留)</td>
+</tr>
+</tbody>
+</table>
+<h2>附錄 A:組員盲聽疑問說明(「有幾段音樂非常相似」)</h2>
+<blockquote>
+<p>本附錄不寫任何匿名音檔代號，也不寫可以在題組中認出某個方法的聽感線索。原因：組員也可能是受試者，而且這個 branch 公開可見。完整音訊診斷(含方法名稱與逐組數字)放在研究者專用附錄，盲聽收集結束後再分享。</p>
+</blockquote>
+<p><strong>1. 原本五個模型分別是什麼?</strong></p>
+<ul>
+<li>ACE-Step 1.5 Base(未微調)。</li>
+<li>DDPO β=.04(原始 Expr4,s42,200 次更新)。</li>
+<li>Original NFT(原始 Expr4 的 DiffusionNFT,s42,200 次更新)。</li>
+<li>NFT fixed reference c=1(s42,第 200 輪)。</li>
+<li>Adaptive Reference PI(δ = 1.2e-3,s42,第 200 輪)。</li>
+</ul>
+<p>同一個 prompt 下，五個模型用同一個 generation seed,全部在 RTX 5090 上生成(CFG 1,50 步，每段 10 秒)，響度對齊到 −19.5 LUFS。</p>
+<p><strong>2. Base 與 Adaptive PI 高度相似的稽核結果。</strong></p>
+<ul>
+<li>(只和舊版五方法題組有關，新版不含 Adaptive PI)12 組裡有 9 組最相似的一對是 Base 與 Adaptive PI,waveform correlation .995–.999。</li>
+<li>兩者的差異大約和「同一個 Base 換一張 GPU 生成」一樣大。</li>
+<li>D100 客觀指標也一致:Adaptive PI s42 相對 Base 的變化是所有 NFT 設定中最小的(ΔFAD +.028、ΔM3 +.032)。詳見第 25 章。</li>
+</ul>
+<p><strong>3. 已排除的問題。</strong></p>
+<ul>
+<li>檔案重複：60 個 sha256 全部不同。</li>
+<li>對照表錯誤：指紋鏈 60/60 一致，組別歸屬 0 錯。</li>
+<li>長度、格式、padding:全部 10.000 s,沒有補零、裁切或 fade。</li>
+<li>checkpoint 誤載：五個 checkpoint sha256 互不相同，都等於各自的 <code>state.pt</code>。</li>
+<li>LoRA 沒有載入：sha 與生成時登記的一致,‖BA‖ = 1.41,不是 0。</li>
+<li>GPU 隨機性：同一張 GPU 重複生成逐位元組相同。</li>
+</ul>
+<p><strong>4. 相似的真正原因確定了嗎?</strong></p>
+<ul>
+<li><strong>還沒有。</strong> 可以確定的是：這是那個 checkpoint 的真實輸出，不是載入或處理錯誤。</li>
+<li>「控制器在第 159–168 輪把 c 推到上限 10,把模型拉回起點」只是一個假說。Adaptive PI 與 fixed c=1 的權重大小和 drift 相近，輸出卻差很多，這個假說解釋不了。</li>
+<li>另外，同樣設定的 s43、s44 都明顯離開了 Base(ΔM3 約 +.47),所以這不是 Adaptive Reference 的一般性質。</li>
+</ul>
+<p><strong>5. 尾段音訊的差異。</strong></p>
+<ul>
+<li>稽核檢查了各方法的尾段音量與長度。所有檔案都是完整的 10.000 秒，沒有補零、裁切或編碼錯誤；各方法之間觀察到的差異都是模型的真實輸出。</li>
+<li>逐方法的尾段結果涉及可辨識的聽感特徵，放在研究者專用附錄，盲聽收集結束後公開。正式盲聽每組只有三段，公開這類特徵等於告訴受試者怎麼認出某個方法。</li>
+</ul>
+<p><strong>6. 為什麼正式課堂盲聽改回 Base、DDPO、Original NFT 三組?</strong></p>
+<ul>
+<li>團隊決定(2026-12-20 晚)：期末報告要比較的是 baseline、DDPO、DiffusionNFT 三個方法。每組 5 段讓問卷太長，現在約 20–25 分鐘。</li>
+<li>新版 <code>web3-20261220</code> 自 2026-12-20T13:45:59Z 起使用：<ul>
+<li>沿用同一批 MP3,沒有重新生成或挑選音訊；</li>
+<li>每人做全部 12 組；</li>
+<li>評分項目、最喜歡／最不喜歡、3 秒聆聽門檻、亂數順序都不變。</li>
+</ul>
+</li>
+<li>舊版(5 段)已開始的作答另外分析，不和新版合併。</li>
+<li>盲聽結果目前是 <strong>PENDING</strong>,尚無完成的正式作答。凍結前不看模型層級的結果。</li>
+</ul>
+<p><strong>7. 這不代表停止 Fixed Reference 與 Adaptive Reference 的研究。</strong></p>
+<ul>
+<li>盲聽只是評估方式之一。Fixed／Adaptive Reference 仍用 D100 客觀指標(CLAP、FAD、KL-PaSST、M3)與預註冊的品質門檻評估。</li>
+<li>Adaptive Reference dual(multiplicative)s43/s44 與 proportional s43 已完成，proportional s44 正在 GPU 上跑(見第 17 章與附錄 B)。</li>
+<li>Fixed reference c=1、c=3 的結果見第 16 章，Adaptive Reference 見第 17、18 章。</li>
+</ul>
+<h2>附錄 B:實驗狀態與 GPU 排程(2026-12-20 15:37Z = 23:37 台灣時間)</h2>
+<p><strong>怎麼讀「狀態」：</strong> controller 的 PASS 只表示「作業跑完，輸出檢查通過」，<strong>不代表品質門檻(GQ)通過</strong>。GQ 結果看各章的證據標籤與 <code>assets/tables/master_vs_base.md</code>。</p>
+<h3>B.1 已完成</h3>
+<ul>
+<li><strong>Phase 2 共 82 項作業已結束：</strong> 77 項 PASS(作業完成),5 項 FAIL。13:51Z 之後新完成:AR dual s43、AR dual s44、AR prop s43、Rubric LOO lr1e4。</li>
+<li>5 項 FAIL 都保留原始紀錄，依預註冊處理，不重跑也不改判：</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>作業</th>
+<th>意義</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>P2_B3_NFT_exact_s42</code></td>
+<td>第一版失敗，由 <code>P2_B3_NFT_exact_s42_v2</code> 取代(第 12 章)</td>
+</tr>
+<tr>
+<td><code>P2_Q4_low_u600_gate</code>、<code>P2_Q4_high_u600_gate</code></td>
+<td>Q4 延長到 600 輪的條件未觸發，依預註冊不延長，14 個 u600 項目不會執行</td>
+</tr>
+<tr>
+<td><code>P2_WS2_recover_X01b</code></td>
+<td>原始作業(job 1689)失敗，紀錄保留；之後用已核對的原 300 段 WAV 與原 M3 快取完成同規格評估，作為 5070 Ti 同卡 Base〔PHASE2_WS2_2026-12-20 §1〕</td>
+</tr>
+<tr>
+<td><code>P2_B3_DDPO_s42_R04</code></td>
+<td>gradient linearity .107 &gt; .05,正式 FAIL,依預註冊排除(第 26 章)</td>
+</tr>
+</tbody>
+</table>
+<h3>B.2 執行中與排隊中(兩條 lane,每條同時 1 個執行 + 1 個排隊)</h3>
+<p>ETA 是<strong>上限</strong>,依各作業的時間上限依序累加；實際通常較早。時間為台灣時間(UTC+8)。</p>
+<table>
+<thead>
+<tr>
+<th>lane</th>
+<th>作業(依序)</th>
+<th>狀態</th>
+<th>最晚完成</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0(RTX 5090)</td>
+<td>AR prop δ1.2e-3 s44</td>
+<td>執行中</td>
+<td>12/21 00:29</td>
+</tr>
+<tr>
+<td>0</td>
+<td>Matched LR:smoke → DDPO 1e-4 → NFT 6e-4 weak → NFT 6e-4 strong → DDPO 4e-5(s42)</td>
+<td>排隊</td>
+<td>12/21 05:47</td>
+</tr>
+<tr>
+<td>0</td>
+<td>ACE-Step v1:smoke → Base EVD → NFT formal → NFT strong(s42)</td>
+<td>排隊</td>
+<td>12/21 10:47</td>
+</tr>
+<tr>
+<td>0</td>
+<td>Matched LR 複驗 gate(4 個)→ 條件觸發才跑 s43/s44 複驗(最多 8 個)</td>
+<td>依 gate</td>
+<td>gate 12/21 11:27;複驗最晚 12/21 21:23(在凍結後)</td>
+</tr>
+<tr>
+<td>0</td>
+<td>v1 擴展 gate(2 個)→ 條件觸發才跑 s43/s44(最多 4 個)</td>
+<td>依 gate</td>
+<td>凍結後</td>
+</tr>
+<tr>
+<td>1(RTX 5070 Ti)</td>
+<td>Rubric LOO groupstd</td>
+<td>執行中</td>
+<td>12/21 02:25</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Rubric LOO cref1e4 → ts4</td>
+<td>排隊</td>
+<td>12/21 07:55</td>
+</tr>
+<tr>
+<td>1</td>
+<td>DDPO β=.02 s46</td>
+<td>排隊</td>
+<td>12/21 09:07(25s 部署後順延到約 11:32)</td>
+</tr>
+<tr>
+<td>1</td>
+<td>(wave 25s,獨立審查中)統一 drift 指標 → B3 機制重放 → gate</td>
+<td>未部署</td>
+<td>部署後約 12/21 10:20</td>
+</tr>
+<tr>
+<td>0</td>
+<td>(wave 25s)fp32 修正版 B3</td>
+<td>未部署</td>
+<td>凍結後</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>凍結時間：</strong> 12/21 18:00(台灣)。</li>
+<li><strong>實際速度：</strong> Rubric LOO lr1e4 只用了約 78 分鐘(上限 240),所以下表的上限通常明顯偏晚。</li>
+<li><strong>凍結前預計會有結果：</strong> AR prop s44、matched LR s42 四格、v1 s42、Rubric LOO 其餘三臂、25s lane 1 項目(若部署)。</li>
+<li><strong>凍結後才完成，屆時標 PENDING:</strong> matched LR 與 v1 的條件式複驗、25s fp32 項目。</li>
+<li><strong>自動化：</strong> controller 每 10 分鐘推進一次，報告管線每 10 分鐘重建表格與圖。兩者都在叢集上執行，不依賴本機。</li>
+</ul>
+<h2>附錄 C:重現方式</h2>
+<p><strong>環境。</strong></p>
+<ul>
+<li>程式在 <code>expr4/</code>;Phase 2 延伸在 <code>expr4/ext/</code>,每個實驗一個 YAML,放在 <code>expr4/ext/experiments/</code>。</li>
+<li>私有資料根目錄 <code>$EXPR4_ROOT</code> 不進 git,內容是 checkpoint、音訊、D100 reference 特徵。</li>
+<li>評估環境見 <code>expr4/README.md</code>(CLAP、VGGish/PaSST 權重都做 sha256 檢查，不會自動下載)。</li>
+<li>精度：DiT 用 bf16 autocast,LoRA master 用 fp32,TF32 關閉；LoRA r=8、α=8、q/k/v/o。設定在 <code>expr4/configs/expr4.yaml</code>。</li>
+</ul>
+<p><strong>跑一個實驗。</strong></p>
+<pre><code class="language-bash">cd expr4
+python ext/run_ext.py --exp P2_Q4_high_strong_s43_u200 --root $EXPR4_ROOT   # 訓練 + D100 EVD,輸出 ext/&lt;ID&gt;/STATUS.json
+python -m pytest tests -q                                                    # 單元測試(含各 wave 的 gate 測試)
+</code></pre>
+<ul>
+<li>實驗之間的相依與優先序在 <code>expr4/ext/experiments/ORDER.json</code>,由叢集上的 controller 依序執行。</li>
+<li>預註冊文件在 <code>expr4/ext/docs/PHASE2_*_PREREG.md</code>。gate 程式是 <code>expr4/ext/phase2_quality_gate.py</code>。</li>
+</ul>
+<p><strong>重建表格與圖。</strong></p>
+<ul>
+<li><code>expr4/ext/report_pipeline/</code>(叢集 cron 版本的副本，路徑改成 placeholder):<code>code/build_report.py</code> 讀各實驗的 EVD,產生 <code>tables/</code> 與 <code>figures/</code>。</li>
+<li>本報告用的輸出放在 <code>notes/expr4_phase2_report/assets/</code>(12/20 15:21Z 建置)。</li>
+<li>所有 CI 都是 prompt-paired bootstrap(4,000 次；FAD 1,000 次)，<strong>不包含訓練 seed 的變異</strong>。</li>
+</ul>
+<p><strong>已知的重現限制。</strong></p>
+<ul>
+<li>同 GPU、同 seed 的生成可逐位元組重現。</li>
+<li>跨 GPU(5090 對 5070 Ti)有小差異(第 9 章)。</li>
+<li>同 seed 重新訓練不會逐位元組相同：FAD 差距最大約 4.4(第 10 章)。</li>
+</ul>
+<h2>附錄 D:GitHub 上的檔案位置(branch <code>codex/expr4-phase2</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>內容</th>
+<th>位置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>本報告(Markdown、PDF、圖表素材)</td>
+<td><code>notes/expr4_phase2_report/</code></td>
+</tr>
+<tr>
+<td>實驗程式</td>
+<td><code>expr4/</code>、<code>expr4/ext/*.py</code></td>
+</tr>
+<tr>
+<td>Configs</td>
+<td><code>expr4/configs/</code>、<code>expr4/ext/experiments/*.yaml</code>、<code>ORDER.json</code></td>
+</tr>
+<tr>
+<td>數學推導</td>
+<td><code>expr4/ext/docs/EXPR4_EXTENSION_MATH.md</code>、<code>expr4/ext/math/</code></td>
+</tr>
+<tr>
+<td>Pre-registration</td>
+<td><code>expr4/ext/docs/PREREG.md</code>、<code>PHASE2_AMENDMENT.md</code>、<code>PHASE2_*_PREREG.md</code></td>
+</tr>
+<tr>
+<td>實驗結果與統計表</td>
+<td><code>notes/expr4_phase2_report/assets/tables/</code>、<code>expr4/ext/docs/PHASE2_RESULTS_2026-12-19.md</code>、<code>PHASE2_INCREMENT_2026-12-20.md</code>、<code>PHASE2_WS2_2026-12-20.md</code></td>
+</tr>
+<tr>
+<td>圖表</td>
+<td><code>notes/expr4_phase2_report/assets/figures/</code>、<code>assets/b3_ddpo/</code></td>
+</tr>
+<tr>
+<td>獨立審查紀錄</td>
+<td><code>notes/expr4_phase2_reviews/</code></td>
+</tr>
+<tr>
+<td>Official DiffusionNFT 與 Rubric paper 對照</td>
+<td><code>expr4/ext/docs/NFT_OFFICIAL_RUBRIC_AUDIT.md</code></td>
+</tr>
+<tr>
+<td>嘉元 branch 審查</td>
+<td><code>notes/expr4_phase2_reviews/RUBRIC_BRANCH_REVIEW_9954a3b.md</code></td>
+</tr>
+<tr>
+<td>數值稽核</td>
+<td><code>expr4/ext/docs/NUMERICAL_AUDIT_2026-12-20.md</code>、<code>expr4/ext/analysis/numaudit_toy/</code></td>
+</tr>
+<tr>
+<td>交接與排程</td>
+<td><code>notes/RESEARCH_HANDOFF_LATEST.md</code>、本報告附錄 B</td>
+</tr>
+</tbody>
+</table>
+<p><strong>不放上 GitHub 的內容：</strong> credentials、模型權重與 checkpoint、生成音訊、盲聽匿名對照表、受試者個別資料、研究者專用的音訊診斷附錄。</p></body></html>

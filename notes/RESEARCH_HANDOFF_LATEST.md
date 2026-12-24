@@ -662,3 +662,40 @@ Share of the full effect that is kept (95 % interval over prompts). FAD column: 
 - **Rollback:** `after10/rollback-phase24-33b-20261224T091231Z.sh` refuses now that items have records; use `HOLD` to stop further items.
 - **Proposed by the other session, not approved, nothing written: G1b** (960 clips from the untrained generator, branching at t = 1.0, 0.8, 0.6, 0.4). It needs the project owner's approval, a rule file, code and independent review. Known problem: with noise level sqrt(2) the SDE sampler has about twice the correct variance in the first steps (closed form, Gaussian case); with 0.7 the branch variance is too small.
 - **Open for the report:** `V1_STATS_P3`, `SFT_STATS_R2`, `MATRIX_v1p3/full`, human ratings. The 12/29 report does not depend on E2b.
+
+## 38. 2026-12-24 11:45Z (19:45 Taiwan): E2b finished and read; G1b approved
+
+- **All six E2b items PASS** (`W33_E2B_M0_s42/43/44`, `W33_EV_E2B_M0_s42/43/44`). Card peaks 10.94, 10.94 and 10.91 GB, process RAM 5.77, 6.46 and 5.67 GB; no watchdog stop.
+- **Verdict of the time-stamped script** (`e2b_analyze` v2.4, sha256 `281c4d1f…`; result `e2b_result.json`, sha256 `2187a87a669a3388b64cf823b0ae9d76933e1d38da591981a762250353e42b36`, compared by us on the cluster): P7 SUPPORTED, P8 SUPPORTED (weak form only), across heads `DARKENS_LIKE_M3`.
+
+| | s42 | s43 | s44 |
+|---|---|---|---|
+| change of M0 (trained on) | +0.461 [0.380, 0.545] | +0.333 [0.276, 0.390] | +0.275 [0.220, 0.330] |
+| change of the centroid, Hz | −749 [−877, −634] | −413 [−503, −340] | −309 [−386, −246] |
+| change of M3 (not trained on) | +0.626 [0.511, 0.741] | +0.486 [0.406, 0.566] | +0.389 [0.317, 0.458] |
+| slope ÷ pool slope (−541 Hz per unit) | 3.00 [1.90, 5.71] UNCLEAR | 2.29 [1.45, 4.32] IN_RANGE | 2.07 [1.30, 3.99] IN_RANGE |
+| darkening ÷ darkening of the M3 control | 1.59 [1.52, 1.68] | 0.70 [0.68, 0.73] | 0.92 [0.88, 0.96] |
+
+  Intervals are bootstraps over prompts and do not contain the variation between training seeds.
+- **May be said:** the darkening is not special to the head M3. With another head of the same model as the reward, all three seeds get darker by a similar amount.
+- **May not be said:** that the generator "follows the head it is trained on". M0 and M3 point almost the same way (cosine 0.970 [0.956, 0.978]), and M3 rises when M0 is trained. The rules said before the data that the direction test P7(ii) cannot tell the two apart. P8 holds in the weak form only: the point estimate of s42 is 3.0046, just above the limit 3, and no seed has its whole interval inside [0.5, 3].
+- **Limit of the M0 score check:** as in §37 (one of 12 clips missed our own 0.01 rule; fp16 on the GPU was not compared with the CPU). The reading used M0 scores computed again on the CPU.
+- **G1b was approved by the project owner on 2026-12-24** (untrained 1.5 Base only, inference only, 960 clips, no test100, no further seeds or models). Generation rules: section 9 of `expr4/phase3/docs/W33_MECHANISM_PREREG.md` on `codex/w33-mechanism`; reading rules: `G1B_PREREG.md`, time-stamped before the first branch clip exists. Still not approved: E1, E3, a second E2b head, E2c, G1.
+
+## 39. 2026-12-24 17:35Z (2026-12-25 01:35 Taiwan): wave 33d (G1b) deployed and running
+
+- **Approved by the project owner on 2026-12-24** and deployed on their word after the review. One item, `e4x_W33_G1B_BASE` (type `w33_g1b`): untrained ACE-Step 1.5 Base only, inference only, 960 clips, 38,400 network calls planned, no training, no test100.
+- **Deployed 2026-12-24T17:17:31Z**, bundle `expr4_w33d_v1`, manifest sha256 `76ac3d98e34d13e1d913b21dcc173b199f5e0c80d9f90d399cf2e70e98ec785f` (1082 files), commit `546b247` on `codex/w33-mechanism`. Plan is now `af7708ef1530d08fd9474100f6b0c299e4dfce0eca6e548116df3a8014830243` (732 items). No controller code changed. Lane ws2, priority 992, limit 120 minutes, 16 GB requested. The decisions for the 71 other open items were the same before and after.
+- **Review:** `expr4/phase3/reviews/wave33d/` (candidate, code review, tests, independent review of the bundle: ADOPT, nothing to fix). Not covered by that review: the live cluster, and G1b on a GPU.
+- **Started 17:27:22Z on ws2.** The first check S1 (the branch code gives the same latent as the stock sampler, tolerance 1e-4) gave exactly 0.0 on both prompts, before any clip. First resource sample, after 4 minutes: process RAM 2.5 GiB, card 44 %, 58 GiB of host RAM free. The watchdog is as before (RAM warning 14 GiB, stop 16 GiB, card 85 %, host free 6 GiB); it is software, not a cgroup limit.
+- **Rules were time-stamped before any branch clip:** `G1B_PREREG.md` v2.2, `g1b_analyze.py` and three more files, 2026-12-24T16:55:29Z. The running item checks their sha256 itself. They are in `expr4/phase3/docs/g1b/` on `codex/w33-mechanism`.
+- **How to read it:** use `W33_G1B_BASE/g1b_per_clip.csv` only if the item is PASS (`mock_rm` and `limited` false, `failed` empty, 960 clips and 960 scores, 38,400 calls in `checks.json`). The formal analysis is one CPU job with the time-stamped script. G1b says something about the untrained model only.
+- **To stop it:** `after10/HOLD` stops new starts. The rollback script of the bundle works only until the item has a record.
+- **Does not need Claude:** the run, the recording of its result, and all other queued work. **Needs Claude or a person:** the CPU analysis of G1b, and filling the last report cells (v1 statistics, R2 on SFT, the full matrix, the listening study).
+
+### What was put on GitHub on 2026-12-25, and what was not
+
+- `codex/expr4-phase3`: this file, the wave 33d reviews, a masked copy of the theory folder (`notes/hack_theory_20261223/`, see its README), the HTML version of the Phase 2 report with its writing rules, and the unused E1 code (`notes/unused_e1/`).
+- `add-code-and-release`: the listening-test scripts and their setup note, the seed-offset option of `scripts/gen_eval.py`, the 12/22 presentation folder, the 12/21 data tables, and the 12/17 inventory.
+- **Left out on purpose:** the answer keys, seed offsets, loudness tables and admin access of the listening study (publishing them would unblind it); the report source with names; private mapping tables; original paths and time-stamp helpers; course material; audio and archives; empty or temporary files.
+- **Not yet:** the theory text (`theory.tex`, `theory.pdf`, the paper section). It is still being reviewed and will be added when it is final.

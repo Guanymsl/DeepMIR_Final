@@ -1,0 +1,7 @@
+# C6 prereg addendum (section 6) + parity stage + job script, stamped 20261223T152511Z
+NO_C6_OUTPUT_YET
+1782d8e5e52629d6c757360cc2fcf1714959793f244ba1b62c613a7ba03f517b  C6_PREREG.md
+1127b68e97e6edbccfbdfed959c6cab6604daa8e9dc0251bf86ae242b6cebeca  c6_audiobox_pool.py
+8c5d8c1ca47c258b09edc30d0861a2314b70ac302d20ff80e0684c4ce7f41991  c6_dissociation.py
+a16c89cc9ba9805b6bf3a1653d934fb6bb27ec8af7cc2ed84d380b913bdc88b3  c6_run.sh
+ecb85c3643522ade6d6b4f5439d8d5986e80977d67a3a871f06c75a72b55c3b7  e2b_predict.py

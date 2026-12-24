@@ -1,0 +1,6 @@
+# C6 prereg + scripts, stamped 20261223T152231Z
+NO_C6_OUTPUT_YET
+909bd424e872b1e81e9255fb92efd54ff4b61ccdaaec82a66c5ca4a2b0ab9f84  C6_PREREG.md
+894f5f0c49a4b2e5200cafe61c90cb7c9e189c5b5472b721e4ef2e93bc51ff04  c6_audiobox_pool.py
+57d8906bbf8875252ca911ce5f89ed0e9829859594f1079b2e01fd011c76c2b0  c6_dissociation.py
+ecb85c3643522ade6d6b4f5439d8d5986e80977d67a3a871f06c75a72b55c3b7  e2b_predict.py

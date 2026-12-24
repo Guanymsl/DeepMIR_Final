@@ -1,0 +1,300 @@
+V1 Thm2.1 selection identity + KL derivative + general weight: PASS  max_err=3.41e-13  tol=1e-08  [4th-order FD h=1e-3, roundoff ~1e-11]
+#   V1 took 0.0 s
+V2a Prop2.2 affine m: tilt/truncation/best-of-n slope = b: PASS  max_err=3.55e-15  tol=1e-09  [11 weights, exact sums]
+V2b Prop2.2 best-of-8 by direct sampling: PASS  max_err=0.00229  tol=0.00555  [tol = 4 MC standard errors]
+V2c Prop2.2 general formula Cov(m(r),w(r)), non-affine m: PASS  max_err=2.78e-16  tol=1e-10
+V2d Prop2.2 slopes really differ when m is not affine (spread must be >0.1): PASS  max_err=0  tol=0  [slopes range -0.492..0.001]
+#   V2 took 0.4 s
+V3a Thm2.5 d/ds E phi = Cov_K(phi,r), general M: PASS  max_err=1.02e-07  tol=1e-05  [central FD h=1e-4, nonlinear softmax family, 200 draws]
+V3b Thm2.5 Cov_K symmetric, PSD, kills constants: PASS  max_err=2.21e-14  tol=1e-09
+V3c Thm2.5(iii) natural gradient = L2 projection; b_K = A b: PASS  max_err=1.46e-08  tol=1e-05  [projection by weighted lstsq]
+V3d Cor2.6 bounds 1<=A<=1/rho^2 (violation): PASS  max_err=0  tol=1e-09
+V3e Cor2.6 both equality cases: PASS  max_err=5.87e-14  tol=1e-08
+V3f Cor2.6 non-representable feature: sign flips exist: PASS  max_err=0  tol=0  [38/200 random draws flip sign]
+#   V3 took 0.8 s
+V4a Lem3.1(i) v from D: closed-form mixture D vs quadrature: PASS  max_err=8.44e-15  tol=1e-09
+V4b Lem3.1(ii) score formula: PASS  max_err=1.79e-12  tol=1e-07  [4th-order FD, rel to 1+|.|]
+V4c Lem3.1(iii) grad fbar=(1-t)/t^2 Cov(x0,f|x), 1-D+2-D: PASS  max_err=2.3e-12  tol=1e-07  [FD of quadrature]
+V4d Prop3.2 both tilted-velocity forms, linear reward, 1-D+2-D: PASS  max_err=6.64e-09  tol=1e-07  [vs velocity of tilted mixture, eta up to 2.5]
+V4e Prop3.2 both forms, bounded nonlinear reward, 1-D+2-D: PASS  max_err=5.32e-12  tol=1e-06  [vs brute-force prior-grid quadrature]
+V4f Prop3.2 p_t^eta = p_t h/Z: PASS  max_err=2.69e-09  tol=1e-08
+V4g Prop3.2 first-order form: PASS  max_err=3.61e-07  tol=1e-05  [central difference, O(eta^2)=1e-6]
+#   V4 took 126.0 s
+V5a Prop3.4(a) NFT gradient at theta_old (autograd): PASS  max_err=3.35e-16  tol=1e-12  [50 random draws]
+V5b Prop3.4(b) population gradient, Gaussian, n=2048, own MC: PASS  max_err=0.000663  tol=0.005  [claimed approx; expected bias O(1/n)=5e-4 + MC 1e-3]
+V5c Prop3.4 a_t closed form: PASS  max_err=1.74e-13  tol=1e-07
+V5d Prop3.4 eta(.92)/eta(.14) ~ 7.0: PASS  max_err=0.0353  tol=0.05  [value 6.9647; tol = printed rounding]
+V5e Rem3.5 one-round minimiser, large n (2048): PASS  max_err=1.39e-05  tol=0.01  [ratio to stated formula; MC se ~ 2e-3]
+#   Rem3.5 ratio (true stationary point)/(stated Delta*) with d+- depending on Delta: n=1: 0.979, n=4: 0.995, n=2048: 1.0000
+#   V5 took 74.8 s
+V6a Thm4.1 discrete: dPsi/dg_j = c_j, 2-D mixture, 20 Euler steps: PASS  max_err=2.27e-09  tol=1e-05  [central FD 1e-3, 81^2 quadrature]
+#   V6b s=0.02: defect ratios (2s,s)/(s,s)=2.0229  (s,2s)/(s,s)=2.1186  (want 2 + O(s))
+#   V6b s=0.005: defect ratios (2s,s)/(s,s)=2.0049  (s,2s)/(s,s)=2.0234  (want 2 + O(s))
+V6b Thm4.1 additivity defect ~ product of strengths: PASS  max_err=0.00483  tol=0.02  [ratios 2.001,2.005,0.2496 (want 2,2,.25); defect/(ss')=-0.032; first-order rel. defect at s=0.001: 5e-05]
+V6c Thm4.1 continuous: kappa^u for arbitrary u and gate g(t): PASS  max_err=8.16e-08  tol=2e-05  [RK4 600 + Simpson + FD 1e-3; last step [0,1e-4] included]
+V6d Rem4.4 bilinear form (sign and factors): PASS  max_err=5.43e-05  tol=0.001  [tail [0,1e-4] omitted contributes ~1e-4]
+V6e Thm4.1 parenthesis: with C^1 only the remainder is not O(|g|^2) (remainder/g^2 must grow by >2): PASS  max_err=0  tol=0  [so C^2 is needed, as now stated; N=1,h=1,v=y,u=1,phi=|y|^1.5: remainder/g^2 = 10,100,1000 at g=1e-2,1e-4,1e-6]
+V6f A2 remark: grad v bounded for every non-degenerate Gaussian mixture (growth from |x|=5 to 500): FAIL  max_err=9.39e+03  tol=2  [COUNTEREXAMPLE d=2, covs diag(1,3),diag(3,1), on the diagonal: |grad v| = 2.68,252,2.52e+04]
+#   A2 with EQUAL component covariances: |grad v| = 1.31,1.31,1.31 (bounded)
+#   V6 took 82.1 s
+V7a base ODE has law p_t and equals monotone transport (A1): PASS  max_err=1.66e-09  tol=1e-06  [2 mixtures x 2 rewards x 2 features x tc=.35,.7; RK4 64/segment, 201 nodes]
+V7b Thm4.5 (kappa): d/deta of low/high gate = int kappa: PASS  max_err=1.56e-07  tol=1e-05  [4th-order FD in eta, h=.02]
+V7c Thm4.5/4.6(c) gate derivatives = ODE covariance formulas: PASS  max_err=1.49e-07  tol=1e-05
+V7d Thm4.5 int_0^1 kappa = Cov(phi,r); full tilt: PASS  max_err=1.54e-07  tol=1e-05
+V7e Thm4.6(a) exact high gate at eta=1.5,-2, ODE completion: PASS  max_err=1.71e-08  tol=1e-05  [simulation vs re-weighting]
+V7f Thm4.6(a,b,c) posterior completion, finite eta and derivatives: PASS  max_err=1.47e-07  tol=1e-05
+V7g Thm4.6(c) H+L = Cov(phi,r), both completions: PASS  max_err=9.7e-09  tol=1e-06
+V7h E h_eta = Z_eta: PASS  max_err=9.14e-10  tol=1e-06
+V7i direct-check PDE for rbar and two forms of kappa: PASS  max_err=1.66e-05  tol=0.0001  [nested FD]
+V7j reverse SDE from x_tc samples p(x0|x_tc): PASS  max_err=0.00693  tol=0.02  [Euler-Maruyama 600 steps, MC se ~3e-3 + O(dt) bias]
+#   V7 took 219.1 s
+V8a Cor4.8(i) R^2 non-increasing (violation), 12 random 1-D mixtures x 7 rewards: PASS  max_err=0  tol=1e-06
+V8b Cor4.8(i) limits R^2(0+)=1, R^2(1)=0: PASS  max_err=3.99e-05  tol=0.002  [evaluated at t=.002 and .9999, deviation is O(t^2)]
+V8c Cor4.8(ii) posterior bound sd sd R_phi R_r (violation): PASS  max_err=1.11e-16  tol=1e-06
+V8d Cor4.8(iii) ODE bound sd sd R_r, 1-D (violation): PASS  max_err=0  tol=1e-06
+V8e Cor4.8(iv) R^2 <= 1-F_ode <= R, d=1, r non-decreasing (violation): PASS  max_err=0  tol=1e-06
+V8f Cor4.8(iii) ODE bound in 2-D mixtures (violation): PASS  max_err=0  tol=0.0001  [56^2 quadrature, 25 mixtures; quadrature error est. 1e-5]
+#   Cor4.8(iv) without its condition, d=1: [H_r - Var(rbar)]/Var(r) = -0.0173 (fine grid), -0.0177 +- 0.0006 (MC); H/Var=0.0058 R^2=0.0231 tc=0.7
+#      d=1 mixture w=[0.324, 0.55, 0.126] mu=[[-1.419], [-2.297], [2.037]] S=[[[0.215]], [[0.507]], [[0.204]]]
+#   Cor4.8(iv) without its condition, d=2: [H_r - Var(rbar)]/Var(r) = -0.0091 (fine grid), -0.0092 +- 0.0003 (MC); H/Var=0.0058 R^2=0.0149 tc=0.7
+#      d=2 mixture w=[0.515, 0.485] mu=[[1.067, -1.866], [1.298, 1.478]] S=[[[0.518, 0.187], [0.187, 0.376]], [[0.18, 0.029], [0.029, 0.254]]]
+V8g Cor4.8(iv) counterexamples exist outside condition (gap must be < 0 by 4 se in d=1 and d=2): PASS  max_err=0  tol=0  [condition is needed, document's scope is right]
+#   Cor4.8(iv) simplest 1-D counterexample: p0=0.5 N(-2,0.05)+0.5 N(2,0.05), r=exp(-12(x-1.25)^2), tc=0.6: H/Var=0.0569 < R^2=0.0707
+#   Cor4.8(iv) d=2 with a LINEAR reward, 30 random 3-component mixtures: most negative [H-Var(rbar)]/Var(r) = 0 (no violation)
+#   V8 took 289.5 s
+V9a Lem4.9 Cov(U,V)>=Var(U), 3000 random comonotone pairs (violation): PASS  max_err=0  tol=1e-12
+V9b Lem4.9 fails without comonotonicity (V=-1.5U, U<=cx V): PASS  max_err=0  tol=0  [Cov=-1.43 < Var(U)=0.95]
+#   V9 took 1.9 s
+V10a Thm4.10 attainment, Gaussian-linear, conditional tilt: PASS  max_err=1.09e-14  tol=1e-06
+V10b Thm4.10 bound: 20000 random Gaussian kernels (gain/bound - 1): PASS  max_err=0  tol=1e-09  [best ratio 0.9992]
+V10c Thm4.10 bound with a non-Gaussian bounded reward (Hoeffding proxy 1): PASS  max_err=0  tol=0
+V10d Thm4.10 last sentence: at finite K the ratio exceeds sqrt(1-R^2) (excess must be >.05): PASS  max_err=0  tol=0  [p0=N(0,1), r=tanh(3(x+1)), tc=.3: sqrt(1-R2)=0.521, ratios 0.522@KL=5.4e-06,0.529@KL=0.0033,0.537@KL=0.013,0.556@KL=0.046,0.603@KL=0.15,0.795@KL=0.47]
+#   V10 took 5.5 s
+V11a Thm4.13(a) v^eta - v = -(eta/t) Sigma_t a, eta=7: PASS  max_err=6.37e-12  tol=1e-10
+V11b Thm4.13(b) mean shift, 7 profiles, eta=.5 and 40, lambda .1..30: PASS  max_err=3.99e-10  tol=1e-06  [RK4 1500/segment, rel. to largest mode shift]
+V11c Thm4.13(b) covariance unchanged, map affine: PASS  max_err=3.36e-10  tol=1e-06
+V11d Thm4.13(b) exact additivity at eta=40: PASS  max_err=4.23e-13  tol=1e-06
+V11e Thm4.13(b) retained fractions F_r, F_f: PASS  max_err=1.24e-09  tol=1e-06
+#   50-step Euler minus formula, low04, per mode lambda=[0.1, 0.4, 1.0, 2.7, 8.0, 30.0]: +0.014 +0.011 +0.007 +0.004 +0.001 +0.000
+#   50-step Euler minus formula, low06, per mode lambda=[0.1, 0.4, 1.0, 2.7, 8.0, 30.0]: +0.007 +0.009 +0.009 +0.008 +0.004 +0.001
+#   50-step Euler minus formula, low08, per mode lambda=[0.1, 0.4, 1.0, 2.7, 8.0, 30.0]: +0.003 +0.004 +0.005 +0.008 +0.009 +0.007
+#   50-step Euler minus formula, high06, per mode lambda=[0.1, 0.4, 1.0, 2.7, 8.0, 30.0]: -0.007 -0.009 -0.009 -0.008 -0.004 -0.001
+#   50-step Euler minus formula, full, per mode lambda=[0.1, 0.4, 1.0, 2.7, 8.0, 30.0]: +0.000 +0.000 +0.000 -0.000 -0.000 +0.000
+#   50-step Euler output variance / lambda per mode: 0.928 0.947 0.950 0.946 0.932 0.897
+V11f Euler: covariance unchanged by gating and additivity exact also at 50 steps: PASS  max_err=1.22e-12  tol=1e-09
+V11g Thm4.13(c) posterior completion factor t^2/sigma^2 = 1-corr^2: PASS  max_err=8.33e-16  tol=1e-10  [corr by MC within 4 se]
+V11h Thm4.13(b phi formula),(d),(e) convolution forms: PASS  max_err=4.77e-15  tol=1e-08  [numerical integral of density, full-matrix R^2]
+V11i Thm4.13(e) sandwich (violation): PASS  max_err=0  tol=1e-12
+V11j Thm4.13(e) mean level: E omega (posterior), E omega + ln2 (ODE): PASS  max_err=4.51e-14  tol=1e-07
+V11k Thm4.13(e) ODE kernel Fourier transform = Beta function (never zero): PASS  max_err=2.33e-12  tol=1e-08  [uniqueness itself not provable numerically]
+V11l Thm4.13(f) three decision levels: PASS  max_err=8.46e-09  tol=1e-06  [bounded minimiser accuracy ~1e-8]
+V11m Thm4.13(g) eta(t) increasing for s2<=8, threshold = 8: PASS  max_err=1.34e-11  tol=1e-05  [numerical threshold 8.0000; s2=10 eta(t) decreases: True]
+V11n Thm4.13(g) mobility increasing in lambda for s2<=8 (violation); ends 0 and eta(1)=1: PASS  max_err=0  tol=1e-10  [s2=1: mob(1e-4)=0.0378 mob(1e4)=0.9814]
+#   mobility (averaged) stops being monotone in lambda at s2 in [15.0] of (10,12,15,20,30,50); at s2=10 only eta(t) itself, not the mobility, is non-monotone
+V11o Thm4.13(g) at matched reward gain NFT moves the top-variance mode more, lowest less: PASS  max_err=0  tol=0
+#   V11 took 29.7 s
+V12a Thm5.1 local-slope bounds, also after re-weighting (violation): PASS  max_err=4.55e-13  tol=1e-10
+V12b Thm5.1 threshold gate beats all 4096 subsets (violation): PASS  max_err=0  tol=1e-12
+V12c Thm5.1 threshold gate = LP optimum over 0<=g<=1: PASS  max_err=3.55e-15  tol=1e-07
+V12d Cor5.2 sigma(S) in [inf,sup]/beta[1] read as a set: PASS  max_err=0  tol=1e-10  [for beta[1]<0 the end points swap]
+#   V12 took 1.1 s
+V13a Prop6.1 zero first-order drift, factors 1-rho^2, sqrt(1-rho^2), vector version: PASS  max_err=1.67e-06  tol=0.0001  [non-Gaussian 2-D, FD O(h^2)]
+V13b Rem6.2 drift reappears at eta=2 in the non-Gaussian model (|drift| must be >.01): PASS  max_err=0  tol=0  [drift +0.0101, sd(phi)=0.753]
+V13c Prop6.1 Gaussian-linear: feature mean fixed at eta=1,10,100: PASS  max_err=7.27e-17  tol=1e-10
+V13d Prop6.1 gamma_K removes first-order drift under a general kernel: PASS  max_err=3.24e-12  tol=1e-07  [gamma_K=0.554 vs gamma=0.722]
+#   V13 took 0.6 s
+#   weak_s43: reward shares [0.03, 0.068, 0.252, 0.649] centroid [0.028, 0.044, 0.152, 0.776] local slope/full [0.93, 0.646, 0.603, 1.194] band(.4,.8] slope 0.613 reward 0.320
+#   weak_s44: reward shares [0.038, 0.056, 0.196, 0.71] centroid [0.016, 0.04, 0.146, 0.798] local slope/full [0.408, 0.708, 0.748, 1.125] band(.4,.8] slope 0.739 reward 0.252
+#   ctl_s42: reward shares [0.012, 0.031, 0.165, 0.791] centroid [0.013, 0.028, 0.122, 0.837] local slope/full [1.011, 0.887, 0.74, 1.059] band(.4,.8] slope 0.764 reward 0.196
+V14a Sec7 bin shares, mean over the three checkpoints: PASS  max_err=0.00413  tol=0.0051  [[0.0271, 0.052, 0.2041, 0.7168] [0.0188, 0.0373, 0.1401, 0.8037]; tol = printed rounding]
+V14b Sec7 slope table (4 bins + band, 3 checkpoints + mean) and band reward shares: FAIL  max_err=0.00542  tol=0.0051  [ctl_s42 [1.059, 0.74, 0.887, 1.011, 0.764, 0.196]; weak_s43 [1.194, 0.603, 0.646, 0.93, 0.613, 0.32]; weak_s44 [1.125, 0.748, 0.708, 0.408, 0.739, 0.252]; tol = printed rounding]
+V14i Sec7 additivity defects .5/12/6.5% (reward), 1.0/2.6/3.6% (centroid): PASS  max_err=0.00348  tol=0.0051  [[[0.0052, 0.01], [0.1235, 0.0255], [0.0648, 0.0361]]]
+V14c Sec7 table: t<=.6 shares 4-10% / 4-7%; additivity 1.005-1.12 / 1.01-1.04: PASS  max_err=0.00388  tol=0.01  [low06 m3 [0.099, 0.095, 0.044] cen [0.073, 0.056, 0.04] sums m3 [1.123, 1.065, 1.005] cen [1.026, 1.036, 1.01]]
+#   LP t/a_t lambda in [0.01,10000]: R2(.6) in [0.764,0.872], R2(.8) in [0.391,0.622]  (without high06: [0.738, 0.872, 0.383, 0.623])
+#   LP t/a_t lambda in [0.0001,10000]: R2(.6) in [0.608,0.872], R2(.8) in [0.338,0.622]  (without high06: [0.608, 0.872, 0.312, 0.623])
+#   LP t/a_t lambda in [1e-06,10000]: R2(.6) in [0.249,0.872], R2(.8) in [0.147,0.622]  (without high06: [0.249, 0.872, 0.142, 0.623])
+V14d Sec7 LP bounds, uniform tilt, low04/low06/low08 intervals: PASS  max_err=0.00326  tol=0.02  [[0.887, 0.942, 0.542, 0.773]; adding the high06 interval moves the lower ends to .902/.565]
+V14e Sec7 LP bounds, NFT weighting, lambda grid [e^-8,e^12] (the author's grid, not stated in theory.tex): PASS  max_err=0.00325  tol=0.02  [[0.661, 0.872, 0.341, 0.623]]
+V14g Sec7 LP bounds, NFT weighting, as STATED ('over spectra', no variance floor): FAIL  max_err=0.613  tol=0.02  [lambda>=1e-8 gives [0.047, 0.872, 0.029, 0.623]: the lower ends are set by the grid floor, not by the data]
+V14h Sec7 LP bounds, uniform tilt, no variance floor (lambda>=1e-8): PASS  max_err=0.00326  tol=0.02  [[0.887, 0.943, 0.542, 0.773]]
+V14f Sec7 single unit-variance mode .31 and .06: PASS  max_err=0.00231  tol=0.005
+#   V14 took 10.0 s
+V15a Prop2.2(c) ratio = int m' k_omega / int k_omega, 9 non-decreasing omega incl. omega_G: PASS  max_err=3.23e-09  tol=1e-06  [midpoint rule, h=5e-4; ratios tilt0.1:0.558 tilt1.0:0.725 tilt2.0:0.886 trunc50:0.459 trunc90:0.691 best4:0.542 best32:0.747 omega_G(4):0.511 omega_G(2):0.516]
+V15b Prop2.2(c) k_omega >= 0 and ratio in [inf m', sup m'] (violation): PASS  max_err=0  tol=1e-09  [m' in [0.058,1.806]]
+V15c Prop2.2(c) monotonicity of omega is needed: a U-shaped omega leaves the interval: PASS  max_err=0  tol=0  [ratio 2.007]
+#   V15 took 0.4 s
+V16 Rem2.3 O(eta) coefficient of the tilt-path (chord) slope: PASS  max_err=1.01e-07  tol=2e-06  [3 reward/feature pairs, Richardson FD; intercept b has O(1e-6) curvature]
+#   Rem2.3 'measures the convexity of m otherwise': coefficient is -6.9e-18 for r~N(0,1), m=tanh(3r) (non-affine): it can vanish without m being affine
+#   V16 took 0.1 s
+V17a Lem3.3 closed form of A_i (population sd, eps=0), G=2,3,4,8,26: PASS  max_err=8.72e-13  tol=1e-07  [vs direct standardisation; roundoff is amplified for near-tied groups]
+V17b Lem3.3 |A_i| <= sqrt(G-1) (violation): PASS  max_err=8.72e-13  tol=1e-12  [clip at 5 inactive up to G=26 since sqrt(25)=5]
+V17c Lem3.3 A_i non-decreasing in r_i, eps_A=0 and .3 (violation): PASS  max_err=6.82e-14  tol=1e-09
+V17d Lem3.3 Var omega_G(r) <= 1, G=4, gamma(.7) rewards (Var - 1 + 4 se): PASS  max_err=0  tol=0  [Var omega_4 = 0.6353 +- 0.0009, E A^2 = 1.0023]
+V17e Lem3.3 omega_G(s) -> (s-Er)/sd as G grows (error at G=8192): PASS  max_err=0.00104  tol=0.02  [errors at G=4,64,1024,8192: 1.266,0.072,0.004,0.001; MC se ~ 2e-3]
+V17f Rem3.5(1) t/(c a_t) at t=.6: 5e3 (c=1e-4) and 1.8 (c=.3): PASS  max_err=0.00845  tol=0.05  [5423, 1.808; 'about 5e3' read as within 50%]
+#   Lem3.3 needs s_G>0 a.s. (e.g. r continuous): for a reward with ties all four rewards can coincide and A_i=0/0 at eps_A=0
+#   V17 took 3.3 s
+V18a Prop4.2(i) additivity defect / eps^2 = cross Hessian block: PASS  max_err=0.00494  tol=0.01  [block -0.0427; defect/eps^2 at eps=.02,.01: -0.0463,-0.0446; Hessian by mixed FD .02, O(eps^2) after extrapolation]
+V18b Prop4.2(ii) dose curvature = 1'H1: PASS  max_err=0.002  tol=0.01  [1'H1 -0.2520; -0.2635,-0.2575]
+V18c Thm4.1 remainder/|g|^2 stays bounded under C^2 (max/min over eps=.08,.04,.02): PASS  max_err=1.07  tol=1.5  [0.0659,0.0633,0.0614]
+V18d Prop4.2(iii) Gaussian-linear, tilt field: defect exactly 0 at full strength: PASS  max_err=3.33e-16  tol=1e-12
+#   Prop4.2(iii) needs the perturbation to be the x-independent tilt field: with u=1+x/2 on the same Gaussian base the defect is +0.1505
+#   V18 took 19.7 s
+V19a Prop4.3/eq(noising) reversed diffusion samples p(x0|x_tc): KS distance: PASS  max_err=0.00199  tol=0.008  [tc=.8,.5; EM 600 steps; MC .0051 (99%) + O(dt) bias]
+V19b eq(noising) transition kernel maps p_t to p_s and solves the SDE variance ODE: PASS  max_err=1.11e-16  tol=1e-12
+V19g eq(noising) text: gamma=1 gives the posterior slope; gamma=0,.5,2 do not (must differ by >.02): PASS  max_err=3.33e-16  tol=1e-09  [tc=.6: posterior 0.7692; gamma=0,.5,1,2: 1.3868,1.0328,0.7692,0.4267]
+V19c Prop4.3 -2E[grad phibar.u] = -(2(1-t)/t^2) E Cov(u x0, phi|x_t): PASS  max_err=1.28e-05  tol=0.0002  [central FD on dx=.01]
+V19d Prop4.3 simulated effect of eps*u on t in [.35,.6] = int kappa^{u,sde} (factor 2): PASS  max_err=0.000221  tol=0.00314  [sim -0.0510+-0.0007, theory -0.0508; tol 4 se + 1% for EM/eps^2 bias; without the factor 2 theory would be -0.0254]
+V19e Thm4.5(b) kappa^sde = -d/dt Cov(phibar,rbar), two features, 25 levels: PASS  max_err=2.34e-10  tol=1e-05  [4th-order FD h=1e-3]
+V19f Thm4.5(b) kappa^sde_r >= 0 (violation): PASS  max_err=0  tol=0
+#   V19 took 307.1 s
+V20a Thm4.10(b) G*(K;tc)/G*(K;1) -> sqrt(1-R^2) as K->0: PASS  max_err=4.54e-09  tol=0.001  [sqrt(1-R2)=0.8598, ratio(1e-7)=0.8598; o(1) term is O(sqrt K)=3e-4]
+V20b Thm4.10 finite-K values of the referee: .860 (K->0), .926 (K=1), .988 (K=2): PASS  max_err=0.000233  tol=0.001  [ratios 1e-07:0.8598 1e-06:0.8598 0.01:0.8602 0.1:0.8642 0.5:0.8852 1:0.9261 2:0.9878 5:0.9998 8:1.0000]
+V20c Thm4.10 last sentence: ratio exceeds sqrt(1-R^2) at finite K and tends to 1: PASS  max_err=1.07e-05  tol=0.01  [K=8: 1.0000]
+V20d Thm4.10(b) G* = sqrt(2K E Var(r|x))(1+o(1)): PASS  max_err=9.86e-09  tol=0.001
+V20e Thm4.10(b) common-lambda conditional tilt not beaten by 1200 other kernels at equal KL (excess): PASS  max_err=0  tol=1e-09  [best competitor reaches 0.999995 of G*]
+V20f Thm4.10(c) Gaussian-linear: G* = sqrt(2 K (1-R^2) Var r) at K=.01...5: PASS  max_err=3.69e-09  tol=1e-06  [tilted quadrature]
+#   Thm4.10(b) 'attained by the conditional tilt' needs K below sup_lambda KL(q_lambda): for r=1(x>0), p0=N(0,1), tc=.6 that supremum is E[-log P(r=1|x)]=0.832; above it G* is constant and attained only by lambda=infinity
+#   V20 took 51.2 s
+V21a Cor4.12 eta_eff(t) = eta(t) with an equally large orthogonal component, 1-D mixture: PASS  max_err=5.97e-11  tol=1e-05  [quadrature + FD; the 50x6 MC estimator is unbiased within 5 se]
+#   Cor4.12 noise of eta_eff/eta with 50 states x 6 draws (1-D, known denominator): t=0.3: mean 1.000 sd 0.293; t=0.5: mean 0.998 sd 0.205; t=0.7: mean 0.998 sd 0.121; t=0.85: mean 1.002 sd 0.146
+#   Cor4.12 noise with 50x6 in d=64 at t=.6, by size of the orthogonal part relative to the tilt part: 0x: 0.99+-0.09; 1x: 1.00+-0.11; 3x: 1.00+-0.22; 10x: 1.01+-0.70
+V21b Cor4.12 NFT direction, reference omega_G(r): eta_eff = t/a_t (4 cases, G=4): PASS  max_err=3.6e-05  tol=0.0001  [quadrature + 4th-order FD of R^2; omega_G tabulated, cubic spline]
+V21c Cor4.12 NFT direction, reference r: eta_eff = (t/a_t) q(t): PASS  max_err=3.94e-10  tol=0.0001  [same method]
+V21d Cor4.12 q(t) constant for affine omega and in the Gaussian-linear model (relative variation): PASS  max_err=2.47e-08  tol=0.001  [quantile discretisation of omega_G does not matter here]
+V21e Cor4.12 q(t) not constant in general (variation must exceed .01): PASS  max_err=0  tol=0  [q at t=.2,.4,.6,.8,.95: skewed law, r=x: [1.059, 0.718, 0.598, 0.652, 0.686]; N(0,1), r=tanh 2x: [1.024, 1.035, 1.039, 1.04, 1.04]; N(0,1), r=x: [0.799, 0.799, 0.799, 0.799, 0.799]; skewed law, affine omega: [2.0, 2.0, 2.0, 2.0, 2.0]]
+V21f Cor4.12 interval form over [.3,.8]: weights sum to 1 and value inside [min,max] eta_eff^r: PASS  max_err=5.63e-08  tol=1e-05  [Simpson, 41 nodes]
+#   V21 took 52.1 s
+V22a Thm4.13(d) kappa^sde_r/Var r closed form (= -dR^2/dt = 2t/(1-t) E|grad rbar|^2): PASS  max_err=3.36e-10  tol=1e-08  [20 random 5-D models, 4th-order FD]
+V22b Sec7 R^2 table, uniform tilt, 3 checkpoints, lambda in [e^-8,e^12], low gates only: PASS  max_err=0.00479  tol=0.02  [[[0.963, 0.987, 0.887, 0.942, 0.542, 0.773], [0.928, 0.96, 0.773, 0.861, 0.337, 0.577], [0.915, 0.956, 0.791, 0.883, 0.438, 0.672]]]
+V22c Sec7 R^2 table, NFT weight, backgrounds .3/1/3, same grid (floor not stated in the text): PASS  max_err=0.00493  tol=0.02  [0.3: [[0.626, 0.953, 0.55, 0.844, 0.28, 0.593], [0.5, 0.827, 0.381, 0.654, 0.12, 0.347], [0.411, 0.778, 0.329, 0.654, 0.146, 0.424]]; 1: [[0.747, 0.967, 0.661, 0.872, 0.341, 0.623], [0.637, 0.875, 0.493, 0.712, 0.162, 0.386], [0.551, 0.842, 0.447, 0.722, 0.202, 0.471]]; 3: [[0.834, 0.978, 0.752, 0.904, 0.41, 0.672], [0.744, 0.913, 0.599, 0.775, 0.223, 0.444], [0.67, 0.89, 0.562, 0.788, 0.268, 0.538]]]
+V22d Sec7 three-checkpoint intersections, background .3/1/3, same grid: PASS  max_err=0.00489  tol=0.02  [0.3: [0.626, 0.778, 0.55, 0.654, 0.28, 0.347]; 1: [0.747, 0.842, 0.661, 0.712, 0.341, 0.386]; 3: [0.834, 0.89, 0.752, 0.775, 0.41, 0.444]]
+V22e Sec7 uniform tilt: control disjoint from BOTH weak seeds at t=.4 and .6 (overlap), also with lambda>=1e-8: PASS  max_err=0  tol=0  [gaps to s43 0.0031/0.0260, to s44 0.0072/0.0042]
+V22m Sec7 blind prediction from the control alone: union over weightings; NFT-only part: PASS  max_err=0.00383  tol=0.02  [[0.626, 0.987, 0.55, 0.942, 0.28, 0.773] NFT [0.626, 0.978, 0.55, 0.904, 0.28, 0.672]]
+V22n Sec7 prediction 'excludes the one-mode values .31 (t=.6) and .06 (t=.8)', as STATED (no variance floor; lambda>=1e-8): FAIL  max_err=0.285  tol=0  [union becomes [0.028, 0.987, 0.025, 0.943, 0.015, 0.773]: the exclusion rests on the unstated floor e^-8]
+#   intersection, background 0.3, lambda>=0.01: [0.788, 0.778, 0.663, 0.654, 0.344, 0.347]
+#   intersection, background 0.3, lambda>=0.001: [0.696, 0.778, 0.599, 0.654, 0.306, 0.347]
+#   intersection, background 0.3, lambda>=1e-05: [0.331, 0.778, 0.301, 0.654, 0.16, 0.347]
+#   intersection, background 0.3, lambda>=1e-08: [0.028, 0.778, 0.025, 0.654, 0.015, 0.347]
+#   intersection, background 1, lambda>=0.01: [0.859, 0.842, 0.736, 0.712, 0.383, 0.386]
+#   intersection, background 1, lambda>=0.001: [0.799, 0.842, 0.695, 0.712, 0.359, 0.386]
+#   intersection, background 1, lambda>=1e-05: [0.474, 0.842, 0.436, 0.712, 0.234, 0.386]
+#   intersection, background 1, lambda>=1e-08: [0.05, 0.842, 0.047, 0.712, 0.029, 0.386]
+#   intersection, background 3, lambda>=0.01: [0.908, 0.89, 0.804, 0.775, 0.437, 0.444]
+#   intersection, background 3, lambda>=0.001: [0.869, 0.89, 0.776, 0.775, 0.422, 0.444]
+#   intersection, background 3, lambda>=1e-05: [0.61, 0.89, 0.569, 0.775, 0.323, 0.444]
+#   intersection, background 3, lambda>=1e-08: [0.085, 0.89, 0.08, 0.775, 0.054, 0.444]
+V22f Sec7 intersections as STATED ('over spectra', no variance floor): lambda>=1e-8: FAIL  max_err=0.745  tol=0.02  [lower ends are set by the grid floor; upper ends move by at most 0.005]
+V22l Sec7 spectra 'consistent with the gate intervals': low06 and high06 intervals compatible with shares summing to 1: FAIL  max_err=0.051  tol=0  [gap ctl_s42 -0.019, weak_s43 +0.051, weak_s44 +0.034; >0 means the 4-gate LP is infeasible for ANY additive first-order model, so the table silently uses only low04/low06/low08]
+#   control with high06 included (feasible), NFT weight unit background: [0.747, 0.967, 0.668, 0.872, 0.366, 0.622]
+#   ctl_s42: dose fractions [0.081, 0.216, 0.474, 0.731, 1.0], Hz per unit [-843.0, -845.0, -840.0, -826.0, -775.0]
+#   weak_s43: dose fractions [0.189, 0.414, 0.784, 1.031, 1.0], Hz per unit [-678.0, -643.0, -617.0, -610.0, -744.0]
+#   weak_s44: dose fractions [0.117, 0.277, 0.616, 0.827, 1.0], Hz per unit [-662.0, -653.0, -577.0, -579.0, -588.0]
+V22g Sec7 dose-line fractions, 3 checkpoints: PASS  max_err=0.0045  tol=0.01
+V22h Sec7 dose-line per-unit slopes in Hz: PASS  max_err=0.467  tol=1
+V22i Sec7 second-order coefficient from full dose + one lower dose, ranges per checkpoint: PASS  max_err=0.0035  tol=0.01  [[[0.102, 0.403], [-1.5, -0.581], [-0.463, 0.077]]]
+V22j Sec7 per-unit darkening at doses .125-.75 relative to full dose: PASS  max_err=0.00396  tol=0.01  [[[1.067, 1.091], [0.82, 0.911], [0.981, 1.126]]]
+V22k Sec7 one-mode predictions at t<=.6: 27-45% (lambda=1), 10-18% (4.5), ends = NFT weight / uniform: PASS  max_err=0.0047  tol=0.01  [[0.273, 0.445, 0.096, 0.184]]
+#   V22 took 22.0 s
+#   tanh exp.3 f=x t=.6: gated change ODE +0.116868 / identity +0.116868; posterior +0.067686 / +0.067686; ungated +0.2080
+#   tanh exp.3 f=sin2x t=.6: gated change ODE +0.058296 / identity +0.058296; posterior +0.039043 / +0.039043; ungated +0.1354
+#   tanh exp1.5 f=x t=.6: gated change ODE +0.419804 / identity +0.419804; posterior +0.243283 / +0.243283; ungated +0.7511
+#   tanh exp1.5 f=sin2x t=.6: gated change ODE +0.210493 / identity +0.210493; posterior +0.140818 / +0.140818; ungated +0.4793
+#   tanh hard f=x t=.6: gated change ODE +0.596680 / identity +0.596680; posterior +0.346833 / +0.346833; ungated +1.0848
+#   tanh hard f=sin2x t=.6: gated change ODE +0.298489 / identity +0.298489; posterior +0.202079 / +0.202079; ungated +0.5563
+#   quad exp.3 f=x t=.6: gated change ODE -0.158765 / identity -0.158765; posterior -0.092496 / -0.092496; ungated -0.2805
+#   quad exp.3 f=sin2x t=.6: gated change ODE -0.067808 / identity -0.067808; posterior -0.051294 / -0.051294; ungated -0.0776
+#   quad exp1.5 f=x t=.6: gated change ODE -1.457615 / identity -1.457615; posterior -0.879341 / -0.879341; ungated -2.8910
+#   quad exp1.5 f=sin2x t=.6: gated change ODE -0.144117 / identity -0.144117; posterior -0.416191 / -0.416191; ungated +0.0243
+#   quad hard f=x t=.6: gated change ODE -0.590373 / identity -0.590373; posterior -0.341673 / -0.341673; ungated -1.0300
+#   quad hard f=sin2x t=.6: gated change ODE -0.280583 / identity -0.280584; posterior -0.193167 / -0.193167; ungated -0.5741
+V24a R1 ODE regeneration: gated ODE output against Cov(f(x0'),w)/E[w], 2 rewards x 3 weights x 2 features x 3 levels (rel): PASS  max_err=6.16e-06  tol=1e-05  [abs 5.1e-07]
+V24b R1 with posterior completion and x0'' (rel): PASS  max_err=2.66e-11  tol=1e-05  [abs 1.2e-11]
+#   power: x0' and x0'' right-hand sides differ by up to 1.89 rel, so swapping them would be seen
+V24c R1 needs E[w]<inf: with component variance .4 and r=x^2-.5x, eta=1.5, E[w] on [-L,L] diverges (growth must exceed 1e3): PASS  max_err=0  tol=0  [L=5,10,15: 7.2e+03, 2.3e+13, 2.5e+28]
+#   V24 took 317.3 s
+#   GMG tanh t=0.4: Q_r=0.8593 R2_r=0.7479 R_r=0.8648
+#   GMG tanh t=0.6: Q_r=0.5380 R2_r=0.3188 R_r=0.5647
+#   GMG tanh t=.6 shares by selection: exp.3 0.537 exp1.5 0.537 hard 0.548 lin 0.538 cube 0.551; top-fraction 10-90 %: 0.527-0.625
+#   GMG tanh t=0.8: Q_r=0.2230 R2_r=0.0597 R_r=0.2444
+#   GMG quad t=0.4: Q_r=0.6622 R2_r=0.4804 R_r=0.6931
+#   GMG quad t=0.6: Q_r=0.3656 R2_r=0.1782 R_r=0.4222
+#   GMG quad t=.6 shares by selection: exp.3 0.356 exp1.5 0.239 hard 0.400 lin 0.366 cube 0.371; top-fraction 10-90 %: 0.279-0.401
+#   GMG quad t=0.8: Q_r=0.1290 R2_r=0.0304 R_r=0.1742
+V25a R2 |Q_r|<=R_r, 25 mixtures x 2 rewards x 3 levels (violation): PASS  max_err=0  tol=1e-06
+V25b R2 R^2_r<=Q_r for the monotone reward (violation): PASS  max_err=0  tol=1e-06
+#   non-monotone reward: R^2_r<=Q_r fails in 0 of 75 cases; worst: [] as (law, t, Q, R2)
+V25c R2 ratio Cov(r',omega)/Cov(r,omega) inside [inf m', sup m'], 5 monotone omega (violation): PASS  max_err=0  tol=0.0001
+V25d Sec6 P1 wording: share under ANY first-order re-weighting by the reward is at most Q_r(lin) (excess of a top-fraction selection): FAIL  max_err=0.398  tol=0.001  [rand1 tanh t=0.6: Q_lin=0.427, selection 0.825]
+#   that law: w=[0.545, 0.455] mu=[-1.515, -1.097] var=[0.625, 0.738]
+#   V25 took 220.3 s
+#   gamma=0.7 shrink=1.0 beta=0.0000 R2=0.5: br 0.6505/0.6500 tr 0.4990/0.5000 ex 0.6000/0.6000 D2 1.2888/1.2857 D3 1.3234/1.3214 cov 0.4978/0.5000
+#   gamma=0.7 shrink=0.85 beta=0.0225 R2=0.5: br 0.6494/0.6500 tr 0.4866/0.4888 ex 0.5951/0.5962 D2 1.3096/1.3071 D3 1.3507/1.3455 cov 0.4243/0.4250
+#   gamma=1.0 shrink=1.0 beta=0.0000 R2=0.5: br 0.5003/0.5000 tr 0.5005/0.5000 ex 0.5004/0.5000 D2 0.9998/1.0000 D3 0.9989/1.0000 cov 0.4988/0.5000
+#   gamma=1.0 shrink=0.85 beta=0.0225 R2=0.5: br 0.5014/0.5000 tr 0.4896/0.4888 ex 0.4974/0.4962 D2 1.0158/1.0150 D3 1.0163/1.0169 cov 0.4249/0.4250
+#   gamma=1.5 shrink=1.0 beta=0.0000 R2=0.5: br 0.2501/0.2500 tr 0.5007/0.5000 ex 0.3336/0.3333 D2 0.7772/0.7778 D3 0.7485/0.7500 cov 0.4969/0.5000
+#   gamma=1.5 shrink=0.85 beta=0.0225 R2=0.5: br 0.2510/0.2500 tr 0.4875/0.4888 ex 0.3298/0.3296 D2 0.7895/0.7878 D3 0.7640/0.7612 cov 0.4255/0.4250
+V26a Sec4 R2_br=1-gamma(1-R2), 500000 cells (4 se): PASS  max_err=0.00136  tol=0.008
+V26b Sec4 R2_tr=1-(1+beta)(1-R2), 500000 cells (4 se): PASS  max_err=0.00215  tol=0.008
+V26c Sec4 R2_ex=1-(1-R2)(1+beta+2gamma)/3 (B=2), 500000 cells (4 se): PASS  max_err=0.00118  tol=0.008
+V26d Sec4 R2_cov=shrink*R2, 500000 cells (4 se): PASS  max_err=0.00312  tol=0.008
+V26e D limits (2+2beta+gamma)/(3gamma) for B=2 and (3+3beta+gamma)/(4gamma) for B=3 (4 se): PASS  max_err=0.00518  tol=0.0224
+V26f R2_tr never above R^2 in the limit (4 se): PASS  max_err=0.000661  tol=0.008
+V26g Sec4 text 'R2_br and R2_ex need gamma=1': gamma=1 is enough for R2_ex (limit error at gamma=1, shrink .85): FAIL  max_err=0.00375  tol=0.001  [error is -beta(1-R2)/3; also needs beta=0]
+#   centring, (raw error, corrected error): gauss q=0.5 lin +0.0152,+0.0001; gauss q=0.5 exp.5 +0.0152,+0.0001; gauss q=0.5 exp1 +0.0152,+0.0000; gauss q=0.9 lin +0.0030,-0.0000; gauss q=0.9 exp.5 +0.0030,+0.0000; gauss q=0.9 exp1 +0.0030,+0.0000; expo q=0.5 lin +0.0149,-0.0002; expo q=0.5 exp.5 +0.0126,-0.0027; expo q=0.5 exp1 +0.0131,-0.0021; expo q=0.9 lin +0.0030,-0.0001; expo q=0.9 exp.5 +0.0025,-0.0006; expo q=0.9 exp1 +0.0026,-0.0004
+V26h Q=Qhat+(Qhat-1)/n for lin, n=32 (pool draws 60000; 4 se of the pool-mean square): PASS  max_err=0.000239  tol=0.00108
+V26i same for exp weights: residual is O(1/n^2) (tolerance 5/n^2): PASS  max_err=0.00267  tol=0.00488
+V26j VR=VRhat+(VRhat-1)/n, true .8 (4 se): PASS  max_err=0.00218  tol=0.0101
+V26k same for om4 weights, q=.5, 1200 pools (4 se + 1/n^2): raw error +0.0150: PASS  max_err=0.000193  tol=0.00397
+#   registered size, Gaussian, R2=0.55: R2_tr mean 0.5477 sd 0.1041; R2_ex 0.5496 sd 0.0493; Q mean 0.7422 (true 0.7416) sd 0.0698
+#   registered size, Gaussian, R2=0.9: R2_tr mean 0.8998 sd 0.0229; R2_ex 0.8998 sd 0.0109; Q mean 0.9490 (true 0.9487) sd 0.0324
+#   P1 labels at true Q=0.961: sd 0.029; ABOVE 0.035, BELOW 0.035, CONSISTENT/TIGHT 0.045
+V26l Sec6 design: TIGHT is reachable (probability at least one half) when Q equals the G2 value exactly: FAIL  max_err=0.455  tol=0  [probability 0.045]
+#   P1 labels at true Q=0.980: sd 0.021; ABOVE 0.003, BELOW 0.161, CONSISTENT/TIGHT 0.266
+#   P1 labels at true Q=0.900: sd 0.045; ABOVE 0.310, BELOW 0.000, CONSISTENT/TIGHT 0.000
+#   P1 labels at true Q=0.870: sd 0.052; ABOVE 0.466, BELOW 0.000, CONSISTENT/TIGHT 0.000
+#   P1 labels at true Q=0.800: sd 0.063; ABOVE 0.761, BELOW 0.000, CONSISTENT/TIGHT 0.000
+#   V26 took 90.1 s
+#   law A steps=100 noisy_last=False | t0: R2 gamma beta bias(br,tr,ex): 0.8: 0.097 1.0066 0.00032 (-0.0059,-0.0003,-0.0041) | 0.6: 0.439 1.0123 0.00015 (-0.0069,-0.0001,-0.0046) | 0.4: 0.817 1.0110 0.00004 (-0.0020,-0.0000,-0.0013)
+#   law B steps=100 noisy_last=False | t0: R2 gamma beta bias(br,tr,ex): 0.8: 0.061 1.0053 0.00028 (-0.0050,-0.0003,-0.0034) | 0.6: 0.328 1.0150 0.00021 (-0.0101,-0.0001,-0.0068) | 0.4: 0.787 1.0033 0.00007 (-0.0007,-0.0000,-0.0005)
+#   law C steps=100 noisy_last=False | t0: R2 gamma beta bias(br,tr,ex): 0.8: 0.056 1.0033 0.00029 (-0.0032,-0.0003,-0.0022) | 0.6: 0.303 1.0125 0.00027 (-0.0087,-0.0002,-0.0059) | 0.4: 0.714 1.0146 0.00013 (-0.0042,-0.0000,-0.0028)
+#   law A steps=100 noisy_last=True | t0: R2 gamma beta bias(br,tr,ex): 0.8: 0.097 1.0066 0.00032 (-0.0059,-0.0003,-0.0041) | 0.6: 0.439 1.0124 0.00015 (-0.0069,-0.0001,-0.0047) | 0.4: 0.817 1.0114 0.00004 (-0.0021,-0.0000,-0.0014)
+#   law B steps=100 noisy_last=True | t0: R2 gamma beta bias(br,tr,ex): 0.8: 0.061 1.0054 0.00028 (-0.0050,-0.0003,-0.0034) | 0.6: 0.328 1.0150 0.00021 (-0.0101,-0.0001,-0.0068) | 0.4: 0.787 1.0036 0.00007 (-0.0008,-0.0000,-0.0005)
+#   law C steps=100 noisy_last=True | t0: R2 gamma beta bias(br,tr,ex): 0.8: 0.056 1.0034 0.00029 (-0.0032,-0.0003,-0.0022) | 0.6: 0.303 1.0126 0.00027 (-0.0088,-0.0002,-0.0059) | 0.4: 0.714 1.0150 0.00014 (-0.0043,-0.0000,-0.0029)
+#   law A steps=50 noisy_last=False | t0: R2 gamma beta bias(br,tr,ex): 0.8: 0.097 1.0129 0.00129 (-0.0117,-0.0012,-0.0082) | 0.6: 0.439 1.0249 0.00063 (-0.0139,-0.0004,-0.0094) | 0.4: 0.817 1.0212 0.00014 (-0.0039,-0.0000,-0.0026)
+#   law B steps=50 noisy_last=False | t0: R2 gamma beta bias(br,tr,ex): 0.8: 0.061 1.0103 0.00115 (-0.0096,-0.0011,-0.0068) | 0.6: 0.328 1.0306 0.00087 (-0.0205,-0.0006,-0.0139) | 0.4: 0.787 1.0092 0.00026 (-0.0020,-0.0001,-0.0013)
+#   law C steps=50 noisy_last=False | t0: R2 gamma beta bias(br,tr,ex): 0.8: 0.056 1.0062 0.00116 (-0.0059,-0.0011,-0.0043) | 0.6: 0.303 1.0250 0.00109 (-0.0174,-0.0008,-0.0119) | 0.4: 0.714 1.0291 0.00054 (-0.0083,-0.0002,-0.0056)
+V27a quadrature self-check: Var E[r|x_t]/Var r = 1-E Var/Var r: PASS  max_err=4.37e-16  tol=1e-06
+V27b 100 steps, deterministic last step: |bias| of R2_tr at most .01: PASS  max_err=0.000286  tol=0.01
+V27c same: |bias| of R2_br and R2_ex at most .01: FAIL  max_err=0.0101  tol=0.01
+V27d R2_tr bias is never positive: PASS  max_err=0  tol=0
+V27e recursion against 4e5 simulated paths from x_.6=.3: mean and variance (4 se): PASS  max_err=0.00173  tol=0.00432
+#   Gaussian t0=0.8: var ratio 1.0014-1.0076, coefficient 0.8249-0.9759, worst R2_tr bias -0.00032 at lambda=2.85
+#   Gaussian t0=0.6: var ratio 1.0041-1.0111, coefficient 0.8681-0.9956, worst R2_tr bias -0.00031 at lambda=0.23
+#   Gaussian t0=0.4: var ratio 1.0122-1.0195, coefficient 0.8973-0.9988, worst R2_tr bias -0.00067 at lambda=0.03
+V27f Sec8 conditional variance ranges 1.002-1.007/1.004-1.011/1.013-1.020 (rounding .0005 + lambda grid): PASS  max_err=0.000775  tol=0.001
+V27g Sec8 regression coefficient ranges .82-.98/.87-1.00/.89-1.00 (rounding .005 + lambda grid): FAIL  max_err=0.00734  tol=0.006
+V27h Sec8 R2_tr bias at most about .01, Gaussian reward linear in one mode: PASS  max_err=0.000666  tol=0.01
+V27i S3 target .932 and 1.005 (rounding): PASS  max_err=0.000153  tol=0.00051  [0.9318, 1.0049]
+V27j Sec8 noisy last step leaves white noise 6e-4 per coordinate: PASS  max_err=1.86e-05  tol=5e-05  [6.19e-04]
+#   V27 took 37.7 s
+V28a R3 weight t*sqrt((1-t)^2 lam+t^2) increasing for lam<=8 (violation): PASS  max_err=2.22e-16  tol=1e-08
+V28b R3 not increasing for lam>8 (smallest slope must be negative at 8.001, 8.1, 10, 100, 1e4): PASS  max_err=0  tol=0  [touches zero at t=0.6667 for lam=8]
+V28c R3 weighted share above every t >= uniform share, 4000 random non-negative densities (violation): PASS  max_err=2.66e-15  tol=1e-12
+#   hypotheses matter: with signed densities the claim fails by up to 8.337, with lam=200 by up to 0.254
+#   V28 took 3.5 s
+V29a upper ends identical across floors, own LP with 1201 variances (4 printed digits): PASS  max_err=4.96e-05  tol=0.0001
+V29b whole uniform row identical across floors, own LP: PASS  max_err=4.96e-05  tol=0.0001
+V29c same two statements in the printed json (control): PASS  max_err=0  tol=0
+V29d Sec5 quoted upper ends against own LP (rounding + grid): PASS  max_err=4.81e-05  tol=0.0003  [uniform [0.9871, 0.9425, 0.773]; nft_bg0.3 [0.9531, 0.8442, 0.5931]; nft_bg1 [0.9671, 0.8721, 0.6233]; nft_bg3 [0.9779, 0.9035, 0.6721]]
+V29e all json bounds of the control against own LP, lower ends included: PASS  max_err=4.81e-05  tol=0.003
+V29f Sec5 tilt bounds .9603/.8862/.5423 (rounding): PASS  max_err=4.78e-05  tol=5.1e-05
+V29g Sec5 table against g2_result.json (10 digits): PASS  max_err=4.98e-11  tol=1e-09  [sha256 f5c30cc8]
+#   direct tilt bound from high06, no additivity needed: R2(.6) >= 0.9024
+#   uniform with high06 added, floor 1e-6 [lo,hi]x3: [0.9653, 0.9871, 0.9024, 0.9425, 0.5652, 0.7615]  without: [0.963, 0.9871, 0.8867, 0.9425, 0.5423, 0.773]
+#   nft_bg0.3 with high06 added, floor 1e-6 [lo,hi]x3: [0.1667, 0.9531, 0.152, 0.8442, 0.086, 0.5931]  without: [0.1667, 0.9531, 0.152, 0.8442, 0.0841, 0.5931]
+#   nft_bg1 with high06 added, floor 1e-6 [lo,hi]x3: [0.2687, 0.9671, 0.2482, 0.8721, 0.1474, 0.6216]  without: [0.2687, 0.9671, 0.2482, 0.8721, 0.1421, 0.6233]
+#   nft_bg3 with high06 added, floor 1e-6 [lo,hi]x3: [0.3907, 0.9779, 0.3661, 0.9035, 0.2346, 0.6654]  without: [0.3907, 0.9779, 0.3661, 0.9035, 0.2234, 0.6721]
+V29h Sec5 'control gates as constraints': quoted upper ends unchanged when high06 is a constraint too: FAIL  max_err=0.0115  tol=0.003
+#   V29 took 21.8 s
+TOTAL 171 checks, 159 PASS, 12 FAIL ['V6f', 'V14b', 'V14g', 'V22n', 'V22f', 'V22l', 'V25d', 'V26g', 'V26l', 'V27c', 'V27g', 'V29h']; 542 s

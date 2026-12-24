@@ -1,0 +1,32 @@
+{
+ "name": "audiobox_aesthetics",
+ "label": "audiobox-aesthetics (official)",
+ "weights_sha256": "a5a3c2412649cc2384ec525ffd5180ce6c4778f43bed6108e0a1303de04d014e",
+ "snapshot": "9b1dd8e5df9af7216e836a98974fe3b82c56ded6",
+ "package_version": null,
+ "device": "cpu",
+ "batch_windows": 4,
+ "precision": "32",
+ "target_transform": {
+  "CE": {
+   "mean": 5.06865,
+   "std": 1.93029
+  },
+  "CU": {
+   "mean": 5.73633,
+   "std": 1.75669
+  },
+  "PC": {
+   "mean": 3.18591,
+   "std": 1.86637
+  },
+  "PQ": {
+   "mean": 6.57505,
+   "std": 1.51466
+  }
+ },
+ "preprocessing": "mono = channel mean at the generator rate -> torchaudio resample to 16 kHz -> official make_inference_batch(10 s window, 10 s hop) -> length-weighted mean of Normalize.inverse(head outputs)",
+ "code_sha256": "d069003495eaa9428e1540b926a660fae16a3c83cca663167ae14db6da57c2e2",
+ "threads": 2,
+ "torch": "2.8.0+cu128"
+}

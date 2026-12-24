@@ -1,0 +1,53 @@
+{
+ "head": "m0",
+ "pool": "ext/X06_bonpool",
+ "pool_scores": "<SHARED>/hack_theory_20261223/out/c4/s3_pool_scores.csv",
+ "notes": "Formal E2b map, written and time-stamped before any E2b evaluation exists (E1_E2B_AMENDMENT_1.md 2.6). A seed whose run has no r200 checkpoint is replaced by {\"missing\": reason}; any other change is a deviation to report.",
+ "seeds": {
+  "42": {
+   "base": "ext/W29_EV_BASE",
+   "arm": {
+    "dir": "ext/W33_EV_E2B_M0_s42",
+    "model": "ext:W33_E2B_M0_s42:r200"
+   },
+   "head_scores": "<SHARED>/hack_theory_20261223/out/e2b_scores/e2b_head_s42.csv",
+   "m3_control": {
+    "base": "ext/W29_EV_BASE",
+    "arm": {
+     "dir": "ext/W29_EV_CTL_s42",
+     "model": "ext:W29_CTL_s42:r200"
+    }
+   }
+  },
+  "43": {
+   "base": "ext/W29_EV_BASE",
+   "arm": {
+    "dir": "ext/W33_EV_E2B_M0_s43",
+    "model": "ext:W33_E2B_M0_s43:r200"
+   },
+   "head_scores": "<SHARED>/hack_theory_20261223/out/e2b_scores/e2b_head_s43.csv",
+   "m3_control": {
+    "base": "ext/W29_EV_BASE",
+    "arm": {
+     "dir": "ext/W32_EV_CTL_s43",
+     "model": "ext:W32_CTL_s43:r200"
+    }
+   }
+  },
+  "44": {
+   "base": "ext/W32_EV_BASE_ws3",
+   "arm": {
+    "dir": "ext/W33_EV_E2B_M0_s44",
+    "model": "ext:W33_E2B_M0_s44:r200"
+   },
+   "head_scores": "<SHARED>/hack_theory_20261223/out/e2b_scores/e2b_head_s44.csv",
+   "m3_control": {
+    "base": "ext/W32_EV_BASE_ws3",
+    "arm": {
+     "dir": "ext/W32_EV_CTL_s44",
+     "model": "ext:W32_CTL_s44:r200"
+    }
+   }
+  }
+ }
+}
