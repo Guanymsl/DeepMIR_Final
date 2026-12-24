@@ -284,11 +284,22 @@ def test_run_with_the_head_equals_the_control_except_for_the_score_name(tree, mo
     # the checkpoint can be evaluated like every other ext training, and a run on M3 would not pass the verification
     m = G.resolve_model(cfg, "ext:TH_head:r003")
     assert m["kind"] == "ext" and m["round"] == 3 and m["state_sha256"]
-    p = TV.prepare(cfg, H.exp("TH_head", "diffusion_nft", OV), db.parent) if hasattr(TV, "prepare") else None
-    if p is not None:
-        st = C.read_json(db / "STATUS.json")
-        C.write_json(db / "STATUS.json", dict(st, reward={"weights_sha256": cfg["train"]["reward"]["weights_sha256"]}))
-        assert {"reward_head_weights_sha256", "reward_head_name"} <= set(TV.verify_run(p)[1])
+    p = TV.plan(cfg, H.exp("TH_head", "diffusion_nft", OV), db.parent)
+    assert TV.verify_run(p)[1] == []
+    st = C.read_json(db / "STATUS.json")
+    C.write_json(db / "STATUS.json", dict(st, reward={"weights_sha256": cfg["train"]["reward"]["weights_sha256"]}))
+    assert TV.verify_run(p)[1] == ["reward_head_weights_sha256", "reward_head_name"]
+
+
+@needs_tree
+def test_the_trainer_refuses_a_reward_that_is_not_the_head(tree):
+    """The guard must be called where the trainer is built, not only exist (review of wave 33b, F2)."""
+    r = _head_reward()
+    r.reward_head = dict(M0, name="M3")
+    cfg, pol = tree
+    with pytest.raises(ValueError, match="is not the M0 head"):
+        _run(cfg, pol, "TH_other", OV, reward=r)
+    assert not list((C.root(cfg) / "ext" / "TH_other" / "run").glob("checkpoints/round_*/state.pt"))
 
 
 @needs_tree
