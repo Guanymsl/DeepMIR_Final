@@ -1,0 +1,7 @@
+﻿groups tested: 368
+standard         global   clip  : max |w(r+b_t) - w(r)| = 2.22e-16   max |w(tail x0.25) - w(r)| = 0.253
+double_centered  global   clip  : max |w(r+b_t) - w(r)| = 1.11e-15   max |w(tail x0.25) - w(r)| = 0.436
+double_centered  position clip  : max |w(r+b_t) - w(r)| = 2.89e-15   max |w(tail x0.25) - w(r)| = 0.597
+double_centered  global   joint : max |w(r+b_t) - w(r)| = 8.88e-16   max |w(tail x0.25) - w(r)| = 0.523
+ALL PASSED
+

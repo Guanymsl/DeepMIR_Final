@@ -1,0 +1,10 @@
+{
+ "rm_sha256": {
+  "rm/reward_adapter.py": "278d71783b1b4abd1f9169cacde108fd13196539feee0714d50f3b13936c368c",
+  "rm/rm_validation.py": "482c7721752d7d6bf7b2630037bf4a3f33f04fbcd243173c684c3a982836a032",
+  "rm/m3_score_server.py": "2394643075491e5bdc6dfe3b08dfdc74bafbd05e469cd14a0dc114508b106eea"
+ },
+ "freeze_public_sha256": "28b17f1834b8515d088d57138366f07208c7c95334f5e87688e70ec1b63b9188",
+ "trainer_reviewed_sources": "train/train10.py REVIEWED_SOURCES (sha256 of temporal_nft/{scripts/train.py,tnft/*.py})",
+ "note": "pins of the committed public copies; the deployed (lab) hashes are in FREEZE.public.json deployed_evaluator_version"
+}

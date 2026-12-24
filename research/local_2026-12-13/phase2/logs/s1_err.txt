@@ -1,0 +1,15 @@
+Traceback (most recent call last):
+  File "<WORKSPACE>\local_phase2_2026-12-13\scripts\s1_analysis.py", line 113, in <module>
+    main()
+  File "<WORKSPACE>\local_phase2_2026-12-13\scripts\s1_analysis.py", line 100, in main
+    b = [np.mean([at(L, u, "eval_body") for L in runs_.values()]) for u in us]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<WORKSPACE>\local_phase2_2026-12-13\scripts\s1_analysis.py", line 100, in <listcomp>
+    b = [np.mean([at(L, u, "eval_body") for L in runs_.values()]) for u in us]
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<WORKSPACE>\local_phase2_2026-12-13\scripts\s1_analysis.py", line 100, in <listcomp>
+    b = [np.mean([at(L, u, "eval_body") for L in runs_.values()]) for u in us]
+                  ^^^^^^^^^^^^^^^^^^^^^
+  File "<WORKSPACE>\local_phase2_2026-12-13\scripts\s1_analysis.py", line 22, in at
+    raise KeyError(u)
+KeyError: 150

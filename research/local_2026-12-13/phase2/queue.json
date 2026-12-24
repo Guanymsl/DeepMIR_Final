@@ -1,0 +1,82 @@
+{
+ "jobs": [
+  {
+   "name": "m1_smoke",
+   "cmd": [
+    "python",
+    "scripts/m1_muq_embed.py",
+    "--limit",
+    "3"
+   ],
+   "timeout_s": 900,
+   "heartbeat_s": 600,
+   "gpu": true
+  },
+  {
+   "name": "m1_muq_all",
+   "cmd": [
+    "python",
+    "scripts/m1_muq_embed.py"
+   ],
+   "timeout_s": 5400,
+   "heartbeat_s": 900,
+   "gpu": true,
+   "after": [
+    "m1_smoke"
+   ]
+  },
+  {
+   "name": "r1_smoke",
+   "cmd": [
+    "python",
+    "scripts/r1_rm_transforms.py",
+    "--limit",
+    "2"
+   ],
+   "timeout_s": 900,
+   "heartbeat_s": 600,
+   "gpu": true
+  },
+  {
+   "name": "r1_rm_all",
+   "cmd": [
+    "python",
+    "scripts/r1_rm_transforms.py"
+   ],
+   "timeout_s": 7200,
+   "heartbeat_s": 900,
+   "gpu": true,
+   "after": [
+    "r1_smoke"
+   ]
+  },
+  {
+   "name": "m3_smoke",
+   "cmd": [
+    "python",
+    "scripts/m3_muq_transforms.py",
+    "--limit",
+    "2"
+   ],
+   "timeout_s": 900,
+   "heartbeat_s": 600,
+   "gpu": true,
+   "after": [
+    "r1_rm_all"
+   ]
+  },
+  {
+   "name": "m3_muq_all",
+   "cmd": [
+    "python",
+    "scripts/m3_muq_transforms.py"
+   ],
+   "timeout_s": 5400,
+   "heartbeat_s": 900,
+   "gpu": true,
+   "after": [
+    "m3_smoke"
+   ]
+  }
+ ]
+}

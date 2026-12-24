@@ -1,0 +1,32 @@
+{
+ "item": "fair_long_pair_gpuA_s44",
+ "state": "PASS",
+ "paired_training_seed": 44,
+ "full_checkpoint_verified": true,
+ "worst_reference_window": 0.008016792990656541,
+ "eval_cohort": "already_approved_development_only",
+ "matched_eval_pairs": 24,
+ "paired_arms": [
+  "A3",
+  "A6"
+ ],
+ "samples_per_arm": 2560,
+ "learning_rate": 1e-05,
+ "same_lr_long_pair": true,
+ "exploratory_lr_calibration": false,
+ "milestones_updates": [
+  160,
+  320,
+  480
+ ],
+ "validation": {
+  "status": "paired_eval_complete",
+  "n": 24,
+  "A6_minus_A3": {
+   "R": 0.04302214897082498,
+   "CLAP_center10s": -0.04220332639912764,
+   "trailing_silent_seconds": -0.5833333333333334,
+   "rms": 0.018662279471755028
+  }
+ }
+}

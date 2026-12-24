@@ -1,0 +1,20 @@
+{
+ "groups_completed": 44,
+ "stop_reason": "allocation_time",
+ "R1_rel_frobenius": {
+  "0": 0.0,
+  "1": 0.0,
+  "2": 0.0,
+  "3": 0.0,
+  "4": 0.0,
+  "5": 0.0
+ },
+ "R1_pass": true,
+ "sketch_within_rel_frobenius": {
+  "median": 0.007244504056870937,
+  "max": 0.01180344442858841,
+  "mean": 0.007240712081204942
+ },
+ "confirmatory_n_new_groups": 38,
+ "confirmatory_allowed": true
+}

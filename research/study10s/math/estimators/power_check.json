@@ -1,0 +1,42 @@
+{
+ "label": "old-RM (frozen MERT-based Track B), 30-s clips",
+ "A3_long_runs": 22,
+ "A3_R_slope_mean": 0.042125701583412715,
+ "A3_R_slope_between_run_sd": 0.008560711340369377,
+ "A3_R_slope_within_run_hac_se_median": 0.0052773685107725885,
+ "paired_pairs": 19,
+ "paired_diff_sd": 0.009573912252866214,
+ "noise_floor_sd_from_hac": 0.007463326121575299,
+ "mde_two_sided_alpha05_power80": {
+  "4": {
+   "mde_abs_paired_sd": 0.0199181348683376,
+   "mde_rel_to_A3_slope_paired_sd": 0.47282618733121595,
+   "mde_abs_hac_floor": 0.015527146304419035,
+   "mde_rel_hac_floor": 0.36859080610619327
+  },
+  "8": {
+   "mde_abs_paired_sd": 0.011036951955824326,
+   "mde_rel_to_A3_slope_paired_sd": 0.2620004306390045,
+   "mde_abs_hac_floor": 0.008603836097392143,
+   "mde_rel_hac_floor": 0.2042419656882335
+  },
+  "12": {
+   "mde_abs_paired_sd": 0.008502719968899288,
+   "mde_rel_to_A3_slope_paired_sd": 0.20184162279322826,
+   "mde_abs_hac_floor": 0.0066282800982772625,
+   "mde_rel_hac_floor": 0.15734527495411954
+  },
+  "20": {
+   "mde_abs_paired_sd": 0.006323844790710809,
+   "mde_rel_to_A3_slope_paired_sd": 0.1501184443940719,
+   "mde_abs_hac_floor": 0.004929741861919631,
+   "mde_rel_hac_floor": 0.11702456402199722
+  },
+  "40": {
+   "mde_abs_paired_sd": 0.0043500042616818335,
+   "mde_rel_to_A3_slope_paired_sd": 0.10326247630721189,
+   "mde_abs_hac_floor": 0.0033910380184918086,
+   "mde_rel_hac_floor": 0.08049807815727995
+  }
+ }
+}

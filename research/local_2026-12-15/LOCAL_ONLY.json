@@ -1,0 +1,19 @@
+{
+ "note": "kept local: manifests with clip ids / captions / paths, caches, logs, internal reviews, extracted report text, smoke files",
+ "files": [
+  "reports/EVENING_REPORT_2026-12-15.tex",
+  "reports/EVENING_REPORT_2026-12-15_interim1300.pdf",
+  "reports/EVENING_REPORT_2026-12-15_v2_1500.aux",
+  "reports/EVENING_REPORT_2026-12-15_v2_1500.out",
+  "reports/EXPERIMENT_PLAN_AND_TIMELINE.md",
+  "reports/HANDOVER_2026-12-15_0005.md",
+  "reports/PROGRESS_REPORT_2026-12-14.md",
+  "reports/PROGRESS_REPORT_2026-12-14_1735.aux",
+  "reports/PROGRESS_REPORT_2026-12-14_1735.out",
+  "reports/PROGRESS_REPORT_2026-12-14_1735.pdf",
+  "reports/PROGRESS_REPORT_2026-12-14_1735.tex",
+  "reports/REVIEW_RESPONSE_2026-12-14_1818.md",
+  "reports/TEMPORAL_DEVIATION_REPORT_2026-12-14_2136.md"
+ ],
+ "local_dirs": []
+}

@@ -1,0 +1,28 @@
+--- a/tnft/credit.py
++++ b/tnft/credit.py
+@@ -82,6 +82,25 @@
+         pos_std = (((r - position_mean).square() * mask).sum(0) / n).sqrt()
+         local = local * denom / (pos_std + 1e-4)
+         local = local - (q * local).sum(-1, keepdim=True)
++    elif normalization == "position_shape":
++        # Phase II candidate (local research 2026-12-13): give every second comparable credit
++        # energy instead of energy proportional to its within-group reward variance, without
++        # changing the credit's overall size. Scale = 5-bin moving average of the per-position
++        # variance, floored at a quarter of its mean (small-denominator guard); then exact double
++        # centering (both zero-sum constraints) and a per-group rescale to the RMS of the input
++        # local credit, so lambda keeps its meaning and the result stays proportional to 1/denom
++        # (batch_credit's kappa rescaling remains consistent).
++        if not bool(mask.all()):
++            raise ValueError("position_shape requires all-valid equal-length bins")
++        var = (r - position_mean).square().mean(0)
++        ones = torch.ones(1, 1, 5, dtype=var.dtype, device=var.device)
++        conv = lambda x: torch.nn.functional.conv1d(x[None, None], ones, padding=2)[0, 0]
++        scale = torch.maximum(conv(var) / conv(torch.ones_like(var)), 0.25 * var.mean()).clamp_min(1e-24).sqrt()
++        shaped = local / scale
++        shaped = shaped - shaped.mean(0, keepdim=True)
++        shaped = shaped - (q * shaped).sum(-1, keepdim=True)
++        size = (q * local.square()).sum(-1).mean().sqrt()
++        local = shaped * size / (q * shaped.square()).sum(-1).mean().sqrt().clamp_min(1e-30)
+     elif normalization != "global":
+         raise ValueError(normalization)
+     if smoothing != "none":

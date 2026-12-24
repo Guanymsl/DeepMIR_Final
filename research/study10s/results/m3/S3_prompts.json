@@ -1,0 +1,21 @@
+{
+ "n": 80,
+ "own_minus_mismatched": {
+  "mean": 0.00881675286218524,
+  "lo": -0.14597076851292512,
+  "hi": 0.17146878255996842
+ },
+ "frac_own_higher": 0.4875,
+ "sd_own": 0.9933055537110526,
+ "instrument_swap": {
+  "n": 72,
+  "n_prompts": 18,
+  "own_minus_swapped": {
+   "mean": -0.013586959103122354,
+   "lo": -0.0732007820236807,
+   "hi": 0.049728625628631555
+  },
+  "frac_own_higher": 0.4722222222222222,
+  "note": "lower-cased prompt with the first matching instrument word replaced"
+ }
+}

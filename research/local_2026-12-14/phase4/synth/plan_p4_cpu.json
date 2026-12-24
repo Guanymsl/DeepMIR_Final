@@ -1,0 +1,10 @@
+[
+ {
+  "name": "p4cpu",
+  "kind": "cpu",
+  "cfg_file": "synth/p4_cpu.json",
+  "workers": 5,
+  "threads": 2,
+  "cache": "../local_phase3_2026-12-13/cache/synth_v1"
+ }
+]

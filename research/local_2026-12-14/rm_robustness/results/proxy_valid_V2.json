@@ -1,0 +1,19 @@
+{
+ "s46_primary": {
+  "V2_spearman_diff": 0.7966629588431591,
+  "spearman_A6_profiles": 0.7432703003337041
+ },
+ "s46_sensitivity": {
+  "V2_spearman_diff": 0.8028921023359288,
+  "spearman_A6_profiles": 0.7490545050055617
+ },
+ "s42_primary": {
+  "V2_spearman_diff": 0.7294771968854282,
+  "spearman_A6_profiles": 0.825139043381535
+ },
+ "s42_sensitivity": {
+  "V2_spearman_diff": 0.7152391546162402,
+  "spearman_A6_profiles": 0.8033370411568409
+ },
+ "V2_pass": true
+}

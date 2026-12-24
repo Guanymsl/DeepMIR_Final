@@ -1,0 +1,40 @@
+{
+ "n_groups": 1104,
+ "real": {
+  "rms": {
+   "ag": 0.9995595878263631,
+   "ap": 0.9996709285424065,
+   "lg": 1.5495801609589615,
+   "lp": 1.0249225114162406,
+   "cg25": 0.37798353603445667,
+   "cp25": 0.2561713545070237,
+   "cg1": 1.314430859258293,
+   "cp1": 0.9896070848333602
+  },
+  "lambda_match_rms_local_precip": 1.5118998204242267,
+  "lambda_match_rms_postclip_lam0.25": 1.4755105494205172,
+  "lambda_match_rms_postclip_lam1": 1.3282350939106602,
+  "global_rms_ratio_group_over_pool": 0.9998886226328441
+ },
+ "gaussian_null": {
+  "rms": {
+   "ag": 0.9991579503042602,
+   "ap": 0.9993588442116742,
+   "lg": 8.635224725628492,
+   "lp": 5.526858774856746,
+   "cg25": 1.7971300228976292,
+   "cp25": 1.3751064172461807,
+   "cg1": 3.811899667192582,
+   "cp1": 3.6745127943536913
+  },
+  "lambda_match_rms_local_precip": 1.5624109602569525,
+  "lambda_match_rms_postclip_lam0.25": 1.306902506132291,
+  "lambda_match_rms_postclip_lam1": 1.0373891398745438,
+  "global_rms_ratio_group_over_pool": 0.9997989772056579
+ },
+ "theory_G4_B8": {
+  "lambda_match_expectation": 1.4375,
+  "lambda_match_rms_local": 1.658,
+  "global_rms_ratio": 1.0
+ }
+}

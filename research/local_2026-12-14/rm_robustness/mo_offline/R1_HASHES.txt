@@ -1,0 +1,3 @@
+68ca9242de5fda041af52cf8f1c37800ef6cdb7da076fa6feeacdd028019f273  r1_mgda.py
+fa8494ebe6007c0d7d8d2e80fdc6175aa087669fd984209deb9298f37ea5600c  tail_share_logs.py
+06221237e9dbe2bdda4ec45d008bb641b94e1f9eeb5c1648fc04226b1f062575  r2_softmin_logs.py

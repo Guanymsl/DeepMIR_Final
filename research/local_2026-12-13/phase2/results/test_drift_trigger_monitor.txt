@@ -1,0 +1,2 @@
+ok: streaming == offline rule on 33 runs (19 fire), resume exact at u=41 and u=137
+ALL PASSED

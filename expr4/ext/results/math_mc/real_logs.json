@@ -1,0 +1,1024 @@
+{
+ "label": "REAL M3 reward data (Expr4 formal logs), not new training",
+ "script": "real_logs",
+ "seed": 20261217,
+ "numpy": "2.2.6",
+ "written_utc": "2026-12-17T04:49:53Z",
+ "elapsed_s": 1.07,
+ "ddpo": {
+  "variance": {
+   "n_rounds": 200,
+   "pooled_pop_var_mean": 0.305266,
+   "pooled_unbiased_var_mean": 0.407022,
+   "pooled_sd_unbiased": 0.637983,
+   "total_var": 0.572173,
+   "between_prompt_var_anova": 0.166492,
+   "icc": 0.290302,
+   "s_u2": {
+    "mean": 0.407022,
+    "var": 0.150019,
+    "cv": 0.951602,
+    "quantiles_0_10_50_90_100": [
+     0.006607,
+     0.065152,
+     0.298553,
+     0.862098,
+     2.363102
+    ]
+   },
+   "normal_theory": {
+    "var_sigma_p2": 0.023745,
+    "cv_sigma_p2": 0.378587,
+    "kappa_hat": 15.954011,
+    "weight_on_own_s2u": 0.158278,
+    "kappa_ci95": [
+     9.10568,
+     195.448924
+    ]
+   },
+   "kurtosis_sensitivity": {
+    "kw=0.5": {
+     "var_sigma_p2": 0.01053,
+     "kappa_hat": 33.465889,
+     "weight_on_own_s2u": 0.082269
+    },
+    "kw=1.0": {
+     "var_sigma_p2": -0.0009612,
+     "kappa_hat": "inf",
+     "weight_on_own_s2u": 0.0
+    },
+    "kw=2.0": {
+     "var_sigma_p2": -0.019966,
+     "kappa_hat": "inf",
+     "weight_on_own_s2u": 0.0
+    },
+    "kw=3.0": {
+     "var_sigma_p2": -0.035038,
+     "kappa_hat": "inf",
+     "weight_on_own_s2u": 0.0
+    }
+   },
+   "kw_moment_estimate": {
+    "kw": 1.722007,
+    "ci95": [
+     0.148654,
+     3.506838
+    ],
+    "note": "4th-moment solve; weakly identified (ratio moves only 1.0125 -> 1.3125 as kw 0 -> inf)"
+   },
+   "prereg_kappa4_weight_on_own": 0.428571
+  },
+  "shape": {
+   "n": 800,
+   "sd_raw_M3": 0.637983,
+   "skew_residual": -0.359125,
+   "exkurt_residual": 0.62996,
+   "skew_deblurred_approx": -0.622023,
+   "exkurt_deblurred_approx": 1.079932,
+   "blur_factors": {
+    "skew": 0.57735,
+    "exkurt": 0.583333
+   },
+   "quantiles_z": {
+    "q01": -2.501013,
+    "q05": -1.684853,
+    "q25": -0.632037,
+    "q50": 0.082205,
+    "q75": 0.69127,
+    "q95": 1.481828,
+    "q99": 2.249098
+   },
+   "note": "pooled within-round residuals x sqrt(G/(G-1)); mixes prompt scales (inflates tails) and is blurred toward normal by the 4-sample mean (deflates); deblurred values assume one shape"
+  },
+  "order_stats_within_group": {
+   "N=2": {
+    "observed_mean": 0.351465,
+    "normal_pred": 0.353381,
+    "ratio_obs_over_normal": 0.994576,
+    "ratio_ci95": [
+     0.987116,
+     1.002106
+    ]
+   },
+   "N=3": {
+    "observed_mean": 0.507134,
+    "normal_pred": 0.530072,
+    "ratio_obs_over_normal": 0.956727,
+    "ratio_ci95": [
+     0.93452,
+     0.978414
+    ]
+   },
+   "N=4": {
+    "observed_mean": 0.600088,
+    "normal_pred": 0.644752,
+    "ratio_obs_over_normal": 0.930727,
+    "ratio_ci95": [
+     0.896324,
+     0.964031
+    ]
+   }
+  },
+  "estimators_on_real_groups": {
+   "group_std": {
+    "absA_max": 1.730928,
+    "frac_entries_clipped_at_5": 0.0,
+    "sum_A2_per_round_mean": 3.997899,
+    "sum_A2_per_round_cv": 0.0003559,
+    "nft_r_range": [
+     0.326935,
+     0.673093
+    ]
+   },
+   "pooled": {
+    "absA_max": 3.756081,
+    "frac_entries_clipped_at_5": 0.0,
+    "sum_A2_per_round_mean": 3.886575,
+    "sum_A2_per_round_cv": 0.927485,
+    "nft_r_range": [
+     0.124392,
+     0.851227
+    ]
+   },
+   "shrink": {
+    "absA_max": 2.040083,
+    "frac_entries_clipped_at_5": 0.0,
+    "sum_A2_per_round_mean": 2.891491,
+    "sum_A2_per_round_cv": 0.477579,
+    "nft_r_range": [
+     0.299879,
+     0.704008
+    ]
+   },
+   "rank": {
+    "absA_max": 1.341641,
+    "frac_entries_clipped_at_5": 0.0,
+    "sum_A2_per_round_mean": 4.0,
+    "sum_A2_per_round_cv": 0.0,
+    "nft_r_range": [
+     0.365836,
+     0.634164
+    ]
+   },
+   "loo": {
+    "absA_max": 5.0,
+    "frac_entries_clipped_at_5": 0.00125,
+    "sum_A2_per_round_mean": 6.909061,
+    "sum_A2_per_round_cv": 0.927248,
+    "nft_r_range": [
+     0.0,
+     0.968303
+    ]
+   },
+   "robust": {
+    "absA_max": 5.0,
+    "frac_entries_clipped_at_5": 0.02625,
+    "sum_A2_per_round_mean": 8.047843,
+    "sum_A2_per_round_cv": 0.972024,
+    "nft_r_range": [
+     0.0,
+     1.0
+    ]
+   },
+   "corr_with_group_std": {
+    "group_std": 1.0,
+    "pooled": 0.907634,
+    "shrink": 0.964023,
+    "rank": 0.946933,
+    "loo": 0.907648,
+    "robust": 0.873361
+   }
+  }
+ },
+ "nft_all": {
+  "variance": {
+   "n_rounds": 200,
+   "pooled_pop_var_mean": 0.417698,
+   "pooled_unbiased_var_mean": 0.55693,
+   "pooled_sd_unbiased": 0.746278,
+   "total_var": 0.760559,
+   "between_prompt_var_anova": 0.205352,
+   "icc": 0.269391,
+   "s_u2": {
+    "mean": 0.55693,
+    "var": 0.580717,
+    "cv": 1.368301,
+    "quantiles_0_10_50_90_100": [
+     0.009154,
+     0.05519,
+     0.276476,
+     1.338321,
+     4.774966
+    ]
+   },
+   "normal_theory": {
+    "var_sigma_p2": 0.224362,
+    "cv_sigma_p2": 0.850499,
+    "kappa_hat": 4.764919,
+    "weight_on_own_s2u": 0.386353,
+    "kappa_ci95": [
+     3.93528,
+     6.77789
+    ]
+   },
+   "kurtosis_sensitivity": {
+    "kw=0.5": {
+     "var_sigma_p2": 0.187069,
+     "kappa_hat": 5.316118,
+     "weight_on_own_s2u": 0.360745
+    },
+    "kw=1.0": {
+     "var_sigma_p2": 0.15464,
+     "kappa_hat": 6.011522,
+     "weight_on_own_s2u": 0.332907
+    },
+    "kw=2.0": {
+     "var_sigma_p2": 0.101008,
+     "kappa_hat": 8.141513,
+     "weight_on_own_s2u": 0.269263
+    },
+    "kw=3.0": {
+     "var_sigma_p2": 0.058472,
+     "kappa_hat": 12.609169,
+     "weight_on_own_s2u": 0.192195
+    }
+   },
+   "kw_moment_estimate": {
+    "kw": -1.20458,
+    "ci95": [
+     -2.588812,
+     2.2436
+    ],
+    "note": "4th-moment solve; weakly identified (ratio moves only 1.0125 -> 1.3125 as kw 0 -> inf)"
+   },
+   "prereg_kappa4_weight_on_own": 0.428571
+  },
+  "shape": {
+   "n": 800,
+   "sd_raw_M3": 0.746278,
+   "skew_residual": -0.408501,
+   "exkurt_residual": 1.816467,
+   "skew_deblurred_approx": -0.707545,
+   "exkurt_deblurred_approx": 3.113943,
+   "blur_factors": {
+    "skew": 0.57735,
+    "exkurt": 0.583333
+   },
+   "quantiles_z": {
+    "q01": -3.005909,
+    "q05": -1.69141,
+    "q25": -0.529602,
+    "q50": 0.056346,
+    "q75": 0.606353,
+    "q95": 1.552308,
+    "q99": 2.437065
+   },
+   "note": "pooled within-round residuals x sqrt(G/(G-1)); mixes prompt scales (inflates tails) and is blurred toward normal by the 4-sample mean (deflates); deblurred values assume one shape"
+  },
+  "order_stats_within_group": {
+   "N=2": {
+    "observed_mean": 0.385893,
+    "normal_pred": 0.38775,
+    "ratio_obs_over_normal": 0.995211,
+    "ratio_ci95": [
+     0.987778,
+     1.002422
+    ]
+   },
+   "N=3": {
+    "observed_mean": 0.556877,
+    "normal_pred": 0.581625,
+    "ratio_obs_over_normal": 0.957449,
+    "ratio_ci95": [
+     0.93629,
+     0.978934
+    ]
+   },
+   "N=4": {
+    "observed_mean": 0.65838,
+    "normal_pred": 0.707458,
+    "ratio_obs_over_normal": 0.930627,
+    "ratio_ci95": [
+     0.898016,
+     0.961772
+    ]
+   }
+  },
+  "estimators_on_real_groups": {
+   "group_std": {
+    "absA_max": 1.730985,
+    "frac_entries_clipped_at_5": 0.0,
+    "sum_A2_per_round_mean": 3.997857,
+    "sum_A2_per_round_cv": 0.0003938,
+    "nft_r_range": [
+     0.326902,
+     0.67229
+    ]
+   },
+   "pooled": {
+    "absA_max": 5.0,
+    "frac_entries_clipped_at_5": 0.00125,
+    "sum_A2_per_round_mean": 5.314163,
+    "sum_A2_per_round_cv": 1.226532,
+    "nft_r_range": [
+     0.0,
+     0.899474
+    ]
+   },
+   "shrink": {
+    "absA_max": 2.100413,
+    "frac_entries_clipped_at_5": 0.0,
+    "sum_A2_per_round_mean": 3.070964,
+    "sum_A2_per_round_cv": 0.522582,
+    "nft_r_range": [
+     0.289959,
+     0.698941
+    ]
+   },
+   "rank": {
+    "absA_max": 1.341641,
+    "frac_entries_clipped_at_5": 0.0,
+    "sum_A2_per_round_mean": 4.0,
+    "sum_A2_per_round_cv": 0.0,
+    "nft_r_range": [
+     0.365836,
+     0.634164
+    ]
+   },
+   "loo": {
+    "absA_max": 5.0,
+    "frac_entries_clipped_at_5": 0.0075,
+    "sum_A2_per_round_mean": 9.254048,
+    "sum_A2_per_round_cv": 1.176829,
+    "nft_r_range": [
+     0.0,
+     1.0
+    ]
+   },
+   "robust": {
+    "absA_max": 5.0,
+    "frac_entries_clipped_at_5": 0.02125,
+    "sum_A2_per_round_mean": 7.424427,
+    "sum_A2_per_round_cv": 0.989706,
+    "nft_r_range": [
+     0.0,
+     1.0
+    ]
+   },
+   "corr_with_group_std": {
+    "group_std": 1.0,
+    "pooled": 0.864605,
+    "shrink": 0.956928,
+    "rank": 0.947457,
+    "loo": 0.868876,
+    "robust": 0.877904
+   }
+  }
+ },
+ "nft_r1_150": {
+  "variance": {
+   "n_rounds": 150,
+   "pooled_pop_var_mean": 0.289183,
+   "pooled_unbiased_var_mean": 0.385578,
+   "pooled_sd_unbiased": 0.620949,
+   "total_var": 0.546143,
+   "between_prompt_var_anova": 0.16229,
+   "icc": 0.296221,
+   "s_u2": {
+    "mean": 0.385578,
+    "var": 0.132421,
+    "cv": 0.943769,
+    "quantiles_0_10_50_90_100": [
+     0.009692,
+     0.057928,
+     0.264597,
+     0.896563,
+     1.848204
+    ]
+   },
+   "normal_theory": {
+    "var_sigma_p2": 0.019984,
+    "cv_sigma_p2": 0.366634,
+    "kappa_hat": 16.878722,
+    "weight_on_own_s2u": 0.150915,
+    "kappa_ci95": [
+     10.206808,
+     111.762441
+    ]
+   },
+   "kurtosis_sensitivity": {
+    "kw=0.5": {
+     "var_sigma_p2": 0.008218,
+     "kappa_hat": 38.183015,
+     "weight_on_own_s2u": 0.072846
+    },
+    "kw=1.0": {
+     "var_sigma_p2": -0.002014,
+     "kappa_hat": "inf",
+     "weight_on_own_s2u": 0.0
+    },
+    "kw=2.0": {
+     "var_sigma_p2": -0.018936,
+     "kappa_hat": "inf",
+     "weight_on_own_s2u": 0.0
+    },
+    "kw=3.0": {
+     "var_sigma_p2": -0.032357,
+     "kappa_hat": "inf",
+     "weight_on_own_s2u": 0.0
+    }
+   },
+   "kw_moment_estimate": {
+    "kw": -0.414353,
+    "ci95": [
+     -1.549464,
+     1.07257
+    ],
+    "note": "4th-moment solve; weakly identified (ratio moves only 1.0125 -> 1.3125 as kw 0 -> inf)"
+   },
+   "prereg_kappa4_weight_on_own": 0.428571
+  },
+  "shape": {
+   "n": 600,
+   "sd_raw_M3": 0.620949,
+   "skew_residual": -0.240843,
+   "exkurt_residual": 0.325955,
+   "skew_deblurred_approx": -0.417152,
+   "exkurt_deblurred_approx": 0.55878,
+   "blur_factors": {
+    "skew": 0.57735,
+    "exkurt": 0.583333
+   },
+   "quantiles_z": {
+    "q01": -2.714167,
+    "q05": -1.651592,
+    "q25": -0.623394,
+    "q50": 0.057242,
+    "q75": 0.654973,
+    "q95": 1.591047,
+    "q99": 2.106673
+   },
+   "note": "pooled within-round residuals x sqrt(G/(G-1)); mixes prompt scales (inflates tails) and is blurred toward normal by the 4-sample mean (deflates); deblurred values assume one shape"
+  },
+  "order_stats_within_group": {
+   "N=2": {
+    "observed_mean": 0.34282,
+    "normal_pred": 0.342315,
+    "ratio_obs_over_normal": 1.001476,
+    "ratio_ci95": [
+     0.994486,
+     1.00888
+    ]
+   },
+   "N=3": {
+    "observed_mean": 0.499908,
+    "normal_pred": 0.513472,
+    "ratio_obs_over_normal": 0.973584,
+    "ratio_ci95": [
+     0.95367,
+     0.99591
+    ]
+   },
+   "N=4": {
+    "observed_mean": 0.596672,
+    "normal_pred": 0.62456,
+    "ratio_obs_over_normal": 0.955347,
+    "ratio_ci95": [
+     0.924886,
+     0.991212
+    ]
+   }
+  },
+  "estimators_on_real_groups": {
+   "group_std": {
+    "absA_max": 1.727546,
+    "frac_entries_clipped_at_5": 0.0,
+    "sum_A2_per_round_mean": 3.997796,
+    "sum_A2_per_round_cv": 0.0003736,
+    "nft_r_range": [
+     0.327245,
+     0.670562
+    ]
+   },
+   "pooled": {
+    "absA_max": 3.211578,
+    "frac_entries_clipped_at_5": 0.0,
+    "sum_A2_per_round_mean": 3.923052,
+    "sum_A2_per_round_cv": 0.899916,
+    "nft_r_range": [
+     0.178842,
+     0.790736
+    ]
+   },
+   "shrink": {
+    "absA_max": 2.009207,
+    "frac_entries_clipped_at_5": 0.0,
+    "sum_A2_per_round_mean": 2.888447,
+    "sum_A2_per_round_cv": 0.489455,
+    "nft_r_range": [
+     0.299079,
+     0.694508
+    ]
+   },
+   "rank": {
+    "absA_max": 1.341641,
+    "frac_entries_clipped_at_5": 0.0,
+    "sum_A2_per_round_mean": 4.0,
+    "sum_A2_per_round_cv": 0.0,
+    "nft_r_range": [
+     0.365836,
+     0.634164
+    ]
+   },
+   "loo": {
+    "absA_max": 4.282104,
+    "frac_entries_clipped_at_5": 0.0,
+    "sum_A2_per_round_mean": 6.974314,
+    "sum_A2_per_round_cv": 0.899916,
+    "nft_r_range": [
+     0.07179,
+     0.887648
+    ]
+   },
+   "robust": {
+    "absA_max": 5.0,
+    "frac_entries_clipped_at_5": 0.018333,
+    "sum_A2_per_round_mean": 6.936807,
+    "sum_A2_per_round_cv": 0.994581,
+    "nft_r_range": [
+     0.0,
+     1.0
+    ]
+   },
+   "corr_with_group_std": {
+    "group_std": 1.0,
+    "pooled": 0.904963,
+    "shrink": 0.961737,
+    "rank": 0.951435,
+    "loo": 0.904963,
+    "robust": 0.884361
+   }
+  }
+ },
+ "nft_r151_200": {
+  "variance": {
+   "n_rounds": 50,
+   "pooled_pop_var_mean": 0.80324,
+   "pooled_unbiased_var_mean": 1.070987,
+   "pooled_sd_unbiased": 1.034885,
+   "total_var": 1.181586,
+   "between_prompt_var_anova": 0.118321,
+   "icc": 0.099487,
+   "s_u2": {
+    "mean": 1.070987,
+    "var": 1.596226,
+    "cv": 1.179677,
+    "quantiles_0_10_50_90_100": [
+     0.009154,
+     0.051997,
+     0.428448,
+     3.162262,
+     4.774966
+    ]
+   },
+   "normal_theory": {
+    "var_sigma_p2": 0.49893,
+    "cv_sigma_p2": 0.659532,
+    "kappa_hat": 6.597888,
+    "weight_on_own_s2u": 0.312569,
+    "kappa_ci95": [
+     4.592387,
+     16.188587
+    ]
+   },
+   "kurtosis_sensitivity": {
+    "kw=0.5": {
+     "var_sigma_p2": 0.384097,
+     "kappa_hat": 7.972516,
+     "weight_on_own_s2u": 0.27341
+    },
+    "kw=1.0": {
+     "var_sigma_p2": 0.284242,
+     "kappa_hat": 10.070677,
+     "weight_on_own_s2u": 0.229521
+    },
+    "kw=2.0": {
+     "var_sigma_p2": 0.119097,
+     "kappa_hat": 21.261788,
+     "weight_on_own_s2u": 0.123651
+    },
+    "kw=3.0": {
+     "var_sigma_p2": -0.01188,
+     "kappa_hat": "inf",
+     "weight_on_own_s2u": 0.0
+    }
+   },
+   "kw_moment_estimate": {
+    "kw": -1.410547,
+    "ci95": [
+     -3.015969,
+     3.776775
+    ],
+    "note": "4th-moment solve; weakly identified (ratio moves only 1.0125 -> 1.3125 as kw 0 -> inf)"
+   },
+   "prereg_kappa4_weight_on_own": 0.428571
+  },
+  "shape": {
+   "n": 200,
+   "sd_raw_M3": 1.034885,
+   "skew_residual": -0.456663,
+   "exkurt_residual": 0.916524,
+   "skew_deblurred_approx": -0.790963,
+   "exkurt_deblurred_approx": 1.571184,
+   "blur_factors": {
+    "skew": 0.57735,
+    "exkurt": 0.583333
+   },
+   "quantiles_z": {
+    "q01": -2.583266,
+    "q05": -1.96218,
+    "q25": -0.417061,
+    "q50": 0.054499,
+    "q75": 0.562165,
+    "q95": 1.644776,
+    "q99": 2.229634
+   },
+   "note": "pooled within-round residuals x sqrt(G/(G-1)); mixes prompt scales (inflates tails) and is blurred toward normal by the 4-sample mean (deflates); deblurred values assume one shape"
+  },
+  "order_stats_within_group": {
+   "N=2": {
+    "observed_mean": 0.515114,
+    "normal_pred": 0.524057,
+    "ratio_obs_over_normal": 0.982935,
+    "ratio_ci95": [
+     0.967226,
+     0.998354
+    ]
+   },
+   "N=3": {
+    "observed_mean": 0.727782,
+    "normal_pred": 0.786085,
+    "ratio_obs_over_normal": 0.92583,
+    "ratio_ci95": [
+     0.878707,
+     0.973123
+    ]
+   },
+   "N=4": {
+    "observed_mean": 0.843505,
+    "normal_pred": 0.956153,
+    "ratio_obs_over_normal": 0.882187,
+    "ratio_ci95": [
+     0.818092,
+     0.953268
+    ]
+   }
+  },
+  "estimators_on_real_groups": {
+   "group_std": {
+    "absA_max": 1.730985,
+    "frac_entries_clipped_at_5": 0.0,
+    "sum_A2_per_round_mean": 3.99804,
+    "sum_A2_per_round_cv": 0.0004459,
+    "nft_r_range": [
+     0.326902,
+     0.67229
+    ]
+   },
+   "pooled": {
+    "absA_max": 4.44639,
+    "frac_entries_clipped_at_5": 0.0,
+    "sum_A2_per_round_mean": 7.801394,
+    "sum_A2_per_round_cv": 0.896922,
+    "nft_r_range": [
+     0.055361,
+     0.793463
+    ]
+   },
+   "shrink": {
+    "absA_max": 2.12034,
+    "frac_entries_clipped_at_5": 0.0,
+    "sum_A2_per_round_mean": 3.785105,
+    "sum_A2_per_round_cv": 0.440177,
+    "nft_r_range": [
+     0.287966,
+     0.687084
+    ]
+   },
+   "rank": {
+    "absA_max": 1.341641,
+    "frac_entries_clipped_at_5": 0.0,
+    "sum_A2_per_round_mean": 4.0,
+    "sum_A2_per_round_cv": 0.0,
+    "nft_r_range": [
+     0.365836,
+     0.634164
+    ]
+   },
+   "loo": {
+    "absA_max": 5.0,
+    "frac_entries_clipped_at_5": 0.015,
+    "sum_A2_per_round_mean": 13.4844,
+    "sum_A2_per_round_cv": 0.853519,
+    "nft_r_range": [
+     0.0,
+     0.891284
+    ]
+   },
+   "robust": {
+    "absA_max": 5.0,
+    "frac_entries_clipped_at_5": 0.03,
+    "sum_A2_per_round_mean": 8.887289,
+    "sum_A2_per_round_cv": 0.943572,
+    "nft_r_range": [
+     0.0,
+     1.0
+    ]
+   },
+   "corr_with_group_std": {
+    "group_std": 1.0,
+    "pooled": 0.894902,
+    "shrink": 0.965397,
+    "rank": 0.935521,
+    "loo": 0.899358,
+    "robust": 0.865965
+   }
+  }
+ },
+ "nft_dynamics": {
+  "A_abs_max_logged": 1.730985,
+  "sqrt_G_minus_1": 1.732051,
+  "r_range_logged": [
+   0.326902,
+   0.672291
+  ],
+  "r_saturated_fraction": 0.0,
+  "decay_first_last": [
+   0.001,
+   0.2
+  ],
+  "blocks": {
+   "2-20": {
+    "old_dev_median": 0.0001589,
+    "decay_mean": 0.011,
+    "refdev_mean": 0.0001942,
+    "refdev_median": 0.0001756,
+    "gradnorm_median": 0.007243,
+    "gradnorm_max": 0.033931
+   },
+   "21-50": {
+    "old_dev_median": 0.0001761,
+    "decay_mean": 0.0355,
+    "refdev_mean": 0.0002408,
+    "refdev_median": 0.0002293,
+    "gradnorm_median": 0.009087,
+    "gradnorm_max": 0.041443
+   },
+   "51-100": {
+    "old_dev_median": 0.0001648,
+    "decay_mean": 0.0755,
+    "refdev_mean": 0.0004531,
+    "refdev_median": 0.0003703,
+    "gradnorm_median": 0.013761,
+    "gradnorm_max": 0.135815
+   },
+   "101-150": {
+    "old_dev_median": 0.0001826,
+    "decay_mean": 0.1255,
+    "refdev_mean": 0.002694,
+    "refdev_median": 0.002013,
+    "gradnorm_median": 0.018676,
+    "gradnorm_max": 0.176105
+   },
+   "151-175": {
+    "old_dev_median": 0.0001922,
+    "decay_mean": 0.163,
+    "refdev_mean": 0.016237,
+    "refdev_median": 0.01165,
+    "gradnorm_median": 0.035436,
+    "gradnorm_max": 0.28851
+   },
+   "176-200": {
+    "old_dev_median": 0.0004095,
+    "decay_mean": 0.188,
+    "refdev_mean": 0.254029,
+    "refdev_median": 0.120696,
+    "gradnorm_median": 0.139594,
+    "gradnorm_max": 3.91538
+   }
+  },
+  "late_phase": {
+   "floor_old_dev_median_r21_150": 0.0001709,
+   "old_dev_vs_d2_scaling": "old_dev median is flat (~floor) while d^2 grows ~77x from r21 to r175",
+   "late_step_rms_dv_from_excess": 0.078605,
+   "coherent_rms_dv_per_round_r163_r188": 0.011257,
+   "ratio_step_over_coherent": 6.982548,
+   "note": "late step size from (old_dev - floor)/d^2, linearised; coherent rate from d sqrt(refdev)/dt. Ratio >> 1 means the late steps are mostly non-accumulating (oscillating / random)."
+  },
+  "refdev_20ma_first_round_ge_0.05": 187,
+  "refdev_20ma_at": {
+   "100": 0.0006472,
+   "150": 0.004351,
+   "175": 0.018463,
+   "190": 0.065208,
+   "200": 0.308754
+  },
+  "dual_open_loop_c_at": {
+   "150": 0.0001,
+   "180": 0.0001,
+   "190": 0.0001061,
+   "195": 0.0002652,
+   "200": 0.001757
+  }
+ },
+ "ddpo_kl_dynamics": {
+  "kl_10round_means": [
+   0.0001047,
+   0.0003919,
+   0.002117,
+   0.0006489,
+   0.001875,
+   0.001906,
+   0.001747,
+   0.001291,
+   0.0009435,
+   0.001223,
+   0.002386,
+   0.001447,
+   0.001785,
+   0.001173,
+   0.0037,
+   0.002232,
+   0.002033,
+   0.001429,
+   0.003044,
+   0.000772
+  ],
+  "ou_fit": {
+   "plateau": 0.001908,
+   "tau_rounds": 31.255777,
+   "sse": 1.043e-05
+  },
+  "linear_fit": {
+   "slope_per_round": 1.368e-05,
+   "sse": 1.61e-05
+  },
+  "early_slope_rounds_1_30": 6.587e-05,
+  "linear_extrapolation_r188_from_early_slope": 0.012383,
+  "kl_max": 0.010369,
+  "kl_20ma_max": 0.00302,
+  "dual_open_loop_beta_at": {
+   "20": 0.005563,
+   "50": 0.001,
+   "100": 0.001,
+   "200": 0.001
+  },
+  "gradnorm_median": 0.00144
+ },
+ "train_reward_trend": {
+  "ddpo_r1_200": {
+   "slope_per_round": 0.0007074,
+   "se": 0.0006339,
+   "change_over_window": 0.141488,
+   "change_ci95": [
+    -0.107018,
+    0.389994
+   ]
+  },
+  "nft_r1_150": {
+   "slope_per_round": 0.005299,
+   "se": 0.0008581,
+   "change_over_window": 0.794896,
+   "change_ci95": [
+    0.542624,
+    1.047167
+   ]
+  }
+ },
+ "val_m3_paired": {
+  "ddpo": {
+   "available": true,
+   "r050_minus_r000": {
+    "n": 20,
+    "mean": 0.011406,
+    "sd": 0.160083,
+    "se": 0.035796,
+    "ci95": [
+     -0.064088,
+     0.073484
+    ]
+   },
+   "r100_minus_r000": {
+    "n": 20,
+    "mean": 0.023909,
+    "sd": 0.067061,
+    "se": 0.014995,
+    "ci95": [
+     -0.004028,
+     0.051728
+    ]
+   },
+   "r150_minus_r000": {
+    "n": 20,
+    "mean": 0.042428,
+    "sd": 0.239805,
+    "se": 0.053622,
+    "ci95": [
+     -0.05121,
+     0.140334
+    ]
+   },
+   "r200_minus_r000": {
+    "n": 20,
+    "mean": -0.006359,
+    "sd": 0.42674,
+    "se": 0.095422,
+    "ci95": [
+     -0.200153,
+     0.149174
+    ]
+   }
+  },
+  "diffusion_nft": {
+   "available": true,
+   "r050_minus_r000": {
+    "n": 20,
+    "mean": 0.038129,
+    "sd": 0.118054,
+    "se": 0.026398,
+    "ci95": [
+     -0.003533,
+     0.091144
+    ]
+   },
+   "r100_minus_r000": {
+    "n": 20,
+    "mean": 0.360018,
+    "sd": 0.367513,
+    "se": 0.082178,
+    "ci95": [
+     0.204381,
+     0.514343
+    ]
+   },
+   "r150_minus_r000": {
+    "n": 20,
+    "mean": 0.795115,
+    "sd": 0.567471,
+    "se": 0.12689,
+    "ci95": [
+     0.545493,
+     1.025786
+    ]
+   },
+   "r200_minus_r000": {
+    "n": 20,
+    "mean": 0.676481,
+    "sd": 1.546018,
+    "se": 0.3457,
+    "ci95": [
+     0.015067,
+     1.301486
+    ]
+   }
+  }
+ },
+ "cost": {
+  "ddpo": {
+   "s_per_round": 9.897352,
+   "rollout_s_per_clip": 1.870069,
+   "reward_s_per_clip": 0.046121,
+   "update_s_per_round": 2.23259,
+   "train_s_total_200_rounds_excl_validation": 1979.470313
+  },
+  "diffusion_nft": {
+   "s_per_round": 8.927727,
+   "rollout_s_per_clip": 1.517529,
+   "reward_s_per_clip": 0.042412,
+   "update_s_per_round": 2.687963,
+   "train_s_total_200_rounds_excl_validation": 1785.545493
+  }
+ },
+ "gradnorm_blocks": {
+  "ddpo": {
+   "1-25": 0.0007801,
+   "26-50": 0.001139,
+   "51-75": 0.001824,
+   "76-100": 0.001466,
+   "101-125": 0.00155,
+   "126-150": 0.002109,
+   "151-175": 0.001611,
+   "176-200": 0.001414
+  },
+  "diffusion_nft": {
+   "1-25": 0.0081,
+   "26-50": 0.009085,
+   "51-75": 0.013326,
+   "76-100": 0.014725,
+   "101-125": 0.017965,
+   "126-150": 0.019889,
+   "151-175": 0.035436,
+   "176-200": 0.139594
+  }
+ }
+}

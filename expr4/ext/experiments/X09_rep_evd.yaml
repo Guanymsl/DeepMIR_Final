@@ -1,0 +1,25 @@
+# EVD of the same-seed formal replicates R03 (NFT) / R04 (DDPO) trained on the RTX 5090 (PREREG A1 "each replicate is
+# scored on D100", amendment A2): u200 x D100 x CFG 1 x 50 steps x k0 (200 clips), compared with X01's formal u200 clips.
+# Checkpoints are sha256-checked against ext/<ID>/runs/<method>/STATUS.json with the formal fingerprint / LoRA-init checks.
+id: X09_rep_evd
+type: gen_eval
+gpu_contains: "5090"
+dev_n: 100
+grid:
+  - {block: rep, models: ["rep:R03_nft_rep5090:nft_u200", "rep:R04_ddpo_rep5090:ddpo_u200"], cfg_scale: [1], steps: [50], k: [0]}
+checks:
+  dit_calls: true
+score:
+  metrics: [m3, clap, kl, fad, spectral]
+  embeddings: false
+  group_by: [block, model, cfg_scale, steps]
+compare:
+  - ["rep|rep:R03_nft_rep5090:nft_u200|cfg1|s50", "X01_cfg_1v7:main|nft_u200|cfg1|s50"]
+  - ["rep|rep:R04_ddpo_rep5090:ddpo_u200|cfg1|s50", "X01_cfg_1v7:main|ddpo_u200|cfg1|s50"]
+expected: {clips: 200}
+controller:
+  lane: 0
+  minutes: 45
+  mem_gb: 40
+  cpus: 8
+  after: [XS_smoke, X00_devset, X01_cfg_1v7, R03_nft_rep5090, R04_ddpo_rep5090]

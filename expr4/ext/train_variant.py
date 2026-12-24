@@ -1,0 +1,992 @@
+"""Expr4 extension training variants T01-T40 (owner: trainer; PREREG section 2, INTERFACE_EXT).
+
+run(cfg, exp, out, log) -> dict is the `train_variant` handler of ext/run_ext.py. One experiment = one variant of the
+formal A1 / A3 run that changes exactly the factor named in ext/experiments/<ID>.yaml (`overrides`). Everything else
+(Base, LoRA init, train prompts and their order, rollout seeds, timestep draws, optimizer, validation) is the formal
+run, through the formal Trainer (train.py) and the formal updates (algorithms/); this module only adds a Trainer
+subclass whose hooks are off unless an override asks for them.
+
+  $EXPR4_ROOT/ext/<ID>/run/      the same layout as runs/<method>/ (training_log.csv, val_m3.csv, checkpoints/round_XXX,
+                                 val/round_XXX, resources.csv, STATUS.json, resolved_config.yaml) + sampling_log.csv
+  $EXPR4_ROOT/ext/<ID>/run/evd/  EVD of the final checkpoint (ext.score.evd: per_clip.csv, set_metrics.json) +
+                                 EVD_COMPLETE.json (checkpoint and output sha256)
+  $EXPR4_ROOT/ext/<ID>/STATUS.json   rewritten on EVERY exit path (PASS, FAIL, interrupted, already complete)
+
+Overrides (YAML `overrides:`; values equal to the formal ones are no-ops, so `seed: 42` is exactly the formal run):
+  seed s                       s != 42 salts rollout seeds seed_for("expr4_train", "s<s>", r, k), the timestep draws
+                               (..., r, k, "timestep"), the NFT forward noise (..., r, k, j, "noise") and the LoRA A
+                               init (lora.init_seed = s). Validation seeds never change.
+  learning_rate x              train.methods.<method>.learning_rate
+  kl_beta x                    train.ddpo.kl_beta (DDPO)
+  nft.reference_coefficient x  train.diffusion_nft.reference_coefficient (NFT)
+  nft.old_decay: none          train.diffusion_nft.old_decay_type = 0 (upstream return_decay type 0: theta_old <- theta)
+  train_timesteps_per_sample n train.train_timesteps_per_sample
+  group_size G                 train.group_size (clips per round; updates stay one clip per backward pass)
+  rounds R                     train.rounds; checkpoints = formal list n [0, R] u {R}
+  prompt_order: repeat         rounds > 200 cycle through the formal order (required when R > number of train prompts)
+  advantage: <name>            ext/estimators.py (group_std | pooled | shrink | rank); kappa via advantage_kappa
+  adaptive_reference: {delta}  dual update of NFT c (from 1e-4, [1e-4, 10]) or DDPO beta (from 0.04, [1e-3, 10])
+  adaptive_g: {...}            two-stage group size (ext/sampling.TwoStageG), budget 800 clips, at most 400 rounds
+  prompt_sampling: <name>      uniform | difficulty (importance weights) | progress (ext/sampling.PromptSampler)
+The applied overrides are recorded in train.ext, so the training fingerprint covers them; with no effective override
+the resolved train section and its fingerprint are the formal ones (tests/test_ext_train_variant.py).
+"""
+from __future__ import annotations
+
+import copy
+import hashlib
+import math
+import shutil
+import signal
+import time
+from pathlib import Path
+
+import numpy as np
+import torch
+
+import common as C
+import train as T
+
+HERE = Path(__file__).resolve().parent
+EXT_CODE = ("estimators.py", "sampling.py", "train_variant.py")
+EXT_FIELDS = ["group_size", "seed_salt", "timesteps", "advantage_kind", "advantage_values", "sigma_pool2",
+              "loss_scale", "iw_raw", "kl_beta_used", "reference_coefficient_used", "dual_D", "dual_next",
+              "two_stage_gap", "two_stage_threshold", "two_stage_expanded", "two_stage_budget_blocked",
+              "prompt_index", "prompt_p", "sampling_entropy", "sampling_kl_uniform"]
+SAMPLING_FIELDS = ["round", "prompt_index", "sample_id", "p_chosen", "iw_raw", "iw", "entropy", "kl_to_uniform", "probs"]
+DUAL = {"diffusion_nft": {"param": "reference_coefficient", "init": 1e-4, "lo": 1e-4, "hi": 10.0, "delta": 0.05},
+        "ddpo": {"param": "kl_beta", "init": 0.04, "lo": 1e-3, "hi": 10.0, "delta": 0.01}}
+DUAL_RATE = 0.1
+ADAPTIVE_G = {"first": 2, "expand_to": 8, "warmup": 10, "budget": 800, "max_rounds": 400}
+PROMPT_SAMPLING = {"mix": 0.8, "ema": 0.5, "quantile": 90.0, "iw_clip": [0.2, 5.0]}
+METHOD_ALIASES = {"ddpo": "ddpo", "nft": "diffusion_nft", "diffusion_nft": "diffusion_nft"}
+REALISED = "realised"
+
+
+# ---------------------------------------------------------------------------------------------------- overrides
+def checkpoint_rounds(R: int, formal) -> list[int]:
+    """formal list n [0, R] u {R} (formal = the base config's train.checkpoint_rounds, 0/50/100/150/200)."""
+    return sorted({int(c) for c in formal if int(c) <= R} | {int(R)})
+
+
+def _method(exp: dict) -> str:
+    m = METHOD_ALIASES.get(str(exp.get("method")))
+    if m is None:
+        raise ValueError(f"experiment {exp.get('id')}: method must be ddpo or diffusion_nft, got {exp.get('method')!r}")
+    return m
+
+
+def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int | None = None) -> dict:
+    """The formal config with one experiment's overrides applied (a new dict; `cfg` is not modified).
+    Only the keys documented in the module docstring are accepted. Values equal to the formal ones are dropped, so an
+    experiment without an effective override resolves to the formal train section (same fingerprint)."""
+    out = copy.deepcopy(cfg)
+    tc = out["train"]
+    formal_ck = [int(c) for c in cfg["train"]["checkpoint_rounds"]]
+    ov = dict(overrides or {})
+    x, changed = {}, []
+    known = {"seed", "learning_rate", "kl_beta", "nft.reference_coefficient", "nft.old_decay",
+             "train_timesteps_per_sample", "group_size", "rounds", "prompt_order", "advantage", "advantage_kappa",
+             "adaptive_reference", "adaptive_g", "prompt_sampling"}
+    if "uncertainty" in ov or "reward_lcb" in ov:
+        raise NotImplementedError("uncertainty-aware reward (T31/T32) is pending on X07; no trainer support yet")
+    bad = sorted(set(ov) - known)
+    if bad:
+        raise ValueError(f"unknown override(s) {bad}; allowed: {sorted(known)}")
+
+    def need(m, key):
+        if method != m:
+            raise ValueError(f"override {key} applies to {m} only (this experiment trains {method})")
+
+    if "seed" in ov and int(ov["seed"]) != int(cfg["seed"]):
+        s = int(ov["seed"])
+        x["seed"] = s
+        tc["lora"]["init_seed"] = s
+        changed.append("seed")
+    if "learning_rate" in ov and float(ov["learning_rate"]) != float(tc["methods"][method]["learning_rate"]):
+        tc["methods"][method]["learning_rate"] = float(ov["learning_rate"])
+        changed.append("learning_rate")
+    if "kl_beta" in ov:
+        need("ddpo", "kl_beta")
+        if float(ov["kl_beta"]) != float(tc["ddpo"]["kl_beta"]):
+            tc["ddpo"]["kl_beta"] = float(ov["kl_beta"])
+            changed.append("kl_beta")
+    if "nft.reference_coefficient" in ov:
+        need("diffusion_nft", "nft.reference_coefficient")
+        v = float(ov["nft.reference_coefficient"])
+        if v != float(tc["diffusion_nft"]["reference_coefficient"]):
+            tc["diffusion_nft"]["reference_coefficient"] = v
+            changed.append("nft.reference_coefficient")
+    if "nft.old_decay" in ov:
+        need("diffusion_nft", "nft.old_decay")
+        if str(ov["nft.old_decay"]).lower() not in ("none", "0"):
+            raise ValueError("nft.old_decay supports only `none` (theta_old <- theta every round)")
+        if int(tc["diffusion_nft"]["old_decay_type"]) != 0:
+            tc["diffusion_nft"]["old_decay_type"] = 0
+            changed.append("nft.old_decay")
+    if "train_timesteps_per_sample" in ov:
+        n = int(ov["train_timesteps_per_sample"])
+        if not 1 <= n <= int(tc["acestep"]["steps"]):
+            raise ValueError(f"train_timesteps_per_sample {n} outside [1, {tc['acestep']['steps']}]")
+        if n != int(tc["train_timesteps_per_sample"]):
+            tc["train_timesteps_per_sample"] = n
+            changed.append("train_timesteps_per_sample")
+    if "group_size" in ov:
+        G = int(ov["group_size"])
+        if G < 2:
+            raise ValueError("group_size must be >= 2 (group-relative advantages)")
+        if G != int(tc["group_size"]):
+            tc["group_size"] = G
+            changed.append("group_size")
+    if "rounds" in ov:
+        R = int(ov["rounds"])
+        if R < 1:
+            raise ValueError("rounds must be >= 1")
+        if R != int(tc["rounds"]):
+            tc["rounds"] = R
+            changed.append("rounds")
+    order = str(ov.get("prompt_order", "formal"))
+    if order not in ("formal", "repeat"):
+        raise ValueError("prompt_order must be formal or repeat")
+    if "advantage" in ov:
+        name = str(ov["advantage"])
+        from ext import estimators as E
+        if name not in E.TRAINER_ESTIMATORS:
+            raise ValueError(f"advantage {name!r} is not a trainer estimator {E.TRAINER_ESTIMATORS} "
+                             f"(PREREG: {E.OFFLINE_ESTIMATORS} are offline only)")
+        if name != "group_std":
+            x["advantage"] = {"name": name, "kappa": float(ov.get("advantage_kappa", E.KAPPA))}
+            changed.append("advantage")
+    elif "advantage_kappa" in ov:
+        raise ValueError("advantage_kappa needs advantage: shrink")
+    if "adaptive_reference" in ov:
+        a = dict(DUAL[method])
+        a.update({k: float(v) for k, v in dict(ov["adaptive_reference"] or {}).items() if k == "delta"})
+        extra = set(dict(ov["adaptive_reference"] or {})) - {"delta"}
+        if extra:
+            raise ValueError(f"adaptive_reference takes only delta (PREREG fixes the rest), got {sorted(extra)}")
+        a.update(rate=DUAL_RATE, window=int(tc["guards"]["reference_deviation_window"]))
+        x["adaptive_reference"] = a
+        changed.append("adaptive_reference")
+    if "adaptive_g" in ov:
+        if "group_size" in ov or "rounds" in ov:
+            raise ValueError("adaptive_g fixes the group size and the round budget itself")
+        ag = dict(ADAPTIVE_G)
+        for k, v in dict(ov["adaptive_g"] or {}).items():
+            if k not in ag:
+                raise ValueError(f"adaptive_g key {k!r} unknown ({sorted(ag)})")
+            ag[k] = int(v)
+        x["adaptive_g"] = ag
+        tc["group_size"] = ag["expand_to"]                  # the largest group; realised sizes are logged per round
+        tc["rounds"] = ag["max_rounds"]
+        order = "repeat"                                    # PREREG: formal order, then repeat
+        changed.append("adaptive_g")
+    if "prompt_sampling" in ov:
+        name = str(ov["prompt_sampling"])
+        from ext import sampling as S
+        if name not in S.SAMPLERS:
+            raise ValueError(f"prompt_sampling {name!r} unknown ({S.SAMPLERS})")
+        if order == "repeat" or "adaptive_g" in ov:
+            raise ValueError("prompt_sampling replaces the prompt order (drawn with replacement)")
+        x["prompt_sampling"] = dict(PROMPT_SAMPLING, name=name, iw=name == "difficulty")
+        changed.append("prompt_sampling")
+    R = int(tc["rounds"])
+    if n_train is not None and R > n_train and order != "repeat" and "prompt_sampling" not in x:
+        raise ValueError(f"{R} rounds need more than the {n_train} train prompts: set prompt_order: repeat")
+    if order == "repeat" and (n_train is None or R > n_train):
+        x["prompt_order"] = "repeat"
+        if "adaptive_g" not in x:
+            changed.append("prompt_order")
+    if "adaptive_g" in x:
+        tc["checkpoint_rounds"] = [c for c in formal_ck if c <= R]              # + the realised final round
+    else:
+        tc["checkpoint_rounds"] = checkpoint_rounds(R, formal_ck)
+    if changed:
+        x["changed"] = sorted(set(changed))
+        tc["ext"] = x
+    return out
+
+
+def expected_counts(cfg: dict) -> dict:
+    """What a complete run of this resolved config must show (`realised` = known only at the end, then checked
+    against the invariants in realise())."""
+    tc = cfg["train"]
+    x = tc.get("ext") or {}
+    tps = int(tc["train_timesteps_per_sample"])
+    if x.get("adaptive_g"):
+        b = int(x["adaptive_g"]["budget"])
+        return {"rounds": REALISED, "optimizer_steps": REALISED, "training_log_rows": REALISED,
+                "backward_calls": b * tps, "generated_samples": b, "checkpoints": REALISED, "val_rounds": REALISED,
+                "evd": True}
+    R, G = int(tc["rounds"]), int(tc["group_size"])
+    ck = list(tc["checkpoint_rounds"])
+    return {"rounds": R, "optimizer_steps": R, "training_log_rows": R, "backward_calls": R * G * tps,
+            "generated_samples": R * G, "checkpoints": ck, "val_rounds": ck, "evd": True}
+
+
+def realise(expected: dict, counts: dict, cfg: dict) -> dict:
+    """Replace `realised` entries by the values the invariants imply: one optimizer step and one log row per round,
+    rounds <= max_rounds, checkpoints = formal list n [0, R] u {R}, backward calls = clips x timesteps per clip."""
+    e = dict(expected)
+    x = cfg["train"].get("ext") or {}
+    R = counts.get("rounds")
+    ok_R = isinstance(R, int) and 1 <= R <= int((x.get("adaptive_g") or {}).get("max_rounds", cfg["train"]["rounds"]))
+    for k in ("rounds", "optimizer_steps", "training_log_rows"):
+        if e.get(k) == REALISED:
+            e[k] = R if ok_R else f"1..{(x.get('adaptive_g') or {}).get('max_rounds')}"
+    for k in ("checkpoints", "val_rounds"):
+        if e.get(k) == REALISED:
+            e[k] = checkpoint_rounds(R, cfg["train"]["checkpoint_rounds"]) if ok_R else "formal list n [0, R] u {R}"
+    if e.get("generated_samples") == REALISED:
+        e["generated_samples"] = counts.get("generated_samples")
+    if e.get("backward_calls") == REALISED:
+        g = counts.get("generated_samples")
+        e["backward_calls"] = g * int(cfg["train"]["train_timesteps_per_sample"]) if isinstance(g, int) else None
+    return e
+
+
+# ---------------------------------------------------------------------------------------------------- trainer
+def ext_code_files() -> list[Path]:
+    return [HERE / f for f in EXT_CODE]
+
+
+def ext_code_record() -> dict:
+    out = T.code_record()
+    for f in ext_code_files():
+        out[C._code_name(f)] = hashlib.sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest() if f.is_file() else None
+    return out
+
+
+class ExtTrainer(T.Trainer):
+    """Formal Trainer + the extension hooks. With an empty train.ext every hook returns the formal value."""
+    LOG_FIELDS = T.LOG_FIELDS + EXT_FIELDS
+    EXTRA_CSVS = (("sampling_log.csv", SAMPLING_FIELDS),)
+
+    def __init__(self, cfg: dict, method: str, policy, reward, log=print, smoke: bool = False):
+        from ext import estimators as E
+        from ext import sampling as S
+        self.x = copy.deepcopy(cfg["train"].get("ext") or {})
+        self.rt = dict(cfg.get("_ext") or {})
+        self.salt = self.x.get("seed")
+        super().__init__(cfg, method, policy, reward, log=log, smoke=smoke)
+        self.adv_name = (self.x.get("advantage") or {}).get("name", "group_std")
+        self.kappa = float((self.x.get("advantage") or {}).get("kappa", E.KAPPA))
+        self.pool = E.PoolState()
+        ar = self.x.get("adaptive_reference")
+        if ar and ar["param"] != DUAL[method]["param"]:
+            raise ValueError("adaptive_reference does not match the method")
+        self.dual = float(ar["init"]) if ar else None
+        ag = self.x.get("adaptive_g")
+        self.two = S.TwoStageG(**{k: ag[k] for k in ADAPTIVE_G}) if ag else None
+        ps = self.x.get("prompt_sampling")
+        self.sampler = (S.PromptSampler(ps["name"], len(self.pool_rows), mix=ps["mix"], ema=ps["ema"],
+                                        quantile=ps["quantile"], iw_clip=ps["iw_clip"]) if ps else None)
+
+    # ---------------------------------------------------------------- hooks of the formal Trainer
+    def _check_shape(self) -> None:
+        if int(self.tc["prompts_per_round"]) != 1 or self.G < 2:
+            raise ValueError("extension runs keep one prompt per round and need G >= 2")
+
+    def _select_train_rows(self, seq: list[dict]) -> list[dict]:
+        n = len(seq)
+        self.pool_rows = list(seq)                      # prompt-sampling pool (formal order)
+        if self.x.get("prompt_sampling") or self.x.get("prompt_order") == "repeat":
+            return [seq[i % n] for i in range(self.rounds)]
+        if n < self.rounds:
+            raise RuntimeError(f"{n} train prompts for {self.rounds} rounds (set prompt_order: repeat)")
+        return seq[: self.rounds]
+
+    def _code_record(self) -> dict:
+        return ext_code_record()
+
+    def round_seeds(self, r: int, G: int | None = None) -> list[int]:
+        G = self.G if G is None else G
+        if self.salt is None:
+            return [C.seed_for("expr4_train", r, k) for k in range(G)]
+        return [C.seed_for("expr4_train", f"s{self.salt}", r, k) for k in range(G)]
+
+    def timesteps(self, r: int, G: int | None = None) -> list[list[int]]:
+        G = self.G if G is None else G
+        steps, n = int(self.tc["acestep"]["steps"]), int(self.tc["train_timesteps_per_sample"])
+        salt = () if self.salt is None else (f"s{self.salt}",)
+        return [torch.randperm(steps, generator=torch.Generator().manual_seed(
+            C.seed_for("expr4_train", *salt, r, k, "timestep")))[:n].tolist() for k in range(G)]
+
+    def noise_seeds(self, r: int, ts: list[list[int]]) -> list[dict]:
+        salt = () if self.salt is None else (f"s{self.salt}",)
+        return [{j: C.seed_for("expr4_train", *salt, r, k, j, "noise") for j in ts[k]} for k in range(len(ts))]
+
+    def budget_exhausted(self) -> bool:
+        return self.two is not None and self.two.exhausted(self.counters["generated"], self.counters["round"])
+
+    def is_complete(self, target: int) -> bool:
+        return self.budget_exhausted() if self.two is not None else self.counters["round"] == target
+
+    # ---------------------------------------------------------------- advantages
+    def advantages(self, rewards) -> tuple[torch.Tensor, bool, float]:
+        """(A float32, zero_var, sigma_pool^2 incl. this round). group_std uses the formal float32 path unchanged."""
+        from algorithms import group_advantages
+        from ext import estimators as E
+        tc = self.tc
+        adv, _, zero_var = group_advantages(rewards, float(tc["advantage"]["eps"]))     # also the finiteness check
+        self.pool = self.pool.after(np.asarray(rewards, dtype=np.float64))
+        if self.adv_name != "group_std":
+            a = E.advantage(self.adv_name, rewards, sigma_pool2=self.pool.sigma_pool2, kappa=self.kappa,
+                            eps=float(tc["advantage"]["eps"]), clip=float(tc["advantage"]["clip"]))
+            adv = torch.as_tensor(a, dtype=torch.float32)
+        return adv, zero_var, self.pool.sigma_pool2
+
+    # ---------------------------------------------------------------- one round
+    def run_round(self, r: int) -> dict:
+        tc = self.tc
+        t0 = time.time()
+        samp = None
+        if self.sampler is not None:
+            idx, p = self.sampler.draw(r)
+            row = self.pool_rows[idx]
+            samp = {"index": idx, "p": p}
+        else:
+            row = self.train_rows[r - 1]
+        prompt, text = row["gen_prompt"], row[self.text_field]
+        two = None
+        if self.two is not None:
+            seeds_all = self.round_seeds(r, self.two.expand_to)
+            seeds = seeds_all[: self.two.first]
+            ro = self.rollout(r, prompt, seeds)
+            ta = time.time()
+            rewards = list(self.reward.score(torch.stack(ro["waves"]), ro["sr"], [text] * len(seeds)))
+            t_roll, t_rew = ta - t0, time.time() - ta
+            two = self.two.decide(r, rewards, self.counters["generated"])
+            if two["expand"]:
+                more = seeds_all[self.two.first:]
+                tb = time.time()
+                ro2 = self.rollout(r, prompt, more, k0=len(seeds))
+                tc_ = time.time()
+                rewards += list(self.reward.score(torch.stack(ro2["waves"]), ro2["sr"], [text] * len(more)))
+                t_roll += tc_ - tb
+                t_rew += time.time() - tc_
+                ro = {k: ro[k] + ro2[k] for k in ("trajs", "items", "waves")} | {"sr": ro["sr"],
+                                                                             "retries": ro["retries"] + ro2["retries"]}
+                seeds = seeds + more
+            rewards = np.asarray(rewards, dtype=np.float64)
+            t1, t2 = t0 + t_roll, t0 + t_roll + t_rew
+        else:
+            seeds = self.round_seeds(r)
+            ro = self.rollout(r, prompt, seeds)
+            t1 = time.time()
+            rewards = self.reward.score(torch.stack(ro["waves"]), ro["sr"], [text] * len(seeds))
+            t2 = time.time()
+        G = len(seeds)
+        adv, zero_var, sp2 = self.advantages(rewards)
+        if zero_var and tc["zero_variance"] != "step":
+            raise ValueError("only zero_variance = step is implemented")
+        ts = self.timesteps(r, G)
+        scale, iw_raw = 1.0, None
+        if samp is not None and self.x["prompt_sampling"]["iw"]:
+            iw_raw, scale = self.sampler.importance_weight(float(samp["p"][samp["index"]]))
+        dcfg = ncfg = None
+        if self.dual is not None:
+            if self.method == "ddpo":
+                dcfg = dict(tc["ddpo"], kl_beta=self.dual)
+            else:
+                ncfg = dict(tc["diffusion_nft"], reference_coefficient=self.dual)
+        dual_used = self.dual
+        m, kind = self.update(r, ro, adv, ts, ddpo_cfg=dcfg, nft_cfg=ncfg, loss_scale=scale)
+        t3 = time.time()
+        out = self.book(r, row, seeds, ro, rewards, adv, zero_var, m, kind, (t0, t1, t2, t3))
+        # ---- extension state after the step (all of it is saved in every checkpoint)
+        ext = {"group_size": G, "seed_salt": self.salt, "advantage_kind": self.adv_name, "sigma_pool2": sp2,
+               "advantage_values": [float(a) for a in adv], "loss_scale": scale, "iw_raw": iw_raw,
+               "timesteps": "|".join(",".join(map(str, t)) for t in ts),
+               "kl_beta_used": float((dcfg or tc["ddpo"])["kl_beta"]) if self.method == "ddpo" else None,
+               "reference_coefficient_used": (float((ncfg or tc["diffusion_nft"])["reference_coefficient"])
+                                              if self.method == "diffusion_nft" else None)}
+        if self.dual is not None:
+            a = self.x["adaptive_reference"]
+            w = self.guards["refdev"]                       # the formal guard window (20 rounds, this one included)
+            D = float(sum(w) / len(w))
+            nxt = float(min(max(dual_used * math.exp(a["rate"] * (D - a["delta"]) / a["delta"]), a["lo"]), a["hi"]))
+            if not math.isfinite(nxt):
+                from algorithms import NonRetryableError
+                raise NonRetryableError(f"adaptive reference coefficient became non-finite at round {r}")
+            self.dual = nxt
+            ext.update(dual_D=D, dual_next=nxt)
+        if two is not None:
+            ext.update(two_stage_gap=two["gap"], two_stage_threshold=two["threshold"],
+                       two_stage_expanded=int(two["expand"]), two_stage_budget_blocked=int(two["budget_blocked"]))
+            if self.budget_exhausted() and r not in self.ckpt_rounds:
+                self.ckpt_rounds = sorted(set(self.ckpt_rounds) | {r})       # the realised final round
+        if samp is not None:
+            p = samp["p"]
+            sm = self.sampler.summary(p)
+            ext.update(prompt_index=samp["index"], prompt_p=float(p[samp["index"]]), sampling_entropy=sm["entropy"],
+                       sampling_kl_uniform=sm["kl_to_uniform"])
+            C.append_csv(self.dir / "sampling_log.csv",
+                         {"round": r, "prompt_index": samp["index"], "sample_id": row["sample_id"],
+                          "p_chosen": float(p[samp["index"]]), "iw_raw": iw_raw, "iw": scale if iw_raw is not None else None,
+                          "entropy": sm["entropy"], "kl_to_uniform": sm["kl_to_uniform"],
+                          "probs": [float(v) for v in p]}, SAMPLING_FIELDS)
+            self.sampler.update(samp["index"], rewards)
+        out.update(ext)
+        return out
+
+    # ---------------------------------------------------------------- state
+    def ext_state(self) -> dict:
+        return {"pool": self.pool.to_dict(), "dual": self.dual, "two": self.two.to_dict() if self.two else None,
+                "sampler": self.sampler.to_dict() if self.sampler else None, "ckpt_rounds": list(self.ckpt_rounds)}
+
+    def state_dict(self) -> dict:
+        sd = super().state_dict()
+        sd["ext_state"] = copy.deepcopy(self.ext_state())
+        if self.sampler is not None:
+            sd["cursor"]["next_prompt"] = None              # drawn at run time from the sampler state
+        return sd
+
+    def load_state_dict(self, sd: dict) -> None:
+        from algorithms import NonRetryableError
+        from ext import estimators as E
+        from ext import sampling as S
+        super().load_state_dict(sd)
+        es = sd.get("ext_state")
+        if es is None:
+            raise NonRetryableError("resume refused: the checkpoint has no extension state")
+        self.pool = E.PoolState.from_dict(es["pool"])
+        self.dual = es["dual"]
+        if self.two is not None:
+            ag = self.x["adaptive_g"]
+            self.two = S.TwoStageG(**{k: ag[k] for k in ADAPTIVE_G}, state=es["two"])
+        if self.sampler is not None:
+            ps = self.x["prompt_sampling"]
+            self.sampler = S.PromptSampler(ps["name"], len(self.pool_rows), mix=ps["mix"], ema=ps["ema"],
+                                           quantile=ps["quantile"], iw_clip=ps["iw_clip"], state=es["sampler"])
+        self.ckpt_rounds = sorted(set(self.ckpt_rounds) | {int(c) for c in es.get("ckpt_rounds", [])})
+
+    # ---------------------------------------------------------------- round 0 (read-only reuse of the formal one)
+    def shared_round0(self) -> None:
+        """Round 0 is the Base model (B = 0) on the formal validation seeds, identical for every variant: the formal
+        runs/_shared_round0 clips are copied (sha256-checked) instead of regenerated; nothing is written there."""
+        from algorithms import NonRetryableError
+        p = self.policy
+        shared = Path(self.rt.get("round0_dir") or C.path(self.cfg, "runs", "_shared_round0", "val", "round_000"))
+        rec = C.read_json(shared / "COMPLETE.json")
+        if rec is None:
+            raise FileNotFoundError(f"formal shared round-0 validation {C.rel(self.cfg, shared)}/COMPLETE.json is "
+                                    "missing (extension runs reuse it read-only and never generate it)")
+        ref = p.reference_state
+        b_zero = any("lora_B" in k for k in ref) and all(not bool(v.any()) for k, v in ref.items() if "lora_B" in k)
+        bad = [k for k, ok in (("formal train config", rec.get("fingerprint") == self.rt.get("formal_train_fingerprint")),
+                               ("val ids", rec["ids"] == [v["sample_id"] for v in self.val_rows]),
+                               ("val prompts", rec.get("prompts_sha256") == self._val_prompts_sha()),
+                               ("data lock", rec.get("data_lock_sha256") == self.lock_sha),
+                               ("initial LoRA B = 0", b_zero),
+                               ("LoRA init", rec["lora_init_sha256"] == p.lora_sha256(ref) or self.salt is not None))
+               if not ok]
+        if bad:
+            raise NonRetryableError(f"formal shared round-0 validation cannot be reused by this variant: {bad}")
+        self._copy_round0(shared, rec, reused_by_extension=True, extension_fingerprint=self.fp,
+                          extension_lora_init_sha256=p.lora_sha256(ref))
+
+    def summary(self) -> dict:
+        s = super().summary()
+        cks = self.checkpoints()
+        last = max(cks, key=lambda k: (cks[k]["round"], k != "latest")) if cks else None
+        s["last_valid_checkpoint"] = C.rel(self.cfg, self.dir / "checkpoints" / last) if last else None
+        s["ext"] = {"settings": self.x, "dual_value": self.dual, "budget_exhausted": self.budget_exhausted(),
+                    "checkpoint_rounds": list(self.ckpt_rounds)}
+        return s
+
+
+# ---------------------------------------------------------------------------------------------------- plan
+def _iso(t: float) -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime(t))
+
+
+def run_flags(cfg: dict, exp: dict | None = None) -> dict:
+    """--mock-rm / --limit-* of this run: cfg["ext_run"] as run_ext sets it (ext.run_flags); exp["ext_run"] also
+    accepted (sub-runs of the smoke)."""
+    f = dict((exp or {}).get("ext_run") or {})
+    f.update({k: v for k, v in dict((cfg or {}).get("ext_run") or {}).items() if v not in (None, False)})
+    lr, lp = f.get("limit_rounds"), f.get("limit_prompts")
+    return {"mock_rm": bool(f.get("mock_rm")), "limit_rounds": int(lr) if lr is not None else None,
+            "limit_prompts": int(lp) if lp is not None else None, "force_retry": bool(f.get("force_retry"))}
+
+
+def formal_base(cfg: dict) -> dict:
+    """The formal Expr4 config inside whatever run_ext merged: top-level keys the formal config does not have (the
+    experiment's own fields) are dropped, so they cannot leak into the training fingerprint."""
+    keys = set(C.load_config(root=cfg.get("root")).keys())
+    return {k: copy.deepcopy(v) for k, v in cfg.items() if k in keys or str(k).startswith("_")}
+
+
+def plan(cfg: dict, exp: dict, out: Path, flags: dict | None = None) -> dict:
+    """Resolve one experiment: training config, run folder, expected counts. Raises on any inconsistency (before
+    any GPU work)."""
+    flags = flags or run_flags(cfg, exp)
+    method = _method(exp)
+    base = formal_base(cfg)
+    n_train = len(C.load_split(base, "train")) if base.get("root") and C.path(base, "data", "train.csv").is_file() else None
+    ov = dict(exp.get("overrides") or {})
+    limited = flags.get("limit_rounds") is not None or flags.get("limit_prompts") is not None
+    if flags.get("limit_rounds") is not None:
+        N = max(1, int(flags["limit_rounds"]))
+        if "adaptive_g" in ov:
+            ov["adaptive_g"] = dict(ov["adaptive_g"] or {}, max_rounds=min(N, ADAPTIVE_G["max_rounds"]))
+        else:
+            ov["rounds"] = min(N, int(ov.get("rounds", base["train"]["rounds"])))
+    tcfg = apply_overrides(base, method, ov, n_train=n_train)
+    expected = expected_counts(tcfg)
+    if limited and (tcfg["train"].get("ext") or {}).get("adaptive_g"):
+        expected.update(generated_samples=REALISED, backward_calls=REALISED)
+    notes = []
+    if flags.get("limit_prompts") is not None:
+        notes.append("--limit-prompts: training prompts = rounds (use --limit-rounds); it limits the EVD prompts only")
+    if not limited and exp.get("expected") is not None:
+        want = {k: (list(v) if isinstance(v, (list, tuple)) else v) for k, v in exp["expected"].items()}
+        if want != expected:
+            raise ValueError(f"{exp.get('id')}: YAML `expected` {want} differs from the resolved plan {expected}")
+    formal_fp = C.train_fingerprint(base)
+    out = Path(out)
+    tcfg["_run_dir"] = str(out / "run")
+    tcfg["_ext"] = {"id": exp.get("id"), "formal_train_fingerprint": formal_fp, "mock_rm": flags["mock_rm"],
+                    "limited": limited, "recovery": f"python3 ext/run_ext.py --exp {exp.get('id')}",
+                    "round0_dir": str(C.path(base, "runs", "_shared_round0", "val", "round_000"))}
+    evd_cfg = dict(tcfg)
+    if cfg.get("ext_run") is not None:
+        evd_cfg["ext_run"] = copy.deepcopy(cfg["ext_run"])        # mock / limit flags for ext.score.evd
+    return {"id": exp.get("id"), "method": method, "cfg": tcfg, "evd_cfg": evd_cfg, "base": base, "out": out,
+            "run_dir": out / "run",
+            "evd_dir": out / "run" / "evd", "expected": expected, "formal_train_fingerprint": formal_fp,
+            "train_fingerprint": C.train_fingerprint(tcfg), "mock_rm": flags["mock_rm"], "limited": limited,
+            "plumbing": flags["mock_rm"] or limited, "notes": notes}
+
+
+# ---------------------------------------------------------------------------------------------------- verification
+def final_round(p: dict) -> int | None:
+    st = C.read_json(p["run_dir"] / "STATUS.json", {}) or {}
+    return st.get("rounds_done") if st.get("state") == "PASS" else None
+
+
+def verify_run(p: dict) -> tuple[dict, list[str]]:
+    """Counts of a finished run folder, re-verified from disk (STATUS, checkpoint sha256, validation, log rows)."""
+    rd, failed = p["run_dir"], []
+    st = C.read_json(rd / "STATUS.json", {}) or {}
+    counts = {"rounds": st.get("rounds_done"), "optimizer_steps": st.get("optimizer_steps"),
+              "backward_calls": st.get("backward_calls"), "generated_samples": st.get("generated_samples")}
+    if st.get("state") != "PASS":
+        failed.append(f"train_state_{st.get('state', 'missing')}")
+    if st.get("fingerprint") != p["train_fingerprint"]:
+        failed.append("train_fingerprint")
+    rows = C.read_csv(rd / "training_log.csv") if (rd / "training_log.csv").is_file() else []
+    counts["training_log_rows"] = len(rows)
+    if [int(x["round"]) for x in rows] != list(range(1, len(rows) + 1)):
+        failed.append("training_log_rounds")
+    cks = {}
+    for d in sorted((rd / "checkpoints").glob("round_*")) if (rd / "checkpoints").is_dir() else []:
+        meta = T.complete_checkpoint(d)
+        if meta:
+            cks[int(meta["round"])] = meta["state_sha256"]
+    counts["checkpoints"] = sorted(cks)
+    rec = st.get("checkpoints") or {}
+    if any(rec.get(T.ckpt_name(r)) != sha for r, sha in cks.items()):
+        failed.append("checkpoint_sha256")
+    counts["val_rounds"] = sorted(int(d.name[6:]) for d in (rd / "val").glob("round_*")
+                                  if (d / "COMPLETE.json").is_file()) if (rd / "val").is_dir() else []
+    return counts, failed
+
+
+def verify_evd(p: dict, R: int | None) -> tuple[bool, list[str], dict]:
+    rec = C.read_json(p["evd_dir"] / "EVD_COMPLETE.json")
+    if not rec or R is None:
+        return False, [], {}
+    bad = []
+    ck = p["run_dir"] / "checkpoints" / T.ckpt_name(R)
+    meta = T.complete_checkpoint(ck)
+    if not meta or meta["state_sha256"] != rec.get("checkpoint_sha256"):
+        bad.append("evd_checkpoint")
+    for k in ("per_clip", "set_metrics"):
+        f = p["out"] / rec.get(f"{k}_path", "") if rec.get(f"{k}_path") else None
+        if f is None or not f.is_file() or C.sha256_file(f) != rec.get(f"{k}_sha256"):
+            bad.append(f"evd_{k}")
+    return not bad, bad, rec
+
+
+def write_ext_status(out: Path, exp_id: str, typ: str, state: str, *, failed, counts, expected, started: float,
+                     mock_rm: bool, limited: bool, notes=(), peak_vram_gb=None, peak_rss_gb=None, **extra) -> dict:
+    """$EXPR4_ROOT/ext/<ID>/STATUS.json (INTERFACE_EXT schema), written atomically on every exit path with a fresh
+    `ended`; earlier copies go to status_history/."""
+    out = Path(out)
+    ended = time.time()
+    rc = out / "resolved_config.yaml"
+    code = ext_code_record()
+    rec = {"experiment": exp_id, "stage": f"ext:{exp_id}", "type": typ, "state": state, "failed": list(failed),
+           "counts": counts, "expected": expected, "started": _iso(started), "ended": _iso(ended),
+           "elapsed_s": ended - started, "gpu": C.gpu_name(), "peak_vram_gb": peak_vram_gb, "peak_rss_gb": peak_rss_gb,
+           "resolved_config_sha256": C.sha256_file(rc) if rc.is_file() else None,
+           "code_sha256": C.sha256_text(C.canonical(code).decode()), "mock_rm": bool(mock_rm), "limited": bool(limited),
+           "notes": list(notes), "updated": _iso(ended), **extra}
+    C.archive_status(out)
+    C.write_json(out / "STATUS.json", rec)
+    return rec
+
+
+def _peak_vram(rd: Path, extra: float | None = None) -> float | None:
+    vals = [float(x["peak_vram_gb"]) for x in (C.read_csv(rd / "resources.csv") if (rd / "resources.csv").is_file() else [])
+            if x.get("peak_vram_gb")]
+    if extra is not None:
+        vals.append(extra)
+    return max(vals) if vals else None
+
+
+# ---------------------------------------------------------------------------------------------------- EVD
+def default_evd(cfg: dict, spec: str, out_dir: Path, policy, log) -> dict:
+    from ext import score as S                                   # inference/eval owner's module
+    return S.evd(cfg, spec, out_dir, cfg_scale=1.0, steps=50, policy=policy, log=log)
+
+
+def run_evd(p: dict, policy, log, evd_fn=None) -> dict:
+    """EVD of the final checkpoint with the already-loaded policy (LoRA assigned from the sha-checked checkpoint)."""
+    rd = p["run_dir"]
+    R = final_round(p)
+    ck = rd / "checkpoints" / T.ckpt_name(R)
+    meta = T.complete_checkpoint(ck)
+    st = C.read_json(rd / "STATUS.json", {})
+    if not meta or (st.get("checkpoints") or {}).get(T.ckpt_name(R)) != meta["state_sha256"]:
+        raise RuntimeError(f"final checkpoint {C.rel(p['cfg'], ck)} is incomplete or differs from STATUS")
+    sd = torch.load(ck / "state.pt", map_location="cpu", weights_only=False)
+    policy.assign(sd["lora"])
+    if policy.lora_sha256() != meta["lora_sha256"]:
+        raise RuntimeError("loaded LoRA differs from the checkpoint record")
+    spec = f"ext:{p['id']}:r{R:03d}"
+    ed = p["evd_dir"]
+    ed.mkdir(parents=True, exist_ok=True)
+    if torch.cuda.is_available():
+        torch.cuda.reset_peak_memory_stats()
+    t0 = time.time()
+    log(f"{p['id']}: EVD of {spec} (D100 x k0, CFG 1, 50 steps) -> {C.rel(p['cfg'], ed)}")
+    res = (evd_fn or default_evd)(p.get("evd_cfg") or p["cfg"], spec, ed, policy, log)
+    pcs = sorted(ed.rglob("per_clip.csv"))
+    sms = sorted(ed.rglob("set_metrics.json"))
+    if len(pcs) != 1 or len(sms) != 1:
+        raise RuntimeError(f"EVD wrote {len(pcs)} per_clip.csv and {len(sms)} set_metrics.json under {ed}")
+    rows = C.read_csv(pcs[0])
+    m3 = [float(x["m3"]) for x in rows if x.get("m3") not in (None, "")]
+    if not rows or len(m3) != len(rows) or not all(math.isfinite(v) for v in m3):
+        raise RuntimeError(f"EVD per_clip.csv has {len(rows)} rows, {len(m3)} finite M3 values")
+    vram = torch.cuda.max_memory_allocated() / 1e9 if torch.cuda.is_available() else None
+    rec = {"spec": spec, "round": R, "checkpoint_sha256": meta["state_sha256"], "lora_sha256": meta["lora_sha256"],
+           "n_clips": len(rows), "per_clip_path": pcs[0].relative_to(p["out"]).as_posix(),
+           "per_clip_sha256": C.sha256_file(pcs[0]), "set_metrics_path": sms[0].relative_to(p["out"]).as_posix(),
+           "set_metrics_sha256": C.sha256_file(sms[0]), "gpu": C.gpu_name(), "seconds": time.time() - t0,
+           "peak_vram_gb": vram, "returned_groups": sorted(res) if isinstance(res, dict) else None,
+           "mock_rm": p["mock_rm"], "written": time.time()}
+    C.write_json(ed / "EVD_COMPLETE.json", rec)
+    return rec
+
+
+# ---------------------------------------------------------------------------------------------------- handler
+def _init_dtype(state: dict) -> torch.dtype:
+    """The dtype GuidedPolicy.init_lora wrote A in when the policy was built (A values exactly representable in bf16 /
+    fp16 = the LoRA was created in that dtype and cast to fp32 afterwards, as build_policy does)."""
+    a = [v for k, v in state.items() if "lora_A" in k]
+    for dt in (torch.bfloat16, torch.float16):
+        if a and all(torch.equal(v, v.to(dt).float()) for v in a):
+            return dt
+    return torch.float32
+
+
+def reset_policy(policy, cfg: dict, built_seed: int) -> None:
+    """Put the variant's initial LoRA (train.lora.init_seed: A seeded, B = 0) into the policy as current, reference and
+    old state, so one loaded policy can serve several variants (tests, XS_smoke_train). `built_seed` = the init seed
+    the policy was built with. The same seed restores the build-time init bit for bit; another seed re-runs
+    GuidedPolicy.init_lora in the dtype of the build-time init, i.e. what build_policy(cfg) would give. (run_ext jobs
+    build the policy from the variant's own config, so they always take the first branch.)"""
+    seed = int(cfg["train"]["lora"]["init_seed"])
+    rec = getattr(policy, "_ext_init", None)
+    if rec is None:
+        ref = policy.reference_state
+        if any(bool(v.any()) for k, v in ref.items() if "lora_B" in k):
+            raise RuntimeError("policy reference state is not an initial LoRA (B != 0)")
+        rec = {"seed": int(built_seed), "state": {k: v.clone() for k, v in ref.items()}, "dtype": _init_dtype(ref)}
+        policy._ext_init = rec
+    if seed == rec["seed"]:
+        state = {k: v.clone() for k, v in rec["state"].items()}
+    else:
+        for q in policy.lora_params:
+            q.data = q.data.to(rec["dtype"])
+        policy.init_lora(seed)
+        for q in policy.lora_params:
+            q.data = q.data.float()
+        state = policy.capture()
+    policy.assign(state)
+    policy.reference_state = policy.capture()
+    policy.old_state = policy.capture()
+
+
+def _prepare_run_dir(p: dict, log) -> None:
+    """run/ belongs to one training config. A plumbing run (--mock-rm / --limit-*) left in run/ is moved aside before
+    the real run; a real run is never moved or overwritten by a plumbing run."""
+    rd = p["run_dir"]
+    if not rd.is_dir():
+        if p["plumbing"]:
+            rd.mkdir(parents=True, exist_ok=True)
+            C.write_json(rd / "PLUMBING.json", {"mock_rm": p["mock_rm"], "limited": p["limited"],
+                                                "note": "plumbing run (not a result); moved aside by the real run"})
+        return
+    plumb = C.read_json(rd / "PLUMBING.json")
+    if p["plumbing"] and not plumb and any(rd.iterdir()):
+        raise RuntimeError(f"{C.rel(p['cfg'], rd)} holds a real run; plumbing runs (--mock-rm / --limit-*) need an "
+                           "experiment folder without one")
+    if not p["plumbing"] and plumb:
+        dst = p["out"] / f"_plumbing_{time.strftime('%Y%m%dT%H%M%S')}"
+        shutil.move(str(rd), str(dst))
+        log(f"{p['id']}: moved the earlier plumbing run to {dst.name}/ (not a result)")
+    elif p["plumbing"] and plumb and (plumb.get("mock_rm"), plumb.get("limited")) != (p["mock_rm"], p["limited"]):
+        dst = p["out"] / f"_plumbing_{time.strftime('%Y%m%dT%H%M%S')}"
+        shutil.move(str(rd), str(dst))
+        rd.mkdir(parents=True)
+        C.write_json(rd / "PLUMBING.json", {"mock_rm": p["mock_rm"], "limited": p["limited"]})
+
+
+def _outputs(p: dict) -> list[Path]:
+    """Result files whose sha256 the extension STATUS records (stable once the experiment is complete)."""
+    R = final_round(p)
+    rd = p["run_dir"]
+    files = [rd / "training_log.csv", rd / "val_m3.csv"]
+    if R is not None:
+        files += [rd / "checkpoints" / T.ckpt_name(R) / "state.pt", rd / "checkpoints" / T.ckpt_name(R) / "META.json"]
+    rec = C.read_json(p["evd_dir"] / "EVD_COMPLETE.json") or {}
+    files += [p["evd_dir"] / "EVD_COMPLETE.json"] + [p["out"] / rec[k] for k in ("per_clip_path", "set_metrics_path")
+                                                    if rec.get(k)]
+    return [f for f in files if f.is_file()]
+
+
+def _result(rec: dict, outputs: list[Path], extra: dict) -> dict:
+    """The run_ext handler protocol (ext/__init__.py): counts, expected, failed, notes, outputs, extra (+ the
+    STATUS record this module wrote). run_ext adds counts_differ_from_expected itself."""
+    return dict(rec, failed=[f for f in rec["failed"] if f != "counts_differ_from_expected"], outputs=list(outputs),
+                extra=extra)
+
+
+def run(cfg: dict, exp: dict, out, log=None, *, policy=None, reward=None, evd_fn=None) -> dict:
+    """`train_variant` handler: train (resumable) -> EVD on the same node -> verify -> STATUS.json (rewritten on
+    every exit path, the already-complete one included, after re-verifying the outputs). Returns the handler
+    protocol dict. Exceptions are recorded as FAIL and re-raised."""
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    log = log or C.Log(out / "ext_train.log")
+    if exp.get("variants"):                                       # XS_smoke_train
+        return run_smoke(cfg, exp, out, log, policy=policy, reward=reward, evd_fn=evd_fn)
+    started = time.time()
+    flags = run_flags(cfg, exp)
+    exp_id = str(exp.get("id"))
+    typ = str(exp.get("type", "train_variant"))
+    monitor = C.ResourceMonitor().start()
+    old_term = signal.signal(signal.SIGTERM, T._sigterm) if hasattr(signal, "SIGTERM") else None
+    p, counts, expected, notes, evd_vram = None, {}, {}, [], None
+    try:
+        p = plan(cfg, exp, out, flags)
+        expected, notes = dict(p["expected"]), list(p["notes"])
+        formal = C.read_json(C.path(p["base"], "runs", p["method"], "STATUS.json"))
+        if formal is None:
+            notes.append(f"runs/{p['method']}/STATUS.json not found: base config not compared with the formal run")
+        elif formal.get("fingerprint") != p["formal_train_fingerprint"]:
+            from algorithms import NonRetryableError
+            raise NonRetryableError(f"the base train config (fingerprint {p['formal_train_fingerprint'][:12]}) is not "
+                                    f"the one of the formal {p['method']} run ({str(formal.get('fingerprint'))[:12]})")
+        _prepare_run_dir(p, log)
+        counts, failed = verify_run(p)
+        done = not failed and isinstance(counts.get("rounds"), int)
+        evd_ok = done and verify_evd(p, final_round(p))[0]
+        if not (done and evd_ok):
+            if policy is None:
+                from algorithms.policy import build_policy
+                policy = build_policy(p["cfg"])
+                built = int(p["cfg"]["train"]["lora"]["init_seed"])
+            else:
+                built = int(p["base"]["train"]["lora"]["init_seed"])   # a caller's policy: built from the base config
+            reset_policy(policy, p["cfg"], built)
+            if not done:
+                log(f"{exp_id}: training {p['method']} with overrides {exp.get('overrides') or {}} "
+                    f"(fingerprint {p['train_fingerprint'][:12]}) in {C.rel(p['cfg'], p['run_dir'])}")
+                T.train(p["cfg"], p["method"], mock_rm=p["mock_rm"], policy=policy, reward=reward, log=log,
+                        trainer_cls=ExtTrainer, force_retry=flags["force_retry"])
+                counts, failed = verify_run(p)
+                if failed:
+                    raise RuntimeError(f"training finished but the run folder fails verification: {failed}")
+            else:
+                log(f"{exp_id}: training already complete (round {counts['rounds']}); EVD only")
+            evd_vram = run_evd(p, policy, log, evd_fn).get("peak_vram_gb")
+        else:
+            log(f"{exp_id}: already complete (training PASS, EVD complete); outputs re-verified")
+        evd_good, evd_bad, evd_rec = verify_evd(p, final_round(p))
+        counts["evd"] = bool(evd_good)
+        failed = list(failed) + list(evd_bad)
+        expected = realise(expected, counts, p["cfg"])
+        if counts != expected:
+            failed.append("counts_differ_from_expected")
+        peaks = monitor.stop()
+        outputs = _outputs(p)
+        extra = {"method": p["method"], "train_fingerprint": p["train_fingerprint"],
+                 "formal_train_fingerprint": p["formal_train_fingerprint"], "overrides": exp.get("overrides") or {},
+                 "run_dir": C.rel(p["cfg"], p["run_dir"]), "evd_dir": C.rel(p["cfg"], p["evd_dir"]),
+                 "evd": evd_rec or None, "minutes_estimate": exp.get("minutes_estimate"),
+                 "outputs_sha256": {C.rel(p["cfg"], f): C.sha256_file(f) for f in outputs}}
+        rec = write_ext_status(out, exp_id, typ, "PASS" if not failed else "FAIL", failed=failed, counts=counts,
+                               expected=expected, started=started, mock_rm=p["mock_rm"], limited=p["limited"],
+                               notes=notes, peak_vram_gb=_peak_vram(p["run_dir"], evd_vram or evd_rec.get("peak_vram_gb")),
+                               peak_rss_gb=peaks["rss_gb"], **extra)
+        return _result(rec, outputs, extra)
+    except BaseException as e:
+        peaks = monitor.stop()
+        fr = C.fail_record(e)
+        interrupted = isinstance(e, (KeyboardInterrupt, T.Interrupted))
+        tst = C.read_json(p["run_dir"] / "STATUS.json", {}) if p else {}
+        write_ext_status(out, exp_id, typ, "FAIL", failed=["interrupted" if interrupted else "exception"],
+                         counts=counts, expected=expected, started=started, mock_rm=flags["mock_rm"],
+                         limited=flags.get("limit_rounds") is not None or flags.get("limit_prompts") is not None,
+                         notes=notes, peak_vram_gb=_peak_vram(p["run_dir"]) if p else None, peak_rss_gb=peaks["rss_gb"],
+                         reason="interrupted" if interrupted else fr["error"], error=fr["error"],
+                         traceback=fr["traceback"], retry_allowed=bool(fr["retry_allowed"] or interrupted),
+                         force_required=bool(fr["force_required"] and not interrupted),
+                         train_status=(tst or {}).get("state"), last_valid_checkpoint=(tst or {}).get("last_valid_checkpoint"))
+        log(f"{exp_id}: FAIL {type(e).__name__}: {e}")
+        raise
+    finally:
+        if old_term is not None:
+            signal.signal(signal.SIGTERM, old_term)
+
+
+# ---------------------------------------------------------------------------------------------------- XS_smoke_train
+def _log_checks(rd: Path, tc: dict) -> dict:
+    rows = C.read_csv(rd / "training_log.csv")
+    res = C.read_csv(rd / "resources.csv") if (rd / "resources.csv").is_file() else []
+    gn = [float(x["grad_norm"]) for x in rows]
+    rw = [float(v) for x in rows for v in x["raw_rewards"].split(";")]
+    vr = [float(x["peak_vram_reserved_gb"]) for x in res if x.get("peak_vram_reserved_gb")]
+    gu = [float(x["gpu_used_gb"]) for x in res if x.get("gpu_used_gb")]
+    return {"grad_finite_nonzero": all(math.isfinite(g) and g > 0 for g in gn),
+            "rewards_finite": bool(rw) and all(math.isfinite(v) for v in rw),
+            "one_step_per_round": [int(x["optimizer_steps"]) for x in rows] == [1] * len(rows),
+            "_group_sizes": [int(x["group_size"]) for x in rows if x.get("group_size")],
+            "_seconds_per_round": [float(x["seconds"]) for x in rows],
+            "_peak_vram_reserved_gb": max(vr) if vr else None, "_peak_gpu_used_gb": max(gu) if gu else None}
+
+
+def run_smoke(cfg: dict, exp: dict, out: Path, log, *, policy=None, reward=None, evd_fn=None) -> dict:
+    """XS_smoke_train (5070 Ti, real models): every training hook for a few rounds through the real Trainer, a resume
+    test, the G = 32 micro-batch VRAM peak, a tiny gradient bank with the GPU linearity check, and EVD of one variant
+    when the dev set is locked. SMOKE - not a result. Every sub-run is rebuilt from scratch."""
+    started = time.time()
+    flags = run_flags(cfg, exp)
+    exp_id, typ = str(exp.get("id")), str(exp.get("type", "train_variant"))
+    limits = dict(exp.get("limits") or {})
+    vram_lim, gpu_lim = float(limits.get("trainer_vram_reserved_gb", 15.0)), float(limits.get("gpu_used_gb", 15.5))
+    monitor = C.ResourceMonitor(every=0.5, gpu_every=5).start()
+    old_term = signal.signal(signal.SIGTERM, T._sigterm) if hasattr(signal, "SIGTERM") else None
+    own_reward = reward is None
+    checks, counts, expected, notes, report = {}, {}, {}, ["SMOKE - not a result"], {"variants": {}}
+    try:
+        base = formal_base(cfg)
+        if policy is None:
+            from algorithms.policy import build_policy
+            policy = build_policy(base)
+        if reward is None:
+            import reward as R
+            reward = R.build_reward(base, mock=flags["mock_rm"])
+        sflags = dict(flags, limit_rounds=None, limit_prompts=None)
+        for v in exp["variants"]:
+            name = str(v["name"])
+            sub = {"id": exp_id, "method": v["method"], "overrides": v.get("overrides") or {}}
+            vout = out if v.get("evd") else out / name             # the EVD variant uses ext/<ID>/run (spec resolution)
+            shutil.rmtree(vout / "run", ignore_errors=True)
+            p = plan(cfg, sub, vout, sflags)
+            p["plumbing"] = False
+            reset_policy(policy, p["cfg"], int(base["train"]["lora"]["init_seed"]))
+            report["init_dtype"] = str(policy._ext_init["dtype"])
+            log(f"{exp_id}/{name}: LoRA init seed {p['cfg']['train']['lora']['init_seed']} "
+                f"(build-time init dtype {report['init_dtype']}), overrides {sub['overrides']}")
+            t0 = time.time()
+            if v.get("resume_test"):
+                T.train(p["cfg"], p["method"], mock_rm=p["mock_rm"], policy=policy, reward=reward, log=log,
+                        trainer_cls=ExtTrainer, until=int(v.get("resume_after", 2)))
+                saved = torch.load(p["run_dir"] / "checkpoints" / "latest" / "state.pt", map_location="cpu",
+                                   weights_only=False)
+                g = torch.Generator().manual_seed(99)
+                policy.assign({k: torch.randn(x.shape, generator=g) for k, x in policy.capture().items()})
+                c2 = dict(p["cfg"], _lock_sha256=C.verify_lock(p["cfg"])["sha256"])
+                tr = ExtTrainer(c2, p["method"], policy, reward, log=log)
+                tr.start()
+                now = tr.state_dict()
+                same = {k: T._state_equal(now[k], saved[k]) for k in ("lora", "old_lora", "optimizer", "scheduler",
+                                                                       "rng", "guards", "parity", "ext_state")}
+                same["counters"] = ({k: x for k, x in now["counters"].items() if k != "elapsed"} ==
+                                    {k: x for k, x in saved["counters"].items() if k != "elapsed"})
+                checks[f"{name}_resume_restores_state"] = all(same.values())
+                report.setdefault("resume", {})[name] = same
+            T.train(p["cfg"], p["method"], mock_rm=p["mock_rm"], policy=policy, reward=reward, log=log,
+                    trainer_cls=ExtTrainer)
+            cnt, bad = verify_run(p)
+            want = realise({k: x for k, x in p["expected"].items() if k != "evd"}, cnt, p["cfg"])
+            counts[name], expected[name] = cnt, want
+            checks[f"{name}_run_verified"] = not bad
+            checks[f"{name}_counts"] = cnt == want
+            lc = _log_checks(p["run_dir"], p["cfg"]["train"])
+            for k, x in lc.items():
+                if not k.startswith("_"):
+                    checks[f"{name}_{k}"] = x
+            if lc["_peak_vram_reserved_gb"] is not None:
+                checks[f"{name}_trainer_vram_le_{vram_lim:g}gb"] = lc["_peak_vram_reserved_gb"] <= vram_lim
+            if lc["_peak_gpu_used_gb"] is not None:
+                checks[f"{name}_gpu_used_le_{gpu_lim:g}gb"] = lc["_peak_gpu_used_gb"] <= gpu_lim
+            report["variants"][name] = {"method": p["method"], "overrides": sub["overrides"], "seconds": time.time() - t0,
+                                        "train_fingerprint": p["train_fingerprint"], **{k.lstrip("_"): x for k, x in lc.items()}}
+            if v.get("evd"):
+                dev_lock = C.path(base, "ext", "data", "LOCK_dev.json")
+                if dev_lock.is_file() or evd_fn is not None:
+                    rec = run_evd(p, policy, log, evd_fn)
+                    checks["evd_complete"] = verify_evd(p, final_round(p))[0]
+                    report["evd"] = rec
+                else:
+                    notes.append("EVD skipped: the dev set is not locked yet (X00_devset); the first T run exercises it")
+                    report["evd"] = "skipped (no ext/data/LOCK_dev.json)"
+        gb = exp.get("gradbank")
+        if gb:
+            from ext import gradbank as GB
+            gout = out / "gradbank"
+            shutil.rmtree(gout, ignore_errors=True)
+            gexp = {"id": f"{exp_id}_gradbank", "type": "grad_bank", "states": gb.get("states"),
+                    "n_prompts": int(gb.get("n_prompts", 1)), "n_samples": int(gb.get("n_samples", 2)),
+                    "linearity_tol": float(gb.get("linearity_tol", 0.05)), "ext_run": cfg.get("ext_run")}
+            gst = GB.run(cfg, gexp, gout, log, policy=policy, reward=reward)
+            checks["gradbank_pass"] = gst["state"] == "PASS"
+            counts["gradbank"], expected["gradbank"] = gst["counts"], gst["expected"]
+            report["gradbank"] = {"linearity": gst.get("linearity"), "peak_rss_gb": gst.get("peak_rss_gb")}
+        peaks = monitor.stop()
+        report["peaks"] = peaks
+        C.write_json(out / "SMOKE_REPORT.json", report)
+        failed = sorted(k for k, x in checks.items() if not x)
+        rec = write_ext_status(out, exp_id, typ, "PASS" if not failed else "FAIL", failed=failed, counts=counts,
+                               expected=expected, started=started, mock_rm=flags["mock_rm"], limited=False, notes=notes,
+                               peak_vram_gb=max([x["peak_vram_reserved_gb"] for x in report["variants"].values()
+                                                 if x.get("peak_vram_reserved_gb") is not None] or [0.0]) or None,
+                               peak_rss_gb=peaks["rss_gb"], checks=checks, report="SMOKE_REPORT.json",
+                               minutes_estimate=exp.get("minutes_estimate"))
+        return _result(rec, [out / "SMOKE_REPORT.json"], {"checks": checks})
+    except BaseException as e:
+        peaks = monitor.stop()
+        fr = C.fail_record(e)
+        interrupted = isinstance(e, (KeyboardInterrupt, T.Interrupted))
+        C.write_json(out / "SMOKE_REPORT.json", dict(report, error=fr))
+        write_ext_status(out, exp_id, typ, "FAIL", failed=["interrupted" if interrupted else "exception"],
+                         counts=counts, expected=expected, started=started, mock_rm=flags["mock_rm"], limited=False,
+                         notes=notes, peak_rss_gb=peaks["rss_gb"], checks=checks,
+                         reason="interrupted" if interrupted else fr["error"], error=fr["error"],
+                         traceback=fr["traceback"], retry_allowed=bool(fr["retry_allowed"] or interrupted),
+                         force_required=bool(fr["force_required"] and not interrupted))
+        log(f"{exp_id}: FAIL {type(e).__name__}: {e}")
+        raise
+    finally:
+        if old_term is not None:
+            signal.signal(signal.SIGTERM, old_term)
+        if own_reward and reward is not None:
+            reward.close()

@@ -1,0 +1,9 @@
+batches tested: 60 x B=8 (source: working copy of tnft/credit.py, read-only)
+std=group           mapping=clip  : max |w(r+b_t) - w(r)| = 1.33e-15
+std=group           mapping=joint : max |w(r+b_t) - w(r)| = 6.66e-16
+std=batch_centered  mapping=clip  : max |w(r+b_t) - w(r)| = 4.44e-16
+std=batch_centered  mapping=joint : max |w(r+b_t) - w(r)| = 4.44e-16
+std=batch_raw       mapping=clip  : max |w(r+b_t) - w(r)| = 4.44e-16
+std=batch_raw       mapping=joint : max |w(r+b_t) - w(r)| = 3.89e-16
+not covered: std='running' (depends on the running statistic's history)
+ALL PASSED

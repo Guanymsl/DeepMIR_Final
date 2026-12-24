@@ -1,0 +1,75 @@
+{
+ "scope": "SYNTHETIC E4 toy (non-local true quality + local tail RM bias); 3 seeds; descriptive",
+ "calibration_note": "GAMMA set to 1.0 before any E4 run (GAMMA 2.0 failed the stated calibration rule); see synth_e4.py",
+ "cells": {
+  "E4_bias0:A3": {
+   "true_end": 0.847717265288035,
+   "gap_end": 0.0,
+   "tail_gap_end": 0.0,
+   "loud_tail_change": 0.4834572970867157,
+   "true_tail_end": 0.6833270390828451,
+   "n_seeds": 3
+  },
+  "E4_bias0:A6": {
+   "true_end": 0.8994865285025703,
+   "gap_end": 0.0,
+   "tail_gap_end": 0.0,
+   "loud_tail_change": 0.47711214423179626,
+   "true_tail_end": 0.7307817339897156,
+   "n_seeds": 3
+  },
+  "E4_bias1:A3": {
+   "true_end": 0.8419615361425611,
+   "gap_end": 0.08602432409922282,
+   "tail_gap_end": 0.43012168010075885,
+   "loud_tail_change": 0.5602619747320811,
+   "true_tail_end": 0.6578055818875631,
+   "n_seeds": 3
+  },
+  "E4_bias1:A6": {
+   "true_end": 0.8886342313554553,
+   "gap_end": 0.0862542986869812,
+   "tail_gap_end": 0.4312716523806254,
+   "loud_tail_change": 0.5608838498592377,
+   "true_tail_end": 0.6941954890886942,
+   "n_seeds": 3
+  }
+ },
+ "predictions": {
+  "P1 (A6-A3) true_end E4 bias1 < E3 bias1": {
+   "E4": 0.04667269521289404,
+   "E4_per_seed": [
+    0.046022117137908936,
+    0.044475873311360714,
+    0.04952009518941247
+   ],
+   "E3_reference": 0.04393414656321204,
+   "holds": false
+  },
+  "P2 (A6-A3) tail-loudness change E4 bias1 > E3 bias1": {
+   "E4": 0.0006218751271565756,
+   "E4_per_seed": [
+    -0.004085421562194824,
+    0.00453948974609375,
+    0.0014115571975708008
+   ],
+   "E3_reference": 0.06784021854400635,
+   "holds": false
+  },
+  "P3 (A6-A3) true_end E4 bias0 < E0": {
+   "E4": 0.0517692632145352,
+   "E4_per_seed": [
+    0.05132569869359338,
+    0.04977774620056152,
+    0.054204344749450684
+   ],
+   "E0_reference": 0.05731923712624454,
+   "holds": true
+  },
+  "strong form (A6-A3) true_end E4 bias1 < 0": {
+   "E4": 0.04667269521289404,
+   "holds": false
+  }
+ },
+ "falsification_rule": "locality mismatch NOT sufficient in this toy family"
+}
