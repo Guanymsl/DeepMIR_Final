@@ -214,6 +214,38 @@ head("Random-displacement probe (`W29_PROBE`, 8 prompts, seed 42, RTX 5070 Ti; m
 pb = J("data/w29/w29_probe.json"); v = pb["summary"]["Y_ddpo"] / pb["summary"]["Y_rand_mean"]; assert len(pb["random"]) == 5 and pb["bank"]["prompts"] == 8
 add("DDPO drift / random drift", f"{v:.1f}", "data/w29/w29_probe.json", "summary.Y_ddpo / summary.Y_rand_mean", v, [rf"${v:.1f}\times$ the mean of five random LoRA displacements"])
 
+head("Table tab:v1 and text: 1.5 SFT and the mean ensemble on test100 (`SFT_STATS_CORE`, `SFT_STATS_MEANO`, `W28B_STATS_MEANO`)")
+KF, MF, WF = "data/w28b/sft_stats_core.json", "data/w28b/sft_stats_meano.json", "data/w28b/stats_meano.json"
+K, KM, WM = (J(f)["comparisons"] for f in (KF, MF, WF))
+for name, tag, d, file, key, ok in (
+        ("SFT DDPO", "SFT DDPO", K, KF, "D_s{}__vs__S0", 2), ("SFT NFT 1e-4", "SFT NFT", K, KF, "N_s{}__vs__S0", 0),
+        ("SFT mean ensemble", "SFT mean ens.", KM, MF, "M_s{}__vs__S0", 0), ("SFT R0 EMA", "SFT R0 (EMA)", K, KF, "R0e_s{}__vs__S0", 3),
+        ("SFT R1 EMA", "SFT R1 (EMA)", K, KF, "R1e_s{}__vs__S0", 3), ("1.5 Base mean ensemble", "1.5 mean ens.", WM, WF, "M_s{}__vs__B0", 0)):
+    cs = [d[key.format(s)] for s in SEEDS]; cells = []
+    for m, f in (("m3", "+.2f"), ("fad", "+.2f"), ("centroid_hz", "+.0f")):
+        v = [get(c, m)[0] for c in cs]; shown = f"${min(v):{f}}$ to ${max(v):{f}}$"; cells.append(shown)
+        add(f"tab:v1 {name} {m}", shown, file, f"comparisons.{key.format('{42,43,44}')}.{m}", v)
+    n1 = sum(all(bounds(c).values()) for c in cs); assert n1 == ok == sum(c["gq"]["noninferior"] for c in cs)
+    row = " & ".join([tag, *cells, f"{n1}/3"])
+    add(f"tab:v1 {name} gate (whole row checked)", f"{n1}/3", file, f"count comparisons.{key.format('*')}.gq.noninferior", [c["gq"]["gq"] for c in cs], [row])
+bad = [K[f"N_s{s}__vs__S0"] for s in SEEDS] + [KM[f"M_s{s}__vs__S0"] for s in SEEDS] + [WM[f"M_s{s}__vs__B0"] for s in SEEDS]
+assert all(not any(bounds(c).values()) for c in bad)
+add("NFT and mean ensemble break all three bounds", "breaks all three bounds in 3/3 seeds", f"{KF} , {MF} , {WF}", "bounds of N_s*__vs__S0, M_s*__vs__S0, M_s*__vs__B0", [flag(c) for c in bad])
+ME = [WM["M_s42__vs__B2"], WM["M_s43__vs__N_s43"], WM["M_s44__vs__N_s44"]]
+v = [get(c, "centroid_hz") for c in ME]; assert all(x[1][0] > 0 for x in v); add("1.5 Base mean ensemble minus NFT, centroid", f"{min(x[0] for x in v):.0f}--{max(x[0] for x in v):.0f}", WF, "comparisons.{M_s42__vs__B2,M_s43__vs__N_s43,M_s44__vs__N_s44}.centroid_hz", v, [f"darkens {min(x[0] for x in v):.0f}--{max(x[0] for x in v):.0f}\\,Hz less than M3 alone"])
+v = [get(c, "m3") for c in ME]; assert all(x[1][1] < 0 for x in v); add("1.5 Base mean ensemble minus NFT, M3", "gains less M3", WF, "same comparisons .m3", v)
+v = [get(c, "fad") for c in ME]; assert [x[1][1] < 0 for x in v] == [False, True, False] and [x[1][0] > 0 for x in v] == [True, False, True]; add("1.5 Base mean ensemble minus NFT, FAD", "its FAD is lower in one seed and higher in the other two", WF, "same comparisons .fad_delta", v)
+v = [get(KM[f"M_s{s}__vs__N_s{s}"], "centroid_hz") for s in SEEDS]; assert v[0][1][0] <= 0 <= v[0][1][1]; add("SFT mean ensemble minus NFT, centroid", "on SFT the smaller darkening is not replicated", MF, "comparisons.M_s*__vs__N_s*.centroid_hz (seed-42 CI includes 0)", v)
+v = [get(KM[f"M_s{s}__vs__S0"], "m3") for s in SEEDS]; assert v[0][1][1] < 0 and v[1][1][1] < 0; add("SFT mean ensemble vs untrained, M3 s42 and s43", f"at seeds 42 and 43 (${v[0][0]:+.2f}$, ${v[1][0]:+.2f}$)", MF, "comparisons.M_s42/43__vs__S0.m3 (both CIs below 0)", v)
+v = [get(K[f"N_s{s}__vs__S0"], "m3") for s in SEEDS]; assert v[0][1][1] < 0 < min(v[1][1][0], v[2][1][0]); add("SFT NFT vs untrained, M3", f"rises at seeds 43 and 44 (${v[1][0]:+.2f}$, ${v[2][0]:+.2f}$) but falls at seed 42 (${v[0][0]:+.2f}$)", KF, "comparisons.N_s*__vs__S0.m3 (all CIs exclude 0)", v)
+w = [abs(get(K[f"N_s{s}__vs__S0"], "centroid_hz")[0]) for s in SEEDS]; add("SFT NFT vs untrained, centroid range", f"darkens by {min(w):.0f}--{max(w):.0f}\\,Hz", KF, "comparisons.N_s*__vs__S0.centroid_hz", w)
+v = [get(K[f"D_s{s}__vs__S0"], "m3") for s in SEEDS]; assert min(x[0] for x in v) < 0 < max(x[0] for x in v); add("SFT DDPO M3 not replicated", "DDPO keeps the bounds in 2/3 seeds without a replicated M3 gain", KF, "comparisons.D_s*__vs__S0.m3", v)
+v = [K[f"{a}e_s{s}__vs__S0"]["gq"]["gq"] for a in ("R0", "R1") for s in SEEDS]; assert set(v) == {"NONINF"}; add("SFT R0, R1 EMA labels", "always as NONINF", KF, "comparisons.R{0,1}e_s*__vs__S0.gq.gq", v)
+v = [K[f"{a}r_s{s}__vs__S0"]["gq"]["gq"] for a in ("R0", "R1") for s in SEEDS]; assert sum(x != "FAIL" for x in v) == 1; add("SFT R0, R1 raw labels", "in only 1 of 6 runs with raw weights", KF, "comparisons.R{0,1}r_s*__vs__S0.gq.gq", v)
+RR = [K[f"R1e_s{s}__vs__R0e_s{s}"] for s in SEEDS]
+v = [get(c, "centroid_hz") for c in RR]; assert v[0][1][0] > 0; add("SFT R1 minus R0 (EMA), centroid", f"{min(x[0] for x in v):.0f}--{max(x[0] for x in v):.0f}", KF, "comparisons.R1e_s*__vs__R0e_s*.centroid_hz", v, [f"R1 darkens {min(x[0] for x in v):.0f}--{max(x[0] for x in v):.0f}\\,Hz less than R0"])
+v = [get(c, "m3") for c in RR]; assert v[0][1][1] < 0 and all(x[0] < 0 for x in v); add("SFT R1 minus R0 (EMA), M3", "with slightly lower M3", KF, "comparisons.R1e_s*__vs__R0e_s*.m3", v)
+
 head("Table tab:v1 and text: ACE-Step v1 on test100 (`V1C_TEST_STATS`, `V1E_TEST_STATS`)")
 V, vf = J("data/v1c/v1c_test_stats.json")["comparisons"], "data/v1c/v1c_test_stats.json"
 E, ef = J("data/v1e/v1e_test100_stats_extract.json")["comparisons"], "data/v1e/v1e_test100_stats_extract.json"

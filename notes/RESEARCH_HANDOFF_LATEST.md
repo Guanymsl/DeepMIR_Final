@@ -559,7 +559,7 @@ Phase 2 已完成 item 實耗(STATUS started→updated 加總，12/20 18:40):35.
 
 **Wave 33, approved by the project owner on 2026-12-23 at about 15:11Z. Scope is exactly this:**
 
-- **G2** (no training): decode with the LoRA switched on only in part of the noise range, 8 conditions, three finished checkpoints, D100.
+- **G2** (no training): decode with the LoRA switched on only in part of the noise range, 8 conditions, three finished checkpoints, D100.  (Later extended to 9 conditions, see section 33.)
 - **E1** (seed 42 only): NFT with the update restricted to low or high noise. It runs only if G2 meets the condition fixed in the specification.
 - **E2b** (seeds 42, 43, 44): the wave 29 control recipe with the reward head M3 replaced by M0. It is deployed only after the prediction file is timestamped.
 - ws2 and ws3 only, lowest priority, independent review before deployment. Not needed for the 12/29 report.
@@ -567,3 +567,28 @@ Phase 2 已完成 item 實耗(STATUS started→updated 加總，12/20 18:40):35.
 - The specification (`GPU_SPEC.md`) and the analysis scripts belong to the reward-hacking conversation. Version 2.2 is being frozen: it changes decision rules only, not the G2 conditions, checkpoints or clip count. The E1 go/no-go rule will come as a numpy-only `g2_analyze.py` with a pinned sha256; do not freeze the older rule in `ext/w33.py`.
 - Deploy in three parts, each with its own independent review: 33a = G2; 33c = the E1 gate and E1 (after `g2_analyze.py` is frozen); 33b = E2b (after the prediction file is timestamped).
 - The code is on branch `codex/w33-mechanism` (being written and tested; nothing of wave 33 is deployed at the time of this entry). Deployment status goes below this line.
+
+## 33. 2026-12-24 01:05Z (09:05 Taiwan): wave 28 SFT and mean-ensemble results read; G2 scope change
+
+**Machine note.** Between 02:31 and 06:48 Taiwan time the local PC was restarted 18 times by Windows Update. This stopped local background work only; cluster jobs were not affected. Anything that has to finish overnight must run on the cluster, not on the PC.
+
+**Wave 28, finished and PASS in the controller:** all 1.5 SFT runs except R2, `W28B_*_MEANO` and `MATRIX_core`. Data copied to `notes/final_report_20261229/ismir/data/w28b/` (`sft_stats_core.json`, `sft_stats_meano.json`, `stats_meano.json`; same hashes as the STATUS files on the cluster). Frozen test100, against the untrained generator on the same card, ranges over seeds 42 to 44:
+
+| Generator, recipe | M3 | FAD | Centroid (Hz) | Seeds that keep the bounds |
+|---|---|---|---|---|
+| SFT, DDPO | -0.01 to +0.15 | -0.37 to +0.49 | -178 to +131 | 2/3 |
+| SFT, NFT 1e-4 | -0.53 to +1.04 | +3.23 to +13.48 | -1396 to -1144 | 0/3 |
+| SFT, mean ensemble 1e-4 | -2.03 to +0.86 | +4.19 to +13.87 | -1149 to -621 | 0/3 |
+| SFT, R0 (EMA u200) | +0.13 to +0.14 | +0.03 to +0.17 | -168 to -139 | 3/3, all NONINF |
+| SFT, R1 (EMA u200) | +0.11 to +0.12 | +0.11 to +0.22 | -80 to -66 | 3/3, all NONINF |
+| 1.5 Base, mean ensemble 1e-4 | -0.15 to +0.97 | +2.98 to +8.76 | -1087 to -501 | 0/3 |
+
+- SFT NFT seed 42 diverged late in training (see section 28 onward). It is a genuine run, kept and disclosed.
+- NONINF is not an improvement. With raw weights only 1 of 6 SFT R0/R1 runs keeps the bounds.
+- **Correction for writing.** `SFT_PREREG.md` lines 45-46 and 160 say that the learning rates "were chosen on 1.5 Base". `expr4/METHODS.md` line 237 records the origin: DDPO 6e-4 and NFT 1e-4 were selected on 1.5 SFT (Phase 22). The preregistration stays as published. The report says "tuned on 1.5 SFT" in the training paragraph and "both reuse the 1.5 Base settings unchanged" for v1 and SFT. No threshold or result depends on this.
+
+**G2 scope.** On 2026-12-24 (about 00:40 Taiwan time), before any wave 33 item or score existed, the project owner approved one more condition: LoRA strength 0.125 (`scale0125`), exactly 300 more clips (100 per checkpoint), ws2 and ws3 only, no training. G2 is now Base + 9 conditions x 100 prompts x 3 checkpoints, plus a 152-clip check that must pass first.
+
+- The analysis script moves to version 2.3. **Nobody reads a G2 score before version 2.3 is timestamped and its sha256 is known here.** Version 2.3 is stricter: if the reference condition keeps less M3 gain than LoRA x 0.125, the verdict is UNTESTABLE and E1 does not start by itself.
+- E2b predictions are timestamped: `<SHARED>/hack_theory_20261223/code/E2B_PREDICTIONS.md`, sha256 `5d2dfc89a1db95367f1b327f1343f824a2304e063295b06a92da71b021534800`. Head M0, seeds 42, 43 and 44.
+- Before any E1 or E2b evaluation is read, `e1_analyze.py` and `e2b_analyze.py` need an independent review.

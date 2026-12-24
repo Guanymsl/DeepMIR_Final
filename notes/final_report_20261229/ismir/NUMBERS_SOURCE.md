@@ -467,6 +467,48 @@ Not listed here: the RM probe, the feature-displacement counts and the mechanism
 |---|---|---|---|---|
 | DDPO drift / random drift | 16.9 | `data/w29/w29_probe.json` | `summary.Y_ddpo / summary.Y_rand_mean` | 16.903562354508946 |
 
+## Table tab:v1 and text: 1.5 SFT and the mean ensemble on test100 (`SFT_STATS_CORE`, `SFT_STATS_MEANO`, `W28B_STATS_MEANO`)
+
+| Where | Printed | File | Key | Value |
+|---|---|---|---|---|
+| tab:v1 SFT DDPO m3 | $-0.01$ to $+0.15$ | `data/w28b/sft_stats_core.json` | `comparisons.D_s{42,43,44}__vs__S0.m3` | [-0.008082412388175727, 0.15341721719130874, 0.028767879083752633] |
+| tab:v1 SFT DDPO fad | $-0.37$ to $+0.49$ | `data/w28b/sft_stats_core.json` | `comparisons.D_s{42,43,44}__vs__S0.fad` | [-0.3660207876720989, 0.48635154264498226, 0.07946970989926427] |
+| tab:v1 SFT DDPO centroid_hz | $-178$ to $+131$ | `data/w28b/sft_stats_core.json` | `comparisons.D_s{42,43,44}__vs__S0.centroid_hz` | [131.41027377994243, -177.72037714970662, -114.92147411370094] |
+| tab:v1 SFT DDPO gate (whole row checked) | 2/3 | `data/w28b/sft_stats_core.json` | `count comparisons.D_s*__vs__S0.gq.noninferior` | ["NONINF", "FAIL", "NONINF"] |
+| tab:v1 SFT NFT 1e-4 m3 | $-0.53$ to $+1.04$ | `data/w28b/sft_stats_core.json` | `comparisons.N_s{42,43,44}__vs__S0.m3` | [-0.5347655219212174, 1.0404468433186411, 0.6779375057294965] |
+| tab:v1 SFT NFT 1e-4 fad | $+3.23$ to $+13.48$ | `data/w28b/sft_stats_core.json` | `comparisons.N_s{42,43,44}__vs__S0.fad` | [13.48042077970291, 3.2309731042224854, 3.7066311084878336] |
+| tab:v1 SFT NFT 1e-4 centroid_hz | $-1396$ to $-1144$ | `data/w28b/sft_stats_core.json` | `comparisons.N_s{42,43,44}__vs__S0.centroid_hz` | [-1165.6213831593348, -1144.4223998216196, -1395.9192093243803] |
+| tab:v1 SFT NFT 1e-4 gate (whole row checked) | 0/3 | `data/w28b/sft_stats_core.json` | `count comparisons.N_s*__vs__S0.gq.noninferior` | ["FAIL", "FAIL", "FAIL"] |
+| tab:v1 SFT mean ensemble m3 | $-2.03$ to $+0.86$ | `data/w28b/sft_stats_meano.json` | `comparisons.M_s{42,43,44}__vs__S0.m3` | [-2.031370679177344, -1.3989375353977085, 0.8604744484089315] |
+| tab:v1 SFT mean ensemble fad | $+4.19$ to $+13.87$ | `data/w28b/sft_stats_meano.json` | `comparisons.M_s{42,43,44}__vs__S0.fad` | [13.873931908125645, 13.64887489331488, 4.190074058429616] |
+| tab:v1 SFT mean ensemble centroid_hz | $-1149$ to $-621$ | `data/w28b/sft_stats_meano.json` | `comparisons.M_s{42,43,44}__vs__S0.centroid_hz` | [-1149.1749591470207, -1092.7120970683816, -621.2087975959977] |
+| tab:v1 SFT mean ensemble gate (whole row checked) | 0/3 | `data/w28b/sft_stats_meano.json` | `count comparisons.M_s*__vs__S0.gq.noninferior` | ["FAIL", "FAIL", "FAIL"] |
+| tab:v1 SFT R0 EMA m3 | $+0.13$ to $+0.14$ | `data/w28b/sft_stats_core.json` | `comparisons.R0e_s{42,43,44}__vs__S0.m3` | [0.12843129992485047, 0.13243336956948043, 0.13671286880970002] |
+| tab:v1 SFT R0 EMA fad | $+0.03$ to $+0.17$ | `data/w28b/sft_stats_core.json` | `comparisons.R0e_s{42,43,44}__vs__S0.fad` | [0.029369479567964873, 0.1682459892974535, 0.14840413314235334] |
+| tab:v1 SFT R0 EMA centroid_hz | $-168$ to $-139$ | `data/w28b/sft_stats_core.json` | `comparisons.R0e_s{42,43,44}__vs__S0.centroid_hz` | [-166.11025742545291, -168.1758756974025, -138.83244652568553] |
+| tab:v1 SFT R0 EMA gate (whole row checked) | 3/3 | `data/w28b/sft_stats_core.json` | `count comparisons.R0e_s*__vs__S0.gq.noninferior` | ["NONINF", "NONINF", "NONINF"] |
+| tab:v1 SFT R1 EMA m3 | $+0.11$ to $+0.12$ | `data/w28b/sft_stats_core.json` | `comparisons.R1e_s{42,43,44}__vs__S0.m3` | [0.10598116543143987, 0.12058694917708636, 0.119938657656312] |
+| tab:v1 SFT R1 EMA fad | $+0.11$ to $+0.22$ | `data/w28b/sft_stats_core.json` | `comparisons.R1e_s{42,43,44}__vs__S0.fad` | [0.11328127916409869, 0.2051091216002625, 0.2161380154419632] |
+| tab:v1 SFT R1 EMA centroid_hz | $-80$ to $-66$ | `data/w28b/sft_stats_core.json` | `comparisons.R1e_s{42,43,44}__vs__S0.centroid_hz` | [-73.13318219994302, -80.07325627536562, -66.17148727316662] |
+| tab:v1 SFT R1 EMA gate (whole row checked) | 3/3 | `data/w28b/sft_stats_core.json` | `count comparisons.R1e_s*__vs__S0.gq.noninferior` | ["NONINF", "NONINF", "NONINF"] |
+| tab:v1 1.5 Base mean ensemble m3 | $-0.15$ to $+0.97$ | `data/w28b/stats_meano.json` | `comparisons.M_s{42,43,44}__vs__B0.m3` | [-0.14956469547003506, 0.6563015767373145, 0.9693236889317631] |
+| tab:v1 1.5 Base mean ensemble fad | $+2.98$ to $+8.76$ | `data/w28b/stats_meano.json` | `comparisons.M_s{42,43,44}__vs__B0.fad` | [8.764884351483271, 2.98363721493574, 4.414569373712617] |
+| tab:v1 1.5 Base mean ensemble centroid_hz | $-1087$ to $-501$ | `data/w28b/stats_meano.json` | `comparisons.M_s{42,43,44}__vs__B0.centroid_hz` | [-1086.604182617608, -561.312927772906, -501.342460465717] |
+| tab:v1 1.5 Base mean ensemble gate (whole row checked) | 0/3 | `data/w28b/stats_meano.json` | `count comparisons.M_s*__vs__B0.gq.noninferior` | ["FAIL", "FAIL", "FAIL"] |
+| NFT and mean ensemble break all three bounds | breaks all three bounds in 3/3 seeds | `data/w28b/sft_stats_core.json , data/w28b/sft_stats_meano.json , data/w28b/stats_meano.json` | `bounds of N_s*__vs__S0, M_s*__vs__S0, M_s*__vs__B0` | ["$\\times$CFK", "$\\times$CFK", "$\\times$CFK", "$\\times$CFK", "$\\times$CFK", "$\\times$CFK", "$\\times$CFK", "$\\times$CFK", "$\\times$CFK"] |
+| 1.5 Base mean ensemble minus NFT, centroid | 415--597 | `data/w28b/stats_meano.json` | `comparisons.{M_s42__vs__B2,M_s43__vs__N_s43,M_s44__vs__N_s44}.centroid_hz` | [[448.81007102713966, [366.57579342583216, 541.1404003631646]], [596.7022207492937, [500.8458075334777, 699.8132281302729]], [414.53337884618884, [352.900980857114, 483.66417312166976]]] |
+| 1.5 Base mean ensemble minus NFT, M3 | gains less M3 | `data/w28b/stats_meano.json` | `same comparisons .m3` | [[-0.46150470834225416, [-0.6989106560498476, -0.21122334104869514]], [-0.5494857427291572, [-0.7314591838619672, -0.35106143298419185]], [-0.11703887969255447, [-0.2135853155972436, -0.01416145721450446]]] |
+| 1.5 Base mean ensemble minus NFT, FAD | its FAD is lower in one seed and higher in the other two | `data/w28b/stats_meano.json` | `same comparisons .fad_delta` | [[2.871955157725143, [1.1080714381660757, 4.5906314600611395]], [-1.107929645516439, [-1.6155819527837063, -0.4625046329871492]], [1.461822699626996, [0.9086648765031081, 1.976743049120263]]] |
+| SFT mean ensemble minus NFT, centroid | on SFT the smaller darkening is not replicated | `data/w28b/sft_stats_meano.json` | `comparisons.M_s*__vs__N_s*.centroid_hz (seed-42 CI includes 0)` | [[16.446424012314452, [-77.60549553273574, 106.64037114943761]], [51.710302753237954, [-64.98119470276345, 166.1049307985769]], [774.7104117283823, [691.1965432146063, 862.7312740867724]]] |
+| SFT mean ensemble vs untrained, M3 s42 and s43 | at seeds 42 and 43 ($-2.03$, $-1.40$) | `data/w28b/sft_stats_meano.json` | `comparisons.M_s42/43__vs__S0.m3 (both CIs below 0)` | [[-2.031370679177344, [-2.380230678893626, -1.6548802385982126]], [-1.3989375353977085, [-1.7111916533000768, -1.0699912024121732]], [0.8604744484089315, [0.6892035099933855, 1.0387171042189003]]] |
+| SFT NFT vs untrained, M3 | rises at seeds 43 and 44 ($+1.04$, $+0.68$) but falls at seed 42 ($-0.53$) | `data/w28b/sft_stats_core.json` | `comparisons.N_s*__vs__S0.m3 (all CIs exclude 0)` | [[-0.5347655219212174, [-0.8877695479243993, -0.17774978382419782]], [1.0404468433186411, [0.8088013634551316, 1.2725535531938077]], [0.6779375057294965, [0.4062429826427251, 0.9467557450123132]]] |
+| SFT NFT vs untrained, centroid range | darkens by 1144--1396\,Hz | `data/w28b/sft_stats_core.json` | `comparisons.N_s*__vs__S0.centroid_hz` | [1165.6213831593348, 1144.4223998216196, 1395.9192093243803] |
+| SFT DDPO M3 not replicated | DDPO keeps the bounds in 2/3 seeds without a replicated M3 gain | `data/w28b/sft_stats_core.json` | `comparisons.D_s*__vs__S0.m3` | [[-0.008082412388175727, [-0.06805902796657755, 0.053266294941306115]], [0.15341721719130874, [0.09730038716690616, 0.21559816591255368]], [0.028767879083752633, [-0.008978746619075535, 0.06439535030536354]]] |
+| SFT R0, R1 EMA labels | always as NONINF | `data/w28b/sft_stats_core.json` | `comparisons.R{0,1}e_s*__vs__S0.gq.gq` | ["NONINF", "NONINF", "NONINF", "NONINF", "NONINF", "NONINF"] |
+| SFT R0, R1 raw labels | in only 1 of 6 runs with raw weights | `data/w28b/sft_stats_core.json` | `comparisons.R{0,1}r_s*__vs__S0.gq.gq` | ["NONINF", "FAIL", "FAIL", "FAIL", "FAIL", "FAIL"] |
+| SFT R1 minus R0 (EMA), centroid | 73--93 | `data/w28b/sft_stats_core.json` | `comparisons.R1e_s*__vs__R0e_s*.centroid_hz` | [[92.97707522550986, [82.54947335986323, 104.15752840342911]], [88.10261942203684, [78.70787526560886, 98.08832078901695]], [72.6609592525189, [64.97008955782037, 80.73990959753962]]] |
+| SFT R1 minus R0 (EMA), M3 | with slightly lower M3 | `data/w28b/sft_stats_core.json` | `comparisons.R1e_s*__vs__R0e_s*.m3` | [[-0.022450134493410587, [-0.040717538472265, -0.003445816877298056]], [-0.011846420392394065, [-0.03320666825957596, 0.009655877783894548]], [-0.01677421115338802, [-0.03208668443933129, -0.00042696895077824336]]] |
+
 ## Table tab:v1 and text: ACE-Step v1 on test100 (`V1C_TEST_STATS`, `V1E_TEST_STATS`)
 
 | Where | Printed | File | Key | Value |
