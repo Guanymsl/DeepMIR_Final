@@ -1,0 +1,43 @@
+# wave 33d (phase3/docs/W33_MECHANISM_PREREG.md, section 9); branching audit of the untrained model, no training
+id: W33_G1B_BASE
+type: w33_g1b
+question: 'W33 G1b: how much of the reward difference between clips of one prompt is still open at noise level 0.8 / 0.6 / 0.4
+  (untrained Base, 48 D100 prompts x 2 clips x 3 levels x 2 stochastic + 1 deterministic completion; no
+  training)'
+gpu_contains: '5070'
+prompts: 48
+trunks: 2
+t_starts:
+- 0.8
+- 0.6
+- 0.4
+branches: 2
+ode_branches: 1
+grid_steps: 100
+s1_prompts: 2
+pool:
+  manifest: X06_bonpool/manifest.csv
+  model: base
+  per_prompt: 32
+stamp:
+  prereg:
+    file: phase3/docs/g1b/G1B_PREREG.md
+    sha256: PENDING
+  analysis:
+    file: phase3/docs/g1b/g1b_analyze.py
+    sha256: PENDING
+  sums:
+    file: phase3/docs/g1b/SHA256SUMS
+    sha256: PENDING
+expected:
+  clips: 960
+minutes_estimate: 40
+controller:
+  lane: 1
+  priority: 992
+  minutes: 120
+  mem_gb: 16
+  cpus: 8
+  after:
+  - X00_devset
+  ws2_shared_clap: true

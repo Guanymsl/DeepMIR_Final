@@ -270,3 +270,48 @@ evaluation. No other head, no other seed, no other checkpoint and no intermediat
   fine-tuning that all heads share.
 - A FAILed item is not rerun automatically. After a hardware or infrastructure failure it may be rerun **once** with the same settings
   (a training resumes from its last complete checkpoint). A result that looks unusual is not a reason for a rerun.
+
+## 9. G1b (wave 33d): branching audit of the untrained model
+
+Written 2026-12-24, before any G1b clip exists. Exploratory, inference only: no training, no trained checkpoint, **no test100**, no 5090
+and no ws4 job. The question, the predictions, the thresholds and the decision rules are in `phase3/docs/g1b/G1B_PREREG.md`. That file,
+its analysis script, the script's test and the column map are listed with their sha256 in `phase3/docs/g1b/SHA256SUMS`. This section only
+says what is generated and how. If the two texts differ, `G1B_PREREG.md` is right for the reading and this section for the generation.
+
+### 9.1 The item
+
+One item, `W33_G1B_BASE` (type `w33_g1b`, `ext/g1b.py`), lane 1 (ws2), priority 992, 960 clips, 48,000 network evaluations at batch 1.
+It is independent of G2 and E2b outputs. All clips use untrained ACE-Step 1.5 Base, guidance 1.0, on one card.
+
+| Kind | Clips | What |
+|---|---|---|
+| `trunk` | 96 | 48 prompts (`x_dev_000` ... `x_dev_047`) x 2 new seeds that are not in `X06_bonpool`; the evaluation sampler (50-step Euler ODE) |
+| `sde` | 576 | per trunk and start level t0 in {0.8, 0.6, 0.4}: 2 completions with independent step noise |
+| `ode` | 288 | per trunk and start level: 1 completion by the evaluation sampler from the same noised state |
+
+- **Noising.** One noise tensor per trunk and level: `x_t0 = (1 - t0) x_0 + t0 eps`. Its three completions share it.
+- **`sde`.** Grid `t_i = 1 - i/100`, start step 20 / 40 / 60, `h = 0.01`:
+  `x_{t-h} = x_t - h [2 v + x_t / (1 - t)] + sqrt(2 t h / (1 - t)) xi`. The last step is noise-free: `x_0 = x_h - h v`. float32.
+- **`ode`.** Steps 10 / 20 / 30 to 49 of the evaluation sampler, in its number format (bfloat16) and on its rounded time grid, with a new
+  cross-attention cache. Start step 20 is the state at which the `high06` arm of G2 (section 2) hands over from the adapter to Base.
+- The network sees t in bfloat16, as in every other clip of this project: 0.8 becomes 0.80078125, 0.6 becomes 0.6015625, 0.4 becomes
+  0.400390625. The largest rounding on the 100-step grid is 0.003125. It is recorded per clip.
+- All seeds are functions of prompt, trunk, level and branch, so a repeated item gives the same clips.
+
+### 9.2 Checks
+
+| Check | Limit | Where |
+|---|---|---|
+| S1 restart, real network, 2 prompts: the evaluation sampler, stopped at step 10 / 20 / 30 and continued by the `ode` path, equals the uninterrupted run; same for the 100-step float32 loop | largest latent difference <= 1e-4; time grids identical | in the item, before the first clip; a failure stops the item |
+| S2 single `sde` step against the independent score form in float64 | relative error <= 1e-6 | `tests/test_w33_g1b.py` (4.65e-8 on 2026-12-24) |
+| S3 `sde` on a Gaussian with known velocity, t0 = 0.8, 100 steps | coefficient 0.932 +- 0.01 and variance 1.005 +- 0.02 of the exact values | `tests/test_w33_g1b.py` (0.93185 and 1.00493) |
+| Stamp | the files named above have the sha256 values written in the item file | in the item, before a model is loaded |
+
+S3 also shows a known limit: with 100 steps from t0 = 0.8 the completions keep 93 % of the exact dependence on the start state.
+
+### 9.3 Output
+
+`g1b_per_clip.csv` (960 rows; `kind`, `t_start`, `trunk`, `branch`, `m3`, spectral columns, seeds, sha256), the final latents, the noised
+states and the Base velocity at each noised state. The item computes no variance ratio and no verdict. If a clip is missing or a
+score is not finite, the item fails and writes no such file. Within-prompt variances of the evaluation sampler come from the existing
+Base rows of `X06_bonpool` (32 clips per prompt). They were made on another card; the stamped rules contain the comparison with the trunks.
