@@ -1,0 +1,30 @@
+{
+  "pool": {
+    "prompt_id": "prompt_id",
+    "k": "k",
+    "model": "model",
+    "m3": "m3",
+    "centroid_hz": "centroid_hz"
+  },
+  "g1b": {
+    "columns": {
+      "prompt_id": "prompt_id",
+      "kind": "kind",
+      "trunk": "trunk",
+      "t_start": "t_start",
+      "branch": "branch",
+      "m3": "m3",
+      "centroid_hz": "centroid_hz",
+      "silent": "silent"
+    },
+    "kind_values": {
+      "trunk": "trunk",
+      "sde": "sde",
+      "ode": "ode"
+    },
+    "trunk_t_start_values": ["trunk"],
+    "trunk_branch_values": [""],
+    "silent_values": ["1", "1.0", "true", "yes"],
+    "not_silent_values": ["0", "0.0", "false", "no"]
+  }
+}

@@ -25,13 +25,13 @@ pool:
 stamp:
   prereg:
     file: phase3/docs/g1b/G1B_PREREG.md
-    sha256: PENDING
+    sha256: d0a90ca1344d8124e8ccce9c1103f0222282633734f6ae6110c7ebc826eb339e
   analysis:
     file: phase3/docs/g1b/g1b_analyze.py
-    sha256: PENDING
+    sha256: c2feaf640e6a222c72e7c88693c48c2b6f52fd1d0bd81e2c54eb19ab6b6db138
   sums:
     file: phase3/docs/g1b/SHA256SUMS
-    sha256: PENDING
+    sha256: ee892ef1fbe254588448eb1f980ff78dcb60274b84cc22fa8b81b60bf2c2e60c
 expected:
   clips: 960
 minutes_estimate: 30
