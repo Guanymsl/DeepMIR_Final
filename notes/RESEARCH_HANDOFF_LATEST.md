@@ -699,3 +699,13 @@ Share of the full effect that is kept (95 % interval over prompts). FAD column: 
 - `add-code-and-release`: the listening-test scripts and their setup note, the seed-offset option of `scripts/gen_eval.py`, the 12/22 presentation folder, the 12/21 data tables, and the 12/17 inventory.
 - **Left out on purpose:** the answer keys, seed offsets, loudness tables and admin access of the listening study (publishing them would unblind it); the report source with names; private mapping tables; original paths and time-stamp helpers; course material; audio and archives; empty or temporary files.
 - **Not yet:** the theory text (`theory.tex`, `theory.pdf`, the paper section). It is still being reviewed and will be added when it is final.
+
+## 40. 2026-12-24 18:05Z (2026-12-25 02:05 Taiwan): G1b generation finished (PASS); the analysis has started
+
+- **`e4x_W33_G1B_BASE` is PASS** (17:27:22Z to 17:52:20Z, 25 minutes, ws2, Slurm 2706). Checked on the cluster after the end: `mock_rm` and `limited` false, `failed` empty, 960 clips and 960 scores as expected, 960 audio files, no silent clip, no non-finite value, 38,400 network calls as planned, S1 largest difference 0.0.
+- **Rows:** 192 trunks, 576 deterministic completions (192 at each of t = 0.8, 0.6, 0.4), 192 stochastic completions at t = 0.6.
+- **Memory:** process RAM at most 8.5 GiB, card at most 60.7 % (9.9 GB), at least 52.7 GiB of host RAM free, no watchdog event.
+- **File for the analysis:** `W33_G1B_BASE/g1b_per_clip.csv`, sha256 `e2d9291c5f43ef9a3e3550d0a0fc66e1b27311cfd7d6352ac13eaf94fd878422`. This session checked its structure only and read no outcome.
+- **Analysis:** started once by the session that owns the rules, as the CPU job `hackth-g1b` with the time-stamped script. No label is known at the time of writing.
+- **Two notes were time-stamped after the rules and before the analysis** (reported by that session): `math/G1B_POSTSTAMP_NOTES.md` (17:49:05Z, sha256 `23ee05f9…`, before the item ended) and `math/G1B_POSTSTAMP_NOTES_2.md` (17:56:07Z, sha256 `f4c076b7…`, after the item ended). They change no rule, constant or label. They record that a late review found missing premises in the registered expectation R3, so the result must be quoted with weaker readings: a rejected R3 does not say which premise fails, and "the adapter moves its samples earlier" is only one of several explanations of a share above the selection value.
+- **Report items, 17:58Z:** `V1_STATS_P3`, `MATRIX_v1p3`, `SFT_R2_s42`, `SFT_R2_s43`, `SFT_TEST_R2_s42` and `SFT_TEST_R2_s43` are PASS. `SFT_R2_s44` is running on the 5090; its test evaluation, `SFT_STATS_R2` and `MATRIX_full` follow without Claude.
