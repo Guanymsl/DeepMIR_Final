@@ -55,6 +55,7 @@ EXPECTED_ON = {"none": (0, None, None),
                "high06": (20, 1.00, 0.62)}     # k < 20
 S7_SCALES = ("scale025", "scale050", "scale075")
 S7_DIFFERENT = 1e-2                             # spec 2.3: relative rms from which two clips count as different
+S6_SAME, S6_DIFFERENT = 1e-4, 5e-3              # Amendment 1: relative rms of one decoder output, right / wrong adapter state
 
 
 # ------------------------------------------------------------------------------------------------------ conditions
@@ -499,9 +500,20 @@ def run_s4(cfg: dict, exp: dict, out: Path, s4: dict) -> dict:
 
 
 # ------------------------------------------------------------------------------------------------------ S0-S7
+def call_context(device: str) -> dict:
+    """What the running thread adds to a decoder call: autocast (its state is per thread) and inference mode."""
+    import threading
+
+    import torch
+    return {"device": device, "autocast": bool(torch.is_autocast_enabled(device)),
+            "autocast_dtype": str(torch.get_autocast_dtype(device)).replace("torch.", ""),
+            "inference_mode": bool(torch.is_inference_mode_enabled()), "thread": threading.current_thread().name}
+
+
 class Capture:
-    """Forward hook on the decoder: at the grid steps `at`, the input latent, timestep and output of the sampler's call,
-    plus (every call) whether the decoder returned the cache object it was given."""
+    """Forward hook on the decoder: at the grid steps `at`, the output of the sampler's call and what is needed to repeat
+    it (every argument except the cache, and the context of the calling thread), plus (every call) whether the decoder
+    returned the cache object it was given."""
 
     def __init__(self, decoder, at, steps=STEPS):
         self.dec, self.at, self.steps, self.got, self.same_cache, self.h = decoder, set(at), steps, {}, [], None
@@ -512,7 +524,13 @@ class Capture:
         if c is not None:
             self.same_cache.append(isinstance(output, (tuple, list)) and len(output) > 1 and output[1] is c)
         if k in self.at:
-            self.got[k] = {"x": kwargs["hidden_states"].detach().float().clone(), "v": output[0].detach().float().clone()}
+            import torch
+            if args or c is None:
+                raise RuntimeError("Capture: a decoder call with positional arguments or without a cache")
+            ctx = call_context(kwargs["hidden_states"].device.type)
+            with torch.inference_mode(False), torch.no_grad():       # ordinary tensors, also from inside inference mode
+                kw = {n: v.detach().clone() if torch.is_tensor(v) else v for n, v in kwargs.items() if n != "past_key_values"}
+                self.got[k] = {"x": kw["hidden_states"].float(), "v": output[0].detach().float().clone(), "kwargs": kw, "context": ctx}
 
     def __enter__(self):
         self.h = self.dec.register_forward_hook(self._hook, with_kwargs=True)
@@ -556,26 +574,60 @@ def rel_rms(a, b) -> float:
     return float(((a - b) ** 2).mean().sqrt() / (b ** 2).mean().sqrt().clamp_min(1e-12))
 
 
-def velocity_gap(policy, cap: Capture, state: dict, on_steps, cond) -> dict:
-    """Per captured step: relative RMS between the sampler's decoder output and policy.velocity() (no cache, no hook) at
-    the same x_t with the adapter state the step must have had; `other` = the same with the adapter state inverted."""
+def repeat_call(decoder, call: dict, *, autocast=None):
+    """One captured decoder call again, alone: the same arguments and calling context, a new empty cache, no hook, whatever
+    adapter state is active now. autocast=True / False: not the captured autocast state but bf16 autocast on / off."""
     import torch
-    out = {}
+    c = call["context"]
+    on = c["autocast"] if autocast is None else bool(autocast)
+    dtype = torch.bfloat16 if autocast else getattr(torch, c["autocast_dtype"])
+    with torch.inference_mode(c["inference_mode"]), torch.no_grad(), torch.autocast(c["device"], dtype=dtype, enabled=on):
+        v = decoder(**call["kwargs"], past_key_values=LG._stock_cache())[0]
+    with torch.inference_mode(False), torch.no_grad():
+        return v.detach().float().clone()
+
+
+def step_gaps(policy, cap: Capture, state: dict, on_steps, cond) -> dict:
+    """Per captured step, relative rms of the sampler's decoder output against
+      gap / gap_wrong_state                    the same call repeated with the adapters in the state the step must have had /
+                                               in the other state (decides S6);
+      velocity_gap / velocity_gap_wrong_state  policy.velocity(), the function of the training loss (recorded);
+    and bf16_repeat_vs_velocity: the repeated call under bf16 autocast against policy.velocity(), adapters [on, off].
+    Near 0 = autocast is the whole difference between the sampler and velocity()."""
+    import torch
+    out, dec = {}, policy.model.decoder
+
+    def both(g, t):
+        return (repeat_call(dec, g), repeat_call(dec, g, autocast=True), policy.velocity(g["x"], t, cond).detach().float())
+
     with torch.no_grad(), policy.use_state(state):
         for k, g in sorted(cap.got.items()):
-            t = torch.tensor([float(policy.ts[k])])
-            v_on = policy.velocity(g["x"], t, cond).detach().float()
+            t, on = torch.tensor([float(policy.ts[k])]), k in on_steps
+            v_on = both(g, t)
             with policy.adapters_disabled():
-                v_off = policy.velocity(g["x"], t, cond).detach().float()
-            v = g["v"].to(v_on.device)
-            right, wrong = (v_on, v_off) if k in on_steps else (v_off, v_on)
-            out[k] = {"on": k in on_steps, "gap": rel_rms(v, right), "gap_wrong_state": rel_rms(v, wrong)}
+                v_off = both(g, t)
+            v, right, wrong = g["v"].to(v_on[0].device), *((v_on, v_off) if on else (v_off, v_on))
+            out[k] = {"on": on, "gap": rel_rms(v, right[0]), "gap_wrong_state": rel_rms(v, wrong[0]),
+                      "velocity_gap": rel_rms(v, right[2]), "velocity_gap_wrong_state": rel_rms(v, wrong[2]),
+                      "bf16_repeat_vs_velocity": [rel_rms(x[1], x[2]) for x in (v_on, v_off)], "context": g["context"]}
     return out
 
 
+def s6_verdicts(s6: dict) -> dict:
+    """The S6 decision of Amendment 1 from the recorded numbers: {check name: bool}. A NaN or a missing step fails."""
+    g, same, diff = s6["relative_rms"], s6["same_limit"], s6["different_limit"]
+    full = lambda n: [int(k) for k in sorted(g[n])] == sorted(s6["steps"])                                  # noqa: E731
+    ok = {"S6_unhooked_call_repeats": all(full(n) and all(x["gap"] <= same for x in g[n].values())
+                                          for n in ("full_unhooked", "base_unhooked"))}
+    for n in ("low06", "high06"):
+        ok[f"S6_{n}"] = full(n) and all(x["gap"] <= same for x in g[n].values())
+        ok[f"S6_{n}_has_power"] = full(n) and all(x["gap_wrong_state"] >= diff for x in g[n].values())
+    return ok
+
+
 def run_checks(cfg: dict, exp: dict, out: Path, log, policy=None) -> dict:
-    """S0-S7 (spec 2.3). exp: checkpoint, checkpoint_sha256, prompts (10), s6_steps [20, 30], s6_tol (relative RMS), s7_scales
-    (default S7_SCALES), gpu_contains, expected.clips = (12 + number of scales) x prompts + 2."""
+    """S0-S7 (spec 2.3). exp: checkpoint, checkpoint_sha256, prompts (10), s6_steps [20, 30], s6_same, s6_different
+    (relative rms, Amendment 1), s7_scales (default S7_SCALES), gpu_contains, expected.clips = (12 + number of scales) x prompts + 2."""
     import torch
     from ext import devset as DV
     from ext import gen as G
@@ -697,16 +749,15 @@ def run_checks(cfg: dict, exp: dict, out: Path, log, policy=None) -> dict:
     bad = [{**r, "differs": p} for r in recs for p in [gate_problems(r["gate"], r, {"always": STEPS, "flip": 1}[r["refresh"]])] if p]
     R["S3"] = {"clips": len(recs), "bad": bad[:3], "t_dev_max": max(r["t_dev_max"] for r in recs)}
     check(failed, "S3_steps_grid_and_refreshes", len(recs) == 4 * len(dev) and not bad)
-    gaps = {n: velocity_gap(policy, w[1], st, on, w[2]) for n, (w, st, on) in cap_of.items()}
-    ref_gap = max(v["gap"] for n in ("full_unhooked", "base_unhooked") for v in gaps[n].values())
-    if not math.isfinite(ref_gap):
-        raise RuntimeError(f"S6: the un-hooked reference gap is {ref_gap}")
-    tol = max(float(exp.get("s6_tol", 0.01)), 2.0 * ref_gap)
-    R["S6"] = {"relative_rms": gaps, "unhooked_reference": ref_gap, "tolerance": tol}
-    for g in ("low06", "high06"):
-        v = gaps[g]
-        check(failed, f"S6_{g}", sorted(v) == sorted(at) and all(x["gap"] <= tol for x in v.values()))
-        check(failed, f"S6_{g}_has_power", all(x["gap_wrong_state"] > max(tol, x["gap"]) for x in v.values()))
+    gaps = {n: step_gaps(policy, w[1], st, on, w[2]) for n, (w, st, on) in cap_of.items()}
+    R["S6"] = {"relative_rms": gaps, "steps": sorted(at), "same_limit": float(exp.get("s6_same", S6_SAME)),
+               "different_limit": float(exp.get("s6_different", S6_DIFFERENT))}
+    for name, ok in s6_verdicts(R["S6"]).items():
+        check(failed, name, ok)
+    worst = max((y for v in gaps.values() for x in v.values() for y in x["bf16_repeat_vs_velocity"]), key=lambda y: (math.isnan(y), y))
+    R["S6"]["e1_condition"] = {"bf16_repeat_vs_velocity": worst, "limit": R["S6"]["same_limit"], "ok": worst <= R["S6"]["same_limit"]}
+    if not R["S6"]["e1_condition"]["ok"]:                             # Amendment 1: not a condition of G2
+        notes.append(f"S6: velocity() differs from the repeated call under bf16 autocast by {worst:.3g}: E1 must not be deployed")
     check(failed, "adapter_state_restored", policy.lora_sha256() == sha0)
     n_clips = (12 + len(lams)) * len(dev) + 2
     want_n = (exp.get("expected") or {}).get("clips")

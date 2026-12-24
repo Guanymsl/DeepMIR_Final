@@ -1,12 +1,22 @@
 """A fake decoder with the two properties of the real one that the wave-33 gate has to handle: LoRA in q/k/v/o of self- and
 cross-attention, and a cross-attention K/V cache that is filled on the first call and reused afterwards (K/V contain the
-adapter output of the step that filled them). The sampler passes one cache object through all steps, like the stock one."""
+adapter output of the step that filled them). The sampler passes one cache object through all steps, like the stock one.
+Like the stock one it also runs in a thread of its own and in inference mode: autocast is a per-thread setting, so the
+autocast region of the caller does not reach the decoder and the LoRA product is computed in fp32 there, but in bf16 in
+velocity(). Only the LoRA product depends on it (the base weights of the real model are bf16 either way)."""
 from __future__ import annotations
+
+import threading
 
 import torch
 from torch import nn
 
 import test_ext_infer_fakes as X
+
+
+def fixed():
+    """Outside autocast: the parts whose precision does not depend on the caller."""
+    return torch.autocast("cpu", enabled=False)
 
 
 class LoRALinear(nn.Module):
@@ -22,7 +32,8 @@ class LoRALinear(nn.Module):
 
     def forward(self, x):
         x = x.float()
-        y = x @ self.base
+        with fixed():
+            y = x @ self.base
         return y + (x @ self.lora_A.t()) @ self.lora_B.t() if self.on else y
 
 
@@ -45,7 +56,9 @@ class Attn(nn.Module):
                 past_key_value.cross_attention_cache.update(k[:, None], v[:, None], self.layer_idx)
                 past_key_value.is_updated[self.layer_idx] = True
         q = self.q_proj(hidden_states)
-        return self.o_proj(torch.softmax(q @ k.transpose(-1, -2), -1) @ v)
+        with fixed():
+            h = torch.softmax(q @ k.transpose(-1, -2), -1) @ v
+        return self.o_proj(h)
 
 
 class Layer(nn.Module):
@@ -74,18 +87,39 @@ class KVDecoder(nn.Module):
 
 def _sample(self, caption, seeds, old=True):
     from transformers.cache_utils import DynamicCache, EncoderDecoderCache
-    with self.use_state(self.old_state if old else self.capture()), torch.no_grad():
+    res = {}
+
+    def work():
+        try:
+            with torch.inference_mode():
+                x = torch.randn(1, self.T, 64, generator=torch.Generator().manual_seed(int(seeds[0])))
+                cache = EncoderDecoderCache(DynamicCache(), DynamicCache())
+                for k in range(self.K):
+                    tt = torch.full((1,), self.ts[k], dtype=torch.bfloat16)
+                    v, cache = self.model.decoder(hidden_states=x, timestep=tt, timestep_r=tt, attention_mask=cond["attn"],
+                                                  encoder_hidden_states=cond["enc"], encoder_attention_mask=cond["enc_m"],
+                                                  context_latents=cond["ctx"], use_cache=True, past_key_values=cache)
+                    x = x + (self.ts[k + 1] - self.ts[k]) * v
+                with torch.inference_mode(False):
+                    res["x"] = x.float().cpu().clone()
+        except BaseException as e:  # noqa: BLE001 - raised again in the calling thread
+            res["error"] = e
+
+    with self.use_state(self.old_state if old else self.capture()), torch.no_grad(), torch.autocast("cpu", dtype=torch.bfloat16):
         cond = self._cond(caption)
-        x = torch.randn(1, self.T, 64, generator=torch.Generator().manual_seed(int(seeds[0])))
-        cache = EncoderDecoderCache(DynamicCache(), DynamicCache())
-        for k in range(self.K):
-            tt = torch.full((1,), self.ts[k], dtype=torch.bfloat16)
-            v, cache = self.model.decoder(hidden_states=x, timestep=tt, timestep_r=tt, attention_mask=cond["attn"],
-                                          encoder_hidden_states=cond["enc"], encoder_attention_mask=cond["enc_m"],
-                                          context_latents=cond["ctx"], use_cache=True, past_key_values=cache)
-            x = x + (self.ts[k + 1] - self.ts[k]) * v
-    self.last_clean, self.last_cond = x.float().cpu(), cond
-    return self.last_clean.clone(), {k: v.clone() for k, v in cond.items()}, [(self._audio(x.cpu()), 48000)]
+        t = threading.Thread(target=work, name="service-generate", daemon=True)
+        t.start()
+        t.join()
+        if "error" in res:
+            raise res["error"]
+        self.last_clean, self.last_cond = res["x"], cond
+        with fixed():
+            return self.last_clean.clone(), {k: v.clone() for k, v in cond.items()}, [(self._audio(res["x"].clone()), 48000)]
+
+
+def _velocity(self, x, t, cond):
+    with torch.autocast("cpu", dtype=torch.bfloat16):               # the real one: torch.autocast("cuda", dtype=torch.bfloat16)
+        return super(type(self), self).velocity(x, t.to(torch.bfloat16), cond)     # real decoder dtype: bf16, also for t
 
 
 def kv_policy(cfg: dict):
@@ -96,5 +130,5 @@ def kv_policy(cfg: dict):
     p.lora_params = [q for _, q in p.lora_named]
     p.init_lora(int(cfg["train"]["lora"]["init_seed"]))
     p.reference_state, p.old_state = p.capture(), p.capture()
-    p.__class__ = type("KVFakePolicy", (type(p),), {"sample": _sample})
+    p.__class__ = type("KVFakePolicy", (type(p),), {"sample": _sample, "velocity": _velocity})
     return p

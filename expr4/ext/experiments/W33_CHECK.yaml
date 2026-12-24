@@ -17,7 +17,8 @@ s7_scales:
 s6_steps:
 - 20
 - 30
-s6_tol: 0.01
+s6_same: 0.0001
+s6_different: 0.005
 expected:
   clips: 152
 minutes_estimate: 8

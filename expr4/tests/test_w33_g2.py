@@ -242,7 +242,8 @@ def test_checks_item_passes_on_the_fake_and_counts(world, tmp_path):
     r = W.run_checks(cfg, _check_exp(cfg, pol, paths, prompts=2, expected={"clips": 32}), out, QUIET, policy=pol)
     s = C.read_json(out / "s_checks.json")
     assert r["failed"] == [] and r["counts"] == r["expected"], (r["failed"], s["results"])
-    assert s["results"]["S0"]["max_abs_diff"] == 0 and s["results"]["S6"]["unhooked_reference"] < 0.01
+    s6 = s["results"]["S6"]
+    assert s["results"]["S0"]["max_abs_diff"] == 0 and (s6["same_limit"], s6["different_limit"]) == (1e-4, 5e-3) and s6["steps"] == [20, 30]
     assert r["counts"] == {"clips": 32} and len(s["results"]["S7"]["applied_state_sha256"]) == 3
     s7 = s["results"]["S7"]
     assert s7["lambda0_vs_base"] == [0, 0] == s7["lambda1_vs_full"] and s7["same_tolerance"] == 1e-3          # S0 is exactly 0 here
@@ -253,8 +254,16 @@ def test_checks_item_passes_on_the_fake_and_counts(world, tmp_path):
     warm, n = s["facts"]["cross_attention_warm_cache_calls"], sum(k.endswith("cross_attn") for k, _ in pol.model.decoder.named_modules())
     assert n > 0 and warm["seen"] == n * 49 == warm["if_reused_after_the_first_step"]
     assert warm["gated"] == {g: {"cross": n * 50, "cross_warm": 0} for g in ("low06", "high06")}
-    for g in ("low06", "high06"):
-        assert all(x["gap_wrong_state"] > s["results"]["S6"]["tolerance"] >= 0.01 for x in s["results"]["S6"]["relative_rms"][g].values())
+    for n, v in s6["relative_rms"].items():
+        for k, x in v.items():
+            assert n.endswith("_never") or x["gap"] == 0, (n, k)                                 # the very same call, repeated
+            assert n[:-9] in ("base", "full") or n.endswith("_never") or x["gap_wrong_state"] >= 5e-3, (n, k)
+            assert x["context"] == {"device": "cpu", "autocast": False, "autocast_dtype": "bfloat16", "inference_mode": True,
+                                    "thread": "service-generate"}
+    # the LoRA product is fp32 in the sampler's thread and bf16 in velocity(): seen with the adapters on only, and fully explained
+    assert all(1e-4 < x["velocity_gap"] < x["velocity_gap_wrong_state"] for x in s6["relative_rms"]["full_unhooked"].values())
+    assert all(x["velocity_gap"] == 0 for g in ("base_unhooked", "high06") for x in s6["relative_rms"][g].values())
+    assert s6["e1_condition"] == {"bf16_repeat_vs_velocity": 0, "limit": 1e-4, "ok": True} and r["notes"] == []
     assert all(v["stale_cache_vs_always_first_prompt"] >= 0 for v in s["results"]["S5"].values())
 
 
@@ -662,6 +671,72 @@ def test_checks_item_scale_list_from_the_yaml(world, tmp_path):
             W.run_checks(cfg, _check_exp(cfg, pol, world[2], s7_scales=bad), out, QUIET, policy=pol)
 
 
+def _gap(**kw):
+    return {"on": True, "gap": 0.0, "gap_wrong_state": 0.02, "bf16_repeat_vs_velocity": [0.0, 0.0], **kw}
+
+
+@pytest.mark.parametrize("cond, step, change, fails", [
+    ("low06", 20, {}, None),
+    ("low06", 20, {"gap": 1e-4}, None),                                                             # on the limits
+    ("low06", 30, {"gap_wrong_state": 5e-3}, None),
+    ("low06", 20, {"gap": 1.01e-4}, "S6_low06"),
+    ("high06", 30, {"gap": 1.01e-4}, "S6_high06"),
+    ("high06", 30, {"gap": float("nan")}, "S6_high06"),
+    ("low06", 30, {"gap_wrong_state": 4.99e-3}, "S6_low06_has_power"),
+    ("high06", 20, {"gap_wrong_state": float("nan")}, "S6_high06_has_power"),
+    ("full_unhooked", 20, {"gap": 1.01e-4}, "S6_unhooked_call_repeats"),
+    ("base_unhooked", 30, {"gap": 1.01e-4}, "S6_unhooked_call_repeats"),
+    ("base_unhooked", 30, {"gap_wrong_state": 0.0}, None),                                          # B = 0: no other state exists
+    ("low06_never", 20, {"gap": 0.5, "gap_wrong_state": 0.0}, None),                                # recorded only
+])
+def test_s6_limits(cond, step, change, fails):
+    names = ("full_unhooked", "base_unhooked", "low06", "high06", "low06_never", "high06_never")
+    s6 = {"relative_rms": {n: {k: _gap(**(change if (n, k) == (cond, step) else {})) for k in (20, 30)} for n in names},
+          "steps": [20, 30], "same_limit": W.S6_SAME, "different_limit": W.S6_DIFFERENT}
+    assert [n for n, ok in W.s6_verdicts(s6).items() if not ok] == ([fails] if fails else [])
+    if cond in ("low06", "high06", "full_unhooked", "base_unhooked"):                               # a step that was never captured
+        del s6["relative_rms"][cond][step]
+        assert not all(W.s6_verdicts(s6).values())
+
+
+def _captured(pol, st, name, **kw):
+    with W.Capture(pol.model.decoder, {20, 30}) as cap, W.condition(pol, name, **kw):
+        pol.generate("calm piano", 3, st)
+    return cap, {k: v.detach().clone() for k, v in pol.last_cond.items()}
+
+
+def test_s6_finds_a_gate_that_acts_on_the_wrong_steps_or_with_an_old_cache(world):
+    _, pol, _, st = world
+    on = LG.gate_steps("low06", 50)
+    good, cond = _captured(pol, st, "low06")
+    g = W.step_gaps(pol, good, st, on, cond)
+    assert all(v["gap"] == 0 and v["gap_wrong_state"] >= W.S6_DIFFERENT for v in g.values()), g
+    late, cond = _captured(pol, st, "low04")                                                        # on from k = 30, must be on from k = 20
+    g = W.step_gaps(pol, late, st, on, cond)
+    assert g[20]["gap"] >= W.S6_DIFFERENT and g[20]["gap_wrong_state"] == 0 and g[30]["gap"] == 0
+    swapped, cond = _captured(pol, st, "high06")
+    g = W.step_gaps(pol, swapped, st, on, cond)
+    assert all(v["gap"] >= W.S6_DIFFERENT and v["gap_wrong_state"] == 0 for v in g.values())
+    old, cond = _captured(pol, st, "low06", refresh="never")                                        # Base keys / values from step 0
+    g = W.step_gaps(pol, old, st, on, cond)
+    assert all(v["gap"] > W.S6_SAME for v in g.values())
+    assert all(not torch.is_inference(t) for c in old.got.values() for t in [c["x"], c["v"], *c["kwargs"].values()] if torch.is_tensor(t))
+    assert all(m.on for m in pol.lora_toggles())
+
+
+def test_s6_e1_condition_is_reported_and_does_not_block_g2(world, tmp_path, monkeypatch):
+    """velocity() that differs from the sampler for any reason besides autocast: G2 (which never calls it) may go on, E1 may not."""
+    cfg, pol, paths, _ = world
+    real = type(pol).velocity
+    monkeypatch.setattr(type(pol), "velocity", lambda self, x, t, cond: real(self, x, t, cond) * 1.001)
+    out = tmp_path / "chk"
+    out.mkdir()
+    r = W.run_checks(cfg, _check_exp(cfg, pol, paths), out, QUIET, policy=pol)
+    e = C.read_json(out / "s_checks.json")["results"]["S6"]["e1_condition"]
+    assert not e["ok"] and 5e-4 < e["bf16_repeat_vs_velocity"] < 2e-3 and not [x for x in r["failed"] if x.startswith("S6")]
+    assert any("E1 must not be deployed" in n for n in r["notes"])
+
+
 @pytest.mark.parametrize("what", ["S5", "S6", "cache"])
 def test_checks_item_can_fail(world, tmp_path, monkeypatch, what):
     cfg, pol, paths, _ = world
@@ -674,10 +749,8 @@ def test_checks_item_can_fail(world, tmp_path, monkeypatch, what):
             return real(policy, "low04" if (name, refresh) == ("low06", "flip") else name, refresh=refresh, **kw)
         monkeypatch.setattr(W, "condition", cond)
         want = "S5_low06_flip_equals_always"
-    elif what == "S6":                                                      # wrong adapter state closer than the tolerance: no power
-        real = W.rel_rms
-        monkeypatch.setattr(W, "velocity_gap", lambda *a, **k: {20: {"on": True, "gap": 0.004, "gap_wrong_state": 0.009},
-                                                                30: {"on": True, "gap": 0.004, "gap_wrong_state": 0.5}})
+    elif what == "S6":                                                      # the wrong adapter state is too close: no power
+        monkeypatch.setattr(W, "step_gaps", lambda *a, **k: {20: _gap(gap_wrong_state=0.0049), 30: _gap()})
         want = "S6_low06_has_power"
     else:                                                                   # the unhooked model does not reuse its cache
         real = W.attention_facts

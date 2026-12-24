@@ -128,10 +128,14 @@ def test_nothing_outside_wave_33b_uses_the_new_code_or_depends_on_it():
 
 def test_the_document_fixes_the_design():
     t = " ".join((HERE.parent / "phase3" / "docs" / "W33_MECHANISM_PREREG.md").read_text(encoding="utf-8").split())
-    t = t[t.index("## 7. E2b"):]
+    assert t.count("(wave 33b): the same recipe") == 1
+    t = t[t.index("## 8. E2b (wave 33b): the same recipe"):]
+    assert [f"### 8.{i} " in t for i in range(1, 7)] == [True] * 5 + [False] and "### 7." not in t
     for w in (M0["sha256"], "5d2dfc89a1db95367f1b327f1343f824a2304e063295b06a92da71b021534800", "**No test100 evaluation**",
               "no 5090 and no ws4 job", "amended after an independent review, before any E2b evaluation exists", "update 210",
-              "cannot be generalised to other reward models", "may be rerun **once**", "no pooled p value", "stay unread"):
+              "cannot be generalised to other reward models", "may be rerun **once**", "no pooled p value", "stay unread",
+              "The G2 result was known before E2b was deployed", "time-stamped on 2026-12-23T16:51:03Z", "E1 is not run",
+              "**No E2b rule was changed because of G2.**"):
         assert w in t, w
     for s in CONTROL:
         a, b = PRIORITY[s]
@@ -302,6 +306,66 @@ def test_the_server_is_closed_when_the_training_fails(tree, monkeypatch):
     assert r.closed == 1 and evd.calls == []
 
 
+# the next two need no GCCA project: they run wherever the suite runs
+def test_validation_never_stores_the_head_score_as_m3(tmp_path):
+    """RH.validate on a stub trainer: rounds > 0 have an empty m3 column, a round-0 row keeps its M3 score."""
+    import train as T
+    logged, d0 = [], tmp_path / "val" / "round_000"
+    C.write_csv(d0 / "val_m3.csv", [{"round": 0, "sample_id": "v0", "m3": 1.25}], T.VAL_FIELDS)
+    C.write_json(d0 / "COMPLETE.json", {"round": 0})
+    tr = types.SimpleNamespace(
+        dir=tmp_path, val_dir=lambda r: tmp_path / "val" / f"round_{r:03d}", method="diffusion_nft", head=dict(M0),
+        log=logged.append, policy=types.SimpleNamespace(lora_sha256=lambda s: "lora"),
+        _val_generate=lambda out, r, s: [{"round": r, "sample_id": f"v{i}", "m3": -3.0 - i} for i in range(2)])
+    RH.validate(tr, 50, {})
+    rows = C.read_csv(tr.val_dir(50) / "val_m3.csv")
+    assert [(x["m3"], float(x[RH.VAL_COLUMN])) for x in rows] == [("", -3.0), ("", -4.0)]
+    rec = C.read_json(tr.val_dir(50) / "COMPLETE.json")
+    assert rec == {"round": 50, "n": 2, "lora_sha256": "lora", "mean_reward_head_score": -3.5, "reward_head": "M0"}
+    both = C.read_csv(tmp_path / "val_m3.csv")
+    assert [(x["round"], x["m3"], x[RH.VAL_COLUMN]) for x in both] == \
+        [("0", "1.25", ""), ("50", "", "-3.0"), ("50", "", "-4.0")]
+    assert len(logged) == 1 and "not M3" in logged[0]
+
+
+@pytest.mark.parametrize("training_fails", [False, True])
+def test_run_closes_the_scoring_server_before_the_evd(tmp_path, monkeypatch, training_fails):
+    """The real train_variant.run with stubs around it: the server of the head is closed exactly once when the training
+    ends, also when it ends with an error, and it is already closed when the EVD (which starts an M3 server) begins."""
+    from ext import train_variant as TV
+    cfg = dict(copy.deepcopy(resolved("W33_E2B_M0_s42")), root=str(tmp_path))
+    out, seen, done = tmp_path / "ext" / "TH_close", [], []
+    p = {"cfg": cfg, "base": cfg, "method": "diffusion_nft", "expected": {"rounds": 200}, "notes": [], "mock_rm": False,
+         "limited": False, "run_dir": out / "run", "evd_dir": out / "evd", "train_fingerprint": "t" * 64,
+         "formal_train_fingerprint": "f" * 64}
+    r = _head_reward()
+
+    class Stop(Exception):
+        pass
+
+    def train(c, method, *, reward, trainer_cls, **kw):
+        assert reward is r and r.closed == 0 and trainer_cls is TV.ExtTrainer
+        done.append(method)
+        if training_fails:
+            raise RuntimeError("scoring server died")
+
+    def evd(*a, **k):
+        seen.append(r.closed)
+        raise Stop("the EVD was reached")
+    monkeypatch.setattr(TV, "plan", lambda *a, **k: p)
+    monkeypatch.setattr(TV, "_prepare_run_dir", lambda *a: None)
+    monkeypatch.setattr(TV, "verify_run", lambda *a: ({"rounds": 200}, []) if done else ({}, ["not trained"]))
+    monkeypatch.setattr(TV, "verify_evd", lambda *a: (False, ["no EVD"], {}))
+    monkeypatch.setattr(TV, "reset_policy", lambda *a: None)
+    monkeypatch.setattr(TV, "run_evd", evd)
+    monkeypatch.setattr(TV.T, "train", train)
+    monkeypatch.setattr(RH, "build", lambda c, device="cuda": r)
+    with pytest.raises(RuntimeError if training_fails else Stop):
+        TV.run(cfg, {"id": "TH_close", "type": "train_variant", "overrides": OV}, out, log=lambda *a: None, policy=object())
+    assert done == ["diffusion_nft"] and r.closed == 1 and seen == ([] if training_fails else [1])
+    assert C.read_json(out / "STATUS.json")["state"] == "FAIL"
+
+
 # ---------------------------------------------------------------------------------------------------- the scoring server
 CONFIG = "def resolve_device(d):\n    return 'cpu'\n"
 HEAD = '''import torch
@@ -470,6 +534,23 @@ def test_server_refuses_a_wrong_head(fake_rm, monkeypatch):
     C.write_json(fake_rm.pin, pin)
     with pytest.raises(NonRetryableError, match="official_protocol"):
         RH.build(fake_rm.cfg, device="cpu")
+
+
+@posix
+def test_the_checkout_commit_is_checked(fake_rm, monkeypatch):
+    """A pin whose commit has the same first 8 characters (same version string) but is another commit: only the commit
+    check can see it. The run stops without a retry and the server is stopped."""
+    from algorithms import NonRetryableError
+    rc, closed, close = fake_rm.cfg["train"]["reward"], [], RH.HeadReward.close
+
+    def spy(self):
+        close(self)
+        closed.append(self.adapter.proc.poll())
+    monkeypatch.setattr(RH.HeadReward, "close", spy)
+    rc["commit"] = fake_rm.commit[:8] + ("0" if fake_rm.commit[8] != "0" else "1") * 32
+    with pytest.raises(NonRetryableError, match=r"differs from its pin: \['repo_commit'\]"):
+        RH.build(fake_rm.cfg, device="cpu")
+    assert closed == [0]
 
 
 def test_shared_adapter_module_is_untouched(monkeypatch, own_modules):
