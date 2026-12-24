@@ -1,0 +1,163 @@
+{
+ "audiobox_parity": [
+  {
+   "axis": "ce",
+   "device_b": "NVIDIA GeForce RTX 4050 Laptop GPU (cudnn_tf32=False, matmul_tf32=False)",
+   "file": "ab_cuda_paritynotf32_s0jlocal.csv",
+   "max_abs_diff": 1.0967254638671875e-05,
+   "mean_abs_diff": 3.0700977032001203e-06,
+   "n_files": 65,
+   "pass_1e3": true
+  },
+  {
+   "axis": "pq",
+   "device_b": "NVIDIA GeForce RTX 4050 Laptop GPU (cudnn_tf32=False, matmul_tf32=False)",
+   "file": "ab_cuda_paritynotf32_s0jlocal.csv",
+   "max_abs_diff": 6.198883056640625e-06,
+   "mean_abs_diff": 1.415839562049279e-06,
+   "n_files": 65,
+   "pass_1e3": true
+  },
+  {
+   "axis": "cu",
+   "device_b": "NVIDIA GeForce RTX 4050 Laptop GPU (cudnn_tf32=False, matmul_tf32=False)",
+   "file": "ab_cuda_paritynotf32_s0jlocal.csv",
+   "max_abs_diff": 1.5735626220703125e-05,
+   "mean_abs_diff": 2.413529616135817e-06,
+   "n_files": 65,
+   "pass_1e3": true
+  },
+  {
+   "axis": "pc",
+   "device_b": "NVIDIA GeForce RTX 4050 Laptop GPU (cudnn_tf32=False, matmul_tf32=False)",
+   "file": "ab_cuda_paritynotf32_s0jlocal.csv",
+   "max_abs_diff": 1.049041748046875e-05,
+   "mean_abs_diff": 2.365845900315505e-06,
+   "n_files": 65,
+   "pass_1e3": true
+  },
+  {
+   "axis": "ce",
+   "device_b": "NVIDIA GeForce RTX 4050 Laptop GPU (cudnn_tf32=True, matmul_tf32=False)",
+   "file": "ab_cuda_paritytf32_s0jlocal.csv",
+   "max_abs_diff": 0.0012850761413574219,
+   "mean_abs_diff": 0.00030502906212439906,
+   "n_files": 65,
+   "pass_1e3": false
+  },
+  {
+   "axis": "pq",
+   "device_b": "NVIDIA GeForce RTX 4050 Laptop GPU (cudnn_tf32=True, matmul_tf32=False)",
+   "file": "ab_cuda_paritytf32_s0jlocal.csv",
+   "max_abs_diff": 0.0017542839050292969,
+   "mean_abs_diff": 0.00021864817692683294,
+   "n_files": 65,
+   "pass_1e3": false
+  },
+  {
+   "axis": "cu",
+   "device_b": "NVIDIA GeForce RTX 4050 Laptop GPU (cudnn_tf32=True, matmul_tf32=False)",
+   "file": "ab_cuda_paritytf32_s0jlocal.csv",
+   "max_abs_diff": 0.001953125,
+   "mean_abs_diff": 0.0002602870647723858,
+   "n_files": 65,
+   "pass_1e3": false
+  },
+  {
+   "axis": "pc",
+   "device_b": "NVIDIA GeForce RTX 4050 Laptop GPU (cudnn_tf32=True, matmul_tf32=False)",
+   "file": "ab_cuda_paritytf32_s0jlocal.csv",
+   "max_abs_diff": 0.0014472007751464844,
+   "mean_abs_diff": 0.00027890755580021787,
+   "n_files": 65,
+   "pass_1e3": false
+  }
+ ],
+ "bon": {
+  "audiobox_device": "cpu",
+  "frac_r2_equals_zm3": 0.5,
+  "m3_calibration_bon": {
+   "mean": -0.8281777978688478,
+   "std": 0.6811942613604007
+  },
+  "m3_device": "gpu (X06 EVD)",
+  "n_clips": 1600,
+  "n_prompts": 50,
+  "r0_vs_raw_m3_advantage_max_abs_diff": {
+   "float32_maxstd_1e-6": 7.152557373046875e-07,
+   "float64_maxstd_1e-6": 8.881784197001252e-16,
+   "float64_std_plus_1e-4": 0.00024101287774058733
+  },
+  "theoretical_max_abs_adv": 3.4641016151377544,
+  "within_prompt_spearman_zm3_zab_median": 0.5579178885630498
+ },
+ "calibration": {
+  "audiobox_device": "cpu",
+  "ddof": 0,
+  "eps": 1e-06,
+  "m3_device": "cpu",
+  "n": 100,
+  "note": "Stage-0 placeholder; the official calibration uses Base train-split audio (later GPU item)",
+  "set": "B0 Base D100 dev clean clips (k0, CFG 1, 50 steps, RTX 5090)",
+  "stats": {
+   "ab_raw": {
+    "mean": -1.2434497875801754e-16,
+    "std": 0.8931655341623882
+   },
+   "ce": {
+    "mean": 6.24871178150177,
+    "std": 1.0232082539025447
+   },
+   "m3": {
+    "mean": -0.8280538831278682,
+    "std": 0.6812195608503034
+   },
+   "pq": {
+    "mean": 7.52473548412323,
+    "std": 0.7810811575238499
+   }
+  },
+  "status": "PROVISIONAL"
+ },
+ "gate": {
+  "checks": {
+   "all_finite": true,
+   "ce_not_constant": true,
+   "ce_std_B0_clean": 1.0232082539025447,
+   "n_audiobox_scores": 7000,
+   "pq_drop_mp3_32k": {
+    "ci_high": -0.5879174231290817,
+    "ci_low": -0.8153556362390518,
+    "n_pairs": 100,
+    "paired_delta": -0.6969661474227905
+   },
+   "pq_drop_mp3_32k_pass": true,
+   "pq_drop_noise_snr10": {
+    "ci_high": -2.443770660936832,
+    "ci_low": -2.7264602584838866,
+    "n_pairs": 100,
+    "paired_delta": -2.588358554840088
+   },
+   "pq_drop_noise_snr10_pass": true,
+   "pq_not_constant": true,
+   "pq_std_B0_clean": 0.7810811575238499
+  },
+  "definition": "FAIL if any Audiobox score is nonfinite, if CE or PQ std across B0 clean clips < 1e-3, or if on B0 clean either severe corruption (Gaussian SNR 10 dB, MP3 32 kbps) does NOT lower PQ with the 95% paired-bootstrap CI upper bound < 0.",
+  "verdict": "PASS"
+ },
+ "m3_parity": {
+  "max_abs_diff": 0.004033207893371582,
+  "mean_abs_diff": 0.0005411101256807645,
+  "mean_signed_cpu_minus_gpu": 0.0001587649683157603,
+  "median_abs_diff": 0.00039406120777130127,
+  "n": 600,
+  "note": "CPU M3 (MERT float32) vs GPU EVD M3 (MERT CUDA fp16 autocast), same files, same adapter r2",
+  "pass": false,
+  "pearson": 0.9999997573501718,
+  "spearman": 0.999998166661574,
+  "tolerance": 0.001
+ },
+ "missing": 0,
+ "n_expected": 5400,
+ "n_scored": 5400
+}

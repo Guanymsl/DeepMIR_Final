@@ -3,6 +3,9 @@
 prompts and score every clip with scorers.Scorers. Optionally loads a LoRA adapter (DDPO ckpt).
 
 Seeds are a function of (prompt index in the split, k), so base and LoRA runs are paired.
+--seed-offset-file adds a secret constant to every seed (blind listening-test audio: with public adapters
+and a public seed rule anyone could regenerate the clips and unblind the test; the offset is published
+only after the listening data are in).
 Output: <out>/scores.jsonl, one row per clip; resumable (rows already present are skipped).
 <out>/emb/<pi>_k<k0>.npz: CLAP chunk embeddings (emb, owner = index into ks) for post-hoc rescoring.
 Audio is kept only for the first --keep-audio prompts (for listening tests).
@@ -29,6 +32,8 @@ def main() -> int:
     ap.add_argument("--split", default="test")
     ap.add_argument("--prompts", type=int, default=0, help="first N prompts of the split (0 = all)")
     ap.add_argument("--seeds", type=int, default=8)
+    ap.add_argument("--seed-start", type=int, default=0,
+                    help="first k (seeds k = start .. start+seeds-1); k >= 50 is kept for unreleased listening-test audio")
     ap.add_argument("--duration", type=float, default=10.0)
     ap.add_argument("--steps", type=int, default=50)
     ap.add_argument("--guidance", type=float, default=7.0)
@@ -39,8 +44,21 @@ def main() -> int:
     ap.add_argument("--keep-audio", type=int, default=0)
     ap.add_argument("--batch", type=int, default=0,
                     help="max clips per generate call (0 = all seeds of a prompt); halves automatically on failure")
+    ap.add_argument("--seed-offset-file", default="",
+                    help='private JSON {"seed_offset": int} added to every seed (listening-test audio only)')
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
+    assert 0 <= args.seed_start and args.seed_start + args.seeds <= 100, "seed_of(pi, k) is unique only for k < 100"
+    off = 0
+    if args.seed_offset_file:
+        off = json.load(open(args.seed_offset_file))["seed_offset"]
+        assert isinstance(off, int) and 10 ** 6 <= off <= 2 ** 31 - 10 ** 6, "seed_offset must be an int in [1e6, 2^31 - 1e6]"
+    old_args = os.path.join(args.out, "args.json")
+    if os.path.exists(old_args):  # resuming: never mix clips made with different seed offsets
+        assert json.load(open(old_args)).get("seed_offset", 0) == off, f"{args.out} was made with another seed offset"
+
+    def seed(pi: int, k: int) -> int:
+        return seed_of(pi, k) + off
 
     sys.path.insert(0, REPO)
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -83,7 +101,7 @@ def main() -> int:
         if not str(m).startswith("✅"):
             return 1
     sc = Scorers()
-    json.dump(vars(args) | {"heads": sc.heads}, open(os.path.join(args.out, "args.json"), "w"), indent=1)
+    json.dump(vars(args) | {"heads": sc.heads, "seed_offset": off}, open(os.path.join(args.out, "args.json"), "w"), indent=1)
 
     cap = [args.batch if args.batch > 0 else 10 ** 9]  # max clips per call; shrinks after a failure
 
@@ -94,10 +112,10 @@ def main() -> int:
         params = GenerationParams(
             task_type="text2music", caption=p["caption"], lyrics="[Instrumental]", instrumental=True,
             duration=args.duration, inference_steps=args.steps, guidance_scale=args.guidance,
-            shift=args.shift, seed=seed_of(pi, ks[0]), thinking=False, use_cot_metas=False,
+            shift=args.shift, seed=seed(pi, ks[0]), thinking=False, use_cot_metas=False,
             use_cot_caption=False, use_cot_language=False)
         config = GenerationConfig(batch_size=len(ks), use_random_seed=False,
-                                  seeds=[seed_of(pi, k) for k in ks], audio_format="wav")
+                                  seeds=[seed(pi, k) for k in ks], audio_format="wav")
         n_audio = 0
         try:
             res = generate_music(dit, None, params, config, save_dir=None)
@@ -122,7 +140,7 @@ def main() -> int:
 
     t0, n_new, n_fail, streak = time.time(), 0, 0, 0
     for pi, p in enumerate(prompts):
-        ks_all = [k for k in range(args.seeds) if (pi, k) not in done]
+        ks_all = [k for k in range(args.seed_start, args.seed_start + args.seeds) if (pi, k) not in done]
         if not ks_all:
             continue
         parts, i = [], 0
@@ -145,7 +163,7 @@ def main() -> int:
             with open(rows_path, "a") as f:
                 for j, k in enumerate(ks):
                     row = {"tag": args.tag, "split": args.split, "pi": pi, "ytid": p["ytid"], "k": k,
-                           "seed": seed_of(pi, k), "bs": len(ks)} | {key: round(float(s[key][j]), 5) for key in KEYS}
+                           "seed": seed(pi, k), "bs": len(ks)} | {key: round(float(s[key][j]), 5) for key in KEYS}
                     f.write(json.dumps(row) + "\n")
             if pi < args.keep_audio:
                 adir = os.path.join(args.out, "audio")

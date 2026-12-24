@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>音樂聽測</title>
+<!-- Template for scripts/listen_build.py; the build writes trials.js and config.js next to it. A static page:
+     works from any static host or from file://. Answers go to window.LISTEN_SUBMIT_URL (config.js) if set. -->
+<style>
+  :root { --fg:#1d1d1f; --mute:#6e6e73; --line:#d2d2d7; --acc:#0a5bd6; --bg:#fbfbfd; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.6 system-ui,-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif; color:var(--fg); background:var(--bg); }
+  main { max-width:760px; margin:0 auto; padding:32px 20px 64px; }
+  h1 { font-size:24px; margin:0 0 12px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:20px; margin:16px 0; }
+  .mute { color:var(--mute); font-size:14px; }
+  .prompt { font-size:15px; background:#f5f5f7; border-radius:8px; padding:12px 14px; }
+  .players { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:16px 0; }
+  .player { border:1px solid var(--line); border-radius:10px; padding:12px; }
+  .player b { font-size:20px; }
+  audio { width:100%; margin-top:6px; }
+  .choices { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:12px 0; }
+  button { font:inherit; padding:10px 14px; border-radius:8px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  button.sel { border-color:var(--acc); background:#e8f0fe; font-weight:600; }
+  button.primary { background:var(--acc); color:#fff; border-color:var(--acc); }
+  label { display:block; margin:10px 0 4px; }
+  input[type=text], select, textarea { font:inherit; width:100%; padding:8px; border:1px solid var(--line); border-radius:6px; }
+  textarea { min-height:56px; }
+  .bar { height:6px; background:#e5e5ea; border-radius:3px; overflow:hidden; }
+  .bar > i { display:block; height:100%; background:var(--acc); }
+  .hidden { display:none; }
+  .err { color:#c00; }
+  .ok { color:#0a7a2f; font-weight:600; }
+  @media (max-width:560px) { .players, .choices { grid-template-columns:1fr; } }
+</style>
+<script src="config.js"></script>
+<script src="trials.js"></script>
+</head>
+<body>
+<main>
+  <section id="s-intro">
+    <h1>音樂聽測</h1>
+    <div class="card">
+      <p>這個聽測比較兩段由 AI 生成的音樂。每一題會給你一段英文的音樂描述，以及根據同一段描述生成的兩段 30 秒音樂(A、B)。請兩段都聽，然後選出<b>整體來說你比較喜歡</b>的那一段。</p>
+      <p>判斷時可以考慮：好不好聽、音質(雜音、失真、怪聲)、跟描述合不合。真的分不出來就選「差不多」。沒有標準答案，照你的感覺選就好。</p>
+      <p class="mute">一共 <span id="n-trials"></span> 題，預計約 <span id="n-min"></span> 分鐘，中途可以休息。建議戴耳機、在安靜的地方做。進度會存在這個瀏覽器裡，中途關掉的話，用同一台裝置、同一個瀏覽器再打開這個網址就會接著做。</p>
+      <p class="mute">我們不收集姓名或聯絡方式。答案只用代號記錄，只用於研究報告，你可以隨時停止。<span id="intro-submit"></span></p>
+    </div>
+    <div class="card hidden" id="storage-warn"><p class="err">這個瀏覽器封鎖了網站資料(或在無痕模式下已滿)。還是可以作答，但中途關掉或重新整理頁面，進度就會不見，請一次做完。</p></div>
+    <div class="card hidden" id="resume-card">
+      <p id="resume-msg"></p>
+      <p><button class="primary" id="resume-go">接著做這一份</button></p>
+      <p class="mute">如果這不是你的，請不要按，直接在下面重新開始(代號留空會產生新的代號)。</p>
+    </div>
+    <div class="card">
+      <label for="code">聽者代號(選填：主辦人有給你代號就填，例如 P01;沒有就留空，會自動產生)</label>
+      <input id="code" type="text" autocomplete="off" maxlength="20">
+      <label for="device">播放裝置</label>
+      <select id="device"><option value="">請選擇</option><option value="headphones">耳機</option><option value="speakers">外接喇叭</option><option value="laptop">筆電/手機內建喇叭</option></select>
+      <label for="bg">音樂背景</label>
+      <select id="bg"><option value="">請選擇</option><option value="none">沒有特別學過</option><option value="amateur">學過樂器或業餘玩音樂</option><option value="pro">音樂相關主修或專業</option></select>
+      <label><input id="consent" type="checkbox"> 我了解上面的說明，同意參加。</label>
+      <p id="intro-err" class="err"></p>
+      <button class="primary" id="start">開始</button>
+    </div>
+  </section>
+
+  <section id="s-calib" class="hidden">
+    <h1>先調音量</h1>
+    <div class="card">
+      <p>請播放下面這段音樂，把音量調到聽起來舒服、聽得清楚的程度。<b>之後的題目請不要再調整音量。</b></p>
+      <audio id="calib" controls preload="auto"></audio>
+      <p><button class="primary" id="calib-done">音量調好了，開始作答</button></p>
+    </div>
+  </section>
+
+  <section id="s-trial" class="hidden">
+    <div class="bar"><i id="prog"></i></div>
+    <p class="mute" id="counter"></p>
+    <div class="card">
+      <div class="mute">音樂描述</div>
+      <div class="prompt" id="prompt"></div>
+      <div class="players">
+        <div class="player"><b>A</b> <span class="mute" id="la"></span><audio id="aa" controls preload="auto"></audio></div>
+        <div class="player"><b>B</b> <span class="mute" id="lb"></span><audio id="ab" controls preload="auto"></audio></div>
+      </div>
+      <p class="mute" id="gate"></p>
+      <div class="choices">
+        <button data-c="a">A 比較好</button>
+        <button data-c="tie">差不多</button>
+        <button data-c="b">B 比較好</button>
+      </div>
+      <label for="comment" class="mute">想補充的話(選填)</label>
+      <textarea id="comment" maxlength="500"></textarea>
+      <p><button class="primary" id="next" disabled>下一題</button></p>
+    </div>
+  </section>
+
+  <section id="s-break" class="hidden">
+    <h1>做完一半了</h1>
+    <div class="card"><p>可以休息一下。準備好再繼續，音量請維持不變。</p><button class="primary" id="resume">繼續</button></div>
+  </section>
+
+  <section id="s-end" class="hidden">
+    <h1>完成，謝謝你!</h1>
+    <div class="card">
+      <p id="sub-status"></p>
+      <p><button class="primary hidden" id="resend">重新送出</button></p>
+      <p id="dl-intro">請按下面的按鈕下載答案檔，再把這個檔案傳給主辦人。</p>
+      <p><button id="dl">下載答案檔</button></p>
+      <p class="mute" id="dl-name"></p>
+    </div>
+  </section>
+</main>
+<script>
+"use strict";
+const CFG = window.LISTEN;
+const EXT = CFG.ext || "flac";
+const SUBMIT = String(window.LISTEN_SUBMIT_URL || "").trim();
+const $ = (id) => document.getElementById(id);
+const show = (id) => { for (const s of document.querySelectorAll("main > section")) s.classList.toggle("hidden", s.id !== id); window.scrollTo(0, 0); };
+const CODE_RE = /^[A-Za-z0-9_-]{1,20}$/;
+
+// Deterministic per-listener randomisation: seed = hash(version + code).
+function cyrb53(str, seed = 0) {
+  let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+  for (let i = 0; i < str.length; i++) { const ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+}
+function mulberry32(a) { return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function shuffle(arr, rnd) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function randHex(nBytes) { const b = new Uint8Array(nBytes); crypto.getRandomValues(b); return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join(""); }
+
+// Order: originals of repeated trials in the first half, repeats in the second half, >= 5 trials apart,
+// repeats shown with sides swapped. Main trials: exactly half shown flipped relative to the (random) default
+// order of trials.js, so where LCv2 sits is random per trial (balanced in expectation, not per listener).
+function makePlan(code) {
+  const rnd = mulberry32(cyrb53(CFG.version + "|" + code) % 4294967296);
+  const main = CFG.trials.filter((t) => !t.repeat_of), reps = CFG.trials.filter((t) => t.repeat_of);
+  const origIds = new Set(reps.map((t) => t.repeat_of));
+  let order = null;
+  for (let tries = 0; tries < 200 && !order; tries++) {
+    const h = Math.floor(main.length / 2);
+    const others = shuffle(main.filter((t) => !origIds.has(t.id)), rnd);
+    const first = shuffle(main.filter((t) => origIds.has(t.id)).concat(others.slice(0, h - origIds.size)), rnd);
+    const second = shuffle(others.slice(h - origIds.size).concat(reps), rnd);
+    const cand = first.concat(second).map((t) => t.id);
+    const ok = reps.every((r) => cand.indexOf(r.id) - cand.indexOf(r.repeat_of) >= 5);
+    if (ok || tries === 199) order = cand;
+  }
+  const flipsMain = shuffle(main.map((_, i) => i < Math.floor(main.length / 2)), rnd);
+  const flips = {};
+  main.forEach((t, i) => { flips[t.id] = flipsMain[i]; });
+  reps.forEach((t) => { flips[t.id] = !flips[t.repeat_of]; });
+  return { order, flips };
+}
+
+const byId = Object.fromEntries(CFG.trials.map((t) => [t.id, t]));
+let S = null;  // state, persisted in localStorage (per build version and block: blocks share one site)
+const storeKey = (code) => `listen_${CFG.version}_b${CFG.block}_${code}`;
+const lastKey = `listen_${CFG.version}_b${CFG.block}_last`;
+// localStorage can be blocked (site data off) or full: then the page still works, keeping state in memory only.
+const mem = {};
+let storeOk = true;
+const lsGet = (k) => { if (k in mem) return mem[k]; try { return localStorage.getItem(k); } catch (e) { storeOk = false; return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); delete mem[k]; } catch (e) { storeOk = false; mem[k] = v; $("storage-warn").classList.remove("hidden"); } };
+const save = () => lsSet(storeKey(S.code), JSON.stringify(S));
+const loadState = (code) => { try { const s = JSON.parse(lsGet(storeKey(code)) || "null"); return s && s.code === code ? s : null; } catch (e) { return null; } };
+
+$("n-trials").textContent = CFG.trials.length;
+$("n-min").textContent = Math.round(CFG.trials.length * 1.75 + 3);
+if (SUBMIT) $("intro-submit").textContent = "做完後答案會自動送給研究團隊。";
+{ // ?code=P01 in the link fills the code. The last session of this browser is offered, never filled in
+  // silently: on a shared device the next listener must not continue someone else's answers by accident.
+  const q = new URLSearchParams(location.search).get("code");
+  if (q && CODE_RE.test(q)) $("code").value = q;
+  const last = lsGet(lastKey), st = last && CODE_RE.test(last) ? loadState(last) : null;
+  if (!storeOk) $("storage-warn").classList.remove("hidden");
+  if (st && !(st.finished && (st.submitted || !SUBMIT))) {
+    $("resume-msg").textContent = st.finished
+      ? `這個瀏覽器裡有一份做完但還沒送出的答案(代號 ${st.code})。`
+      : `這個瀏覽器裡有一份還沒做完的聽測(代號 ${st.code},已做 ${st.responses.length} / ${st.order.length} 題)。`;
+    $("resume-go").textContent = st.finished ? "前往送出這一份" : "接著做這一份";
+    $("resume-go").onclick = () => { S = st; enter(); };
+    $("resume-card").classList.remove("hidden");
+  }
+}
+
+function enter() {
+  if (S.finished) return showEnd();
+  if (!S.calib_done) { $("calib").src = `audio/${CFG.calibration}.${EXT}`; show("s-calib"); }
+  else startTrial();
+}
+$("start").onclick = () => {
+  let code = $("code").value.trim();
+  if (code && !CODE_RE.test(code)) { $("intro-err").textContent = "代號只能用英文字母、數字、- 或 _(最多 20 個字)。"; return; }
+  if (!$("device").value || !$("bg").value) { $("intro-err").textContent = "請選擇播放裝置和音樂背景。"; return; }
+  if (!$("consent").checked) { $("intro-err").textContent = "請勾選同意。"; return; }
+  if (!code) code = "X" + randHex(4).toUpperCase();  // a new code: never continues an old session
+  lsSet(lastKey, code);
+  S = loadState(code);  // a code typed in on purpose continues its own session
+  if (!S) {
+    const p = makePlan(code);
+    S = { code, device: $("device").value, background: $("bg").value, stage: CFG.stage, block: CFG.block, version: CFG.version,
+          min_listen_s: CFG.min_listen_s, order: p.order, flips: p.flips, idx: 0, responses: [], calib_done: false,
+          started: new Date().toISOString(), finished: null, submission_id: randHex(8), submitted: null };
+    save();
+  }
+  enter();
+};
+$("calib-done").onclick = () => { $("calib").pause(); S.calib_done = true; save(); startTrial(); };
+$("resume").onclick = () => { S.break_seen = true; save(); startTrial(); };
+
+// Listening time = seconds of the clip the browser actually played (union of el.played ranges):
+// seeking does not count, replaying the same part does not count twice, playback speed is held at 1.
+let T = null;  // current trial runtime
+const players = { a: $("aa"), b: $("ab") };
+function playedSeconds(el) { let s = 0; const r = el.played; for (let i = 0; i < r.length; i++) s += r.end(i) - r.start(i); return s; }
+for (const side of ["a", "b"]) {
+  const el = players[side], other = players[side === "a" ? "b" : "a"];
+  el.addEventListener("play", () => { other.pause(); if (T) T.plays[side]++; });
+  el.addEventListener("ratechange", () => { if (el.playbackRate !== 1) el.playbackRate = 1; });
+  for (const ev of ["timeupdate", "pause", "ended"]) {
+    el.addEventListener(ev, () => { if (T) { T.heard[side] = Math.max(T.heard[side], playedSeconds(el)); gate(); } });
+  }
+  el.addEventListener("error", () => { $("gate").innerHTML = '<span class="err">音檔無法播放，請換 Chrome、Edge、Firefox 或 Safari 再試，或通知主辦人。</span>'; });
+}
+function gate() {
+  // need = min_listen_s, or the whole clip (less 0.5 s) for a clip shorter than that
+  const need = (s) => { const d = players[s].duration; return Number.isFinite(d) && d > 0 ? Math.min(S.min_listen_s, d - 0.5) : S.min_listen_s; };
+  const ok = (s) => T.heard[s] >= need(s);
+  const open = ok("a") && ok("b");
+  for (const b of document.querySelectorAll(".choices button")) b.disabled = !open;
+  $("la").textContent = `已聽 ${Math.floor(T.heard.a)} 秒`;
+  $("lb").textContent = `已聽 ${Math.floor(T.heard.b)} 秒`;
+  if (!open) $("gate").textContent = `請兩段都至少聽 ${S.min_listen_s} 秒再作答(可以重聽、拖動，但拖過去的部分不算)。`;
+  else if ($("gate").textContent.startsWith("請兩段")) $("gate").textContent = "";
+}
+for (const b of document.querySelectorAll(".choices button")) {
+  b.onclick = () => {
+    T.choice = b.dataset.c;
+    for (const x of document.querySelectorAll(".choices button")) x.classList.toggle("sel", x === b);
+    $("next").disabled = false;
+  };
+}
+
+function startTrial() {
+  if (S.idx >= S.order.length) return finish();
+  if (!S.break_seen && S.idx === Math.ceil(S.order.length / 2) && S.order.length >= 10) { show("s-break"); return; }
+  const id = S.order[S.idx], t = byId[id], flip = S.flips[id];
+  const shownA = flip ? t.b : t.a, shownB = flip ? t.a : t.b;
+  T = { id, shownA, shownB, t0: performance.now(), heard: { a: 0, b: 0 }, plays: { a: 0, b: 0 }, choice: null };
+  for (const p of Object.values(players)) { p.pause(); p.playbackRate = 1; }
+  players.a.src = `audio/${shownA}.${EXT}`; players.b.src = `audio/${shownB}.${EXT}`;
+  $("prompt").textContent = t.prompt;
+  $("comment").value = "";
+  $("next").disabled = true;
+  for (const x of document.querySelectorAll(".choices button")) x.classList.remove("sel");
+  $("gate").textContent = "";
+  $("counter").textContent = `第 ${S.idx + 1} / ${S.order.length} 題 · 代號 ${S.code}`;
+  $("prog").style.width = `${(100 * S.idx) / S.order.length}%`;
+  show("s-trial");
+  gate();
+}
+$("next").onclick = () => {
+  if (!T || !T.choice) return;
+  for (const p of Object.values(players)) p.pause();
+  S.responses.push({ trial: T.id, position: S.idx + 1, shown_a: T.shownA, shown_b: T.shownB, choice: T.choice,
+                     rt_s: +((performance.now() - T.t0) / 1000).toFixed(2), heard_a_s: +T.heard.a.toFixed(1), heard_b_s: +T.heard.b.toFixed(1),
+                     plays_a: T.plays.a, plays_b: T.plays.b, comment: $("comment").value.trim().slice(0, 500), at: new Date().toISOString() });
+  S.idx++;
+  T = null;
+  save();
+  startTrial();
+};
+function finish() { S.finished = S.finished || new Date().toISOString(); save(); showEnd(); }
+
+// Send the whole session as a POST with a text/plain JSON body (a "simple" request: no CORS preflight).
+// Shown as sent only when the endpoint answers {"ok": true, "id": <this submission_id>} (so a reply that
+// did not come from storing this session, e.g. a redirect that turned the POST into a GET, never counts);
+// otherwise the listener can retry or download.
+let sending = false;
+async function submit() {
+  if (!SUBMIT || sending) return;
+  sending = true;
+  $("resend").classList.add("hidden");
+  $("sub-status").className = "";
+  $("sub-status").textContent = "正在送出答案…";
+  if (!S.submission_id) { S.submission_id = randHex(8); save(); }
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 30000);
+  let j = null;
+  try {
+    const r = await fetch(SUBMIT, { method: "POST", body: JSON.stringify(Object.assign({}, S, { sent_at: new Date().toISOString() })),
+                                    signal: ctl.signal, redirect: "follow", credentials: "omit" });
+    j = await r.json().catch(() => ({ ok: false, error: `HTTP ${r.status}` }));
+  } catch (e) {
+    j = null;  // no answer at all: network, timeout, or the browser refused the response
+  } finally { clearTimeout(timer); sending = false; }
+  if (j && j.ok === true && j.id === S.submission_id) {
+    S.submitted = new Date().toISOString(); save();
+    $("sub-status").className = "ok";
+    $("sub-status").textContent = "答案已送出，謝謝!可以關掉這個頁面了。";
+    return;
+  }
+  $("sub-status").className = "err";
+  const tooLarge = j && j.error === "too_large";  // resending the same answers cannot help
+  $("sub-status").textContent = j === null
+    ? "答案沒有送出成功(可能是網路問題)。請按「重新送出」;如果一直失敗，請下載答案檔傳給主辦人。"
+    : tooLarge ? "答案太長(可能是留言太多),伺服器收不下。請下載答案檔，傳給主辦人。"
+    : `伺服器沒有收下這份答案(${String((j && j.error) || "回覆不符").slice(0, 80)})。可以按「重新送出」再試一次;如果還是不行，請下載答案檔傳給主辦人。`;
+  if (!tooLarge) $("resend").classList.remove("hidden");
+}
+$("resend").onclick = submit;
+function showEnd() {
+  const name = `listen_${S.stage}_b${S.block}_${S.code}_${S.version}.json`;
+  $("dl-name").textContent = `檔名:${name}`;
+  $("dl").onclick = () => {
+    const blob = new Blob([JSON.stringify(S, null, 1)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  };
+  if (SUBMIT) {
+    $("dl-intro").textContent = "如果一直送不出去，也可以下載答案檔，再傳給主辦人。";
+    if (S.submitted) { $("sub-status").className = "ok"; $("sub-status").textContent = "答案已送出，謝謝!可以關掉這個頁面了。"; }
+    else submit();
+  } else {
+    $("dl").classList.add("primary");
+  }
+  show("s-end");
+}
+</script>
+</body>
+</html>
