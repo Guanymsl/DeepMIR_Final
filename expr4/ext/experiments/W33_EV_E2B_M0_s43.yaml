@@ -1,0 +1,47 @@
+# wave 33b (phase3/docs/W33_MECHANISM_PREREG.md, E2b section); training reward M0 instead of M3, lane 1, position 4 of 6
+id: W33_EV_E2B_M0_s43
+type: gen_eval
+question: 'W33 E2b: D100 eval of W33_E2B_M0_s43 on the card of its training (k = 0; m3 is the M3 score)'
+gpu_contains: '5070'
+dev_n: 100
+grid:
+- block: w29
+  models:
+  - ext:W33_E2B_M0_s43:r200
+  cfg_scale:
+  - 1
+  steps:
+  - 50
+  k:
+  - 0
+checks:
+  dit_calls: true
+score:
+  metrics:
+  - m3
+  - clap
+  - kl
+  - fad
+  - spectral
+  embeddings: true
+  group_by:
+  - block
+  - model
+  - cfg_scale
+  - steps
+expected:
+  clips: 100
+minutes_estimate: 6
+requires_pass:
+- W33_E2B_M0_s43
+controller:
+  lane: 1
+  priority: 989
+  minutes: 90
+  mem_gb: 16
+  cpus: 8
+  after:
+  - X00_devset
+  ws2_shared_clap: true
+  after_ended:
+  - W33_E2B_M0_s43

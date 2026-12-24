@@ -26,6 +26,9 @@ NEW = sorted(p.stem for p in EXP.glob("*.yaml") if p.read_text(encoding="utf-8")
 # the wave-32 supplement (W29_PILOT_PREREG_AMENDMENT_2.md) reuses the wave-29 types; tests/test_w32_supplement.py checks it
 SUPP = {p.stem for p in EXP.glob("W32_*.yaml")
         if p.read_text(encoding="utf-8").startswith("# wave 32 (phase3/docs/W29_PILOT_PREREG_AMENDMENT_2.md)")}
+# wave 33b (E2b) trains the wave-29 control recipe with another reward head; tests/test_reward_head.py checks it
+SUPP |= {p.stem for p in EXP.glob("W33_E2B_*.yaml")
+         if p.read_text(encoding="utf-8").startswith("# wave 33b (phase3/docs/W33_MECHANISM_PREREG.md, E2b section)")}
 ARMS = ("CTL", "FOA", "LAG")
 # rev 1b: the chain root waits for these existing core items (built from the 12:22Z live snapshot by the wave-29 build
 # tool: every core item the replay showed delayed, or its surely-ending ancestors, reduced to the maximal elements)

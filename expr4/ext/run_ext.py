@@ -138,7 +138,8 @@ TRAINER_CODE["reg_ckpt_diag"] = ["ext/reg_ckpt_diag.py", "ext/reg_match.py", "ex
                                  "algorithms/diffusion_nft.py"]
 OPTIONAL_TRAINER_CODE = {"reference_term": ["ext/reg_match.py"],     # train_variant override -> extra code file(s)
                          "spectral_constraint": ["ext/w29.py"],         # wave 29 (a key only wave-29 items use)
-                         "reward_shuffle": ["ext/reward_shuffle.py"]}   # shuffled-reward control (its own key)
+                         "reward_shuffle": ["ext/reward_shuffle.py"],   # shuffled-reward control (its own key)
+                         "reward_head": ["ext/reward_head.py", "ext/reward_head_server/m3_score_server.py"]}   # wave 33b
 _RUBRIC = ["ext/rubric_variant.py", "algorithms/policy_rubric.py", "ext/train_variant.py", "ext/estimators.py",
            "ext/sampling.py", "algorithms/diffusion_nft.py"]
 TRAINER_CODE.update({"rubric_variant": _RUBRIC, "rubric_base_evd": _RUBRIC,

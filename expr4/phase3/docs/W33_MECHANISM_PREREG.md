@@ -148,3 +148,72 @@ All nine conditions are reported for all three checkpoints, whatever the outcome
   layout and the two cards are the same model.
 - A FAILed item is not rerun automatically. After a hardware or infrastructure failure it may be rerun **once** with the same
   settings; finished clips are reused.
+
+## 7. E2b (wave 33b): the same recipe trained on another reward head
+
+Written 2026-12-24, before any E2b training or evaluation exists. Independent of G2: E2b uses no G2 output, and no G2 result
+changes this section. Like G2 these are exploratory development-set runs. **No test100 evaluation**, no 5090 and no ws4 job.
+
+### 7.1 Runs (6 items)
+
+| Item | What | Lane | Priority | Control of the same seed, same card | Base |
+|---|---|---|---|---|---|
+| `W33_E2B_M0_s42` | training, 200 updates | 1 (ws2) | 986 | `W29_CTL_s42` | |
+| `W33_EV_E2B_M0_s42` | evaluation of r200 | 1 (ws2) | 987 | `W29_EV_CTL_s42` | `W29_EV_BASE` |
+| `W33_E2B_M0_s43` | training, 200 updates | 1 (ws2) | 988 | `W32_CTL_s43` | |
+| `W33_EV_E2B_M0_s43` | evaluation of r200 | 1 (ws2) | 989 | `W32_EV_CTL_s43` | `W29_EV_BASE` |
+| `W33_E2B_M0_s44` | training, 200 updates | 2 (ws3) | 990 | `W32_CTL_s44` | |
+| `W33_EV_E2B_M0_s44` | evaluation of r200 | 2 (ws3) | 991 | `W32_EV_CTL_s44` | `W32_EV_BASE_ws3` |
+
+Evaluation: D100, k = 0 only, 100 clips, CFG 1, 50 steps, model label `ext:W33_E2B_M0_s<seed>:r200`, the metrics, columns and
+PaSST / VGGish / CLAP features of the control evaluation. The column `m3` is the score of the M3 head, as in every other
+evaluation. No other head, no other seed, no other checkpoint and no intermediate evaluation.
+
+### 7.2 The only difference from the control
+
+- The training reward is the head `study/checkpoints/M0_best.pt` of the pinned Robust_RM checkout (commit `087c9469...`), sha256
+  `7395a7d86366e78168be7b33f34e84ec157cc2709a2a136243323d9b3dd0517c`, instead of M3 (`07e44165...`). The value is the one in the
+  published `study/final_configuration.json` and was read from the file on the cluster on 2026-12-24.
+- The resolved training configuration of each seed equals that of its control except for `train.ext.reward_head`
+  (`tests/test_reward_head.py`, one test per seed). Prompts, prompt order, rollout noise, LoRA initialisation, group size, learning rate,
+  c_ref = 0.3 and the memory limits are the same.
+- M0 and M3 have the same architecture (2048-1024-512-256-128-1 with batch normalisation, evaluation mode), the same encoders, the same
+  preprocessing and one prompt per batch. Only the head weights are exchanged, after the unmodified scorer has loaded and
+  checked M3. The sha256 of the M0 file is checked before the first rollout, again in the scoring process, and in the STATUS of the
+  finished run. A wrong or missing file stops the item without a retry. A run that reports M3 weights is not accepted.
+- **Score scale.** M0 has a smaller spread than M3 (within-prompt standard deviation 0.43 against 0.63 on Base clips) and another
+  offset. The recipe uses only the advantage A = (R - mean) / (std + 1e-4) of the four clips of a prompt, so scale and offset cancel. The
+  constant 1e-4 changes A by 0.02 % at a typical std and by 0.3 % at the smallest std in the logs of the three controls (0.034).
+  |A| is at most sqrt(3), so the clip at 5 never acts. The reward strength is therefore the same. No other part of the training reads
+  the raw score.
+
+### 7.3 Records
+
+- `training_log.csv` has the columns of the control. `reward_mean` and `reward_std` are scores of the head the run was trained on, here M0;
+  the control logs only its training reward as well, and no second score is added to the loop.
+- `val_m3.csv` keeps its name. Round 0 is the shared Base validation with its M3 scores. In later rounds the training head's score is in
+  `reward_head_score` and `m3` is empty, so an M0 score is never stored under the name m3. The control has M3 there, so the
+  validation curves of the two arms must not be compared.
+
+### 7.4 What is frozen and how it is read
+
+- Predictions and decision rules: `E2B_PREDICTIONS.md`, sha256
+  `5d2dfc89a1db95367f1b327f1343f824a2304e063295b06a92da71b021534800`, written before any E2b training. Its labels are computed and
+  reported whatever the result is.
+- The reading script is being amended after an independent review, before any E2b evaluation exists. The amendment may add readings; it
+  does not remove or change a frozen label. The final script and the amendment are fixed by sha256 before the first E2b evaluation is
+  read, and if that has not happened the evaluations stay unread.
+- Base for seed 44 is `W32_EV_BASE_ws3` (same card as the seed 44 run). The predictions file quotes the seed 44 control relative to
+  `W29_EV_BASE`; the 100 Base clips of the two folders are identical files.
+- Each seed is read on its own and combined with the preregistered "at least two of three" rule. There is no pooled p value.
+
+### 7.5 Limits
+
+- Three training seeds, one run each, one generation seed per prompt; confidence intervals cover prompts only.
+- M0 and M3 belong to one family with the same encoders. The result cannot be generalised to other reward models.
+- M0 is not a clean "M3 without robustness training": M0 is the checkpoint of update 210 and M3 of update 300, and both were selected with
+  a criterion that includes robustness.
+- The official TuneJury head is not tested, so E2b cannot tell whether a preference for darker audio comes from the original model or from the
+  fine-tuning that all heads share.
+- A FAILed item is not rerun automatically. After a hardware or infrastructure failure it may be rerun **once** with the same settings
+  (a training resumes from its last complete checkpoint). A result that looks unusual is not a reason for a rerun.

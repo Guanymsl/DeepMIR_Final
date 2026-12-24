@@ -80,6 +80,13 @@ Overrides (YAML `overrides:`; values equal to the formal ones are no-ops, so `se
                                (seed, round) stream; every other seed stream and the raw M3 columns are unchanged.
                                diffusion_nft, single-prompt path only, beside seed and rounds only. The log gains
                                ext/reward_shuffle.SHUF_FIELDS, the code record that file, verify_run its log_checks.
+  reward_head: {name: M0, checkpoint: study/checkpoints/M0_best.pt, sha256: ...}
+                               wave 33b, E2b (ext/reward_head.py, docs/W33_MECHANISM_PREREG.md): the training reward is
+                               another MLP head of the same Robust_RM checkout (same encoders, preprocessing, server);
+                               train.reward stays the M3 pin, so the EVD scores M3 as usual. Only beside the W29 control
+                               recipe. The logged reward columns are then this head's raw scores; validation rounds > 0
+                               store the score as reward_head_score and leave m3 empty. The code record gains
+                               ext/reward_head.py and its server file, verify_run ext/reward_head.status_checks.
   backend: acestep_v1          ACE-Step v1 3.5B instead of the formal ACE-Step 1.5 Base (PHASE2_V1_IMPL.md):
                                train.acestep -> algorithms/policy_v1.V1_ACESTEP (pinned weights revision, manifest
                                sha256, upstream commit, 50 steps, shift 3, omega 0, CFG 1, 108 frames cut to
@@ -434,7 +441,7 @@ def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int
              "train_timesteps_per_sample", "group_size", "rounds", "prompt_order", "advantage", "advantage_kappa",
              "adaptive_reference", "adaptive_g", "prompt_sampling", "timestep_sampling", "reward_correction",
              "backend", "reference_term", "reward", "spectral_constraint",      # F3; w29: spectral_constraint
-             "reward_shuffle"} | set(PORTED_KEYS)                               # shuffled-reward control
+             "reward_shuffle", "reward_head"} | set(PORTED_KEYS)                # shuffled-reward control; wave 33b
     if "uncertainty" in ov or "reward_lcb" in ov:
         raise NotImplementedError("uncertainty-aware reward (T31/T32) is pending on X07; no trainer support yet")
     bad = sorted(set(ov) - known)
@@ -631,12 +638,17 @@ def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int
         changed.append("reference_term")
     if "spectral_constraint" in ov:                     # wave 29 method pilots (ext/w29.py; opt-in)
         from ext import w29 as W29
-        x["spectral_constraint"] = W29.sc_settings(ov["spectral_constraint"], method, ov)
+        x["spectral_constraint"] = W29.sc_settings(ov["spectral_constraint"], method,
+                                                   {k: v for k, v in ov.items() if k != "reward_head"})
         changed.append("spectral_constraint")
     if "reward_shuffle" in ov:                          # shuffled-reward control (ext/reward_shuffle.py; opt-in)
         from ext import reward_shuffle as SH
         x["reward_shuffle"] = SH.settings(ov["reward_shuffle"], method, ov)
         changed.append("reward_shuffle")
+    if "reward_head" in ov:                             # wave 33b, E2b (ext/reward_head.py; opt-in)
+        from ext import reward_head as RH
+        x["reward_head"] = RH.settings(ov["reward_head"], method, ov)
+        changed.append("reward_head")
     R, P = int(tc["rounds"]), int(tc["prompts_per_round"])
     if n_train is not None and R * P > n_train and order != "repeat" and "prompt_sampling" not in x:
         raise ValueError(f"{R} rounds x {P} prompts per round need more than the {n_train} train prompts: set "
@@ -780,6 +792,10 @@ class ExtTrainer(T.Trainer):
             if method != "diffusion_nft" or self.use_batch_path or clash or self.dit_pin is not None:
                 raise ValueError(f"reward_shuffle takes the plain 1.5 Base single-prompt NFT path only ({clash})")
             self.LOG_FIELDS = self.LOG_FIELDS + SH.SHUF_FIELDS       # only in reward_shuffle runs
+        self.head = self.x.get("reward_head")                       # wave 33b (ext/reward_head.py; None: every other run)
+        if self.head is not None:
+            from ext import reward_head as RH
+            RH.check_reward_object(reward, self.head)
         super().__init__(cfg, method, policy, reward, log=log, smoke=smoke)
         if self.sc is not None and self.sc["mode"] == "lagrangian":  # anchor checked against this run's prompts / seeds
             self.sc_lambda = float(self.sc["lambda0"])
@@ -861,7 +877,18 @@ class ExtTrainer(T.Trainer):
         if getattr(self, "shuf", None) is not None:                # shuffled-reward control: ext/reward_shuffle.py
             f = HERE / "reward_shuffle.py"
             rec[C._code_name(f)] = hashlib.sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+        if getattr(self, "head", None) is not None:                # wave 33b: ext/reward_head.py + its server file
+            from ext import reward_head as RH
+            rec.update(RH.code_record())
         return rec
+
+    def validate(self, r: int, state: dict) -> None:
+        """The formal Trainer.validate, unless train.ext has a reward_head and r > 0 (ext/reward_head.validate: the score
+        of the validation clips is then this head's, not M3's, and is stored under its own name)."""
+        if getattr(self, "head", None) is None or r == 0:
+            return super().validate(r, state)
+        from ext import reward_head as RH
+        return RH.validate(self, r, state)
 
     def update(self, r: int, ro: dict, adv, ts, *, ddpo_cfg=None, nft_cfg=None, loss_scale: float = 1.0):
         """The formal Trainer.update, unless train.ext has a reference_term (then ext/reg_match.trainer_update)."""
@@ -1430,6 +1457,10 @@ def verify_run(p: dict) -> tuple[dict, list[str]]:
     if (p["cfg"]["train"].get("ext") or {}).get("reward_shuffle") is not None and rows:   # ext/reward_shuffle.log_checks
         from ext import reward_shuffle as SH
         failed += [f"reward_shuffle_{k}" for k, ok in SH.log_checks(rows, p["cfg"]).items() if not ok]
+    head = (p["cfg"]["train"].get("ext") or {}).get("reward_head")
+    if head is not None:                                # wave 33b only (ext/reward_head.status_checks)
+        from ext import reward_head as RH
+        failed += [f"reward_head_{k}" for k, ok in RH.status_checks(st, head, p["mock_rm"]).items() if not ok]
     return counts, failed
 
 
@@ -1701,8 +1732,17 @@ def run(cfg: dict, exp: dict, out, log=None, *, policy=None, reward=None, evd_fn
             if not done:
                 log(f"{exp_id}: training {p['method']} with overrides {exp.get('overrides') or {}} "
                     f"(fingerprint {p['train_fingerprint'][:12]}) in {C.rel(p['cfg'], p['run_dir'])}")
-                T.train(p["cfg"], p["method"], mock_rm=p["mock_rm"], policy=policy, reward=reward, log=log,
-                        trainer_cls=ExtTrainer, force_retry=flags["force_retry"])
+                head_reward = None                          # wave 33b: closed right after the training, before the EVD
+                if p["cfg"]["train"]["ext"].get("reward_head") and reward is None and not p["mock_rm"]:
+                    from ext import reward_head as RH
+                    head_reward = RH.build(p["cfg"])
+                try:
+                    T.train(p["cfg"], p["method"], mock_rm=p["mock_rm"], policy=policy,
+                            reward=reward if head_reward is None else head_reward, log=log,
+                            trainer_cls=ExtTrainer, force_retry=flags["force_retry"])
+                finally:
+                    if head_reward is not None:
+                        head_reward.close()
                 counts, failed = verify_run(p)
                 if failed:
                     raise RuntimeError(f"training finished but the run folder fails verification: {failed}")
@@ -1811,6 +1851,8 @@ def _log_checks(rd: Path, tc: dict, ddpo_gates: dict | None = None) -> dict:
         hooks.update({f"sc_{k}": v for k, v in W29.log_checks(rows, x_["spectral_constraint"], tc).items()})
     if x_.get("reward_shuffle"):                        # shuffled-reward control: not smoke-tested by a lab item
         raise ValueError("reward_shuffle has no smoke path (tests/test_reward_shuffle.py covers it)")
+    if x_.get("reward_head"):                           # wave 33b: not smoke-tested by a lab item
+        raise ValueError("reward_head has no smoke path (tests/test_reward_head.py covers it)")
     return {**hooks, "grad_finite_nonzero": all(math.isfinite(g) and g > 0 for g in gn),
             "rewards_finite": bool(rw) and all(math.isfinite(v) for v in rw),
             "one_step_per_round": [int(x["optimizer_steps"]) for x in rows] == [1] * len(rows),
