@@ -320,6 +320,8 @@ def test_code_lists_existing_items_unchanged():
             continue                                       # tests/test_w28_sft.py, test_w29_pilots.py, test_w32_supplement.py
         if p.stem.startswith("SHUF_NFT_"):                 # wave 31: tests/test_reward_shuffle.py
             continue
+        if p.stem in ("W33_E2B_M0_s42", "W33_E2B_M0_s43", "W33_E2B_M0_s44"):   # wave 33b trainings: tests/test_reward_head.py
+            continue                                       # (code list = the control's plus the two reward-head files)
         x = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
         assert R.p3_gen_models(x) == [] and R.optional_code(x) == _optional_code_201b0d4(x), p.stem
         n += x.get("type") == "gen_eval"

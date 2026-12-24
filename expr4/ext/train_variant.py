@@ -1733,7 +1733,7 @@ def run(cfg: dict, exp: dict, out, log=None, *, policy=None, reward=None, evd_fn
                 log(f"{exp_id}: training {p['method']} with overrides {exp.get('overrides') or {}} "
                     f"(fingerprint {p['train_fingerprint'][:12]}) in {C.rel(p['cfg'], p['run_dir'])}")
                 head_reward = None                          # wave 33b: closed right after the training, before the EVD
-                if p["cfg"]["train"]["ext"].get("reward_head") and reward is None and not p["mock_rm"]:
+                if (p["cfg"]["train"].get("ext") or {}).get("reward_head") and reward is None and not p["mock_rm"]:
                     from ext import reward_head as RH
                     head_reward = RH.build(p["cfg"])
                 try:
