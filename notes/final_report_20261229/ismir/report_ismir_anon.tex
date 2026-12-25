@@ -22,22 +22,25 @@
 \title{Human Preference-Guided Text-to-Music Generation:\\ Reward Learning, Fine-Tuning, and Reward Model Hacking}
 
 \threeauthors
-  {Author 1 (ID 1)} {National Taiwan University \\ Dept.\ of Electrical Engineering \\ \texttt{email@ntu.edu.tw}}
-  {Author 2 (ID 2)} {National Taiwan University \\ Dept.\ of Electrical Engineering \\ \texttt{email@ntu.edu.tw}}
-  {Author 3 (ID 3)} {National Taiwan University \\ Dept.\ of Electrical Engineering \\ \texttt{email@ntu.edu.tw}}
+  {Author 1} {ID 1 \\ National Taiwan University \\ Dept.\ of Electrical Engineering \\ \texttt{email@ntu.edu.tw}}
+  {Author 2} {ID 2 \\ National Taiwan University \\ Dept.\ of Electrical Engineering \\ \texttt{email@ntu.edu.tw}}
+  {Author 3} {ID 3 \\ National Taiwan University \\ Dept.\ of Electrical Engineering \\ \texttt{email@ntu.edu.tw}}
 
 \def\authorname{Authors}
 
 \sloppy
+\raggedbottom % no stretched gaps between paragraphs
 
 \setlength{\textfloatsep}{12pt plus 2pt minus 4pt}
 \setlength{\dbltextfloatsep}{12pt plus 2pt minus 4pt}
+% The template prints the page-1 footnote ("in Proc. of the ... ISMIR Conf."). To hide it, remove the % on the next line.
+% \def\permission{}
 \begin{document}
 
 \maketitle
 
 \begin{abstract}
-RL fine-tuning can align a text-to-music diffusion model with a learned preference reward, but a learned reward model (RM) is only a proxy. We fine-tune ACE-Step~1.5 Base with LoRA against M3, a CLAP+MERT music-preference RM, comparing DDPO and DiffusionNFT (NFT) recipes at 800 rollouts each, and four reward variants under NFT. Success is judged only by metrics outside the reward (FAD, KL-PaSST and, partly, CLAP) under a non-inferiority gate. Offline edits show that M3 rewards mild low-pass filtering that all Audiobox Aesthetics axes penalize. NFT moves in a direction consistent with this: on a frozen 100-prompt test set the M3 point estimate rises in all three training seeds (CI above zero in two), while CLAP, FAD and KL-PaSST degrade significantly in all three and the spectral centroid falls by 916--1535\,Hz. DDPO moves little and also fails the gate in all three seeds; a preregistered test with a 44 times smaller KL weight supports a KL contribution in two of three seeds (one unclassified), without explaining the whole shortfall. Stronger reference terms reduce damage, usually with a smaller reward gain; reward ensembles usually darken less but are not shown to be better. The weak-reference NFT recipe also misses the gate in all three seeds on 1.5 SFT and on ACE-Step~v1, where FAD does not significantly worsen. Only one mitigation passes in more than one training seed, and only on v1: a strong reference with EMA weights passes in 3/3 seeds, with M3 alone and with a reward ensemble. There FAD improves, but the M3 gain is small and the audio still darkens by 131--200\,Hz. On 1.5 Base the same recipe stays within the non-inferiority bounds in 9 of 12 EMA runs over four reward variants, but FAD is worse than Base in all 12, significantly so in 8. On the development set, 125-update NFT runs with randomly permuted rewards show no FAD loss in any of three seeds (but move the weights less), and two pilots that target the spectral shift (seeds 43 and 44 exploratory) reduce or overshoot the darkening with 41--77\,\% of the control's M3 gain, but fail non-inferiority to the control in five of six runs. \pending{listening study}
+RL fine-tuning can align a text-to-music diffusion model with a learned preference reward, but a learned reward model (RM) is only a proxy. We fine-tune ACE-Step~1.5 Base with LoRA against M3, a music-preference RM, using DDPO and DiffusionNFT (NFT), and judge success only by metrics outside the reward. Offline edits show that M3 rewards mild low-pass filtering. NFT moves in a direction consistent with this: on a frozen 100-prompt test set the M3 point estimate rises in all three training seeds (CI above zero in two), while CLAP, FAD and KL-PaSST degrade significantly in all three and the spectral centroid falls by 916--1535\,Hz. DDPO moves little and also fails our quality gate in all three seeds. Stronger reference terms reduce the damage, usually with a smaller reward gain. With EMA weights, a strong-reference recipe stays within the non-inferiority bounds in 9 of 12 runs over four reward variants on 1.5 Base, but FAD is worse than Base in all 12. It passes the gate in all three seeds only on ACE-Step~v1, where the audio still darkens by 131--200\,Hz. On the development set, NFT with randomly permuted rewards shows no FAD loss in any of three seeds, but it also moves the weights less. \pending{listening study}
 \end{abstract}
 
 % =====================================================================
@@ -79,10 +82,10 @@ We ask: \emph{given a music-preference RM learned from human comparisons (M3), d
 \begin{figure*}[t]
 \centering
 \begin{tikzpicture}
-\begin{axis}[name=A,width=0.36\textwidth,height=4.0cm,title={\footnotesize (a) RM probe: low-pass on Base},
-  xlabel={cutoff (kHz)},ylabel={$\Delta$ score},xtick={1,2,4,6,8},ymin=-0.95,ymax=0.3,
+\begin{axis}[name=A,width=0.36\textwidth,height=4.6cm,title={\footnotesize (a) RM probe: low-pass on Base},
+  xlabel={cutoff (kHz)},ylabel={$\Delta$ score},xtick={1,2,4,6,8},ymin=-1.1,ymax=0.3,
   grid=major,tick label style={font=\scriptsize},label style={font=\scriptsize},
-  legend style={font=\tiny,at={(0.64,0.03)},anchor=south east,inner sep=0.5pt},legend image post style={xscale=0.5}]
+  legend style={font=\tiny,at={(0.97,0.03)},anchor=south east,inner sep=1pt},legend cell align=left,legend image post style={xscale=0.5}]
 \addplot+[mark=*,thick,error bars/.cd,y dir=both,y explicit] coordinates {
  (1,-0.843) += (0,0.094) -= (0,0.088) (2,-0.291) += (0,0.066) -= (0,0.065)
  (4,0.056) += (0,0.045) -= (0,0.040)
@@ -90,7 +93,7 @@ We ask: \emph{given a music-preference RM learned from human comparisons (M3), d
 \addplot+[only marks,mark=square*,error bars/.cd,y dir=both,y explicit] coordinates {(6,-0.47) += (0,0.08) -= (0,0.08)};
 \legend{M3,Audiobox PQ}
 \end{axis}
-\begin{axis}[name=B,at={(A.east)},anchor=west,xshift=1.25cm,width=0.355\textwidth,height=4.0cm,
+\begin{axis}[name=B,at={(A.east)},anchor=west,xshift=1.45cm,width=0.355\textwidth,height=4.6cm,
   title={\footnotesize (b) Reference strength $\cRef$ (D100, seed 42)},xmode=log,xlabel={$\Delta$FAD (log)},ylabel={$\Delta$M3},
   xmin=0.2,xmax=70,ymin=-0.75,ymax=0.75,grid=major,tick label style={font=\scriptsize},label style={font=\scriptsize},
   legend style={font=\tiny,at={(0.02,0.03)},anchor=south west,inner sep=0.5pt,row sep=-2pt},legend cell align=left,legend image post style={xscale=0.5}]
@@ -103,12 +106,12 @@ We ask: \emph{given a music-preference RM learned from human comparisons (M3), d
 \node[font=\tiny,anchor=south] at (axis cs:0.764,0.310) {0.6};
 \node[font=\tiny,anchor=west] at (axis cs:1.5,0.528) {0.3};
 \node[font=\tiny,anchor=east] at (axis cs:4.9,0.197) {0.1};
-\node[font=\tiny,anchor=west] at (axis cs:8.3,-0.17) {$10^{-3},10^{-2}$};
+\node[font=\tiny,anchor=west] at (axis cs:9.3,-0.14) {$10^{-3}, 10^{-2}$};
 \node[font=\tiny,anchor=west] at (axis cs:12.5,-0.64) {0};
 \end{axis}
-\begin{axis}[at={(B.east)},anchor=west,xshift=1.5cm,width=0.30\textwidth,height=4.0cm,ybar,bar width=8pt,
+\begin{axis}[at={(B.east)},anchor=west,xshift=1.5cm,width=0.30\textwidth,height=4.6cm,ybar,bar width=8pt,
   title={\footnotesize (c) Ensembles: centroid at u100},symbolic x coords={R0,R1,R2,R3},xtick=data,
-  ylabel={$\Delta$centroid (Hz)},ymin=-170,ymax=30,tick label style={font=\scriptsize},label style={font=\scriptsize},
+  ylabel={$\Delta$centroid (Hz)},ymin=-185,ymax=30,ytick={-150,-100,-50,0},xtick pos=left,ytick pos=left,tick label style={font=\scriptsize},label style={font=\scriptsize},
   nodes near coords,every node near coord/.append style={font=\tiny}]
 \addplot coordinates {(R0,-142) (R1,-66) (R2,-55) (R3,3)};
 \end{axis}
@@ -120,9 +123,9 @@ We ask: \emph{given a music-preference RM learned from human comparisons (M3), d
 \begin{figure*}[t]
 \centering
 \begin{tikzpicture}
-\begin{axis}[name=D,width=0.37\textwidth,height=4.0cm,ybar,bar width=4.5pt,
+\begin{axis}[name=D,width=0.37\textwidth,height=4.6cm,ybar,bar width=4.5pt,
   title={\footnotesize (a) Hack displacement on test100},
-  symbolic x coords={LUFS,crest,end fade,diversity},xtick=data,ylabel={$\Delta$ vs Base (LU / dB)},
+  symbolic x coords={LUFS,crest,end fade,diversity},xtick=data,xtick pos=left,ylabel={$\Delta$ vs Base (LU / dB)},
   ymin=-25,ymax=28,tick label style={font=\scriptsize},label style={font=\scriptsize},
   legend style={font=\tiny,at={(0.5,-0.22)},anchor=north,draw=none,/tikz/every even column/.append style={column sep=4pt}},legend columns=3,legend image code/.code={\draw[#1] (0cm,-0.07cm) rectangle (0.16cm,0.09cm);}]
 \addplot coordinates {(LUFS,3.24) (crest,-5.81) (end fade,25.63) (diversity,-22.05)};
@@ -130,18 +133,22 @@ We ask: \emph{given a music-preference RM learned from human comparisons (M3), d
 \addplot coordinates {(LUFS,-0.33) (crest,0.26) (end fade,2.42) (diversity,-0.76)};
 \legend{NFT $10^{-4}$,NFT $\cRef{=}1$,DDPO}
 \end{axis}
-\begin{axis}[name=E,at={(D.east)},anchor=west,xshift=1.3cm,width=0.33\textwidth,height=4.0cm,ymode=log,
+\begin{axis}[name=E,at={(D.east)},anchor=west,xshift=1.3cm,width=0.33\textwidth,height=4.6cm,ymode=log,
   title={\footnotesize (b) NFT/DDPO drift by timestep},xlabel={timestep $t$ (noise level)},ylabel={drift ratio},
-  xtick={0.14,0.38,0.66,0.92},xmin=0.0,xmax=1.0,ymin=0.2,ymax=200,grid=major,
+  xtick={0.14,0.38,0.66,0.92},xmin=0.0,xmax=1.0,ymin=0.1,ymax=1000,ytick={0.1,1,10,100,1000},grid=major,
   tick label style={font=\scriptsize},label style={font=\scriptsize}]
-\addplot+[mark=*,thick,nodes near coords,point meta=explicit symbolic,every node near coord/.append style={font=\tiny,anchor=south east}] coordinates {(0.14,0.47) [0.47] (0.38,1.38) [1.38] (0.66,4.9) [4.9] (0.92,92.3) [92.3]};
+\addplot+[mark=*,thick] coordinates {(0.14,0.47) (0.38,1.38) (0.66,4.9) (0.92,92.3)};
+\node[font=\tiny,anchor=north west] at (axis cs:0.14,0.47) {0.47};
+\node[font=\tiny,anchor=south] at (axis cs:0.36,1.7) {1.38};
+\node[font=\tiny,anchor=south east] at (axis cs:0.66,4.9) {4.9};
+\node[font=\tiny,anchor=south east] at (axis cs:0.94,100) {92.3};
 \draw[dashed] (axis cs:0.0,1) -- (axis cs:1.0,1);
 \end{axis}
-\begin{axis}[at={(E.east)},anchor=west,xshift=1.3cm,width=0.27\textwidth,height=4.0cm,
+\begin{axis}[at={(E.east)},anchor=west,xshift=1.3cm,width=0.27\textwidth,height=4.6cm,
   title={\footnotesize (c) P3E R0--R3 on test100},xlabel={$\Delta$M3},ylabel={$\Delta$FAD, upper CI bound},
-  xmin=0,xmax=0.28,ymin=0.2,ymax=0.9,xtick={0,0.1,0.2},ytick={0.2,0.4,0.6,0.8},grid=major,
+  xmin=0,xmax=0.28,ymin=0.2,ymax=1.05,xtick={0,0.1,0.2},ytick={0.2,0.4,0.6,0.8,1.0},grid=major,
   tick label style={font=\scriptsize},label style={font=\scriptsize},
-  legend style={font=\tiny,at={(0.03,0.97)},anchor=north west,inner sep=1pt},legend columns=2]
+  legend style={font=\tiny,at={(0.5,0.97)},anchor=north,inner sep=1pt,/tikz/every even column/.append style={column sep=2pt}},legend columns=4,legend image post style={xscale=0.5}]
 \addplot[only marks,mark=*,mark size=1.7pt,draw=p3eR0,mark options={fill=p3eR0}] coordinates {(0.090,0.344) (0.102,0.279) (0.140,0.338)};
 \addplot[only marks,mark=square*,mark size=1.7pt,draw=p3eR1,mark options={fill=p3eR1}] coordinates {(0.073,0.391) (0.077,0.272) (0.121,0.376)};
 \addplot[only marks,mark=triangle*,mark size=1.7pt,draw=p3eR2,mark options={fill=p3eR2}] coordinates {(0.072,0.417) (0.079,0.242) (0.111,0.409)};
@@ -347,7 +354,7 @@ On 1.5 SFT (preregistered) original NFT breaks all three bounds in 3/3 seeds; M3
 
 Fine-tuning ACE-Step~1.5 against a learned music-preference RM produced reward model hacking rather than improvement. In all three training seeds NFT darkened the audio in a direction consistent with M3's mild low-pass preference and significantly degraded all three gate metrics (CLAP, FAD, KL-PaSST) on the test set and, on D100, shifted loudness, compression and diversity. With randomly permuted rewards the FAD loss did not appear on D100 at 125 updates, but those runs also moved the weights less. DDPO moved little and also failed. Stronger reference terms reduced damage, usually with a smaller reward gain; ensembles usually darkened less but were not shown to be better. Original NFT also missed the gate in all three seeds on 1.5 SFT and on ACE-Step~v1, where FAD did not significantly worsen. Only the strong reference with EMA weights passed in more than one training seed, and only on v1 (R0 and R1, 3/3 seeds each, with better FAD); it gained little M3 and still darkened the audio. On 1.5 Base the same strong-reference EMA recipe mostly stayed non-inferior over four reward variants, which is not an improvement, and FAD was worse than Base in all 12 runs, significantly so in 8. Two development-set pilots (seeds 43 and 44 exploratory) reduced or overshot the darkening but failed non-inferiority to the control in five of six runs. \textbf{Limitations:} one training run per arm and seed, CIs without seed variance, one baseline seed trained on another GPU model, one-seed evidence for most $\cRef$ doses, test-set feature shifts and the preregistered pilots, a four-checkpoint test-GPU check, partly dependent metrics (CLAP, Audiobox), FAD's weak link to perception, a non-public RM, and pending human evidence. Report reward gains in music RL with independent metrics, displacement features and listeners. \pending{12/27 freeze}
 
-\section*{AI Usage Statement}
+\section{AI Usage Statement}
 We used AI coding assistants (Claude Code, Anthropic; OpenAI Codex) for code, job orchestration, and preregistration and report drafts. Numbers were checked against logged results; preregistrations preceded results except where our records disclose otherwise; the authors reviewed all content and take full responsibility.
 
 \begin{thebibliography}{99}
@@ -379,6 +386,8 @@ We used AI coding assistants (Claude Code, Anthropic; OpenAI Codex) for code, jo
 \bibitem{gong2025acestep} J. Gong \emph{et al.}, ``ACE-Step: A Step Towards Music Generation Foundation Model,'' arXiv preprint arXiv:2506.00045, 2025.
 \end{thebibliography}
 
+\clearpage
+\renewcommand{\dbltopfraction}{0.92}\renewcommand{\topfraction}{0.92}\renewcommand{\textfraction}{0.05}
 \appendix
 \section{P3E Results per Run}
 Table~\ref{tab:p3e_full} lists every evaluation behind Table~\ref{tab:p3e} and Fig.~\ref{fig:panels2}c. Validation also selected the 200-update EMA weights in all 12 runs.
@@ -568,7 +577,6 @@ s44 & $-633$ $[-720, -552]$ & $+0.27$ $[+0.03, +0.51]$ & $-0.50$ $[-0.75, -0.27]
 
 \textbf{Test-GPU check.} The check does not cover raw P3E weights, R2, R3 or seeds 43 and 44. The three EMA failures, all at those seeds, miss a bound by at most 0.011, while the KL-PaSST upper bound moved by up to 0.010 between cards. Conversely, three of the nine runs that keep the bounds, including the only PASS, clear the KL-PaSST bound by less than this shift, so the count of 9 of 12, and R0's 2 of 3 versus R1's 1 of 3 seeds, are borderline in both directions.
 
-\newpage
 \section{Individual Contributions of Team Members}
 \begin{itemize}
     \item \textbf{Author 1 (ID 1):}

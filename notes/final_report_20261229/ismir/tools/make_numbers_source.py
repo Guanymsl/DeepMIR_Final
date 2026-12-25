@@ -177,10 +177,10 @@ if (I / "data/w29/w32_gate_LAG_s43.json").exists():  # exploratory seeds 43 / 44
         rows.append(f"| reading rules R1-R5, {a} | text | `tools/w32_exploratory.py` | `read` | {json.dumps(v)} |")
     pt = {(a, z): RD[a][0][z]["stats"] for a in RD for z in W.SEEDS}; wf = "data/w29/{w29,w32}_gate_*.json"
     v = [x[0]["dm3_x"] / x[0]["dm3_c"] for x in pt.values()]
-    add("share of control M3 gain, six runs", f"{100*min(v):.0f}--{100*max(v):.0f} %", wf, "dm3_x / dm3_c", v, [rf"{100*min(v):.0f}--{100*max(v):.0f}\,\% of the control's gain", rf"{100*min(v):.0f}--{100*max(v):.0f}\,\% of the control's M3 gain"])
+    add("share of control M3 gain, six runs", f"{100*min(v):.0f}--{100*max(v):.0f} %", wf, "dm3_x / dm3_c", v, [rf"{100*min(v):.0f}--{100*max(v):.0f}\,\% of the control's gain"])
     assert all(RD[a][1][k] for a in RD for k in ("R1", "R2", "R3"))
     n = sum(RD[a][0][z]["pass"] for a, z in pt); assert n == 1 and RD["LAG"][0][43]["pass"]; add("pilot gates passed", "1/6", wf, "pass", n, ["only one of six gates passed"])
-    assert sum(any(k in RD[a][0][z]["failed"] for k in ("audiobox_cu", "kl_passt")) for a, z in pt) == 5; add("CU or KL-PaSST not non-inferior", "5/6", wf, "statistics.noninf", 5, ["fail non-inferiority to the control in five of six runs"])
+    assert sum(any(k in RD[a][0][z]["failed"] for k in ("audiobox_cu", "kl_passt")) for a, z in pt) == 5; add("CU or KL-PaSST not non-inferior", "5/6", wf, "statistics.noninf", 5, ["failed non-inferiority to the control in five of six runs"])
     f4 = {a: RD[a][1]["R4"] for a in RD}; assert (f4["LAG"]["audiobox_cu"], f4["LAG"]["kl_passt"], f4["FOA"]["kl_passt"], f4["FOA"]["audiobox_cu"]) == ([42, 44], [44], [42, 44], [42, 43])
     assert not any(f4[a][k] for a in f4 for k in ("fad", "audiobox_pc")) and not f4["LAG"]["stops"] and f4["FOA"]["stops"] == {42: ["stop_centroid_overshoot"]}
     add("failed checks by seed", "text", wf, "statistics.noninf ; statistics.stops", f4, ["The constraint fails Audiobox CU at seeds 42 and 44 and KL-PaSST at 44; orthogonalization fails KL-PaSST at 42 and 44, CU at 42 and 43, and overshoots at 42"])
@@ -291,14 +291,14 @@ for tag, d, file, key, ok, mark in (("v1 DDPO", DD, df, "D_s{}__vs__V0", 0, ""),
     assert not mark or {c["gq"]["gq"] for c in cs} == {"PASS"}
     add(f"tab:v1 {tag} gate (whole row checked)", f"{n1}/3", file, f"count comparisons.{key.format('*')}.gq.noninferior", [c["gq"]["gq"] for c in cs], [" & ".join([tag, *cells, f"{n1}/3{mark}"])])
 assert [E[f"E_s{s}__vs__V0"]["gq"]["gq"] for s in SEEDS] == ["PASS", "FAIL", "FAIL"]; add("tab:v1 mean ensemble dagger", "1/3 with dagger", ef, "comparisons.E_s*__vs__V0.gq.gq", ["PASS", "FAIL", "FAIL"], [r"& 1/3$^{\dagger}$"])
-# "Only one mitigation passes in more than one training seed, and only on v1": count PASS over seeds 42-44 for every arm on every generator
+# "Only the strong reference with EMA weights passed in more than one training seed, and only on v1": count PASS over seeds 42-44 for every arm on every generator
 npass = {(g, a): sum(d[k.format(s)]["gq"]["gq"] == "PASS" for s in SEEDS) for g, d, arms in (
     ("v1", V, {"F": "F_s{}__vs__V0", "S": "S_s{}__vs__V0"}), ("v1", E, {"E": "E_s{}__vs__V0"}), ("v1", DD, {"D": "D_s{}__vs__V0"}),
     ("v1", Q, {a: a + "_s{}__vs__V0" for a in ("R0e", "R1e", "R0r", "R1r")}), ("SFT", K, {a: a + "_s{}__vs__S0" for a in ("D", "N", "R0e", "R1e", "R0r", "R1r")}), ("SFT", KR, {a: a + "_s{}__vs__S0" for a in ("R2e", "R2r")})) for a, k in arms.items()}
 npass |= {("1.5", f"{a}_{w}"): sum(P[s][f"{a}e_{w}_u200__vs__B0"]["gq"]["gq"] == "PASS" for s in SEEDS) for a in ("R0", "R1", "R2", "R3") for w in ("ema", "raw")}
 assert {k for k, n in npass.items() if n > 1} == {("v1", "R0e"), ("v1", "R1e")} and npass["v1", "R0e"] == npass["v1", "R1e"] == 3
 assert not any(n for (g, a), n in npass.items() if g != "v1" and a[:2] in ("R0", "R1"))
-add("only one recipe passes in more than one training seed", "only on v1, R0 and R1 EMA, 3/3 each", f"{qf} ; {vf} ; {ef} ; {df} ; {KF} ; {RF} ; data/p3e/*.json", "count gq.gq == PASS over seeds 42-44, all arms at 200 updates or the original recipes", {f"{g} {a}": n for (g, a), n in npass.items()}, ["Only one mitigation passes in more than one training seed, and only on v1", "Only the strong reference with EMA weights passed in more than one training seed, and only on v1"])
+add("only one recipe passes in more than one training seed", "only on v1, R0 and R1 EMA, 3/3 each", f"{qf} ; {vf} ; {ef} ; {df} ; {KF} ; {RF} ; data/p3e/*.json", "count gq.gq == PASS over seeds 42-44, all arms at 200 updates or the original recipes", {f"{g} {a}": n for (g, a), n in npass.items()}, ["Only the strong reference with EMA weights passed in more than one training seed, and only on v1"])
 assert not any(K[f"{a}_s{s}__vs__S0"]["gq"]["gq"] == "PASS" for a in ("D", "R0e", "R1e") for s in SEEDS)
 rep = lambda v: (all(x[0] > 0 for x in v) or all(x[0] < 0 for x in v)) and not v[0][1][0] <= 0 <= v[0][1][1]
 cs = [DD[f"D_s{s}__vs__V0"] for s in SEEDS]
