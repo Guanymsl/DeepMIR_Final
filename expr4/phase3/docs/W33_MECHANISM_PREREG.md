@@ -367,11 +367,19 @@ is unchanged.
 
 ### 10.3 Stops and missing seeds
 
-The stop rules of the P3E recipe apply unchanged (non-finite loss or reward component, and the others of `ext/p3_train.py`). A stopped seed
-is not started again, not replaced by another seed, and not read at an earlier update. `E3_PREREG.md` says what a missing seed means for the
-verdict. An item that ends FAIL for a technical reason (node, disk, time limit) may be repeated with the same seed, configuration and code.
-That is decided and written down before the S5 scores of that seed are read, and the repeat is reported. No evaluation score of `RPC` is read
-before the S5 evaluations of all three seeds are finished or a seed is definitely stopped; until then only item states are looked at.
+`e3/E3_PREREG.md` section 2 has the full rules and decides if this summary differs from it.
+
+The stop rules of the P3E recipe apply unchanged (non-finite loss or reward component, and the others of `ext/p3_train.py`). A seed stopped
+by them is not started again, not replaced by another seed, and not read at an earlier update; the verdict is then NOT_EVALUABLE. The folder
+with the record of the stop is not deleted, not moved out of the results directory and keeps `P3E_RPC` and its seed in its name.
+
+Any other failure is technical: memory, disk, node, time limit, or a stop by the launcher (memory, card, deadline, another user on the card,
+a request to stop). Such an item may be resumed or repeated with the same seed, configuration and code. That is decided and written down with
+the time before the S5 scores of that seed are read, and the repeat is reported. A repeat may carry a suffix (`_r2`). The first complete run is
+the result, and each seed ends with exactly one S5 evaluation that is PASS.
+
+No evaluation score of `RPC` is read, and the decision script is not run, until every one of the three seeds either has a finished S5
+evaluation or is definitely stopped. Until then only item states, times and memory are looked at.
 
 ### 10.4 Known differences to the controls
 
