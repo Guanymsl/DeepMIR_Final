@@ -1,0 +1,13 @@
+E3 primary label: BRIGHTENS
+  d centroid (Hz)        +127 [+16, +238]  seeds +68/+133/+181
+  d PC minus R0 (gain)   +0.145 [-0.107, +0.398]  seeds +0.209/+0.020/+0.208  -> NOT met
+  d PC                   +0.372 [+0.105, +0.638]  seeds +0.371/+0.315/+0.429
+  d M3                   +0.035 [-0.068, +0.137]  seeds +0.029/+0.013/+0.062
+  d rolloff85 (Hz)       +344 [+87, +600]  seeds +212/+360/+459  BRIGHTENS
+  d centroid minus R0    +296 [+160, +433]  seeds +243/+320/+326
+  d centroid minus R3    +122 [+38, +205]  seeds +77/+144/+143
+  size q = 1.50 [0.41, 4.89]  IN_RANGE
+  direction vggish       SUPPORTED     p_PC +0.76 (null +0.47)  D -0.59 vs R0 +0.89  reliability 0.40
+  direction clap_audio   SUPPORTED     p_PC +0.72 (null +0.37)  D -0.69 vs R0 +0.59  reliability 0.33
+  direction passt_logits SUPPORTED     p_PC +0.56 (null +0.51)  D -0.52 vs R0 +0.55  reliability 0.56
+  note: BRIGHTENS without the gain condition: PC did not rise detectably more than in the M3-trained arm; say so wherever the label is used

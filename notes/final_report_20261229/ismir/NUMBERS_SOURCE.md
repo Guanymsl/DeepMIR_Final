@@ -607,6 +607,17 @@ Not listed here: the RM probe, the feature-displacement counts and the mechanism
 | Lagrange multiplier | 0.26, 1.04, 0 | `data/w29/w29_gate_{LAG,FOA}_s42.json` | `secondary.training_logs.method.sc_lambda_used` | [0.26045039129088166, 1.0418889514767335, 0.0] |
 | reward variance removed | 0.34 | `data/w29/w29_gate_{LAG,FOA}_s42.json` | `secondary.training_logs.method.sc_foa_removed.mean` | 0.3435138175865069 |
 
+## Appendix app:xm: training on Audiobox production complexity (validation prompts, raw weights, update 200)
+
+| Where | Printed | File | Key | Value |
+|---|---|---|---|---|
+| E3 centroid | $+127$\,Hz $[+16, +238]$ | `../../hack_theory_20261223/e3_out/e3_result.json` | `primary.d_centroid_hz.mean/.lo/.hi` | [127.1000968497954, 15.94453595643752, 238.25565774315328] |
+| E3 centroid per seed | $+68$/$+133$/$+181$ | `../../hack_theory_20261223/e3_out/e3_result.json` | `primary.d_centroid_hz.per_seed` | [67.9090898971426, 132.8785408971724, 180.51265975507127] |
+| E3 control R0 centroid | $-169$ $[-232, -106]$ | `../../hack_theory_20261223/e3_out/e3_result.json` | `report_only.controls_already_seen.R0.d_centroid_hz` | [-169.25177944746758, -232.36476207987135, -106.13879681506381] |
+| E3 control R3 centroid | $+6$ $[-46, +57]$ | `../../hack_theory_20261223/e3_out/e3_result.json` | `report_only.controls_already_seen.R3.d_centroid_hz` | [5.562421071778868, -45.525094932826306, 56.649937076384035] |
+| E3 PC | $+0.372$ $[+0.105, +0.638]$ | `../../hack_theory_20261223/e3_out/e3_result.json` | `report_only.d_pc` | [0.3716582298278809, 0.10524907363848668, 0.6380673860172751] |
+| E3 PC minus R0 | $+0.145$ $[-0.107, +0.398]$ | `../../hack_theory_20261223/e3_out/e3_result.json` | `primary.d_pc_minus_R0 ; gain_condition` | [0.1454548478126526, -0.10699988233317859, 0.3979095779584838, false] |
+
 ## Values quoted from the reviewed math notes (`math_analysis_20261222/`)
 
 | Printed | File:line |
@@ -619,3 +630,6 @@ Not listed here: the RM probe, the feature-displacement counts and the mechanism
 | halving beta: 2-7 % in d2, 5/5 (U3 ratio 1.02-1.07) | `MATH_RESULTS.md:867` |
 | about 25 % shortfall in d2 | `MATH_RESULTS.md:851` |
 | exploratory rho range 1.03-1.12 | `MATH_RESULTS.md:913` |
+| M3 score vs centroid within prompts, Base: -0.24 | `../../hack_theory_20261223/RESULTS.md:309` |
+| PC score vs centroid within prompts, Base: +0.22 | `../../hack_theory_20261223/RESULTS.md:375` |
+| 4-6 % of null effects called brighter (simulation) | `expr4/phase3/docs/e3/E3_PREREG.md`, section 5, on branch `codex/w33-mechanism` |
