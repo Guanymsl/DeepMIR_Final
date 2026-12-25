@@ -1,0 +1,422 @@
+\documentclass[10pt]{article}
+\usepackage{amsmath,amssymb,amsthm,booktabs}
+% page geometry without extra packages (letter paper, 1in margins)
+\setlength{\paperwidth}{8.5in}\setlength{\paperheight}{11in}
+\ifdefined\pdfpagewidth\pdfpagewidth=8.5in\pdfpageheight=11in\fi
+\setlength{\oddsidemargin}{0in}\setlength{\textwidth}{6.5in}
+\setlength{\topmargin}{-0.4in}\setlength{\headheight}{0pt}\setlength{\headsep}{0pt}
+\setlength{\textheight}{9.5in}\setlength{\footskip}{0.35in}
+\makeatletter
+\def\thm@space@setup{\thm@preskip=4pt plus 1pt minus 1pt\thm@postskip=\thm@preskip}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}{-7pt plus -2pt minus -1pt}{3pt}{\normalfont\normalsize\bfseries}}
+\renewcommand\paragraph{\@startsection{paragraph}{4}{\z@}{4pt plus 1pt minus 1pt}{-0.6em}{\normalfont\normalsize\bfseries}}
+\makeatother
+\AtBeginDocument{%
+ \abovedisplayskip=4pt plus 2pt minus 2pt \belowdisplayskip=4pt plus 2pt minus 2pt
+ \abovedisplayshortskip=2pt plus 1pt \belowdisplayshortskip=3pt plus 1pt minus 1pt}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\corr}{\operatorname{corr}}
+\newcommand{\sd}{\operatorname{sd}}
+\newcommand{\KL}{\operatorname{KL}}
+\newcommand{\Nor}{\mathcal{N}}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\rbar}{\bar r}
+\newcommand{\rtil}{\tilde r}
+\newcommand{\fbar}{\bar\varphi}
+\newcommand{\ftil}{\tilde\varphi}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\pf}[2]{\par\noindent\emph{Idea.} #1 (Proof: Appendix, #2 of the full document.)\par}
+
+\begin{document}
+\section{Theory}\label{sec:theory}
+Proofs are in the appendix; the theorem, remark and section numbers given in parentheses after the results refer to the full working document.
+
+
+\subsection{Setup and notation}
+All statements are for one fixed text prompt; variances and covariances are within-prompt quantities, and reported numbers
+are averages over prompts. The base generator has output law $p_0$ on $\R^d$ with finite second moments. We use the
+rectified-flow convention $x_t=(1-t)x_0+t\varepsilon$, with $x_0\sim p_0$ and $\varepsilon\sim\Nor(0,I_d)$ independent, so $t=1$ is pure
+noise; $p_t$ is the law of $x_t$. Let $D(x,t)=\E[x_0\mid x_t=x]$ and $v(x,t)=\E[\varepsilon-x_0\mid x_t=x]=(x-D(x,t))/t$. Let $r$ be the reward and
+$\varphi$ an audio feature (the side effect). For $f\in\{r,\varphi\}$ define the posterior mean $\bar f_t(x)=\E[f(x_0)\mid x_t=x]$ and the
+look-ahead $\tilde f_t(x)=f(\Phi_{t\to0}(x))$, where $\Phi_{t\to s}$ is the flow map of the sampling ODE $\dot x=v(x,t)$. The
+\emph{stochastic sampler} is the time reversal of the diffusion $\dd x=-\frac{x}{1-t}\dd t+\sqrt{2t/(1-t)}\,\dd W_t$ (the ``memoryless''
+schedule \cite{domingoenrich2024}, the Flow-SDE of \cite{liu2025flowgrpo} at noise level $\sqrt2$); started at $x_{t_c}=x$ it returns a draw from the
+posterior $p(x_0\mid x_{t_c}=x)$, which we call \emph{posterior completion}. For $\eta>0$ the \emph{reward tilt}
+$p_0^\eta(\dd x)=e^{\eta r(x)}p_0(\dd x)/Z_\eta$ maximises $\E_qr-\eta^{-1}\KL(q\|p_0)$; a sub- or superscript $\eta$ refers to it.
+The assumptions, used where stated, are:
+\textbf{(A1)} the base network's velocity field equals $v$, and samples are produced by integrating the ODE from $\Nor(0,I)$ at
+$t=1$ to $t=0$, so that the ODE state at $t$ has law $p_t$ and $(\Phi_{t\to0})_\#p_t=p_0$;
+\textbf{(A2)} $v$ and the perturbation fields $u$ are continuous and $C^2$ in $x$ with first and second $x$-derivatives bounded
+uniformly in $t$, and $r,\varphi$ in ODE statements are $C^2$ with bounded first and second derivatives;
+\textbf{(A3)} $\E_{p_0}e^{\eta r}<\infty$ for $|\eta|<\eta_0$, some $\eta_0>0$.
+(A1) is an idealisation (the learned field is not exactly the velocity of its own output law, and the sampler is a 50-step Euler
+scheme), and so is (A2) for data concentrated near a manifold.
+Markers: \emph{known} (published or standard, cited, not claimed), \emph{exact} (proved under the stated assumptions),
+\emph{first order} (exact as a derivative at zero strength), \emph{model} (holds in the Gaussian--linear model only: $p_0$ Gaussian, $r$ linear),
+\emph{approximate} (no error control).
+
+\subsection{Selection: the first-order law of side effects}
+\begin{theorem}[selection identity; exact, known]\label{t:price}
+Under (A3), for $|\eta|<\eta_0$ and every $\varphi$ with $\E_\eta\varphi^2<\infty$ locally uniformly in $\eta$,
+$\frac{\dd}{\dd\eta}\E_\eta\varphi=\Cov_\eta(\varphi,r)$ and $\frac{\dd}{\dd\eta}\E_\eta r=\Var_\eta(r)$. Hence, when $\Var_\eta(r)>0$, the side effect per unit of
+reward gain along the tilt path is the least-squares slope $b_\eta(\varphi\,|\,r)=\Cov_\eta(\varphi,r)/\Var_\eta(r)$. For any weight $w\ge0$ with
+$\E_pw=1$, $\E_{wp}\varphi-\E_p\varphi=\Cov_p(\varphi,w)$.
+\end{theorem}
+\noindent This is the covariance form of the response to selection, usually attributed to Robertson and Price
+\cite{robertson1966,price1970} (see also \cite{lande1979,landearnold1983}), and it has recently been used to forecast and to
+attribute feature drift in LLM post-training \cite{wang2026forecast,soubki2026hitch}, and the proxy-versus-gold picture of over-optimisation is in \cite{gao2022}. We do not claim it as new. (Proof:
+Appendix, Theorem 2.1 of the full document.)
+
+\begin{proposition}[selection on the reward alone; exact]\label{t:sel}
+Let $\varphi,r$ be square-integrable under $p_0$, $m(s)=\E_{p_0}[\varphi\mid r=s]$, $\omega$ measurable with $\E\omega(r)^2<\infty$, and
+$\Delta_\omega f:=\Cov_{p_0}(f,\omega(r))$. If $\omega\ge0$ and $\E\omega(r)=1$, $\Delta_\omega f$ is the change of the mean of $f$ under the re-weighted law; for a
+bounded $\omega$ of any sign and mean, $\epsilon\Delta_\omega f$ is that change under the weight $1+\epsilon(\omega(r)-\E\omega(r))$ for small $\epsilon$.
+(a) $\Delta_\omega\varphi=\Cov_{p_0}(m(r),\omega(r))$.
+(b) If $m(s)=\alpha+bs$, then $\Delta_\omega\varphi=b\,\Delta_\omega r$ for every $\omega$.
+(c) If $\omega$ is non-decreasing, $\omega(r)$ is not a.s.\ constant, and $m$ is locally absolutely continuous with $\int|m'|k_\omega\,\dd s<\infty$,
+where $k_\omega(s)=\Cov(\one\{r>s\},\omega(r))\ge0$, then
+\[
+\frac{\Delta_\omega\varphi}{\Delta_\omega r}=\frac{\int m'(s)\,k_\omega(s)\,\dd s}{\int k_\omega(s)\,\dd s}\in\bigl[\operatorname*{ess\,inf}m',\ \operatorname*{ess\,sup}m'\bigr].
+\]
+\end{proposition}
+\pf{The tower property gives (a); (c) writes $m(r)$ as an integral of $m'$ over thresholds and applies Fubini and Chebyshev's
+association inequality.}{Proposition 2.2}
+\noindent Tilts of any strength (with $2\eta$ in the range of (A3)), truncation selection, best-of-$n$ selection (when the cdf of $r$ is continuous) and the
+advantages of Lemma~\ref{t:omega} all have a non-decreasing $\omega$: each moves $\varphi$ by a weighted average of the local slopes
+of the base curve $m$.
+
+\begin{theorem}[kernel selection identity; exact]\label{t:kernel}
+Let $\{p_\theta\}$ be a parametric family with score $S_\theta=\nabla_\theta\log p_\theta\in L^2(p_\theta)$ such that
+$\nabla_\theta\E_{p_\theta}f=\E_{p_\theta}[fS_\theta]$ for the functions used, and let $\dot\theta=M^{-1}\nabla_\theta\E_{p_\theta}r$ with $M\succ0$. Then
+$\frac{\dd}{\dd s}\E_{p_\theta}\varphi=\E[\varphi S_\theta]^\top M^{-1}\E[S_\theta r]=:\Cov_K(\varphi,r)$, a symmetric positive semi-definite form that
+vanishes on constants. At a given $\theta$ and for a given $M$: (i) the instantaneous slope $b_K=\Cov_K(\varphi,r)/\Cov_K(r,r)$ does not
+depend on the learning rate or on positive rescalings of $r$ or $M$; (ii) the response is linear in the reward; (iii) if $M$ is the
+Fisher matrix (natural gradient), the update is a tilt by the projected reward $r_{\mathcal T}=P_{\mathcal T}(r-\E r)$, with $P_{\mathcal T}$ the
+$L^2(p_\theta)$ projector onto the span $\mathcal T$ of the scores: $\frac{\dd}{\dd s}\E\varphi=\Cov(\varphi,r_{\mathcal T})$.
+\end{theorem}
+\pf{Chain rule and score identity; in case (iii) the kernel solves the normal equations of a least-squares projection.}{Theorem 2.5}
+\begin{corollary}[amplification bounds; exact, natural gradient only]\label{t:amp}
+In case (iii), at the start of fine-tuning ($p_\theta=p_0$), suppose the feature is representable, $\varphi-\E\varphi\in\mathcal T$, and let
+$\rho=\corr(\varphi,r)\ne0$, $b=\Cov(\varphi,r)/\Var(r)$. Then $b_K=A\,b$ with $A=\Var(r)/\Var(r_{\mathcal T})$ and $1\le A\le1/\rho^2$.
+Without representability no sign-definite comparison with $b$ holds.
+\end{corollary}
+\pf{Projection leaves $\Cov(\varphi,r)$ unchanged and can only shrink $\Var(r)$, but not below the part of $r$ explained by $\varphi$.}{Corollary 2.6}
+\begin{remark}[scope]\label{t:alg}
+Theorem~\ref{t:kernel} describes one step at a fixed preconditioner without a regulariser. In the experiments the preconditioner is
+Adam's (it depends on the reward), gradients are clipped, rewards enter through group-standardised advantages, and a reference or KL
+term adds a restoring force. That regularisation strength and learning rate move the model along a ray is therefore an empirical
+observation that the fixed-geometry theorem makes plausible, not a consequence of it. For DiffusionNFT the first-order effect of one step
+at fixed $M$ is, without the reference term, bilinear in the feature and the transformed reward $\omega_G(r)$, but not symmetric, so Corollary~\ref{t:amp} is not guaranteed for it. (Appendix,
+Remarks 2.7 and 4.4 of the full document.)
+\end{remark}
+
+\subsection{DiffusionNFT as a noise-weighted selection}
+\begin{proposition}[velocity of the tilted model; exact, known \cite{uehara2024,domingoenrich2024,potaptchik2025}]\label{t:tilt}
+Let $h_\eta(x,t)=\E[e^{\eta r(x_0)}\mid x_t=x]$. Then $p_t^\eta=p_th_\eta(\cdot,t)/Z_\eta$, and the velocity of the tilted model is
+$v^\eta=v-\frac{t}{1-t}\nabla_x\log h_\eta=v-\frac{\eta}{t}\Cov(x_0,r\mid x_t=x)+O(\eta^2)$. (Proof: Appendix, Proposition 3.2 of the full document.)
+\end{proposition}
+We use the loss of DiffusionNFT \cite{zheng2025nft}. For one clip with $n$ latent entries, with
+$\Delta=v_\theta-v_{\rm old}$, old denoising error $e=x_t-t\,v_{\rm old}-x_0$ and optimality weight $w=\tfrac12+A/(2A_{\max})$,
+\begin{equation}\label{e:loss}
+\ell=\frac{A_{\max}}{\beta}\Bigl[\frac{w}{n\,d^+}\|e-t\beta\Delta\|^2+\frac{1-w}{n\,d^-}\|e+t\beta\Delta\|^2\Bigr]+\frac{c}{n}\|v_\theta-v_{\rm ref}\|^2,
+\qquad d^\pm=\tfrac1n\|e\mp t\beta\Delta\|_1\ \text{(detached)} .
+\end{equation}
+The code clamps $d^\pm$ at $10^{-5}$ from below and supports an optional frame mask; the formulas below are for $d^\pm$ above the clamp and no mask.
+The advantage of clip $i$ in a group of $G$ clips is $A_i=(r_i-\rbar_G)/(s_G+\epsilon_A)$, with $\rbar_G$ and $s_G$ the mean and population
+standard deviation of the $G$ rewards of the group ($G=4$ by default).
+\begin{lemma}[effective reward of group-standardised advantages; exact]\label{t:omega}
+Let $r_1,\dots,r_G$ be i.i.d.\ and $\epsilon_A=0$, with $A_i=0$ if all rewards of the group are equal. Then $|A_i|\le\sqrt{G-1}$, $A_i$ is
+non-decreasing in $r_i$ for fixed other rewards, and $\E[A_i\mid x_{0,i}]=\omega_G(r(x_{0,i}))$ with $\omega_G(s):=\E[A_i\mid r_i=s]$
+non-decreasing, $|\omega_G|\le\sqrt{G-1}$ and $\Var\omega_G(r)\le1$. As $G\to\infty$, $\omega_G(s)\to(s-\E r)/\sd(r)$.
+\end{lemma}
+\pf{$A_i$ is an increasing function of the deviation of $r_i$ from the mean of the others; averaging over the others, which are
+independent of $x_{0,i}$, keeps monotonicity.}{Lemma 3.3}
+\begin{proposition}[NFT gradient as a noise-weighted selection]\label{t:nft}
+\textup{(a) (exact)} At $\theta=\theta_{\rm old}$, $\nabla_{v_\theta}\ell=\frac1n\bigl[-\frac{2tA}{d}\,e+2c\,(v_\theta-v_{\rm ref})\bigr]$ with $d=\|e\|_1/n$; $\beta$ and $A_{\max}$ cancel.
+\textup{(b) (approximate)} Suppose \textup{(H1)} $v_{\rm old}$ is the exact velocity of the law of the training samples, and \textup{(H2)} the normaliser may be
+replaced by its mean, $d\approx t\,a_t$ with $a_t=\frac1{nt}\E\|x_0-D(x_t,t)\|_1$. Then
+\begin{equation}\label{e:nft}
+\E[\nabla_{v_\theta}\ell\mid x_t]\approx\tfrac2n\bigl[\tfrac1{a_t}\Cov(\omega_G(r),x_0\mid x_t)+c\,(v_\theta-v_{\rm ref})\bigr].
+\end{equation}
+\textup{(H2)} neglects the covariance between $1/d$ and $Ae$ and is an uncontrolled approximation.
+\textup{(c) (approximate, formal)} Linearising around $v_{\rm ref}$ (so that training samples are base samples to leading order), the zero of \eqref{e:nft} is
+$v_\theta-v_{\rm ref}=-\frac{\eta(t)}{t}\Cov(x_0,\omega_G(r)\mid x_t)$ with $\eta(t)=t/(c\,a_t)$: the first-order tilt field of
+Proposition~\ref{t:tilt} for the reward $\omega_G(r)$ with a noise-level dependent strength. For an isotropic Gaussian background of variance
+$s^2$, $\eta(t)\propto t\sqrt{(1-t)^2s^2+t^2}$, which is non-decreasing on $(0,1)$ if and only if $s^2\le8$.
+\end{proposition}
+\pf{Differentiate the loss at $v_\theta=v_{\rm old}$; under (H1) $\E[e\mid x_t]=0$, so the conditional mean of $Ae$ is a posterior covariance
+with $\omega_G(r)$.}{Proposition 3.4}
+\noindent The fixed point in (c) is not an operating point: in the runs its strength is far outside the first-order range, and it is recorded only
+to identify the weight $t/a_t$ of the descent direction \eqref{e:nft}. Which effective weighting a trained adapter realises is an empirical
+question (Appendix, Remark 3.5 of the full document).
+
+\subsection{Noise-level attribution}
+\begin{theorem}[linear response of gated deterministic sampling; first order, standard sensitivity analysis]\label{t:lr}
+Under (A1)--(A2), for the field $v+\epsilon\,g(t)\,u$ with bounded measurable gate $g$,
+$\frac{\dd}{\dd\epsilon}\E\varphi(x_0^{\epsilon g})|_{\epsilon=0}=\int_0^1g(t)\,\kappa^u_\varphi(t)\,\dd t$ with
+$\kappa^u_\varphi(t)=-\E_{p_t}[\nabla\ftil_t\cdot u(\cdot,t)]$. To first order, effects of disjoint gates add up to the effect of their union,
+and scaling the field on all steps by $\lambda$ multiplies the effect by $\lambda$.
+\end{theorem}
+\pf{Variation of constants along the base trajectory; the full document also gives the discrete-sampler form with remainder $O(\|g\|^2)$ and the
+stochastic-sampler form.}{Theorem 4.1 and Proposition 4.3}
+
+\begin{theorem}[gate identities; exact at any strength in (a), (b)]\label{t:gates}
+Fix $t_c\in(0,1)$ and assume (A1) for the base model and for the tilted model (the fine-tuned network is the exact flow model of $p_0^\eta$).
+(a) High gate (tilted model on $(t_c,1]$, base below): with ODE completion
+$\E^{\rm hi,ode}_\eta[\varphi]=\E_{p_{t_c}}[\ftil_{t_c}h_\eta(\cdot,t_c)]/Z_\eta$; with posterior completion by the base model the same holds with
+$\fbar_{t_c}$ in place of $\ftil_{t_c}$.
+(b) Low gate (base on $(t_c,1]$, tilted below) with posterior completion by the tilted model:
+$\E^{\rm lo,post}_\eta[\varphi]=\E_{x\sim p_{t_c}}\bigl[\E[\varphi e^{\eta r}\mid x_{t_c}=x]/h_\eta(x,t_c)\bigr]$.
+(c) First order: with $H$ and $L$ the high- and low-gate derivatives at $\eta=0$,
+\begin{align*}
+H^{\rm ode}_\varphi(t_c)&=\Cov_{p_{t_c}}(\ftil_{t_c},\rbar_{t_c}), & L^{\rm ode}_\varphi(t_c)&=\Cov_{p_{t_c}}(\ftil_{t_c},\rtil_{t_c}-\rbar_{t_c}),\\
+H^{\rm post}_\varphi(t_c)&=\Cov_{p_{t_c}}(\fbar_{t_c},\rbar_{t_c}), & L^{\rm post}_\varphi(t_c)&=\E\Cov(\varphi,r\mid x_{t_c}),
+\end{align*}
+and $H+L=\Cov_{p_0}(\varphi,r)$ in both cases ($L^{\rm ode}$ under (A1)--(A3), (A2) also for the tilted fields, and $r$ bounded, or in the
+Gaussian--linear model).
+\end{theorem}
+\pf{The tilted model reaches $p_{t_c}h_\eta/Z_\eta$ at $t_c$ (Proposition~\ref{t:tilt}); push this law through the base completion and
+differentiate. The posterior part of (c) is the law of total covariance, an application and not a new theorem.}{Theorems 4.5 and 4.6}
+
+For $\Var(r)>0$ define the \emph{reward predictability curve}
+$R_r^2(t)=\Var(\rbar_t(x_t))/\Var(r(x_0))=1-\E\Var(r\mid x_t)/\Var(r)$, and $R_r=\sqrt{R_r^2}$. Related notions of the noise level at which a
+feature is decided are studied in \cite{biroli2024,lichen2024,sclocchi2024,raya2023}, for classes or features and not for a reward.
+\begin{corollary}[gains above a noise level; exact, for the first-order gain of the tilt]\label{t:R2}
+Let $r$ be bounded and continuous with $\Var(r)>0$. Item (i) needs no further assumption. In (ii)--(iv), gains are the first-order
+coefficients $H,L$ of Theorem~\ref{t:gates}(c), under the assumptions made there ((A1) for the base model and for the tilted model; for
+$L^{\rm ode}$ also (A2) for the base and tilted fields and (A3)).
+(i) $R_r^2$ is non-increasing, $R_r^2(0^+)=1$, $R_r^2(1)=0$.
+(ii) Posterior completion: the fraction of the first-order reward gain created above $t$ is exactly $R_r^2(t)$ (this is the law of total variance, an application).
+(iii) ODE completion: this fraction equals $\corr_{p_t}(\rtil_t,\rbar_t)R_r(t)\le R_r(t)$, and
+$|H^{\rm ode}_\varphi(t)|\le\sd(\varphi)\sd(r)R_r(t)$.
+(iv) Under ODE completion the fraction is at least $R_r^2(t)$ whenever $\Cov_{p_t}(\rtil_t-\rbar_t,\rbar_t)\ge0$, in particular for
+$d=1$ with $r$ non-decreasing. In those cases the fraction lies between $R_r^2(t)$ and $R_r(t)$; the same holds in the Gaussian--linear model.
+\end{corollary}
+\pf{Conditional expectations along the noising diffusion lose variance; (iii) is Cauchy--Schwarz with $(\Phi_{t\to0})_\#p_t=p_0$.}{Corollary 4.8}
+
+\begin{corollary}[regeneration identities; exact, only for the weight that is applied]\label{t:regen}
+Assume (A1) for the base model, and let $t\in(0,1)$ and $0<\Var(r)<\infty$. Let $x_0\sim p_0$, $x_t=(1-t)x_0+t\varepsilon$, let $x_0'=\Phi_{t\to0}(x_t)$ be the deterministic regeneration by the
+base model and $x_0''$ a draw from the law of $x_0$ given $x_t$ that is conditionally independent of $x_0$. Let $w\ge0$ be measurable with
+$\E w(r)>0$, $\E w(r)^2<\infty$, and let the fine-tuned network, on $[t,1]$, be the velocity field of the noising marginals of
+$p_0^w=w(r)p_0/\E w(r)$, so that, started from $\Nor(0,I)$, its state at $t$ has the noising marginal of $p_0^w$; only this is used (nothing is
+required of the network below $t$). For the high gate at $t$, every square-integrable $\varphi$, this weight, and any
+strength of the re-weighting,
+\begin{equation}\label{e:regen}
+\begin{aligned}
+\E^{\rm hi,ode}_w[\varphi]-\E_{p_0}\varphi&=\Cov\bigl(\varphi(x_0'),w(r(x_0))\bigr)/\E w(r),\\
+\E^{\rm hi,post}_w[\varphi]-\E_{p_0}\varphi&=\Cov\bigl(\varphi(x_0''),w(r(x_0))\bigr)/\E w(r).
+\end{aligned}
+\end{equation}
+Consequently (a share is defined only when $\Cov(r,w(r))\ne0$):
+(i) for a weight $w=1+b\,(r-\E r)\ge0$ ($r$ bounded, $b$ small), and under (A3) in the small-strength limit of an exponential tilt, the share of the reward gain created above $t$ is
+$Q_r(t)=\Cov(r(x_0'),r(x_0))/\Var(r)$ under ODE completion and $R_r^2(t)=\Cov(r(x_0''),r(x_0))/\Var(r)$ under posterior completion;
+under (A1), $Q_r(t)=\rho_r(t):=\corr(r(x_0'),r(x_0))\le R_r(t)$.
+(ii) $\rho_r(t)^2\le R_r^2(t)$ needs neither (A1) nor a stochastic sampler; it holds for every measurable regeneration map with $0<\Var r(x_0')<\infty$, because
+$r(x_0')$ is a function of $x_t$.
+(iii) Let $m_t(s)=\E[r(x_0')\mid r(x_0)=s]$. For non-decreasing, non-constant $w$ (and $m_t$ as in Proposition~\ref{t:sel}(c)) the share
+$S_w(t)=\Cov(r(x_0'),w(r))/\Cov(r,w(r))$ is a weighted average of the slopes $m_t'$; it equals $Q_r(t)$ for every such $w$ when $m_t$ is affine, and in
+general it depends on $w$. For a bounded signed $\omega$ with $\Cov(r,\omega(r))\ne0$ the weights $1+b\,\omega$, $0<b\le1/\sup|\omega|$, all have the share
+$\Cov(r(x_0'),\omega(r))/\Cov(r,\omega(r))$.
+(iv) Whenever $\Cov(r,w(r))\ne0$, the share satisfies $|S_w(t)|\le R_w(t)/|\corr(r,w(r))|$, where
+$R_w^2(t)=\Var(\E[w(r)\mid x_t])/\Var(w(r))$; this includes the signed weights of (iii).
+\end{corollary}
+\pf{The proof of Theorem~\ref{t:gates}(a) holds with $h_w(x,t)=\E[w(r(x_0))\mid x_t=x]$ in place of $h_\eta$; the tower property then replaces
+$h_w(x_t,t)$ by $w(r(x_0))$.}{Corollary 4.13}
+\noindent The attribution of a re-weighting by the reward is thus a property of pairs of base samples: noise a sample, regenerate it, and
+correlate the reward of the copy with the weight of the original. The construction is the forward--backward experiment of \cite{sclocchi2024},
+here with a reward. The identity is exact only for the weight that is applied, and that weight is not known for a trained adapter;
+$Q_r$ is in general the right reference only if the weight is linear or $m_t$ is affine (item (iii)).
+A measured gate share bounds the predictability $R_w$ of the weight, not $R_r$.
+
+\begin{remark}[two ways to realise the same re-weighting]\label{t:two}
+The share above $t$ is not determined by the output law. Under (A1) the base flow carries $q_t=p_t\,w(\rtil_t)/\E w(r)$ to $q_s$ for $s<t$, and
+$q_0=p_0^w$. A sampler whose state law at level $t$ is $q_t$ and which follows the base field below $t$ therefore has the output law $p_0^w$ and creates its whole gain above $t$ (``prior
+steering''). The exact flow model of $p_0^w$ has instead the state law $p_th_w/\E w(r)$ and the shares of Corollary~\ref{t:regen}. If (A1) holds
+and the fine-tuned sampler has the output law $p_0^w$ for the weight (and the weighting of prompts) used in the comparison, a measured gate share
+above those values means that it creates more of its gain above $t$ than the exact flow model of $p_0^w$. If its output law is not $p_0^w$, a
+weaker change below $t$ can give the same sign, because the share is a ratio to the sampler's own full gain. A noise-level weight that increases in
+$t$ (Proposition~\ref{t:nft}(c)) raises the share to first order, provided the share $S_w(t)$ of the uniform tilt is non-increasing in $t$ (not
+automatic for the deterministic sampler). (Appendix, Section 4.4 of the full document.)
+\end{remark}
+
+\subsection{Limits of stochastic low-noise methods, gates and decorrelated rewards}
+\begin{theorem}[KL budget of a stochastic low-noise controller]\label{t:kl}
+Consider any sampler that agrees with the base model down to $t_c$ and then draws $x_0\sim q(\cdot\mid x_{t_c})$ from an arbitrary Markov
+kernel; let $q_0$ be its output law, $\mathcal K(q)=\E_{x\sim p_{t_c}}\KL(q(\cdot|x)\|p(\cdot|x_{t_c}=x))$ and
+$G^\star(K;t_c)=\sup\{\E_{q_0}r-\E_{p_0}r:\mathcal K(q)\le K\}$.
+\textup{(a) (exact)} If $r(x_0)$ is conditionally sub-Gaussian given $x_{t_c}=x$ with variance proxy $\varsigma^2(x)$, then
+$\E_{q_0}r-\E_{p_0}r\le\sqrt{2\,\mathcal K(q)\,\E\varsigma^2(x_{t_c})}$.
+\textup{(b) (exact)} For bounded $r$ with $\E\Var(r\mid x_{t_c})>0$, $\lim_{K\to0}G^\star(K;t_c)/G^\star(K;1)=\sqrt{1-R_r^2(t_c)}$.
+\textup{(c) (model)} In the Gaussian--linear model the ratio equals $\sqrt{1-R_r^2(t_c)}$ for every $K$.
+For a general reward the ratio is not bounded by $\sqrt{1-R_r^2}$ at finite $K$. A deterministic completion has $\mathcal K=\infty$, so the theorem says
+nothing about ODE gates or about fine-tuning that is sampled with the ODE.
+\end{theorem}
+\pf{Donsker--Varadhan for each posterior, then optimise the multiplier; the conditional tilt attains the supremum for budgets below its (possibly
+finite) maximum.}{Theorem 4.10 and Remark 4.11}
+
+\begin{theorem}[gate trade-off; exact for first-order densities]\label{t:trade}
+Let $\kappa_r,\kappa_\varphi\in L^1[0,1]$ be the first-order attribution densities of the reward and of a side effect for one fixed field $u(x,t)$, assume
+$\kappa_r>0$ a.e., and let $\beta_{\rm loc}=\kappa_\varphi/\kappa_r$. For $g\ge0$ with $0<\int g\kappa_r<\infty$,
+\[
+\operatorname*{ess\,inf}_t\beta_{\rm loc}(t)\ \le\ \beta[g]:=\frac{\int g\kappa_\varphi}{\int g\kappa_r}\ \le\ \operatorname*{ess\,sup}_t\beta_{\rm loc}(t),
+\]
+and the bounds do not change if the field is re-weighted over noise levels, $u\mapsto w(t)u$ with $w>0$. If the harm density $\chi=-\kappa_\varphi$ (or
+$+\kappa_\varphi$) is non-negative and $0<B<\int\chi$, then among gates $0\le g\le1$ with $\int g\chi\le B$ the retained reward $\int g\kappa_r$ is maximised by
+a threshold gate on $\chi/\kappa_r$ (randomised on the boundary).
+\end{theorem}
+\pf{$\beta[g]$ is an average of $\beta_{\rm loc}$ under a positive measure; the second part is the Neyman--Pearson argument.}{Theorem 5.1}
+\noindent For a given trained field, a gate or a re-scaling per noise level (including the ``hybrid inference'' of \cite{li2025mixgrpo}) can lower the
+side effect per unit of reward only to the extent that $\beta_{\rm loc}(t)$ varies with $t$. The statement is first order, assumes
+$\kappa_r>0$, and does not cover re-weighting the \emph{training loss} over noise levels, because with shared parameters that changes $u$ itself.
+
+\begin{proposition}[decorrelated reward; exact, first order; corollary of Theorem~\ref{t:price}]\label{t:decor}
+Let $\gamma=\Cov(r,\varphi)/\Var(\varphi)$ and $r_\perp=r-\gamma\varphi$ (covariances under $p_0$), $\rho=\corr(r,\varphi)$. Tilting by $r_\perp$ gives
+$\frac{\dd}{\dd\eta}\E_\eta\varphi|_0=0$ and $\frac{\dd}{\dd\eta}\E_\eta r|_0=(1-\rho^2)\Var(r)$; per unit of $\sqrt{\KL}$ the reward gain is the fraction
+$\sqrt{1-\rho^2}$ of the unconstrained one. Under the update kernel of Theorem~\ref{t:kernel} the coefficient that removes the first-order drift is
+$\gamma_K=\Cov_K(r,\varphi)/\Cov_K(\varphi,\varphi)$, which in general differs from $\gamma$.
+\end{proposition}
+\noindent The guarantee is first order, at the base distribution, and only for the listed features. Away from $\eta=0$ the covariance
+$\Cov_\eta(\varphi,r_\perp)$ is no longer zero unless the model is Gaussian--linear, and selection pressure can move to correlated proxies
+\cite{lamparth2026}. (Proof: Appendix, Proposition 6.1 and Remark 6.2 of the full document.)
+
+\subsection{Evidence}
+\begin{table}[!t]
+\caption{Predictions against data. One text-to-music flow model with a rank-8 LoRA, 10\,s clips, 50 Euler steps, guidance off; feature = spectral
+centroid. ``Pool'' = base samples only (50 prompts, 32 clips each). Intervals are prompt bootstraps and do not include training-seed variance. ``Frozen'' = rule fixed
+before the statistic was computed. Nulls are ``not supported'', never refutations.}\label{tab:evidence}
+\centering\scriptsize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.0}
+\begin{tabular}{@{}p{0.235\linewidth}p{0.165\linewidth}p{0.555\linewidth}@{}}
+\toprule
+Prediction (source) & Status & Outcome\\
+\midrule
+Drift direction in embedding space is the base selection direction (Thm.~\ref{t:price}) & Frozen; reward gains of the clips were known &
+Frozen label supported: cosine $0.59$, $0.76$ (two non-collapsed seeds), $0.24$ (collapsed seed); permutation range $\approx\pm0.5$. The controls cannot
+exclude that any moving arm drifts this way, and the projection largely restates the reward gain.\\\addlinespace[2pt]
+Same sign of spectral side effects under selection and NFT (Prop.~\ref{t:sel}) & Rule written before the run, after some report-level numbers were seen &
+All five spectral features agree in sign in both seeds. The frozen cost criterion (FAD per unit reward) gave a mixed label, which is fragile ($0.5009$ against a
+threshold of $0.5$).\\\addlinespace[2pt]
+Another reward, another direction (Thm.~\ref{t:kernel}(ii)) & Pool correlation blind, training outcomes known; embedding test frozen &
+Consistent: the second reward does not prefer dark in the pool ($\rho\approx+0.04$) and its arm does not darken ($+6$\,Hz $[-33,+39]$). Embedding-level test:
+\textbf{not supported}, power $\approx12\%$ (uninformative).\\\addlinespace[2pt]
+Per-unit side effect independent of training strength (Thm.~\ref{t:kernel}(i), fixed geometry) & Post hoc &
+33 NFT arms selected by an interval of the reward gain above zero: through the origin $-732$\,Hz per unit, $r=-0.98$, 31/33 darken. Not on the line: 12 arms without gain (9 collapsed) and the
+collapsed formal seed. Along one run the value ranges from $-495$ to $-925$; scaling an adapter down changes it by up to $+9\%$, $-18\%$, $+13\%$ (three checkpoints). Group sizes and prompts per
+round of the arms were not audited. An observation that holds until collapse.\\\addlinespace[2pt]
+Fine-tuned against pool slope (Cor.~\ref{t:amp}, not guaranteed for NFT) & Post hoc, descriptive only &
+Pool $-430$ $[-565,-303]$, best-of-32 $-460$, non-collapsed NFT arms $-477$ to $-900$ ($A=1.11$--$2.09$). The upper bound $430/\rho^2\approx7500$
+($\rho=-0.24$) is not binding. NFT's reward exceeds the best-of-32 range, where $m$ is not identified.\\\addlinespace[2pt]
+Gates add up (Thm.~\ref{t:lr}) & Frozen before the audio existed, tolerance $[0.7,1.3]$ &
+Additive: low + high gate at $t=0.6$ sum to $1.01$, $1.03$, $1.04$ (centroid) and $1.005$, $1.12$, $1.06$ (reward). One split only. The label is the frozen tolerance; post hoc the
+defects of the centroid (all three) and of the reward (both weakly regularised seeds) exclude zero.\\\addlinespace[2pt]
+Darkening mostly created at high noise & Frozen before the audio existed &
+Met 3/3: steps with $t\le0.6$ carry $4$--$7\%$ of the darkening. Excludes only ``equal contribution per step''; not evidence for the theory.\\\addlinespace[2pt]
+\textbf{Quantitative gate table, one Gaussian mode per quantity} (model; assumed mode variance $\approx1$ for the reward, $4.5$ for the centroid) & Frozen before the audio existed &
+\textbf{Failed for both quantities.} Share at $t\le0.6$: reward predicted $27$--$45\%$, observed $4$--$10\%$; centroid predicted $10$--$18\%$, observed $4$--$7\%$.
+The data reject the conjunction of model assumptions and do not say which part is wrong; no single mode fits.\\\addlinespace[2pt]
+A low-noise gate separates reward from darkening & Frozen before the audio existed & \textbf{Untestable} by the frozen rule (the gates keep less reward than the smallest measured dose); no gate met the frozen usefulness criterion.\\\addlinespace[2pt]
+Linear dose response (Thm.~\ref{t:lr}) & Post hoc &
+Gain at half dose over full-dose gain: $0.47$ $[0.41,0.54]$ (control; linearity of the reward not rejected, which is weaker than evidence for it; its centroid response is measurably not linear), $0.78$ $[0.68,0.94]$ and $0.62$ $[0.54,0.71]$ (weak regularisation;
+clearly \textbf{non-linear}).\\\addlinespace[2pt]
+Local slope varies with $t$ (Thm.~\ref{t:trade}) & Post hoc &
+Per-unit darkening relative to the whole adapter, mean of three checkpoints: $1.13$ $[1.06,1.21]$ on $(.8,1]$, $0.71$ $[0.60,0.84]$ on $(.4,.8]$; the contrast leans on the two saturated
+checkpoints (control alone: band $[0.61,1.00]$); the band was never run as a gate. First order, assuming additivity; bins are
+differences of separately run gates, and for one checkpoint the additivity defect of the reward ($12\%$ of the full gain) exceeds the whole share at
+$t\le0.6$ ($10\%$). The one low-noise gate with a testable matched-gain comparison had higher FAD than plain down-scaling at the same reward gain ($+0.41$, $+0.71$, $+0.68$).\\\addlinespace[2pt]
+Share above $t=0.6$ of a re-weighting by the reward (Cor.~\ref{t:regen}) against the control adapter's measured share $0.961$ $[0.950,0.971]$ & Label: pre-registered test; measured shares: descriptive &
+\textbf{Weight-dependent; no directional reading} (primary rule and normalised shares). Shares: linear $0.9073$ $[0.8435,0.9708]$, exponential
+tilt (at the strength that reproduces the control's gain on the pool) $0.9947$ $[0.8495,1.0819]$, $\omega_4$ $0.8989$ $[0.8387,0.9609]$. The label is marginal ($z=$ share minus adapter's share, in standard errors:
+$z_{\omega_4}=-1.976$, threshold $-1.96$; the other two do not reject) and does not show that the
+three shares differ. Noise-and-regenerate audit of the base model; a directional label requires all three to reject in the same
+direction, and it is flagged if the variance-normalised shares do not reproduce it. No label is read if the $95\%$ interval of
+$\Var r(x_0')/\Var r$ excludes 1. Power is limited: in simulation (same true share for all weights, (A1) holding) ``above'' is given without flag in $15\%$ of audits at a true share of $0.90$ and in
+$59\%$ at $0.80$. A label ``below'' is less well protected (false rate $3$--$14\%$ in constructed worlds). The adapter's own weight is unknown. The shares
+are pooled over prompts and equal the gate fraction of a re-weighting only if its strength follows the same pattern over prompts as the pooled
+ratio.\\
+\bottomrule
+\end{tabular}
+\end{table}
+Table~\ref{tab:evidence} lists each prediction with what was fixed before the statistic was computed, including the predictions that failed. The quantitative
+gate predictions from one Gaussian mode per quantity failed for both the reward and the centroid, and the concentration of the reward gain at high
+noise was not predicted. The regeneration audit of the base model was pre-registered, with one expectation, a
+conjunction (first-order adapter along the initial NFT descent direction, isotropic Gaussian background of variance at most 8, $S_{\omega_4}$
+non-increasing in $t$): the adapter's share is not below $S_{\omega_4}(0.6)$. A share significantly below it would have rejected that conjunction only
+together with (A1), (H2) of Proposition~\ref{t:nft}(b), a training density of the noise level that does not reverse the increase of the weight,
+and the prompt weighting of the pooled ratio. That the last three are premises as well was found after the pre-registration was time-stamped
+(it states the prompt condition, but not as a premise); this is recorded in a dated note, time-stamped before the analysis. Whether the
+adapter equals or exceeds the selection value was not predicted.
+
+\paragraph{Result of the audit.}
+The audit (960 clips, 48 prompts) was analysed once with the frozen script; the validity checks passed and no flag was raised (at $t=0.6$ the variance
+ratio is $1.0090$ $[0.8915,1.1350]$ and the mean shift of the regenerated reward is $0.0493$ within-prompt standard deviations). The registered label
+is \emph{weight-dependent}, for the primary rule and for the rule on the normalised shares: the three weights do not agree (only $\omega_4$ rejects under the primary rule), and
+there is no directional reading. The label does not show that the shares of the three weights differ (it occurred in 9 to 23\% of simulated audits
+of an exact tilt). It is also marginal: $z_{\omega_4}=-1.976$ against the threshold $-1.96$, and with the worst-case standard error named among the
+registered limitations the primary label would be ``not distinguished'', while the normalised rule stays weight-dependent. With 40 other bootstrap
+seeds an independent re-implementation obtained $z_{\omega_4}$ between $-2.006$ and $-1.959$, and ``not distinguished'' in 2 of 40. The registered
+expectation is not rejected; this supports nothing.
+
+The measurements of the base model are reported whatever the label. (a) In the base model most of the within-prompt reward
+variance is predictable from the state at $t=0.6$ (a description, not a test of either reading named in the limitations): $\rho_r(0.6)=0.9032$
+$[0.8742,0.9267]$, and the estimate of a lower bound of $R_r^2(0.6)$ that holds for any branch sampler is $0.8645$ $[0.7977,0.9186]$. (b) Under (A1), a
+denoising-consistent re-weighting (in the sense of Corollary~\ref{t:regen}) with any of the three weights (the exponential one at the strength
+of Table~\ref{tab:evidence}) creates most of its reward gain above $t=0.6$: the smallest lower interval end is
+$0.8387$ (nominally the three one-sided statements hold jointly with at least $92.5\%$; percentile intervals from 48 prompts have somewhat less
+than their nominal level, and the lower end of the exponential weight is the least reliable). For these weights and under (A1), the concentration of
+the control's gain at high noise is therefore not by itself evidence about the training method, and it does not show either that the
+adapter's concentration is produced by selection. This sentence is a post hoc description: the
+pre-registration prescribes the statement on the smallest lower end only for the label ``not distinguished''. (c) Whether the adapter exceeds the
+selection value remains open: after normalisation the linear and $\omega_4$ shares are below the adapter's share by $0.058$ and $0.067$, the share of the
+exponential weight is not (its interval is wide), and the rule requires all three. By the notes recorded before the analysis, even a label
+``above'' would not show that the adapter commits earlier: it may instead change less at low noise, and the audit does not exclude a weight or a
+pattern of strength over prompts other than those computed, nor a failure of (A1) that the flags miss.
+
+The full document derives bounds on $R^2$ from the gate data inside the Gaussian--linear model. None of the comparisons of the measured $R^2$ with
+them rejects: twelve upper bounds are not rejected, the four lower bounds for the reward are open, and the two lower bounds for the $\omega_4$ reward
+are respected, one of them by less than the known positive bias $0.02$ of that statistic. Each comparison tests a conjunction (a first-order tilt with
+assumed noise-level weights, (A1), the Gaussian--linear model, additivity, and low-gate fractions inside their marginal intervals), not a single
+hypothesis. The secondary comparisons with the low gates, which assume first-order additivity, are not read. At $t=0.8$ the regenerated reward is lower by $0.1246$ within-prompt standard deviations
+(interval $[-0.2342,-0.0136]$, below the flag threshold $0.25$), a small deviation from (A1) at that level.
+
+\paragraph{Limitations of the theory.}
+Apart from Theorem~\ref{t:gates}(a),(b) and Corollary~\ref{t:regen}, which hold at any strength, the analysis is first order in the fine-tuning
+strength, whereas the measured changes are 1--2 within-prompt standard deviations of the reward and the
+dose response is visibly non-linear. Proposition~\ref{t:nft}(b,c) and all uses of the Gaussian--linear model for real audio are approximations: the model is linear in a
+latent space where the reward network is not, and numbers derived from it are model-conditional. No result shows that LoRA with Adam and group-of-four
+advantages realises a tilt, with or without an error bound. Apart from one arm trained on a second reward, the evidence concerns one reward
+family. (A1) was checked for the real model only through means and variances of regenerated rewards and centroids in the audit; it can fail in the coupling. The audit takes the gate share from one checkpoint (training-seed variance is not covered) and
+uses 48 prompts and one reward head (M3); its power is limited, it evaluates no trained checkpoint, and its label confirms neither the reading that the reward is
+already decided at high noise in the base model nor the reading that the adapter creates more of its gain at high noise than such a re-weighting does. The gate and dose evidence is three checkpoints from two recipes.
+Absence of the marker \emph{known} is not a claim of novelty: Theorem~\ref{t:kernel} and Corollary~\ref{t:amp} (natural-gradient style) were not
+searched for in the literature, Corollary~\ref{t:regen} not systematically, and recent preprints were checked at abstract level only.
+
+{\footnotesize
+\begin{thebibliography}{99}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+\bibitem{robertson1966} A.~Robertson. A mathematical model of the culling process in dairy cattle. \emph{Animal Production} 8(1):95--108, 1966.
+\bibitem{price1970} G.~R.~Price. Selection and covariance. \emph{Nature} 227:520--521, 1970.
+\bibitem{lande1979} R.~Lande. Quantitative genetic analysis of multivariate evolution, applied to brain:body size allometry. \emph{Evolution} 33:402--416, 1979.
+\bibitem{landearnold1983} R.~Lande and S.~J.~Arnold. The measurement of selection on correlated characters. \emph{Evolution} 37:1210--1226, 1983.
+\bibitem{gao2022} L.~Gao, J.~Schulman, J.~Hilton. Scaling laws for reward model overoptimization. arXiv:2210.10760, 2022.
+\bibitem{wang2026forecast} Wang, Zhang, Du, Wu, Song. Forecasting how RLHF responds to reward-model edits before training. arXiv:2611.03244, 2026.
+\bibitem{soubki2026hitch} Soubki, Tan, Cranmer. Trait hitchhiking in LLM post-training. arXiv:2611.14683, 2026.
+\bibitem{uehara2024} Uehara et al. Fine-tuning of continuous-time diffusion models as entropy-regularized control. arXiv:2402.15194, 2024.
+\bibitem{domingoenrich2024} Domingo-Enrich, Drozdzal, Karrer, Chen. Adjoint matching. arXiv:2409.08861, 2024.
+\bibitem{potaptchik2025} Potaptchik, Lee, Albergo. Tilt matching. arXiv:2512.21829, 2025.
+\bibitem{zheng2025nft} Zheng et al. DiffusionNFT: online diffusion reinforcement with forward process. arXiv:2509.16117, 2025.
+\bibitem{liu2025flowgrpo} J.~Liu et al. Flow-GRPO: training flow matching models via online RL. arXiv:2505.05470, 2025.
+\bibitem{li2025mixgrpo} Li et al. MixGRPO. arXiv:2507.21802, 2025.
+\bibitem{biroli2024} Biroli, Bonnaire, de Bortoli, M\'ezard. Dynamical regimes of diffusion models. \emph{Nature Communications} 15, 9957, 2024.
+\bibitem{lichen2024} M.~Li, S.~Chen. Critical windows: non-asymptotic theory for feature emergence in diffusion models. arXiv:2403.01633, 2024.
+\bibitem{sclocchi2024} Sclocchi, Favero, Wyart. A phase transition in diffusion models reveals the hierarchical nature of data. arXiv:2402.16991, 2024.
+\bibitem{raya2023} Raya, Ambrogioni. Spontaneous symmetry breaking in generative diffusion models. arXiv:2305.19693, 2023.
+\bibitem{lamparth2026} Lamparth, Fein, Haupt, Hussing, Kochenderfer. Reward bias substitution. arXiv:2605.27996, 2026.
+\end{thebibliography}}
+\end{document}

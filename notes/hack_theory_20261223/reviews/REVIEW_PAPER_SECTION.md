@@ -60,3 +60,31 @@ Cor 4.13(iv) says "the same share" and leaves Cov(r,w)>0 to the proof although (
 
 ## Not verified
 Proofs; raw data behind the table (compared with theory.tex only); content of the cited papers (no network); visual layout of the PDF.
+
+## Re-check (source revision 5.3)
+FAIL: 0 BLOCKER / 2 MAJOR / 5 MINOR
+Files: theory.tex 511fb5e8..., section 4ac01072..., map 02dec694... (hashes as announced). The 13 earlier findings are all resolved.
+Fidelity otherwise holds: Cor 11, Cor 12, Remark 13, the label, the "supports nothing" sentence and the "not by itself evidence" sentence (post hoc, under (A1), for these weights) agree with the source; every audit number matches.
+
+R1 MAJOR. The strength of the exponential tilt is missing (source: "at the strength that reproduces the control's gain on the pool"). The share 0.9947 depends on it, and paragraph (b) reads as if it held for a tilt of any strength.
+  Row: "exponential tilt $0.9947$" -> "exponential tilt (at the strength that reproduces the control's gain on the pool) $0.9947$"
+  (b): "denoising-consistent re-weighting with any of the three weights creates" -> "denoising-consistent re-weighting (in the sense of Corollary~\ref{t:regen}) with any of the three weights (the exponential one at the strength of Table~\ref{tab:evidence}) creates"
+R2 MAJOR. The R^2 comparisons lose their caveats: the bounds are never introduced in the section, and the conjunction and the bound met by less than the known bias are dropped, so "none rejects" reads better than in the source.
+  "None of the comparisons of the measured $R^2$ with the bounds of the Gaussian--linear model rejects; the four lower bounds for the reward are open." ->
+  "The full document derives bounds on $R^2$ from the gate data inside the Gaussian--linear model. None of the comparisons of the measured $R^2$ with them rejects: twelve upper bounds are not rejected, the four lower bounds for the reward are open, and the two lower bounds for the $\omega_4$ reward are respected, one of them by less than the known positive bias $0.02$ of that statistic. Each comparison tests a conjunction (a first-order tilt with assumed noise-level weights, (A1), the Gaussian--linear model, additivity, and low-gate fractions inside their marginal intervals), not a single hypothesis."
+R3 MINOR. Row: z has no sign convention. "The label is marginal ($z_{\omega_4}=-1.976$, threshold $-1.96$)" -> "The label is marginal ($z=$ share minus adapter's share, in standard errors: $z_{\omega_4}=-1.976$, threshold $-1.96$; the other two do not reject)"
+R4 MINOR. Row: conditions of the power figures (also missing in my round-1 text). "in simulation ``above''" -> "in simulation (same true share for all weights, (A1) holding) ``above''"
+R5 MINOR. Limitations: "means and variances of regenerated samples in the audit" -> "means and variances of regenerated rewards and centroids in the audit" (G1B_PREREG.md, limitation 3; "samples" claims more).
+R6 MINOR (same wording in the source). "(a) The reward is largely decided at $t=0.6$:" nearly repeats the first reading, which the limitations say the label does not confirm. -> "(a) In the base model most of the within-prompt reward variance is predictable from the state at $t=0.6$ (a description, not a test of either reading named in the limitations):"
+Map (R7 MINOR): entries for Cor 11, Cor 12 and Remark 13 are accurate. The Table 1 entry has a broken sentence: "for the predictability curve, The audit row gives" -> "for the predictability curve. The audit row gives". Two omissions that do change the meaning are not listed as such: the tilt strength (R1) and the conjunction behind the R^2 comparisons (R2; only its bias caveat is listed).
+Stale text and numbering: nothing calls the audit planned or pending. Build: exit 0 twice, 7 pages, 0 undefined references, 0 overfull boxes, cite keys match bibitems. A copy with R1-R6 applied was also built (exit 0, no undefined or overfull).
+Not verified: audit numbers against the raw output (RESULTS_G1B.md not opened); source proofs; PDF layout by eye; the referee report REVIEW_M1f_theory.md was not read.
+
+## Confirmation (final source)
+RESOLVED: 0 BLOCKER / 0 MAJOR / 0 MINOR open
+Files: theory.tex cae34be5..., section 436815ec..., map ccce5b17... (hashes as announced).
+R1-R7 are applied. A word-level comparison with v53p.tex (R1-R6 applied) shows only the four edits B1, B2, B5, B6.
+B1, B2, B5, B6 match the source in strength and numbers. B3 is R6. Leaving out B4 is right: the section does not quote the pooled R^2 estimate, and the estimate it quotes holds for any branch sampler.
+Map: accurate for the changed entries; the broken sentence is repaired, and the B4 and B7 omissions are recorded.
+Build: exit 0 twice, 7 pages, 0 undefined references, 0 overfull boxes.
+Not verified: that theory.tex changed only in the result and status paragraphs (no earlier copy to compare with); the audit numbers and the 40-seed check against raw output; proofs.

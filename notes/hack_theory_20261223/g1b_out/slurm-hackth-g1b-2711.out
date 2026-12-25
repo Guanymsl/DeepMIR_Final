@@ -1,0 +1,15 @@
+[job] start 2026-12-24T17:57:50Z node <NODE> MemAvailable-floor 32 GiB
+stamp: <SHARED>/hack_theory_20261223/SHA256SUMS_20261224T165529Z_g1b_v22.txt
+stamped files unchanged: 18
+STATUS.json: state PASS | counts {'clips': 960, 'scored': 960} | idempotent None
+input: e2d9291c5f43ef9a3e3550d0a0fc66e1b27311cfd7d6352ac13eaf94fd878422  <SHARED>/expr4/ext/W33_G1B_BASE/g1b_per_clip.csv
+analyze rc=0
+OK   default options (boot 10000, seed 20261225)
+OK   script sha256 recorded in the result equals the stamped file
+OK   column map sha256 recorded in the result equals the stamped file
+OK   pool and per-clip sha256 recorded
+OK   clip rows read: 960
+P1: WEIGHT_DEPENDENT | P1n: WEIGHT_DEPENDENT | R3_CHECK: NOT_REJECTED
+validity: True
+POSTCHECK PASS
+[job] end 2026-12-24T17:57:51Z rc=0

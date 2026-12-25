@@ -1,0 +1,70 @@
+P1 (primary): WEIGHT_DEPENDENT
+  adapter share above t = 0.6: 0.9614 (se 0.0055); VR(0.6) = +1.009 [+0.892, +1.135]
+  lin: Q_r(0.6)  = +0.9073 [+0.8435, +0.9708] sd +0.0326 z  = -1.64
+       Qn_r(0.6) = +0.9032 [+0.8742, +0.9267] sd +0.0134 zn = -4.01
+  exp: Q_r(0.6)  = +0.9947 [+0.8495, +1.0819] sd +0.0697 z  = +0.48
+       Qn_r(0.6) = +0.9902 [+0.8609, +1.0681] sd +0.0619 zn = +0.46
+  om4: Q_r(0.6)  = +0.8989 [+0.8387, +0.9609] sd +0.0312 z  = -1.98
+       Qn_r(0.6) = +0.8948 [+0.8624, +0.9225] sd +0.0154 zn = -4.07
+  eqp: Q_r(0.6)  = +0.9157 [+0.8491, +0.9799] sd +0.0335 z  = -1.35  (sensitivity, in no rule)
+       Qn_r(0.6) = +0.9116 [+0.8788, +0.9372] sd +0.0148 zn = -3.16
+  L_min = +0.8387
+P1n (secondary; conditional on A1 in the variance): WEIGHT_DEPENDENT
+R3_CHECK: NOT_REJECTED
+C1 pass: mean +0.039, variance ratio +1.061 | C2 pass: A 0.8: 192, 0.6: 192, 0.4: 192 of 192; B 96 of 96
+Flags: none
+eta* = 2.304982
+Unusable clips (missing + silent): trunk 0+0, ode 0.8 0+0, ode 0.6 0+0, ode 0.4 0+0, sde 0.6 0+0
+--- t = 0.8
+  Q_r lin/exp          +0.728 [+0.644, +0.807] | +0.621 [+0.523, +0.818]
+  Q_r om4/eqp          +0.741 [+0.652, +0.823] | +0.746 [+0.667, +0.816]
+  Qn_r lin/exp         +0.739 [+0.675, +0.794] | +0.630 [+0.538, +0.809]
+  Qn_r om4/eqp         +0.751 [+0.681, +0.812] | +0.757 [+0.689, +0.816]
+  VR, rho_r            +0.972 [+0.806, +1.174] | +0.739 [+0.675, +0.794]
+  R2_lo, d_ode         +0.546 [+0.456, +0.631] | -0.125 [-0.234, -0.014]
+  Q_c lin, K_hi, K_lo  +0.907 [+0.745, +1.100] | +1.245 [+0.996, +1.539] | +0.342 [-0.394, +1.016]
+  P2 upper: U_tilt 0.7730 NOT_REJECTED, U_nft_bg0.3 0.5931 NOT_REJECTED, U_nft_bg1 0.6233 NOT_REJECTED, U_nft_bg3 0.6721 NOT_REJECTED
+  P2 lower_reward: L_low 0.5423 OPEN
+--- t = 0.6
+  Q_r lin/exp          +0.907 [+0.843, +0.971] | +0.995 [+0.850, +1.082]
+  Q_r om4/eqp          +0.899 [+0.839, +0.961] | +0.916 [+0.849, +0.980]
+  Qn_r lin/exp         +0.903 [+0.874, +0.927] | +0.990 [+0.861, +1.068]
+  Qn_r om4/eqp         +0.895 [+0.862, +0.922] | +0.912 [+0.879, +0.937]
+  VR, rho_r            +1.009 [+0.892, +1.135] | +0.903 [+0.874, +0.927]
+  R2_lo, d_ode         +0.816 [+0.764, +0.859] | +0.049 [-0.007, +0.108]
+  Q_c lin, K_hi, K_lo  +0.946 [+0.834, +1.065] | +1.043 [+0.904, +1.204] | +0.578 [-0.778, +2.874]
+  R2 ex/tr/br          +0.897 [+0.868, +0.921] | +0.865 [+0.798, +0.919] | +0.913 [+0.881, +0.939]
+  om4 R2 ex/tr/br      +0.901 [+0.879, +0.922] | +0.881 [+0.820, +0.933] | +0.911 [+0.885, +0.936]
+  centr. R2 ex/tr/br   +0.975 [+0.948, +0.989] | +0.946 [+0.869, +0.987] | +0.989 [+0.983, +0.993]
+  R2_cov, D, TVR       +1.133 [+0.810, +1.507] | +1.369 [+0.899, +2.129] | +1.263 [+0.906, +1.683]
+  d_sde, T3, T4        -0.080 [-0.168, +0.004] | +0.081 [+0.033, +0.135] | +0.011 [-0.061, +0.087]
+  branch slope / pool  -0.057 [-0.472, +0.265]
+  P2 upper: U_tilt 0.9425 NOT_REJECTED, U_nft_bg0.3 0.8442 NOT_REJECTED, U_nft_bg1 0.8721 NOT_REJECTED, U_nft_bg3 0.9035 NOT_REJECTED
+  P2 lower_reward: L_low 0.8862 OPEN, L_direct 0.9024 OPEN
+  P2 lower_om4_reward: L_low_om 0.7922 RESPECTED, L_direct_om 0.8067 RESPECTED
+  T4 OPEN
+--- t = 0.4
+  Q_r lin/exp          +0.984 [+0.941, +1.023] | +0.987 [+0.931, +1.013]
+  Q_r om4/eqp          +0.976 [+0.933, +1.014] | +0.992 [+0.948, +1.031]
+  Qn_r lin/exp         +0.964 [+0.953, +0.974] | +0.967 [+0.925, +0.997]
+  Qn_r om4/eqp         +0.956 [+0.940, +0.971] | +0.972 [+0.955, +0.988]
+  VR, rho_r            +1.041 [+0.961, +1.117] | +0.964 [+0.953, +0.974]
+  R2_lo, d_ode         +0.930 [+0.909, +0.948] | -0.006 [-0.051, +0.038]
+  Q_c lin, K_hi, K_lo  +1.019 [+0.996, +1.059] | +1.036 [+0.986, +1.098] | -1.186 [UNSTABLE]
+  P2 upper: U_tilt 0.9871 NOT_REJECTED, U_nft_bg0.3 0.9531 NOT_REJECTED, U_nft_bg1 0.9671 NOT_REJECTED, U_nft_bg3 0.9779 NOT_REJECTED
+  P2 lower_reward: L_low 0.9603 OPEN
+Differences between levels (0.4 - 0.6 | 0.6 - 0.8)
+  DQ lin               +0.077 [+0.008, +0.145] | +0.179 [+0.077, +0.276]
+  DQ exp               -0.008 [-0.079, +0.120] | +0.374 [+0.071, +0.549]
+  DQ om4               +0.077 [+0.014, +0.138] | +0.158 [+0.059, +0.256]
+Secondary (first-order additivity assumed; every value and label refers to the share above t)
+  M3 t = 0.4 (low04): adapter 0.9876; P1 rule SELECTION_CONSISTENT; P1n rule WEIGHT_DEPENDENT
+    z / zn: lin -0.17 / -3.61, exp -0.03 / -1.05, om4 -0.58 / -3.61, eqp +0.20 / -1.66
+  M3 t = 0.6 (low06): adapter 0.9562; P1 rule SELECTION_CONSISTENT; P1n rule WEIGHT_DEPENDENT
+    z / zn: lin -1.47 / -3.51, exp +0.55 / +0.55, om4 -1.80 / -3.63, eqp -1.18 / -2.73
+  M3 t = 0.8 (low08): adapter 0.7911; P1 rule WEIGHT_DEPENDENT; P1n rule WEIGHT_DEPENDENT
+    z / zn: lin -1.26 / -1.28, exp -1.98 / -2.02, om4 -0.99 / -0.93, eqp -0.96 / -0.81
+  centroid t = 0.6 (high06): Q_c +0.946 [+0.834, +1.065], adapter 0.9696, z -0.12; NOT_INTERPRETED
+  centroid t = 0.4 (low04): Q_c +1.019 [+0.996, +1.059], adapter 0.9874, z +0.60; NOT_INTERPRETED
+  centroid t = 0.6 (low06): Q_c +0.946 [+0.834, +1.065], adapter 0.9596, z -0.07; NOT_INTERPRETED
+  centroid t = 0.8 (low08): Q_c +0.907 [+0.745, +1.100], adapter 0.8374, z +0.26; NOT_INTERPRETED
