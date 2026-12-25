@@ -292,7 +292,7 @@ def test_p3d_evd_yaml_resolves_and_validates(tmp_path):
     allids = {p.stem for p in EXP.glob("*.yaml")}
     assert all(d in allids for d in c["after"] + c["after_ended"])
     lane0 = [x["controller"]["priority"] for x in (yaml.safe_load(p.read_text(encoding="utf-8")) or {}
-                                                   for p in EXP.glob("*.yaml") if p.stem != ITEM)
+                                                   for p in EXP.glob("*.yaml") if p.stem != ITEM and "_RPC_" not in p.stem)   # not wave 33e, planned after this item had ended
              if isinstance(x.get("controller"), dict) and x["controller"].get("lane") == 0
              and "priority" in x["controller"]]
     assert lane0 and max(lane0) < c["priority"]                # lowest lane-0 priority: runs only when nothing else is ready

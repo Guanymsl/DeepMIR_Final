@@ -322,3 +322,82 @@ states and the Base velocity at each noised state. The item computes no variance
 score is not finite, the item ends with state FAIL; only the file of an item with state PASS may be read. Within-prompt variances of the
 evaluation sampler come from the existing Base rows of `X06_bonpool` (32 clips per prompt). They were made on another card; the stamped
 rules contain the comparison with the trunks.
+
+## 10. E3 (wave 33e): Audiobox production complexity as the only reward
+
+Written 2026-12-25, before any E3 training step or clip exists. Approved by the project owner on 2026-12-25 (about 10:35, Taiwan time)
+with the words 「準備好就部署」, as the answer to the question whether to write the rules and the code for this experiment, have them reviewed
+independently, and then run three seeds on the RTX 5090. Exploratory, validation prompts only: **no test100**, no further seed, reward or
+model. The question, the predictions, the thresholds and the decision rules are in `phase3/docs/e3/E3_PREREG.md`. That file and its analysis
+files are listed with their sha256 in `phase3/docs/e3/SHA256SUMS`. This section only says what is trained and generated and how. If the two
+texts differ, `E3_PREREG.md` is right for the reading and this section for the training and the generation.
+
+### 10.1 The arm
+
+Arm `RPC` (`ext/p3e_pc.py`): Diffusion NFT, 200 updates, seeds 42, 43 and 44, with the recipe of the existing arm `R3` (P3E_PREREG.md):
+same prompts, seeds of the training clips, rollout, advantage, loss, optimizer, EMA, stop rules, validation and checkpoints. One thing differs:
+
+| Arm | Reward before the advantage |
+|---|---|
+| `R3` (existing) | z of the mean of z(CE) and z(PQ) |
+| `RPC` (new) | z(PC) = (PC - 3.9993314296007156) / 1.3024182818749956 |
+
+PC is another output of the same Audiobox-Aesthetics scorer that already gave CE and PQ. Mean and population standard deviation are those
+of the 200 calibration clips of `P3_CAL` (sha256 `bcd1391c...69f4`), the clips that gave every other reward its statistics. No clip is scored
+again for this. The code refuses another arm, another seed, a gate, another split than the validation prompts, or another calibration file.
+
+### 10.2 The items
+
+24 items, 8 per seed, all on lane 0 (RTX 5090), priorities 1000 to 1027, behind every open item. One job at a time on the card. The seeds
+have the priority 42, 43, 44; stages of two seeds may alternate, because the next stage of a seed starts only after the one before is
+registered.
+
+| Item of seed s | What | Starts after | Measured time of the same `R3` item |
+|---|---|---|---|
+| `P3E_RPC_s_S1`, `_S2`, `_S3` | updates 1-50 | `P3_CAL` and `P3_VALREF`, then one after the other | 5, 16-17 and 19-20 min |
+| `P3E_FORK_RPC_s` | copies the state of update 50 into the extension folder and checks it | S3 | below 1 min |
+| `P3E_RPC_s_S4` | updates 51-100 | the fork | 34 min |
+| `P3E_RPC_s_S5` | updates 101-200 | S4, **without a gate** | 66-74 min |
+| `P3E_CK_RPC_s_S5` | 20 validation prompts, raw and EMA weights at updates 125, 150, 175, 200, and Base on the same card | S5 | 8 min |
+| `P3E_CK_RPC_s_S4` | the same at updates 75 and 100; description only | S5 | 5 min |
+
+About 2.7 h per seed, 8 h in all. The plateau gate of P3E_PREREG.md section 5 is left out: a gate could only remove the update that is read.
+The entry gate and the smoke items of the older arms are left out too: the entry gate judged `R0`-`R2`, and the smoke items tested code that
+is unchanged.
+
+### 10.3 Stops and missing seeds
+
+The stop rules of the P3E recipe apply unchanged (non-finite loss or reward component, and the others of `ext/p3_train.py`). A stopped seed
+is not started again, not replaced by another seed, and not read at an earlier update. `E3_PREREG.md` says what a missing seed means for the
+verdict. An item that ends FAIL for a technical reason (node, disk, time limit) may be repeated with the same seed, configuration and code.
+That is decided and written down before the S5 scores of that seed are read, and the repeat is reported. No evaluation score of `RPC` is read
+before the S5 evaluations of all three seeds are finished or a seed is definitely stopped; until then only item states are looked at.
+
+### 10.4 Known differences to the controls
+
+- The controls `R0` and `R3` were trained and evaluated before this section was written; their results are known. They are not trained again.
+- The controls were evaluated on an RTX 5070 Ti, `RPC` is evaluated on the RTX 5090. Every difference that is read is taken against Base
+  clips made on the same card in the same item.
+- `R0`-`R3` had the entry gate before S4 and the plateau gate before S5. Both were open for the control seeds, so all of them have 200
+  updates.
+- The controls ran from an earlier source bundle (2026-12-21). The main files that train and score are byte-identical in both: `train.py`,
+  `reward.py`, `eval.py`, `eval_common.py`, `common.py`, `algorithms/diffusion_nft.py`, `algorithms/policy.py`, `ext/p3e.py`,
+  `ext/p3_train.py`, `ext/p3_math.py`, `ext/p3_reward.py`, `ext/p3_metrics.py`. Files that serve other experiments too have changed since,
+  and three of them take part in this arm. `ext/train_variant.py` holds the class the trainer is built on: the changes are options of other
+  experiments, each used only when its key is in the config, and one more check that the loaded model is the configured one.
+  `ext/p3_eval.py` does the evaluation: `run_ckpt_eval`, which makes and scores the clips here, and the functions of that file it calls are
+  unchanged; the changes are in the test100 functions. `ext/run_ext.py` starts every item and gained the handlers of the newer item types.
+  `ext/gen.py` and `ext/p3_calib.py` have changed too and are not used by these items. The launcher is a newer one. It now watches
+  memory every 0.5 s, counts swapped memory too, and also sets the thread counts of MKL, OpenBLAS and NumExpr to the value of
+  `OMP_NUM_THREADS`, which is their default. It stops an item at its requested memory, at 85 % of the card, when the node has less than
+  6 GiB free, or on a stop request. So an `RPC` item can end FAIL where a control would have gone on, for example because another user fills
+  the node. That is a technical reason in the sense of 10.3.
+
+### 10.5 Checks before the deployment
+
+`tests/test_p3e_pc.py`: the reward is z(PC) and nothing else; the resolved training config equals that of `R3` except for arm, reward and PC
+statistics; training in items with the fork equals an uninterrupted run (weights, EMA, optimizer, random state; tested on a shortened chain
+of 8 updates that ends with S4, S5 is not in this comparison); the logged gradient diagnostic uses the same reward; a non-finite PC stops the
+run; the other arms keep their fingerprints and code records; the items equal the `R3` items in memory, processors and time limits.
+On a small stand-in model on the CPU. Peak memory of the same `R3` items on the RTX 5090: 15.4 GB of the card and 9.0 GB of system memory in
+the launcher records; the runner itself recorded up to 9.3 GB of system memory.

@@ -1,0 +1,28 @@
+# wave 33 E3 (phase3/docs/e3/E3_PREREG.md): Audiobox production complexity (PC) as the only reward, P3E recipe
+id: P3E_CK_RPC_s42_S5
+type: p3e_pc_ckpt_eval
+question: 'E3 seed 42: validation clips at updates 125-200 (primary: raw, 200)'
+arm: RPC
+seed: 42
+checkpoints:
+- 125
+- 150
+- 175
+- 200
+source: ext
+split: val
+weights:
+- raw
+- ema
+calibration: ext/P3_CAL/calibration.json
+calibration_sha256: bcd1391c43ea5b11a718a621d38c8c123f9e105704011c317076cff0f08d69f4
+val_refs: ext/P3_VALREF/val_refs
+minutes_estimate: 40
+controller:
+  lane: 0
+  priority: 1006
+  minutes: 120
+  mem_gb: 40
+  cpus: 6
+  after:
+  - P3E_RPC_s42_S5

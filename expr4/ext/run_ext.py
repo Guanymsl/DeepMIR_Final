@@ -109,6 +109,9 @@ HANDLERS = {
     "w33_map": "ext.w33:run_map",
     "w33_e1_gate": "ext.w33:run_e1_gate",
     "w33_g1b": "ext.g1b:run",                                 # wave 33d branching audit (untrained Base, ext/docs/g1b)
+    "p3e_pc_train": "ext.p3e_pc:run_train",                      # wave 33 E3: Audiobox PC as the only reward
+    "p3e_pc_fork": "ext.p3e_pc:run_fork",
+    "p3e_pc_ckpt_eval": "ext.p3e_pc:run_ckpt_eval",
 }
 CODE_FILES = ["ext/__init__.py", "ext/run_ext.py", "ext/gen.py", "ext/score.py", "ext/devset.py", "ext/probe.py",
               "ext/bon.py", "ext/uncert.py", "common.py", "eval.py", "eval_common.py", "inference.py", "reward.py",
@@ -175,6 +178,8 @@ TRAINER_CODE.update({"w29_base_features": ["ext/w29.py", "ext/train_variant.py"]
 # wave 33: the gating items (compositions of gen.py / score.py; no existing item type imports these files)
 TRAINER_CODE.update({t: ["ext/w33.py", "ext/lora_gate.py"] for t in ("w33_checks", "w33_eval", "w33_map", "w33_e1_gate")})
 TRAINER_CODE["w33_g1b"] = ["ext/g1b.py", "ext/w33.py", "ext/lora_gate.py"]      # w33.py: the atomic file writer only
+TRAINER_CODE.update({"p3e_pc_train": ["ext/p3e_pc.py"] + _P3E + ["algorithms/diffusion_nft.py"],
+                     "p3e_pc_fork": ["ext/p3e_pc.py"] + _P3E, "p3e_pc_ckpt_eval": ["ext/p3e_pc.py"] + _P3E})
 BACKEND_TYPES = ("gen_eval", "p3_test", "v1e_calibration", "v1p3_train")  # types that accept a top-level `backend:`
 #    (train_variant: overrides.backend); p3_test since wave 27a (V1C), v1e_calibration since 27b, v1p3_train since 28
 REQUIRES_KEY = "requires_pass"                     # wave 28: see the module docstring (run_experiment, check_requires)

@@ -562,7 +562,8 @@ def test_payload_digest_and_migration_are_sensitive():
 
 # ---------------------------------------------------------------------------------------------------- YAML set
 def _ids():
-    return sorted(p.stem for p in EXP.glob("P3E_*.yaml"))
+    # wave 33 E3 (arm RPC, item types p3e_pc_*) is a separate, later item set: tests/test_p3e_pc.py
+    return sorted(p.stem for p in EXP.glob("P3E_*.yaml") if "_RPC_" not in p.stem)
 
 
 def _closure(items, i, seen=None):

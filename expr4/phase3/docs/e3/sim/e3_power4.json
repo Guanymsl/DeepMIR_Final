@@ -1,0 +1,92 @@
+{
+ "R1|0|0.1": {
+  "DARKENS_new": 0.0037,
+  "DARKENS_old": 0.0215,
+  "UNTESTABLE_with_centroid_hi_below_0": 0.0071
+ },
+ "R1|0|0.2": {
+  "DARKENS_new": 0.0087,
+  "DARKENS_old": 0.0315,
+  "UNTESTABLE_with_centroid_hi_below_0": 0.002
+ },
+ "R1|0|0.3": {
+  "DARKENS_new": 0.0101,
+  "DARKENS_old": 0.0312,
+  "UNTESTABLE_with_centroid_hi_below_0": 0.0002
+ },
+ "R1|-75|0.1": {
+  "DARKENS_new": 0.2238,
+  "DARKENS_old": 0.4916,
+  "UNTESTABLE_with_centroid_hi_below_0": 0.5964
+ },
+ "R1|-75|0.2": {
+  "DARKENS_new": 0.5928,
+  "DARKENS_old": 0.8712,
+  "UNTESTABLE_with_centroid_hi_below_0": 0.2241
+ },
+ "R1|-75|0.3": {
+  "DARKENS_new": 0.7861,
+  "DARKENS_old": 0.9551,
+  "UNTESTABLE_with_centroid_hi_below_0": 0.0335
+ },
+ "R1|-120|0.1": {
+  "DARKENS_new": 0.2665,
+  "DARKENS_old": 0.5131,
+  "UNTESTABLE_with_centroid_hi_below_0": 0.731
+ },
+ "R1|-120|0.2": {
+  "DARKENS_new": 0.714,
+  "DARKENS_old": 0.9057,
+  "UNTESTABLE_with_centroid_hi_below_0": 0.2833
+ },
+ "R1|-120|0.3": {
+  "DARKENS_new": 0.9526,
+  "DARKENS_old": 0.9956,
+  "UNTESTABLE_with_centroid_hi_below_0": 0.0449
+ },
+ "R3|0|0.1": {
+  "DARKENS_new": 0.0066,
+  "DARKENS_old": 0.0323,
+  "UNTESTABLE_with_centroid_hi_below_0": 0.0119
+ },
+ "R3|0|0.2": {
+  "DARKENS_new": 0.0151,
+  "DARKENS_old": 0.0512,
+  "UNTESTABLE_with_centroid_hi_below_0": 0.005
+ },
+ "R3|0|0.3": {
+  "DARKENS_new": 0.0188,
+  "DARKENS_old": 0.0565,
+  "UNTESTABLE_with_centroid_hi_below_0": 0.0008
+ },
+ "R3|-75|0.1": {
+  "DARKENS_new": 0.1962,
+  "DARKENS_old": 0.3699,
+  "UNTESTABLE_with_centroid_hi_below_0": 0.6727
+ },
+ "R3|-75|0.2": {
+  "DARKENS_new": 0.5099,
+  "DARKENS_old": 0.73,
+  "UNTESTABLE_with_centroid_hi_below_0": 0.3575
+ },
+ "R3|-75|0.3": {
+  "DARKENS_new": 0.7659,
+  "DARKENS_old": 0.9278,
+  "UNTESTABLE_with_centroid_hi_below_0": 0.1041
+ },
+ "R3|-120|0.1": {
+  "DARKENS_new": 0.2133,
+  "DARKENS_old": 0.3741,
+  "UNTESTABLE_with_centroid_hi_below_0": 0.7845
+ },
+ "R3|-120|0.2": {
+  "DARKENS_new": 0.5709,
+  "DARKENS_old": 0.7486,
+  "UNTESTABLE_with_centroid_hi_below_0": 0.4269
+ },
+ "R3|-120|0.3": {
+  "DARKENS_new": 0.8706,
+  "DARKENS_old": 0.9493,
+  "UNTESTABLE_with_centroid_hi_below_0": 0.1277
+ }
+}
