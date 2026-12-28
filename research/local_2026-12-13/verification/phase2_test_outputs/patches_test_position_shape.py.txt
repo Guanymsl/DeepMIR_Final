@@ -1,0 +1,11 @@
+﻿ok test_affine_invariance
+ok test_constant_variance_reduces_to_A6
+ok test_constraints_exact
+ok test_lambda_zero_equals_standard
+ok test_logged_groups_tail_energy_lower
+ok test_other_branches_unchanged
+ok test_partial_mask_rejected
+ok test_same_rms_as_global
+ok test_small_denominator_bounded
+ALL PASSED (9/9)
+

@@ -1,0 +1,85 @@
+{
+ "phase": "IV",
+ "date": "2026-12-14",
+ "note": "SYNTHETIC / MC / real-gradient diagnostics; no ACE-Step training; no holdout 301-600",
+ "entries": [
+  {
+   "id": "P4-MC-N2W1",
+   "script": "code/check_n2_w1.py",
+   "result": "results/check_n2_w1.json",
+   "status": "done"
+  },
+  {
+   "id": "P4-MC-EST",
+   "script": "code/mc_estimation.py",
+   "result": "results/mc_estimation.json",
+   "status": "done"
+  },
+  {
+   "id": "P4-MC-POOL",
+   "script": "code/mc_pooling.py",
+   "result": "results/mc_pooling.json",
+   "status": "done; refutes first-order rho* formula"
+  },
+  {
+   "id": "P4-REAL-LEAK",
+   "script": "code/real_leakage.py",
+   "result": "results/real_leakage.json",
+   "status": "done; init checkpoint only"
+  },
+  {
+   "id": "P4-SYNTH",
+   "cfg": [
+    "synth/p4_gpu.json",
+    "synth/p4_cpu.json"
+   ],
+   "runs": 50,
+   "out": "results/p4/",
+   "status": "running: relaunched 2026-12-14 09:26 after the overnight sleep (0/50 had started); watchdog-protected from 09:56; GPU part waits for the evaluation extraction (mutex)",
+   "tests": "synth/test_synth4.py ALL PASS"
+  },
+  {
+   "id": "P4-LR",
+   "date": "2026-12-14",
+   "kind": "SYNTHETIC",
+   "status": "queued (GPU, after P4-SYNTH); trimmed 2026-12-14 10:35 to arms {A3, A6} = 60 runs (A6_l0.05 deferred to synth/p4_gpu_deferred.json, not run) - user asked not to keep adding combinations",
+   "design": "per-method lr sweep: lr {1e-5,3e-5,1e-4,3e-4,1e-3} x arms {A3, A6 (lam 1), A6_l0.05} x envs {E0,E2,E3} x seeds {0,1}; N=1500, eval every 50; outputs results/p4lr/",
+   "question": "does A6's advantage over A3 survive when each method gets its own best lr from the same grid (fair tuning; user priority 12-14)?",
+   "prespecified_analysis": "per env and arm: lr-curve of final and peak true quality (mean of 2 seeds); compare max_lr(A6) vs max_lr(A3) and the curves pointwise; report both matched-lr and best-lr comparisons; best lr at a grid edge is flagged, not extrapolated",
+   "falsifies": "A6 > A3 claim in the toy model if max_lr(A3) >= max_lr(A6) in E0 and E2"
+  },
+  {
+   "id": "P4-HUB",
+   "date": "2026-12-14",
+   "kind": "SYNTHETIC",
+   "status": "trimmed 2026-12-14 10:35 to a minimal falsification test: A6_hub1.5 on E0 and E3, 2 seeds = 4 runs; the other 14 deferred (synth/p4_gpu_deferred.json, not run). Novelty priority lowered: robust/Huber advantage normalisation exists (RoVR-GSPO 2609.36944, 2609.19164).",
+   "design": "bounded-influence local credit (synth_flow.huber_weights): k {1.5, 3} at lam 1, k 1.5 at lam 0.25; envs {E0,E2,E3}; seeds {0,1}; lr 3e-5; N=1500; outputs results/p4/*_hub*",
+   "prediction": "E3 (tail-loudness bias): tail loudness rise smaller than A6 and true quality >= A6; E0: speed within 5% of A6",
+   "falsifies": "G-6 if E3 A6_hub is not better than A6 or E0 is clearly slower",
+   "math": "MATH_PHASE4 H1 (exact lemma) / H2 (unproved)"
+  },
+  {
+   "id": "P4-U1",
+   "date": "2026-12-14",
+   "kind": "MC (exact closed form + Monte Carlo)",
+   "status": "done",
+   "design": "code/mc_umvque.py: T=2, B=0 Gaussian credit model; band (c=0), A3-type (c=1/2) and c* estimators",
+   "result": "closed form = MC within 1%; score corr +0.8: var 0.50 / 1.80 / 0.18; corr -0.8: 0.50 / 0.20 / 0.18; no uniformly best quadratic unbiased estimator (MATH_PHASE4 U1)",
+   "output": "results/mc_umvque.json"
+  },
+  {
+   "id": "P4-MMCV",
+   "date": "2026-12-14",
+   "label": "SYNTHETIC toy (Gaussian/t6)",
+   "status": "done",
+   "code": "code/mc_minimax_cv.py",
+   "results": [
+    "results/mc_minimax_cv.json",
+    "results/MC_MINIMAX_CV.md"
+   ],
+   "summary": "minimax c ~ band (worst var 0.628 vs 0.745); per-batch cross-fit CV hurts at n=16 (2.1x band) but approaches oracle at n>=64 under strong score correlation; recommend offline c* from pooled block Gram (D1)",
+   "invalidated": "t3 run (infinite 4th moment) kept as results/MC_MINIMAX_CV_t3_invalid.md",
+   "review": "not independently reviewed"
+  }
+ ]
+}

@@ -1,0 +1,43 @@
+{
+ "frozen_at": "2026-12-15T18:43:06",
+ "adapter_info": {
+  "name": "old_aime_mert_rm",
+  "version": "gcca_rm_head_cd81ecea",
+  "label": "REFERENCE_ONLY",
+  "adapter_version": "study10s_reward_adapter_v1",
+  "weights_path": "<STUDY_BASE>\\gcca_experiment\\outputs\\checkpoints\\rm\\rm_head.pt",
+  "weights_sha256": "cd81ecea103bab88f10d3e153bb6407dca6125f50696178e676dbc0399ecb2a2",
+  "preprocess": {
+   "target_sr": 24000,
+   "channels": "mono",
+   "loudness_norm": false,
+   "target_lufs": null,
+   "duration_s": 10.0,
+   "crop_pad": "crop_or_pad_end",
+   "tolerance_samples": 1
+  },
+  "prompt_conditioned": false,
+  "higher_is_better": true,
+  "determinism": {
+   "scope": "per score() call; previous RNG states and backend flags are restored afterwards",
+   "seed": 0,
+   "torch.use_deterministic_algorithms": "True (warn_only) inside the scope",
+   "cudnn.deterministic": true,
+   "cudnn.benchmark": false,
+   "tf32": false,
+   "CUBLAS_WORKSPACE_CONFIG": "not set by the adapter (process-wide; set it in standalone validation only)"
+  },
+  "main_line_allowed": false,
+  "note": "REFERENCE ONLY: old AIME-MERT RM of the 30-s study; must not be the main-line RM",
+  "encoder": "m-a-p/MERT-v1-330M@5240c2708a5acaee1007f43fb9735c7dcd0b78c9 (last layer)",
+  "training_data": "AIME Music Quality train split (6228 pairs), early stop on val; test acc 0.699"
+ },
+ "weights_sha256": "cd81ecea103bab88f10d3e153bb6407dca6125f50696178e676dbc0399ecb2a2",
+ "evaluator_version": {
+  "rm_validation.py": "c3bf358537aefbf495ebc5936cc232f198eb531e433b005d5ac1b17e279f14eb",
+  "reward_adapter.py": "074558059f08e1c1529b9ed8e2d14b6c35cdc09e85f5a1f87d6d4461622556e2",
+  "adapter_version": "study10s_reward_adapter_v1"
+ },
+ "fields_sha256": "204ba8b64781567e3488d1deae43be743a36a90cb21b3f4b08456f76081d9b7a",
+ "validation_summary_sha256": "a98a8fa9f8d67ba19618889fdc443b8bf49291c2b10712c4c6f69841b7f3c1e3"
+}

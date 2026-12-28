@@ -1,0 +1,53 @@
+{
+ "item": "fair_ddpo_s46_lane1",
+ "state": "PASS",
+ "paired_training_seed": 46,
+ "full_checkpoint_verified": true,
+ "worst_reference_window": 0.0010715092780237967,
+ "guard_metric": "ddpo_reference_transition_kl",
+ "eval_cohort": "already_approved_development_only",
+ "matched_eval_pairs": 24,
+ "paired_arms": [
+  "A3",
+  "A6",
+  "A0",
+  "R0A6",
+  "A1"
+ ],
+ "new_arms": [
+  "A1"
+ ],
+ "samples_per_arm": 2560,
+ "learning_rate": 0.0003,
+ "config_template": "fair_a1_lr3e4_2560_s42",
+ "config_differences_vs_template": {
+  "seed": [
+   42,
+   46
+  ]
+ },
+ "a1_summary": {
+  "worst_transition_kl_window": 0.0010715092780237967,
+  "final20_transition_kl": 0.0007130758276780114,
+  "final20_R_mean": 0.03880916927009821,
+  "median_update_seconds": 17.53906774520874,
+  "optimizer_updates": 1280
+ },
+ "training_snapshot": "89da0524e3a9 (a1_continue_code_v1)",
+ "evaluation_snapshot": "c015f9d628ef",
+ "milestones_updates": [
+  160,
+  320,
+  480
+ ],
+ "validation": {
+  "status": "paired_eval_complete",
+  "n": 24,
+  "A6_minus_A3": {
+   "R": -0.11428280244581401,
+   "CLAP_center10s": -0.039243602620748184,
+   "trailing_silent_seconds": -0.7083333333333334,
+   "rms": 0.020838542530934017
+  }
+ }
+}

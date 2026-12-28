@@ -1,0 +1,3 @@
+PREDICTIONS_PREREG.md sha256 5dbc9990d1f05c3fd28892f9affd2996258cfd660aff06a718fee76ab01ff656
+frozen 2026-12-15 (local time), before any GPU test, new-RM scoring or formal training.
+Verify: sha256sum PREDICTIONS_PREREG.md (or certutil -hashfile PREDICTIONS_PREREG.md SHA256)

@@ -1,0 +1,9 @@
+﻿ok test_absent_is_identity
+ok test_unit_weight_is_identity_and_tail_scaled
+ok test_two_second_bins_and_batch_shape
+ok test_smooth_weights_monotone_and_bounded
+ok test_rejects_bad_specs
+ok test_offsets_still_cancel_after_weighting
+ok test_exploit_leverage_reduced
+ALL PASSED (7)
+

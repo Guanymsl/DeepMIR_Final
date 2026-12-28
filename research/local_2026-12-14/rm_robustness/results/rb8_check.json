@@ -1,0 +1,26 @@
+{
+ "label": "THEORY check (exact Gaussian toy), RB8 v1.1",
+ "closed_form_max_abs_err": 8.881784197001252e-16,
+ "condition_c": {
+  "sides": {
+   "cond_true": 60,
+   "cond_false": 60
+  },
+  "agreement": "120/120",
+  "draws_with_m_q_below_1": 40,
+  "equal_locality_ratio_range": [
+   0.24609580208990775,
+   0.9671826189899988
+  ],
+  "equal_locality_all_compress": true
+ },
+ "alpha_b_zero": {
+  "spread_ratio_vs_reference": 1.0,
+  "inequality_holds": true
+ },
+ "free_sigma": {
+  "formula": "s*^2 = s0^2 * beta_KL / (beta_KL + (m_q a_q + m_b a_b) s0^2)  (= s0^2 beta/(beta + m_q a_q + m_b a_b) with beta = beta_KL/s0^2)",
+  "max_rel_err_s2": 1.4901327756552783e-07,
+  "max_abs_err_mu": 3.0849648613440195e-08
+ }
+}

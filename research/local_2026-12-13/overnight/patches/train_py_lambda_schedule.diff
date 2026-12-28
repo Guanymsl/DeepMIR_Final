@@ -1,0 +1,49 @@
+--- a/scripts/train.py
++++ b/scripts/train.py
+@@ -15,6 +15,7 @@
+ import torch
+ from tnft.runtime import ROOT,GCCA,json_write
+ from tnft.credit import credit_weights,frame_map,frame_mass
++from tnft.lambda_schedule import lambda_from_history
+ from tnft.objective import nft_loss
+ from tnft.reward import make_reward
+ 
+@@ -417,6 +418,12 @@
+     if abort_at is not None and (out/'train_log.jsonl').exists():
+         recent=[json.loads(s).get('reference_deviation') for s in (out/'train_log.jsonl').read_text().splitlines() if s.strip()]
+         recent=[x for x in recent if x is not None]
++    # Proposed lambda schedule (configs: "lambda_schedule"); None keeps lambda_local fixed. The
++    # schedule is a pure function of the deviations already logged, so resume recomputes it.
++    lam_spec=cfg.get('lambda_schedule')
++    dev_hist=[]
++    if lam_spec and (out/'train_log.jsonl').exists():
++        dev_hist=[json.loads(s).get('reference_deviation') for s in (out/'train_log.jsonl').read_text().splitlines() if s.strip()]
+     stop=[False]
+     signal.signal(signal.SIGTERM,lambda *_:stop.__setitem__(0,True))
+     signal.signal(signal.SIGINT,lambda *_:stop.__setitem__(0,True))
+@@ -442,6 +449,7 @@
+         """Log, checkpoint, milestones, stop and deadline, once per round. A round is atomic:
+         resume re-runs an interrupted round from its start with identical seeds. True = stop."""
+         with (out/'train_log.jsonl').open('a') as f:f.write(json.dumps(row,allow_nan=False)+'\n')
++        if lam_spec:dev_hist.append(row.get('reference_deviation'))
+         state=checkpoint(update+1)
+         if update+1 in args.milestones:
+             save_adapter(state,f"update_{update+1:04d}")
+@@ -595,7 +603,8 @@
+         mass=frame_mass(r.shape[-1],frames,duration=cfg['duration'],bin_seconds=cfg['credit_resolution_seconds']).expand_as(r)
+         mapping=cfg.get('mapping', 'projection' if args.method=='global_preserving' else 'clip')
+         credit_method = DDPO_CREDIT.get(args.method,args.method)
+-        w,stats=credit_weights(r,mask,mass,method=credit_method,strength=cfg['lambda_local'],
++        lam=lambda_from_history(update,dev_hist,lam_spec,cfg['lambda_local'])
++        w,stats=credit_weights(r,mask,mass,method=credit_method,strength=lam,
+             adv_clip=cfg['adv_clip'],mapping=mapping,placebo=args.placebo,seed=seed_for(cfg['seed'],update,'placebo'),
+             normalization=cfg.get('normalization','global'),smoothing=smoothing,
+             shift_bins=cfg.get('shift_bins',5))
+@@ -646,6 +655,7 @@
+         row={'update':update+1,'prompt_id':p['example_id'],'loss':sum(losses)/len(losses),
+              'R_mean':float(stats['global_reward'].mean()),'r':raw_r.tolist(),
+              'global_advantage':stats['global_advantage'].tolist(),
++             'lambda_effective':lam,
+              'local_advantage_rms':float(stats['local_advantage'].square().mean().sqrt()),
+              'saturation_ratio':float(stats['saturation_ratio']),
+              'temporal_weight_sd':float(w.std(-1,unbiased=False).mean()),

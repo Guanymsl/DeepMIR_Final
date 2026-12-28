@@ -1,0 +1,11 @@
+{
+ "base_true_q_mean": 0.5225536823272705,
+ "base_true_q4_mean": 0.5139472484588623,
+ "base_tail_penalty_mean": 0.043032627552747726,
+ "base_tail_bias_mean": 0.2404489517211914,
+ "no_fade_edit": {
+  "delta_true_q4_clip": -0.012366440147161484,
+  "delta_bias_clip": 0.02292419783771038,
+  "delta_proxy_clip": 0.010557758621871471
+ }
+}

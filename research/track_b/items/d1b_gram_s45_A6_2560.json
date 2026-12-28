@@ -1,0 +1,30 @@
+{
+ "item": "d1b_gram_s45_A6_2560",
+ "state": "PASS",
+ "diagnostic": "d1_block_gram",
+ "training_seed": 45,
+ "parameter_updates": 0,
+ "input_checkpoint_verified": true,
+ "checkpoint": "monday_budget2560_A6_s45_lane0",
+ "prompt_pool": "reference_gradient",
+ "groups": 34,
+ "groups_max": 48,
+ "stop_reason": "allocation_time",
+ "variant": "d1b_hybrid_gram_audio",
+ "audio_files": 136,
+ "gram_kind": "hybrid: exact within prompt group, CountSketch k=2^16 across groups",
+ "n_vectors": 1360,
+ "a3_reconstruction_rel_err": 0.012141761290882784,
+ "a6_block_reconstruction_rel_err": {
+  "n": 34,
+  "mean": 0.32840580362447847,
+  "min": 0.06681839024241797,
+  "max": 0.9050030446620746
+ },
+ "backward_passes": 5440,
+ "elapsed_seconds": 942.1686217784882,
+ "decoder_dtype": "torch.bfloat16",
+ "eval_cohort": "gradient_diagnostic_reference_pool",
+ "scope": "REAL gradient diagnostic; no training",
+ "code_snapshot": "c015f9d628ef"
+}

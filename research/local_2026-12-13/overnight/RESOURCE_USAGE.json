@@ -1,0 +1,45 @@
+{
+ "source": "RESOURCE_USAGE.jsonl (guard() samples every 30 GPU scorings)",
+ "samples": 125,
+ "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU, 6141 MiB",
+ "first": "2026-12-12 23:49:39",
+ "last": "2026-12-13 00:52:54",
+ "temp_c": {
+  "max": 83.0,
+  "mean": 68.7,
+  "samples_ge_83": 2
+ },
+ "mem_mib_max": 1595.0,
+ "util_pct_mean": 64.2,
+ "power_w_max": 85.46,
+ "other_process_mib_max": 0.0,
+ "phases": {
+  "e1_L": {
+   "first": "2026-12-12 23:49:39",
+   "last": "2026-12-13 00:12:20",
+   "samples": 40
+  },
+  "e1_F": {
+   "first": "2026-12-12 23:51:10",
+   "last": "2026-12-13 00:24:56",
+   "samples": 26
+  },
+  "e1_N": {
+   "first": "2026-12-12 23:51:40",
+   "last": "2026-12-13 00:41:14",
+   "samples": 34
+  },
+  "e1_I": {
+   "first": "2026-12-12 23:52:41",
+   "last": "2026-12-13 00:52:54",
+   "samples": 25
+  }
+ },
+ "gpu_jobs": {
+  "E0 smoke": "414 scorings",
+  "E1": "7,086 scorings, 0.44-0.50 s each, ~58 min wall"
+ },
+ "cpu_jobs": "E3, E4 (1,104 groups x 10 methods x 8 lambdas x 2 noise draws, ~8 min), E5, E6, E8-E10 (seconds to minutes)",
+ "throttling": "2 of 125 samples reached 83 C; guard() paused scoring until the GPU cooled below 83 C; never reached the 88 C abort. No yield events (no other GPU process held > 300 MiB).",
+ "disk": "no WAV written; results/ is JSON/PNG only"
+}

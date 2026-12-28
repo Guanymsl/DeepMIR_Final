@@ -1,0 +1,258 @@
+# Resolved Expr4 configuration (runs/ddpo and runs/diffusion_nft resolved_config.yaml are byte-identical; train fingerprint 6dd49a65).
+# Public copy: one excluded pool name replaced by the placeholder frozen_candidate_list.
+# resolved Expr4 config; sha256(full) = 918f075e965e93a2f3b1759e81377f8630a07916cbda00c1dbe75bd298bea5f5; train fingerprint = 6dd49a6579ead421db8e3b4de317fa193580565a8d3d193a1c026531c6f825b9
+data:
+  duration_s: 10.0
+  env:
+    audio_dir: EXPR4_MUSICCAPS_AUDIO
+    htdemucs_dir: EXPR4_HTDEMUCS_DIR
+    root: EXPR4_ROOT
+    splits_csv: EXPR4_SPLITS_CSV
+  excluded_pools:
+    frozen_candidate_list: frozen final holdout of earlier work, never opened
+    gradient_eval: prompts used to select these learning rates in earlier work (would
+      leak)
+    listening: used in earlier human listening
+    listening_candidates: used in earlier human listening
+  filter_version: expr4_filter_v1
+  min_duration_s: 9.98
+  n_human: 20
+  n_test: 100
+  n_train: 200
+  n_val: 20
+  near_duplicate_corr: 0.995
+  nonfinite: reject
+  out_sr: 44100
+  seed: 42
+  silence:
+    frame_db: -60.0
+    frame_s: 0.5
+    max_silent_frac: 0.25
+    min_rms_db: -45.0
+  test_extension_pools:
+  - ''
+  - pilot_train
+  test_pools:
+  - reference_gradient
+  - pilot_test
+  - pilot_val
+  trainval_pools:
+  - ''
+  - pilot_train
+  vocal:
+    calibration_positives: 60
+    hop_s: 1.0
+    min_window_db: -50.0
+    model: htdemucs
+    segment_s: 7.8
+    thr_global: 0.2
+    thr_window: 0.45
+    threads: 4
+    window_s: 2.0
+duration_s: 10.0
+envs:
+  python_vars:
+    data: EXPR4_PY_DATA
+    eval: EXPR4_PY_EVAL
+    trainer: EXPR4_PY_TRAIN
+  stages:
+    blind_test: eval
+    eval: eval
+    human_eval: eval
+    inference: trainer
+    plot: eval
+    prepare: data
+    smoke: trainer
+    train: trainer
+eval:
+  blind:
+    audio_format: PCM_16 WAV, original sample rate and channels, no loudness change,
+      no tags
+    n_questions: 20
+    positions:
+    - A
+    - B
+    - C
+    prompt_column: gen_prompt
+    questions:
+      alignment: Which audio best matches the text description?
+      overall: Which audio do you prefer overall?
+      quality: Which audio has the best sound quality?
+    seed: 20261216
+  bootstrap:
+    fad_n: 1000
+    n: 10000
+    seed: 20261216
+  clap:
+    amodel: HTSAT-base
+    batch_size: 1
+    checkpoint: music_audioset_epoch_15_esc_90.14.pt
+    enable_fusion: false
+    hf_repo: lukewys/laion_clap
+    hf_revision: b3708341862f581175dba5c356a4ebf74a9b6651
+    sample_rate: 48000
+    scaling: none
+    seconds: 10.0
+    sha256: fae3e9c087f2909c28a09dc31c8dfcdacbc42ba44c70e972b58c1bd1caf6dedd
+    text_column: caption
+  device: auto
+  duration_s: 10.0
+  duration_tol_s: 0.05
+  env:
+    av_python: EXPR4_PY_AV
+    clap_ckpt: EXPR4_CLAP_CKPT
+    clap_python: EXPR4_PY_CLAP
+    torch_hub_dir: EXPR4_TORCH_HUB
+    vendor_dir: EXPR4_METRICS_VENDOR
+  fad:
+    covariance_ddof: 1
+    pooling: frames
+    sample_rate: 16000
+    seconds: 10.0
+    split_half_repeats: 20
+    vggish_sha256: 10086976245803799d9194e9a73d9b6c1549c71d1b80106f5cade5608a561f4b
+    vggish_weights: vggish-10086976.pth
+  human:
+    bootstrap_n: 10000
+    chance: 0.3333333333333333
+    min_respondents_warn: 10
+  kl:
+    direction: KL(softmax(reference) || softmax(generated))
+    passt_sha256: 302903fa8c4aee817b11dc982da0b29aaf8d11a3e722420476d0a12c9db70c2c
+    passt_weights: passt-s-f128-p16-s10-ap.476-swa.pt
+    sample_rate: 32000
+    seconds: 10.0
+  models:
+    baseline:
+      label: ACE-Step 1.5 Base
+      method: null
+      short: A0
+    ddpo:
+      label: + DDPO (M3)
+      method: ddpo
+      short: A1
+    diffusion_nft:
+      label: + DiffusionNFT (M3)
+      method: diffusion_nft
+      short: A3
+  n_prompts: 100
+  plot:
+    dpi: 300
+    smooth_window: 10
+  require_lock: true
+  spectral:
+    bw_db: 30.0
+    gate_dbfs: -50.0
+    hf_hz: 4000.0
+    hop: 512
+    n_fft: 2048
+  threads: 4
+experiment: expr4
+inference:
+  checkpoint_round: 200
+  models:
+  - baseline
+  - ddpo
+  - diffusion_nft
+  repro_check: 1
+instrumental: true
+lyrics: '[Instrumental]'
+sample_rate: 48000
+seed: 42
+smoke:
+  checkpoint_rounds:
+  - 0
+  - 2
+  - 3
+  mem_margin: 1.3
+  resume_from: 2
+  resume_reward_tol: 0.0001
+  rounds: 3
+  test_prompts: 2
+  val_prompts: 2
+  zero_effect_tol: 1.0e-05
+train:
+  acestep:
+    audio_subtype: FLOAT
+    guidance: 1.0
+    lm_planner: false
+    model_config: acestep-v15-base
+    shift: 1.0
+    steps: 50
+  advantage:
+    clip: 5.0
+    eps: 0.0001
+  checkpoint_rounds:
+  - 0
+  - 50
+  - 100
+  - 150
+  - 200
+  ddpo:
+    clip_range: 0.0001
+    first_pass_limit: 5.0e-05
+    inner_epochs: 1
+    kl_beta: 0.04
+    noise_level: 0.7
+    parity:
+      abort_above: 0.05
+      record_above: 0.01
+    transition: flow_sde
+  diffusion_nft:
+    beta: 1.0
+    old_decay_type: 1
+    reference_coefficient: 0.0001
+  gen_retries: 2
+  group_size: 4
+  guards:
+    reference_deviation_warn: 0.05
+    reference_deviation_window: 20
+    silent_peak: 0.0001
+    silent_rounds: 3
+  latest_every: 1
+  lora:
+    alpha: 8
+    dropout: 0.0
+    init_seed: 42
+    r: 8
+    target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+  max_grad_norm: 1.0
+  methods:
+    ddpo:
+      arm: A1
+      learning_rate: 0.0006
+    diffusion_nft:
+      arm: A3
+      learning_rate: 0.0001
+  optimizer:
+    betas:
+    - 0.9
+    - 0.999
+    eps: 1.0e-08
+    name: adamw
+    weight_decay: 0.01
+  precision:
+    decoder: bf16_autocast
+    lora_master: fp32
+    tf32: false
+  prompts_per_round: 1
+  reward:
+    commit: 087c9469983385c6066f32139e672bbfa43f5a62
+    freeze_file: research/study10s/pipeline/pins/FREEZE.public.json
+    kind: m3
+    licence_gate: NOT_ACCEPTED
+    repo: https://github.com/Guanymsl/Robust_RM
+    text_field: gen_prompt
+    transport: subprocess
+    version: robust_rm_087c9469_M3_adapter_r2
+    weights_sha256: 07e44165321f00bb3d8dfe221d4ee342739929268a2a42504bde9294c9a070aa
+  round0_wait_s: 3600
+  rounds: 200
+  scheduler: constant
+  train_timesteps_per_sample: 4
+  val_prompts: 20
+  zero_variance: step

@@ -1,0 +1,12 @@
+PASS  diffs only add lines (no existing branch modified)  [0 removed lines]
+PASS  git apply --check weighted_projection.diff on a vendor copy
+PASS  reward_time_weights_v2.diff alone does not apply (stacked on the first)
+PASS  git apply weighted_projection.diff
+PASS  git apply --check reward_time_weights_v2.diff after the first
+PASS  git apply reward_time_weights_v2.diff
+PASS  patched file == vendor + both blocks
+PASS  patched file starts with the unchanged vendor file
+PASS  patched credit.py: new functions == standalone modules, old credit_weights bit-identical  [max diff 0.0e+00]
+
+ALL PASS
+exit=0

@@ -1,0 +1,27 @@
+# Control for the RTX 5070 Ti training variants: {base, ddpo_u200, nft_u200} x CFG 1 x D100 x k0 = 300 clips.
+# Gate: bit identity with the formal inference path on this GPU. Informational: max |diff| vs the X01 clips (RTX 5090).
+id: X01b_ctrl_5070
+type: gen_eval
+gpu_contains: "5070"
+dev_n: 100
+grid:
+  - {block: main, models: [base, ddpo_u200, nft_u200], cfg_scale: [1], steps: [50], k: [0]}
+checks:
+  dit_calls: true
+  formal_identity: [base, ddpo_u200, nft_u200]
+  cross_gpu: X01_cfg_1v7
+score:
+  metrics: [m3, clap, kl, fad, spectral]
+  embeddings: true
+  group_by: [block, model, cfg_scale, steps]
+compare:
+  - [main|ddpo_u200|cfg1|s50, main|base|cfg1|s50]
+  - [main|nft_u200|cfg1|s50, main|base|cfg1|s50]
+  - [main|base|cfg1|s50, X01_cfg_1v7:main|base|cfg1|s50]
+expected: {clips: 300}
+controller:
+  lane: 1
+  minutes: 90
+  mem_gb: 40
+  cpus: 8
+  after: [XS_smoke, X00_devset]

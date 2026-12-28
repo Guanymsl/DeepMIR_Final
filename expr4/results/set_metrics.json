@@ -1,0 +1,504 @@
+{
+  "schema": "expr4-eval-v1",
+  "models": {
+    "baseline": {
+      "label": "ACE-Step 1.5 Base",
+      "n": 100,
+      "clap": {
+        "mean": 0.24855339203667434,
+        "std": 0.12996386871336477,
+        "sem": 0.012996386871336477,
+        "ci95": [
+          0.22247765566247432,
+          0.27365259252956764
+        ],
+        "n": 100,
+        "min": -0.10637221344774539,
+        "max": 0.5263619798595164
+      },
+      "kl_passt": {
+        "mean": 1.5202794667481982,
+        "std": 1.3280529171260769,
+        "sem": 0.1328052917126077,
+        "ci95": [
+          1.2836818413327036,
+          1.792791205423811
+        ],
+        "n": 100,
+        "min": 0.13365798104911725,
+        "max": 8.79670367547622
+      },
+      "fad": {
+        "value": 6.339261928639832,
+        "bootstrap_ci95": [
+          5.406139713854117,
+          9.475907588965693
+        ],
+        "bootstrap_n": 1000,
+        "diagnostics": {
+          "n_frames_gen": 1000,
+          "n_frames_ref": 1000,
+          "dim": 128,
+          "gen_cov_min_eig": 0.00038874919045728766,
+          "gen_cov_max_eig": 2.411751086929643,
+          "gen_cov_rank": 128,
+          "gen_cov_cond": 6203.874235963521,
+          "ref_cov_min_eig": 0.0006375128503588792,
+          "ref_cov_max_eig": 4.116310592913598,
+          "ref_cov_rank": 128,
+          "ref_cov_cond": 6456.827639782282,
+          "fad": 6.339261928639832,
+          "fad_scipy_sqrtm": 6.339261928639775,
+          "agree_with_scipy": true,
+          "finite_psd_ok": true,
+          "rank_deficient": false
+        }
+      }
+    },
+    "ddpo": {
+      "label": "+ DDPO (M3)",
+      "n": 100,
+      "clap": {
+        "mean": 0.23063539068974348,
+        "std": 0.13353320640512148,
+        "sem": 0.013353320640512149,
+        "ci95": [
+          0.20431325295635316,
+          0.2569094584034292
+        ],
+        "n": 100,
+        "min": -0.13952353813575993,
+        "max": 0.5116005843908721
+      },
+      "kl_passt": {
+        "mean": 1.504483655656882,
+        "std": 1.2050773628961853,
+        "sem": 0.12050773628961853,
+        "ci95": [
+          1.283697394312213,
+          1.7488542893958272
+        ],
+        "n": 100,
+        "min": 0.12359309935572829,
+        "max": 6.4759242670635775
+      },
+      "fad": {
+        "value": 6.285759781003591,
+        "bootstrap_ci95": [
+          5.277364610649253,
+          9.409275126457693
+        ],
+        "bootstrap_n": 1000,
+        "diagnostics": {
+          "n_frames_gen": 1000,
+          "n_frames_ref": 1000,
+          "dim": 128,
+          "gen_cov_min_eig": 0.00038189189615085386,
+          "gen_cov_max_eig": 2.300284293477839,
+          "gen_cov_rank": 128,
+          "gen_cov_cond": 6023.391217940867,
+          "ref_cov_min_eig": 0.0006375128503588792,
+          "ref_cov_max_eig": 4.116310592913598,
+          "ref_cov_rank": 128,
+          "ref_cov_cond": 6456.827639782282,
+          "fad": 6.285759781003591,
+          "fad_scipy_sqrtm": 6.285759781003449,
+          "agree_with_scipy": true,
+          "finite_psd_ok": true,
+          "rank_deficient": false
+        }
+      }
+    },
+    "diffusion_nft": {
+      "label": "+ DiffusionNFT (M3)",
+      "n": 100,
+      "clap": {
+        "mean": 0.13496301419156764,
+        "std": 0.1218757481147773,
+        "sem": 0.01218757481147773,
+        "ci95": [
+          0.11160963962845549,
+          0.15908239316910097
+        ],
+        "n": 100,
+        "min": -0.13825875264435514,
+        "max": 0.4125412229301053
+      },
+      "kl_passt": {
+        "mean": 2.042830421917106,
+        "std": 1.7439316522949588,
+        "sem": 0.17439316522949588,
+        "ci95": [
+          1.7251727478860786,
+          2.3912182564641653
+        ],
+        "n": 100,
+        "min": 0.2034915482584706,
+        "max": 11.243495557088876
+      },
+      "fad": {
+        "value": 12.23219112239796,
+        "bootstrap_ci95": [
+          10.081856494012017,
+          15.774123588326942
+        ],
+        "bootstrap_n": 1000,
+        "diagnostics": {
+          "n_frames_gen": 1000,
+          "n_frames_ref": 1000,
+          "dim": 128,
+          "gen_cov_min_eig": 0.00023599278131493847,
+          "gen_cov_max_eig": 3.0419723946262165,
+          "gen_cov_rank": 128,
+          "gen_cov_cond": 12890.107814639574,
+          "ref_cov_min_eig": 0.0006375128503588792,
+          "ref_cov_max_eig": 4.116310592913598,
+          "ref_cov_rank": 128,
+          "ref_cov_cond": 6456.827639782282,
+          "fad": 12.23219112239796,
+          "fad_scipy_sqrtm": 12.232191122397822,
+          "agree_with_scipy": true,
+          "finite_psd_ok": true,
+          "rank_deficient": false
+        }
+      }
+    }
+  },
+  "paired_vs_baseline": {
+    "ddpo_minus_baseline": {
+      "clap": {
+        "mean_diff": -0.01791800134693091,
+        "ci95": [
+          -0.029084449819712362,
+          -0.0074275874660191905
+        ],
+        "frac_positive": 0.36
+      },
+      "kl_passt": {
+        "mean_diff": -0.015795811091316295,
+        "ci95": [
+          -0.10148777623699404,
+          0.05658332592274534
+        ],
+        "frac_negative": 0.5
+      },
+      "fad": {
+        "diff": -0.05350214763624095,
+        "bootstrap_ci95": [
+          -0.29014654907055437,
+          0.17695342309696488
+        ]
+      }
+    },
+    "diffusion_nft_minus_baseline": {
+      "clap": {
+        "mean_diff": -0.11359037784510674,
+        "ci95": [
+          -0.14085345917367972,
+          -0.086596076143419
+        ],
+        "frac_positive": 0.16
+      },
+      "kl_passt": {
+        "mean_diff": 0.5225509551689077,
+        "ci95": [
+          0.3363337006915322,
+          0.7120697060773087
+        ],
+        "frac_negative": 0.26
+      },
+      "fad": {
+        "diff": 5.892929193758128,
+        "bootstrap_ci95": [
+          4.074669543099309,
+          7.175924793028366
+        ]
+      }
+    }
+  },
+  "reference": {
+    "clap": {
+      "mean": 0.33080946756839635,
+      "std": 0.1131890192495995,
+      "sem": 0.01131890192495995,
+      "ci95": [
+        0.30875060743402977,
+        0.35271457597382416
+      ],
+      "n": 100,
+      "min": 0.03686621781500089,
+      "max": 0.5830672390294518
+    },
+    "fad_split_half_reference_vs_reference": {
+      "mean": 5.014678461576811,
+      "std": 0.4697619505355997,
+      "note": "two disjoint 50-prompt halves of the references; context for the noise level only"
+    }
+  },
+  "protocol": {
+    "ids_one_to_one": true,
+    "n_prompts": 100,
+    "audio_formats": {
+      "reference": {
+        "sample_rates": [
+          44100
+        ],
+        "channels": [
+          2
+        ],
+        "duration_s_min": 10.0,
+        "duration_s_max": 10.0
+      },
+      "baseline": {
+        "sample_rates": [
+          48000
+        ],
+        "channels": [
+          2
+        ],
+        "duration_s_min": 10.0,
+        "duration_s_max": 10.0
+      },
+      "ddpo": {
+        "sample_rates": [
+          48000
+        ],
+        "channels": [
+          2
+        ],
+        "duration_s_min": 10.0,
+        "duration_s_max": 10.0
+      },
+      "diffusion_nft": {
+        "sample_rates": [
+          48000
+        ],
+        "channels": [
+          2
+        ],
+        "duration_s_min": 10.0,
+        "duration_s_max": 10.0
+      }
+    },
+    "lock": {
+      "lock_sha256": "9564152b83dfb65945306c0ad29ffec4e86d155ec319ca40b2a9616cc2a601e8",
+      "verified": 8,
+      "counts": {
+        "human": 20,
+        "references": 100,
+        "test": 100,
+        "train": 200,
+        "val": 20
+      }
+    },
+    "preparation": "mono = channel mean; DC removed; torchaudio sinc resampling; truncated / zero-padded to 10 s; originals never modified",
+    "clap": {
+      "checkpoint": "music_audioset_epoch_15_esc_90.14.pt",
+      "sha256": "fae3e9c087f2909c28a09dc31c8dfcdacbc42ba44c70e972b58c1bd1caf6dedd",
+      "model": "HTSAT-base, fusion=False",
+      "sample_rate": 48000,
+      "text": "original MusicCaps caption (column caption)",
+      "score": "cosine of L2-normalised audio and text embeddings, per sample then mean over 100",
+      "scaling": "none",
+      "higher_is_better": true
+    },
+    "fad": {
+      "model": "VGGish (av-benchmark port, postprocess off, last ReLU removed)",
+      "weights": "vggish-10086976.pth",
+      "sha256": "10086976245803799d9194e9a73d9b6c1549c71d1b80106f5cade5608a561f4b",
+      "sample_rate": 16000,
+      "frames_per_clip": 10,
+      "feature_dim": 128,
+      "statistic": "Frechet distance of Gaussians (mean, covariance ddof=1) fitted to all pooled frames; one value per model against the same 100 references; per-sample distances are never averaged",
+      "reference_features_cached": "eval/cache/av/reference.npz",
+      "lower_is_better": true
+    },
+    "kl_passt": {
+      "model": "hear21passt get_basic_model(mode='all'), logits[:527]",
+      "weights": "passt-s-f128-p16-s10-ap.476-swa.pt",
+      "sha256": "302903fa8c4aee817b11dc982da0b29aaf8d11a3e722420476d0a12c9db70c2c",
+      "sample_rate": 32000,
+      "direction": "KL(softmax(reference) || softmax(generated))",
+      "normalisation": "softmax over the 527 AudioSet logits (log-softmax in float64, no epsilon)",
+      "aggregation": "per prompt, then arithmetic mean over 100 prompts; reference of the same prompt",
+      "lower_is_better": true
+    },
+    "spectral": {
+      "definition": "centroid / rolloff85: mean over frames whose RMS > gate_dbfs of the magnitude-weighted mean frequency / the lowest\n    frequency reaching 85 % of the cumulative magnitude (frames n_fft, hop, Hann, no padding).  hf_ratio: energy above hf_hz\n    over total energy of the whole-clip power spectrum.  bw30: highest frequency whose long-term average power (mean over all\n    frames) is within bw_db of the peak.  mono = channel mean at the clip's own sample rate.",
+      "parameters": {
+        "n_fft": 2048,
+        "hop": 512,
+        "gate_dbfs": -50.0,
+        "hf_hz": 4000.0,
+        "bw_db": 30.0
+      }
+    },
+    "bootstrap": {
+      "prompt_bootstrap_B": 10000,
+      "fad_bootstrap_B": 1000,
+      "seed": 20261216
+    }
+  },
+  "spectral_means": {
+    "test|reference|": {
+      "centroid_hz": 1996.1096733981283,
+      "rolloff85_hz": 3827.5009591526364,
+      "hf_ratio": 0.031775945513947364,
+      "bw30_hz": 5798.0302734375,
+      "n": 100
+    },
+    "test|baseline|": {
+      "centroid_hz": 2167.185919740021,
+      "rolloff85_hz": 4093.506814546191,
+      "hf_ratio": 0.03179785274437188,
+      "bw30_hz": 5561.71875,
+      "n": 100
+    },
+    "test|ddpo|": {
+      "centroid_hz": 2214.1865201314604,
+      "rolloff85_hz": 4205.18257312121,
+      "hf_ratio": 0.036338163256744174,
+      "bw30_hz": 6111.796875,
+      "n": 100
+    },
+    "test|diffusion_nft|": {
+      "centroid_hz": 631.7716660952731,
+      "rolloff85_hz": 867.6186384503584,
+      "hf_ratio": 0.00047780521373274427,
+      "bw30_hz": 1697.34375,
+      "n": 100
+    },
+    "val|ddpo|0": {
+      "centroid_hz": 1645.0534309150426,
+      "rolloff85_hz": 2958.6350003451116,
+      "hf_ratio": 0.00722178049932973,
+      "bw30_hz": 4523.4375,
+      "n": 20
+    },
+    "val|ddpo|50": {
+      "centroid_hz": 1617.1151471121466,
+      "rolloff85_hz": 2892.756587989922,
+      "hf_ratio": 0.006445380922807008,
+      "bw30_hz": 4451.953125,
+      "n": 20
+    },
+    "val|ddpo|100": {
+      "centroid_hz": 1669.64351629632,
+      "rolloff85_hz": 2981.841332701518,
+      "hf_ratio": 0.007401803083824027,
+      "bw30_hz": 4769.53125,
+      "n": 20
+    },
+    "val|ddpo|150": {
+      "centroid_hz": 1675.2983874294628,
+      "rolloff85_hz": 3091.796619254492,
+      "hf_ratio": 0.00980130847702807,
+      "bw30_hz": 5228.90625,
+      "n": 20
+    },
+    "val|ddpo|200": {
+      "centroid_hz": 1702.992961857682,
+      "rolloff85_hz": 3067.9583721205645,
+      "hf_ratio": 0.009008629944477719,
+      "bw30_hz": 5078.90625,
+      "n": 20
+    },
+    "val|diffusion_nft|0": {
+      "centroid_hz": 1645.0534309150426,
+      "rolloff85_hz": 2958.6350003451116,
+      "hf_ratio": 0.00722178049932973,
+      "bw30_hz": 4523.4375,
+      "n": 20
+    },
+    "val|diffusion_nft|50": {
+      "centroid_hz": 1617.4104739946197,
+      "rolloff85_hz": 2916.3741167863845,
+      "hf_ratio": 0.00682052941843225,
+      "bw30_hz": 4505.859375,
+      "n": 20
+    },
+    "val|diffusion_nft|100": {
+      "centroid_hz": 1370.4742239652905,
+      "rolloff85_hz": 2370.319810422635,
+      "hf_ratio": 0.003838030886377012,
+      "bw30_hz": 3825.0,
+      "n": 20
+    },
+    "val|diffusion_nft|150": {
+      "centroid_hz": 899.8410778661597,
+      "rolloff85_hz": 1440.7327191457473,
+      "hf_ratio": 0.0006050174611510196,
+      "bw30_hz": 2808.984375,
+      "n": 20
+    },
+    "val|diffusion_nft|200": {
+      "centroid_hz": 581.4509109692514,
+      "rolloff85_hz": 764.8282983738093,
+      "hf_ratio": 7.729059716134052e-05,
+      "bw30_hz": 1701.5625,
+      "n": 20
+    }
+  },
+  "runtime": {
+    "clap": {
+      "reference": {
+        "seconds": 1.36645120754838,
+        "clips": 100,
+        "device": "cuda",
+        "peak_cuda_mib": 819.95166015625
+      },
+      "baseline": {
+        "seconds": 1.3166808001697063,
+        "clips": 100,
+        "device": "cuda",
+        "peak_cuda_mib": 819.95166015625
+      },
+      "ddpo": {
+        "seconds": 1.0523220971226692,
+        "clips": 100,
+        "device": "cuda",
+        "peak_cuda_mib": 819.95166015625
+      },
+      "diffusion_nft": {
+        "seconds": 1.0710012409836054,
+        "clips": 100,
+        "device": "cuda",
+        "peak_cuda_mib": 819.95166015625
+      }
+    },
+    "av": {
+      "reference": {
+        "seconds": 2.5735913570970297,
+        "clips": 100,
+        "device": "cuda",
+        "peak_cuda_mib": 767.85888671875
+      },
+      "baseline": {
+        "seconds": 2.328085398301482,
+        "clips": 100,
+        "device": "cuda",
+        "peak_cuda_mib": 767.85888671875
+      },
+      "ddpo": {
+        "seconds": 2.1977637838572264,
+        "clips": 100,
+        "device": "cuda",
+        "peak_cuda_mib": 767.85888671875
+      },
+      "diffusion_nft": {
+        "seconds": 2.204671274870634,
+        "clips": 100,
+        "device": "cuda",
+        "peak_cuda_mib": 767.85888671875
+      }
+    }
+  },
+  "limitations": [
+    "FAD is a set-level Frechet distance of pooled VGGish frames: 100 clips x 10 frames = 1000 frames per set against 128 dimensions.  The 1000 frames are correlated within a clip, so the effective sample size is closer to 100 clips; the estimator is biased upward at this size and absolute values are not comparable with FAD on large sets.  Only the ordering of the three models on the SAME 100 references is meaningful; the bootstrap CI resamples prompts.",
+    "KL-PaSST pairs a generated clip with the MusicCaps clip of the same prompt; the reference is one recording of the description, not the only valid realisation, so the absolute value is dominated by prompt ambiguity.",
+    "CLAP is computed with the music checkpoint of the course (HW3); the metric saturates in a narrow range, differences below the bootstrap CI are not evidence of an improvement.",
+    "Spectral diagnostics are analysis only; they are not part of Table 1."
+  ],
+  "wall_seconds_total": 55.819878375157714,
+  "config_sha256": "bb74584d96ae0bd259249d09603ae543a2ae9bd791fb9231923c1c0477f75f06"
+}

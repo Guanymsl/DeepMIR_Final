@@ -1,0 +1,90 @@
+PROPOSED, NOT APPLIED. Needs independent review before use. Apply from the TemporalDiffusionNFT root:
+    patch -p1 --dry-run < reviewed_reward_plugin.patch   (then without --dry-run)
+Alternative to train10.py's in-memory patching (train10.py works WITHOUT this patch). What it changes:
+  1. scripts/train.py --reward gains 'external'; tnft/reward.py make_reward('external') loads the study10s
+     reward adapter named in cfg['external_reward'] = {path, kind, sha256, duration} and refuses anything that is
+     not the frozen MAIN-line RM (label MAIN + weights sha256 match). The run record then says reward=external.
+  2. The three reward call sites (evaluate, R2 batch round, single-group round) set reward_backend.caption =
+     p['caption'] when the backend declares wants_caption (prompt-conditioned RMs); AIME/synthetic paths unchanged.
+  3. DDPO rows log reference_deviation = ddpo_reference_transition_kl, so the opt-in abort guard
+     (abort_reference_deviation / abort_window_updates) also works for DDPO (today it is None -> never fires).
+     This changes only DDPO rows that previously logged None.
+After applying, every tnft/train.py source hash changes: update train10.REVIEWED_SOURCES only after the review.
+Checked locally: applies cleanly to train.py e1c611b1 / reward.py 767268ba (patch -p1), both files parse.
+--- a/scripts/train.py	2026-12-15 18:25:47.056160000 +0800
++++ b/scripts/train.py	2026-12-15 18:26:05.328274700 +0800
+@@ -357,6 +357,7 @@
+             seed=seed_for(cfg['seed'],'validation',p['example_id'])
+             _,_,audios=gen.sample(p['caption'],[seed],old=False)
+             audio,sr=audios[0]
++            if getattr(reward_backend,'wants_caption',False):reward_backend.caption=p['caption']
+             batch=reward_backend(audio[None],sample_rate=sr)
+             r,m=batch.values[0],batch.mask[0];R=float(r[m].mean())
+             path=out/'validation_audio'/model/(p['example_id']+'.wav');path.parent.mkdir(parents=True,exist_ok=True)
+@@ -377,7 +378,7 @@
+     ap.add_argument('--config',default=str(ROOT/'configs/standard_nft.json'))
+     ap.add_argument('--method',choices=['standard','direct','direct_additive','clip_centered','group_centered','double_centered','global_preserving','ddpo','local_ddpo','segment_ddpo'],required=True)
+     ap.add_argument('--placebo',default='none',choices=['none','temporal_permutation','sample_shuffle','average','random_zero_mean','reverse','shift'])
+-    ap.add_argument('--reward',default='aime',choices=['aime','synthetic'])
++    ap.add_argument('--reward',default='aime',choices=['aime','synthetic','external'])
+     ap.add_argument('--updates',type=int);ap.add_argument('--seed',type=int);ap.add_argument('--tag',required=True)
+     ap.add_argument('--validation-prompts',type=int,default=8)
+     ap.add_argument('--resume',action='store_true')
+@@ -543,6 +544,7 @@
+                 group.append((clean.to('cpu'),to_device(cond,'cpu')))
+                 audio,sr=audios[0]
+                 timer.lap('rollout')
++                if getattr(reward_backend,'wants_caption',False):reward_backend.caption=p['caption']
+                 batch=reward_backend(audio[None],sample_rate=sr)
+                 rr.append(batch.values[0]);mm.append(batch.mask[0])
+                 timer.lap('reward')
+@@ -636,6 +638,7 @@
+                 clean,cond,audios=gen.sample(p['caption'],[seed])
+                 audio,sr=audios[0]
+             timer.lap('rollout')
++            if getattr(reward_backend,'wants_caption',False):reward_backend.caption=p['caption']
+             batch=reward_backend(audio[None],sample_rate=sr)
+             r,m=batch.values[0],batch.mask[0]
+             items.append((clean,cond));rs.append(r);masks.append(m)
+@@ -680,6 +683,8 @@
+                 raise RuntimeError("DDPO baseline expects valid rewards covering each action block")
+             ddpo_metrics = train_group(gen,opt,trajectories,timestep_indices,stats,cfg,args.method)
+             losses = [ddpo_metrics['loss']]
++            # The opt-in abort guard reads reference_deviation; for DDPO that is the reference transition KL.
++            deviations = [ddpo_metrics['ddpo_reference_transition_kl']]
+             norm = ddpo_metrics['gradient_norm']
+             decay = None
+         opt.zero_grad(set_to_none=True)
+--- a/tnft/reward.py	2026-12-15 18:25:47.081205200 +0800
++++ b/tnft/reward.py	2026-12-15 18:26:05.328274700 +0800
+@@ -54,4 +54,30 @@
+ def make_reward(kind,cfg):
+     if kind=='aime':return AIMEAdapter(cfg)
+     if kind=='synthetic':return SyntheticRMSAdapter()
++    if kind=='external':return external_reward(cfg)
+     raise ValueError(kind)
++
++
++def external_reward(cfg):
++    """Whole-clip adapter named in the config (study10s rm/reward_adapter.py): cfg['external_reward'] =
++    {'path': <reward_adapter.py>, 'kind': <build_adapter name>, 'sha256': <weights sha256>, 'duration': <s>}.
++    The returned bridge broadcasts the clip scalar to ceil(duration) bins with an all-True mask."""
++    import importlib.util
++    spec=cfg['external_reward']
++    mod_spec=importlib.util.spec_from_file_location('external_reward_adapter',spec['path'])
++    mod=importlib.util.module_from_spec(mod_spec);mod_spec.loader.exec_module(mod)
++    adapter=mod.build_adapter(spec['kind'])
++    if adapter.label!='MAIN' or adapter.info()['weights_sha256']!=spec['sha256']:
++        raise RuntimeError('external reward must be the frozen MAIN-line RM named in the config')
++    bridge=mod.TrainRewardBridge(adapter,cfg['duration'],mod.CaptionTap())
++    bridge.wants_caption=adapter.prompt_conditioned
++    return _CaptionForward(bridge)
++
++
++class _CaptionForward:
++    """train.py sets .caption before each call when wants_caption is True."""
++    def __init__(self,bridge):self.bridge,self.wants_caption,self.caption=bridge,bridge.wants_caption,None
++
++    def __call__(self,audio,sample_rate,valid_lengths=None):
++        self.bridge.tap.caption=self.caption
++        return self.bridge(audio,sample_rate,valid_lengths)

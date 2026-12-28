@@ -1,0 +1,97 @@
+{
+ "seed": 42,
+ "filter_version": "expr4_filter_v1",
+ "config_sha256": "7a8685476afb457ea02f7ca213e59659236a49f967e091e8e156be362c0ce0fa",
+ "counts": {
+  "train": 200,
+  "val": 20,
+  "test": 100,
+  "human": 20,
+  "unique_ytids": 320
+ },
+ "excluded_pools_rows": {
+  "frozen_candidate_list": 600,
+  "gradient_eval": 240,
+  "listening": 12,
+  "listening_candidates": 108
+ },
+ "test_steps": {
+  "reference_gradient.pool_rows": 500,
+  "reference_gradient.text_kept_all": 75,
+  "considered": 781,
+  "rej_text": 661,
+  "rej_vocal_stem": 14,
+  "rej_undecodable": 5,
+  "rej_audio_quality": 1,
+  "pilot_test.pool_rows": 10,
+  "pilot_test.text_kept_all": 1,
+  "pilot_val.pool_rows": 10,
+  "pilot_val.text_kept_all": 2,
+  "train_side_extension.pool_rows": 2663,
+  "train_side_extension.text_kept_all": 436
+ },
+ "test_from_pool": {
+  "reference_gradient": 62,
+  "pilot_test": 1,
+  "pilot_val": 1,
+  "train_side_extension": 36
+ },
+ "trainval_steps": {
+  "pool_rows": 2663,
+  "text_excluded": 2227,
+  "text_kept": 436,
+  "dup_ytid": 36,
+  "after_dedupe": 400,
+  "val": 20,
+  "train": 200
+ },
+ "audio": {
+  "source_is_10s_clip": true,
+  "orig_sr": {
+   "44100": 72,
+   "48000": 28
+  },
+  "out": {
+   "sr": 44100,
+   "channels": 2,
+   "duration_s": 10.0,
+   "subtype": "PCM_16"
+  }
+ },
+ "vocal_check": {
+  "model": "htdemucs",
+  "weights_sha256": "d9fa14133cfcc034a6758923bb3a8ca9f8dfd0b582134643bbf83f72c17576dd",
+  "thr_global": 0.2,
+  "thr_window": 0.45,
+  "accepted_global_max": 0.1207,
+  "accepted_global_mean": 0.0078,
+  "accepted_window_max": 0.3432
+ },
+ "caption_words": {
+  "train": 52,
+  "val": 57,
+  "test": 53
+ },
+ "human_test_ids": [
+  "e4_test_003",
+  "e4_test_004",
+  "e4_test_011",
+  "e4_test_013",
+  "e4_test_014",
+  "e4_test_017",
+  "e4_test_027",
+  "e4_test_028",
+  "e4_test_029",
+  "e4_test_031",
+  "e4_test_035",
+  "e4_test_054",
+  "e4_test_064",
+  "e4_test_069",
+  "e4_test_071",
+  "e4_test_075",
+  "e4_test_077",
+  "e4_test_081",
+  "e4_test_086",
+  "e4_test_094"
+ ]
+}

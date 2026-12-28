@@ -1,0 +1,94 @@
+[
+ {
+  "case": "independent positions",
+  "mu": 0.0,
+  "c_star": [
+   -0.0,
+   -0.0
+  ],
+  "band c=0": {
+   "var_closed": 0.5,
+   "var_mc": 0.4981,
+   "mean_mc": 0.0017
+  },
+  "A3-type c=1/2": {
+   "var_closed": 1.0,
+   "var_mc": 0.9982,
+   "mean_mc": 0.0005
+  },
+  "c*": {
+   "var_closed": 0.5,
+   "var_mc": 0.5003,
+   "mean_mc": 0.001
+  }
+ },
+ {
+  "case": "score corr +0.8",
+  "mu": 0.0,
+  "c_star": [
+   -0.4,
+   -0.4
+  ],
+  "band c=0": {
+   "var_closed": 0.5,
+   "var_mc": 0.4966,
+   "mean_mc": -0.0001
+  },
+  "A3-type c=1/2": {
+   "var_closed": 1.8,
+   "var_mc": 1.8047,
+   "mean_mc": -0.0019
+  },
+  "c*": {
+   "var_closed": 0.18,
+   "var_mc": 0.1791,
+   "mean_mc": -0.0008
+  }
+ },
+ {
+  "case": "score corr -0.8",
+  "mu": 0.0,
+  "c_star": [
+   0.4,
+   0.4
+  ],
+  "band c=0": {
+   "var_closed": 0.5,
+   "var_mc": 0.5011,
+   "mean_mc": 0.0003
+  },
+  "A3-type c=1/2": {
+   "var_closed": 0.2,
+   "var_mc": 0.2008,
+   "mean_mc": 0.0011
+  },
+  "c*": {
+   "var_closed": 0.18,
+   "var_mc": 0.1789,
+   "mean_mc": -0.0
+  }
+ },
+ {
+  "case": "score +0.8, reward +0.5, mu=0.3",
+  "mu": 0.3,
+  "c_star": [
+   -0.4362,
+   -0.4362
+  ],
+  "band c=0": {
+   "var_closed": 0.745,
+   "var_mc": 0.7454,
+   "mean_mc": 0.2994
+  },
+  "A3-type c=1/2": {
+   "var_closed": 2.79,
+   "var_mc": 2.7943,
+   "mean_mc": 0.3045
+  },
+  "c*": {
+   "var_closed": 0.1779,
+   "var_mc": 0.1789,
+   "mean_mc": 0.301
+  }
+ }
+]

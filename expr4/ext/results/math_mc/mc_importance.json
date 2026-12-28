@@ -1,0 +1,154 @@
+{
+ "label": "SYNTHETIC MONTE CARLO (numpy, CPU) - not training evidence (calibrated to REAL DDPO log moments)",
+ "script": "mc_importance",
+ "seed": 777,
+ "numpy": "2.2.6",
+ "written_utc": "2026-12-17T04:54:45Z",
+ "elapsed_s": 25.56,
+ "calibration": {
+  "between_prompt_sd": 0.408034,
+  "within_prompt_sd": 0.637983,
+  "source": "real DDPO formal logs (ANOVA)"
+ },
+ "uniform": {
+  "unique": {
+   "mean": 0.634133,
+   "q05": 0.595,
+   "q95": 0.67275
+  },
+  "lo_clip": {
+   "mean": 0.0,
+   "q05": 0.0,
+   "q95": 0.0
+  },
+  "hi_clip": {
+   "mean": 0.0,
+   "q05": 0.0,
+   "q95": 0.0
+  },
+  "Ew2": {
+   "mean": 1.0,
+   "q05": 1.0,
+   "q95": 1.0
+  },
+  "ess_frac": {
+   "mean": 1.0,
+   "q05": 1.0,
+   "q95": 1.0
+  },
+  "pmax": {
+   "mean": 0.005,
+   "q05": 0.005,
+   "q95": 0.005
+  },
+  "shift": {
+   "mean": 0.0006431,
+   "q05": -0.049994,
+   "q95": 0.04492
+  },
+  "kl_qu": {
+   "mean": 0.569414,
+   "q05": 0.497073,
+   "q95": 0.64036
+  },
+  "shift_in_units_of_between_sd": 0.001576
+ },
+ "difficulty": {
+  "unique": {
+   "mean": 0.6214,
+   "q05": 0.585,
+   "q95": 0.65275
+  },
+  "lo_clip": {
+   "mean": 0.001467,
+   "q05": 0.0,
+   "q95": 0.005
+  },
+  "hi_clip": {
+   "mean": 0.0,
+   "q05": 0.0,
+   "q95": 0.0
+  },
+  "Ew2": {
+   "mean": 1.094649,
+   "q05": 1.067504,
+   "q95": 1.131187
+  },
+  "ess_frac": {
+   "mean": 0.913805,
+   "q05": 0.884028,
+   "q95": 0.936765
+  },
+  "pmax": {
+   "mean": 0.022364,
+   "q05": 0.015342,
+   "q95": 0.034601
+  },
+  "shift": {
+   "mean": -0.066104,
+   "q05": -0.11704,
+   "q95": -0.020401
+  },
+  "kl_qu": {
+   "mean": 0.605576,
+   "q05": 0.546586,
+   "q95": 0.680149
+  },
+  "shift_in_units_of_between_sd": -0.162007
+ },
+ "progress": {
+  "unique": {
+   "mean": 0.6513,
+   "q05": 0.61725,
+   "q95": 0.685
+  },
+  "lo_clip": {
+   "mean": 0.004167,
+   "q05": 0.0,
+   "q95": 0.015
+  },
+  "hi_clip": {
+   "mean": 0.0,
+   "q05": 0.0,
+   "q95": 0.0
+  },
+  "Ew2": {
+   "mean": 1.105876,
+   "q05": 1.041238,
+   "q95": 1.180332
+  },
+  "ess_frac": {
+   "mean": 0.905642,
+   "q05": 0.847219,
+   "q95": 0.960398
+  },
+  "pmax": {
+   "mean": 0.03732,
+   "q05": 0.008941,
+   "q95": 0.100582
+  },
+  "shift": {
+   "mean": -0.001135,
+   "q05": -0.042602,
+   "q95": 0.039923
+  },
+  "kl_qu": {
+   "mean": 0.522335,
+   "q05": 0.466656,
+   "q95": 0.580328
+  },
+  "shift_in_units_of_between_sd": -0.002781
+ },
+ "difficulty_IW_residual_shift": {
+  "mean": 0.001755,
+  "sd_across_runs": 0.030753,
+  "unweighted_shift_mean": -0.066104
+ },
+ "progress_signal_share": {
+  "true_change_sd=0.005": 0.0001228,
+  "true_change_sd=0.02": 0.001962,
+  "true_change_sd=0.05": 0.012135,
+  "noise_sd_of_dmu": 0.451122
+ },
+ "note": "E_q[w^2] is the variance inflation of the IW estimator when per-round gradient norms are prompt-independent; the expected (IW) direction is the uniform one up to the clip/normalisation residual"
+}

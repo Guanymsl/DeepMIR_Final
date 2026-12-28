@@ -1,0 +1,56 @@
+{
+ "glob|body": {
+  "mean_pair_cos": -0.014185270862648718,
+  "n_pos": 7,
+  "pairs": 15,
+  "p_signflip_one_sided": 0.5625
+ },
+ "glob|tail": {
+  "mean_pair_cos": -0.01858927022189052,
+  "n_pos": 6,
+  "pairs": 15,
+  "p_signflip_one_sided": 0.5
+ },
+ "glob|all": {
+  "mean_pair_cos": -0.02471129916761862,
+  "n_pos": 7,
+  "pairs": 15,
+  "p_signflip_one_sided": 0.71875
+ },
+ "loc:A6|body": {
+  "mean_pair_cos": -0.010862052007831257,
+  "n_pos": 6,
+  "pairs": 15,
+  "p_signflip_one_sided": 0.5625
+ },
+ "loc:A6|tail": {
+  "mean_pair_cos": -0.008892335529354149,
+  "n_pos": 10,
+  "pairs": 15,
+  "p_signflip_one_sided": 0.40625
+ },
+ "loc:A6|all": {
+  "mean_pair_cos": -0.02447079762032287,
+  "n_pos": 7,
+  "pairs": 15,
+  "p_signflip_one_sided": 0.71875
+ },
+ "loc:A6_perm|body": {
+  "mean_pair_cos": 0.006827483571776967,
+  "n_pos": 10,
+  "pairs": 15,
+  "p_signflip_one_sided": 0.25
+ },
+ "loc:A6_perm|tail": {
+  "mean_pair_cos": 0.01845663391781168,
+  "n_pos": 8,
+  "pairs": 15,
+  "p_signflip_one_sided": 0.25
+ },
+ "loc:A6_perm|all": {
+  "mean_pair_cos": 0.03321538382613393,
+  "n_pos": 10,
+  "pairs": 15,
+  "p_signflip_one_sided": 0.09375
+ }
+}

@@ -1,0 +1,14 @@
+# Dev set D100 (PREREG section 0) + LOCK_dev.json, then cached CLAP / VGGish / PaSST / M3 features of the references.
+# build: local_only -> verify-only on the cluster: ext/data/LOCK_dev.json + dev.csv + every reference sha256 are
+# checked, HTDemucs is never run; missing data = FAIL with the reason. D100 itself is built off-cluster on CPU with
+# `python ext/devset.py`-equivalent code (devset.build, same filter and HTDemucs thresholds) and uploaded.
+id: X00_devset
+type: devset
+n: 100
+build: local_only
+controller:
+  lane: 0
+  minutes: 60
+  mem_gb: 24
+  cpus: 8
+  after: [XS_smoke]

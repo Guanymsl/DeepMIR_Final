@@ -408,10 +408,10 @@ def _strip_a8(text):
     out, inside = [], False
     for line in text.splitlines(keepends=True):
         marker = line.strip()
-        if marker.startswith("# >>> A8 joint"):
+        if marker.startswith("# >>> A8 "):  # "A8 joint", "A8 batch"
             assert not inside
             inside = True
-        elif marker.startswith("# <<< A8 joint"):
+        elif marker.startswith("# <<< A8 "):
             assert inside
             inside = False
         elif not inside:
@@ -453,7 +453,9 @@ def test_pre_A8_source_is_unchanged(legacy):
     for name in ("normalized_mass", "bounded_projection", "credit_weights", "match_rms",
                  "smooth_credit", "temporal_indices", "frame_map", "frame_mass"):
         assert hasattr(legacy, name)
-    assert not hasattr(legacy, "joint_projection")
+    for name in ("joint_projection", "joint_weights", "batch_credit_weights", "RunningRewardStd",
+                 "lambda_schedule"):
+        assert not hasattr(legacy, name)
 
 
 @pytest.mark.parametrize("method", ["standard", "direct_additive", "direct", "clip_centered",

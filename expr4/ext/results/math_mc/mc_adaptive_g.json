@@ -1,0 +1,253 @@
+{
+ "label": "SYNTHETIC MONTE CARLO (numpy, CPU) - not training evidence",
+ "script": "mc_adaptive_g",
+ "seed": 8080,
+ "numpy": "2.2.6",
+ "written_utc": "2026-12-17T04:53:54Z",
+ "elapsed_s": 63.91,
+ "selection_bias": {
+  "theory_normal_known_median": {
+   "E_su2_expanded_over_sigma2": 1.122478,
+   "E_spop_kept_G2_over_sigma": 0.229571
+  },
+  "normal_homo": {
+   "frac_expanded": 0.522739,
+   "rounds_mean": 155.75,
+   "rounds_q025_q975": [
+    142.0,
+    170.575
+   ],
+   "E_su2_over_sigma2_expanded": 1.109828,
+   "E_spop_over_sigma_kept_G2": 0.244847,
+   "c_expanded_G8": 0.956651,
+   "c_kept_G2": 0.244747,
+   "c_G8_unconditional_theory": 0.902703,
+   "c_G2_unconditional_theory": 0.56419,
+   "P_expand_by_sigma_quartile": [
+    0.522739,
+    0.522739,
+    0.522739,
+    0.522739
+   ],
+   "meanabsA_first_pair_vs_rest_in_expanded": [
+    0.989415,
+    0.775845
+   ]
+  },
+  "normal_cv0.38": {
+   "frac_expanded": 0.526327,
+   "rounds_mean": 155.1,
+   "rounds_q025_q975": [
+    139.0,
+    167.575
+   ],
+   "E_su2_over_sigma2_expanded": 1.099374,
+   "E_spop_over_sigma_kept_G2": 0.247163,
+   "c_expanded_G8": 0.952205,
+   "c_kept_G2": 0.247056,
+   "c_G8_unconditional_theory": 0.902703,
+   "c_G2_unconditional_theory": 0.56419,
+   "P_expand_by_sigma_quartile": [
+    0.439096,
+    0.506534,
+    0.549519,
+    0.610161
+   ],
+   "meanabsA_first_pair_vs_rest_in_expanded": [
+    0.981576,
+    0.778708
+   ]
+  },
+  "normal_cv1.0": {
+   "frac_expanded": 0.525275,
+   "rounds_mean": 155.29,
+   "rounds_q025_q975": [
+    142.0,
+    169.0
+   ],
+   "E_su2_over_sigma2_expanded": 1.107702,
+   "E_spop_over_sigma_kept_G2": 0.261557,
+   "c_expanded_G8": 0.95501,
+   "c_kept_G2": 0.261432,
+   "c_G8_unconditional_theory": 0.902703,
+   "c_G2_unconditional_theory": 0.56419,
+   "P_expand_by_sigma_quartile": [
+    0.37632,
+    0.4918,
+    0.559028,
+    0.673907
+   ],
+   "meanabsA_first_pair_vs_rest_in_expanded": [
+    0.979547,
+    0.779474
+   ]
+  },
+  "empirical_cv0.38": {
+   "frac_expanded": 0.52373,
+   "rounds_mean": 155.57,
+   "rounds_q025_q975": [
+    142.0,
+    169.0
+   ],
+   "E_su2_over_sigma2_expanded": 1.11512,
+   "E_spop_over_sigma_kept_G2": 0.242069,
+   "c_expanded_G8": 0.951866,
+   "c_kept_G2": 0.241963,
+   "c_G8_unconditional_theory": 0.902703,
+   "c_G2_unconditional_theory": 0.56419,
+   "P_expand_by_sigma_quartile": [
+    0.439236,
+    0.501971,
+    0.550137,
+    0.603531
+   ],
+   "meanabsA_first_pair_vs_rest_in_expanded": [
+    0.981433,
+    0.774842
+   ]
+  },
+  "normal_cv0.38_rising_var": {
+   "frac_expanded": 0.563568,
+   "rounds_mean": 148.66,
+   "rounds_q025_q975": [
+    136.0,
+    160.0
+   ],
+   "E_su2_over_sigma2_expanded": 1.093285,
+   "E_spop_over_sigma_kept_G2": 0.229189,
+   "c_expanded_G8": 0.948482,
+   "c_kept_G2": 0.229103,
+   "c_G8_unconditional_theory": 0.902703,
+   "c_G2_unconditional_theory": 0.56419,
+   "P_expand_by_sigma_quartile": [
+    0.546278,
+    0.53673,
+    0.561306,
+    0.609955
+   ],
+   "meanabsA_first_pair_vs_rest_in_expanded": [
+    0.968027,
+    0.783211
+   ]
+  }
+ },
+ "adam_budget_drift": {
+  "ddpo_like_a_indep_sigma": {
+   "adaptive": {
+    "drift": 33.785632,
+    "drift_se": 2.279672,
+    "rounds": 154.3,
+    "ratio_vs_G4": 0.604018
+   },
+   "G2": {
+    "drift": 53.490434,
+    "drift_se": 4.460423,
+    "rounds": 400.0,
+    "ratio_vs_G4": 0.956299
+   },
+   "G4": {
+    "drift": 55.934824,
+    "drift_se": 2.365338,
+    "rounds": 200.0,
+    "ratio_vs_G4": 1.0
+   },
+   "G8": {
+    "drift": 45.545027,
+    "drift_se": 1.842051,
+    "rounds": 100.0,
+    "ratio_vs_G4": 0.814252
+   }
+  },
+  "ddpo_like_a_prop_sigma": {
+   "adaptive": {
+    "drift": 30.903763,
+    "drift_se": 2.633074,
+    "rounds": 155.8,
+    "ratio_vs_G4": 0.518925
+   },
+   "G2": {
+    "drift": 59.497215,
+    "drift_se": 4.202028,
+    "rounds": 400.0,
+    "ratio_vs_G4": 0.999056
+   },
+   "G4": {
+    "drift": 59.553437,
+    "drift_se": 2.561263,
+    "rounds": 200.0,
+    "ratio_vs_G4": 1.0
+   },
+   "G8": {
+    "drift": 45.473223,
+    "drift_se": 1.940888,
+    "rounds": 100.0,
+    "ratio_vs_G4": 0.76357
+   }
+  },
+  "nft_like_a_indep_sigma": {
+   "adaptive": {
+    "drift": 262.001931,
+    "drift_se": 4.075077,
+    "rounds": 156.1,
+    "ratio_vs_G4": 0.62685
+   },
+   "G2": {
+    "drift": 430.712413,
+    "drift_se": 5.64944,
+    "rounds": 400.0,
+    "ratio_vs_G4": 1.030496
+   },
+   "G4": {
+    "drift": 417.966015,
+    "drift_se": 3.564911,
+    "rounds": 200.0,
+    "ratio_vs_G4": 1.0
+   },
+   "G8": {
+    "drift": 323.443742,
+    "drift_se": 1.735298,
+    "rounds": 100.0,
+    "ratio_vs_G4": 0.773852
+   }
+  },
+  "nft_like_a_prop_sigma": {
+   "adaptive": {
+    "drift": 254.762874,
+    "drift_se": 3.512385,
+    "rounds": 154.8,
+    "ratio_vs_G4": 0.612072
+   },
+   "G2": {
+    "drift": 421.577603,
+    "drift_se": 5.146947,
+    "rounds": 400.0,
+    "ratio_vs_G4": 1.012847
+   },
+   "G4": {
+    "drift": 416.230178,
+    "drift_se": 2.85079,
+    "rounds": 200.0,
+    "ratio_vs_G4": 1.0
+   },
+   "G8": {
+    "drift": 327.591838,
+    "drift_se": 2.587926,
+    "rounds": 100.0,
+    "ratio_vs_G4": 0.787045
+   }
+  }
+ },
+ "allocation": {
+  "var_of_mean": {
+   "uniform": 0.001194,
+   "neyman_sigma": 0.001083,
+   "rho2": 0.240879
+  },
+  "drift_sum_sqrt_n_rho": {
+   "uniform": 329.278481,
+   "neyman_sigma": 325.74692,
+   "rho2": 409.597922
+  },
+  "note": "independent sigma_p (InvGamma CV 1) and rho_p (|N(0,1)|); continuous n, illustration only"
+ }
+}

@@ -1,0 +1,30 @@
+# Learning curve: ddpo and nft checkpoints r050, r100, r150 x D100 x CFG 1 (600); r000 = base and r200 from X01.
+# Checkpoints are sha256-checked against runs/<method>/STATUS.json (read only).
+id: X04_lcurve
+type: gen_eval
+gpu_contains: "5090"
+dev_n: 100
+grid:
+  - {block: lcurve, models: [ddpo_r050, ddpo_r100, ddpo_r150, nft_r050, nft_r100, nft_r150], cfg_scale: [1], steps: [50], k: [0]}
+checks:
+  dit_calls: true
+score:
+  metrics: [m3, clap, kl, fad, spectral]
+  embeddings: false
+  group_by: [block, model, cfg_scale, steps]
+compare:
+  - [lcurve|ddpo_r050|cfg1|s50, X01_cfg_1v7:main|base|cfg1|s50]
+  - [lcurve|ddpo_r100|cfg1|s50, X01_cfg_1v7:main|base|cfg1|s50]
+  - [lcurve|ddpo_r150|cfg1|s50, X01_cfg_1v7:main|base|cfg1|s50]
+  - [lcurve|nft_r050|cfg1|s50, X01_cfg_1v7:main|base|cfg1|s50]
+  - [lcurve|nft_r100|cfg1|s50, X01_cfg_1v7:main|base|cfg1|s50]
+  - [lcurve|nft_r150|cfg1|s50, X01_cfg_1v7:main|base|cfg1|s50]
+  - [X01_cfg_1v7:main|ddpo_u200|cfg1|s50, lcurve|ddpo_r150|cfg1|s50]
+  - [X01_cfg_1v7:main|nft_u200|cfg1|s50, lcurve|nft_r150|cfg1|s50]
+expected: {clips: 600}
+controller:
+  lane: 0
+  minutes: 60
+  mem_gb: 40
+  cpus: 8
+  after: [XS_smoke, X00_devset]

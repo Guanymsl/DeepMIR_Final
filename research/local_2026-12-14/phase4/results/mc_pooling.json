@@ -1,0 +1,134 @@
+[
+ {
+  "G": 4,
+  "B": 8,
+  "tau": 0.0,
+  "rho_mc": 1.0,
+  "rho_formula_delta": 0.889,
+  "rho_formula_trigamma": 0.889,
+  "mse_at_mc": 0.0222,
+  "mse_rho0": 0.2681,
+  "mse_rho1": 0.0222
+ },
+ {
+  "G": 4,
+  "B": 8,
+  "tau": 0.058,
+  "rho_mc": 0.98,
+  "rho_formula_delta": 0.873,
+  "rho_formula_trigamma": 0.878,
+  "mse_at_mc": 0.0253,
+  "mse_rho0": 0.2678,
+  "mse_rho1": 0.0254
+ },
+ {
+  "G": 4,
+  "B": 8,
+  "tau": 0.2,
+  "rho_mc": 0.79,
+  "rho_formula_delta": 0.733,
+  "rho_formula_trigamma": 0.772,
+  "mse_at_mc": 0.0534,
+  "mse_rho0": 0.2676,
+  "mse_rho1": 0.0597
+ },
+ {
+  "G": 4,
+  "B": 8,
+  "tau": 0.5,
+  "rho_mc": 0.21,
+  "rho_formula_delta": 0.381,
+  "rho_formula_trigamma": 0.456,
+  "mse_at_mc": 0.1387,
+  "mse_rho0": 0.2671,
+  "mse_rho1": 0.2948
+ },
+ {
+  "G": 4,
+  "B": 32,
+  "tau": 0.0,
+  "rho_mc": 1.0,
+  "rho_formula_delta": 0.97,
+  "rho_formula_trigamma": 0.97,
+  "mse_at_mc": 0.0053,
+  "mse_rho0": 0.2672,
+  "mse_rho1": 0.0053
+ },
+ {
+  "G": 4,
+  "B": 32,
+  "tau": 0.058,
+  "rho_mc": 0.98,
+  "rho_formula_delta": 0.951,
+  "rho_formula_trigamma": 0.956,
+  "mse_at_mc": 0.0085,
+  "mse_rho0": 0.2675,
+  "mse_rho1": 0.0086
+ },
+ {
+  "G": 4,
+  "B": 32,
+  "tau": 0.2,
+  "rho_mc": 0.78,
+  "rho_formula_delta": 0.787,
+  "rho_formula_trigamma": 0.832,
+  "mse_at_mc": 0.0387,
+  "mse_rho0": 0.2677,
+  "mse_rho1": 0.046
+ },
+ {
+  "G": 4,
+  "B": 32,
+  "tau": 0.5,
+  "rho_mc": 0.2,
+  "rho_formula_delta": 0.395,
+  "rho_formula_trigamma": 0.476,
+  "mse_at_mc": 0.1262,
+  "mse_rho0": 0.2679,
+  "mse_rho1": 0.3094
+ },
+ {
+  "G": 8,
+  "B": 8,
+  "tau": 0.0,
+  "rho_mc": 1.0,
+  "rho_formula_delta": 0.889,
+  "rho_formula_trigamma": 0.889,
+  "mse_at_mc": 0.0092,
+  "mse_rho0": 0.0882,
+  "mse_rho1": 0.0092
+ },
+ {
+  "G": 8,
+  "B": 8,
+  "tau": 0.058,
+  "rho_mc": 0.96,
+  "rho_formula_delta": 0.853,
+  "rho_formula_trigamma": 0.858,
+  "mse_at_mc": 0.012,
+  "mse_rho0": 0.0882,
+  "mse_rho1": 0.0122
+ },
+ {
+  "G": 8,
+  "B": 8,
+  "tau": 0.2,
+  "rho_mc": 0.6,
+  "rho_formula_delta": 0.593,
+  "rho_formula_trigamma": 0.621,
+  "mse_at_mc": 0.0337,
+  "mse_rho0": 0.0881,
+  "mse_rho1": 0.0462
+ },
+ {
+  "G": 8,
+  "B": 8,
+  "tau": 0.5,
+  "rho_mc": 0.09,
+  "rho_formula_delta": 0.216,
+  "rho_formula_trigamma": 0.241,
+  "mse_at_mc": 0.0686,
+  "mse_rho0": 0.0881,
+  "mse_rho1": 0.2819
+ }
+]

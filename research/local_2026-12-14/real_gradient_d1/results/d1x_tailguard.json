@@ -1,0 +1,28 @@
+{
+ "Delta_full": {
+  "value": 0.02793076969592309,
+  "jackknife_se": 0.020972785882850814
+ },
+ "Delta_guard": {
+  "value": 0.007874967704837792,
+  "jackknife_se": 0.008704675695725961
+ },
+ "Delta_full_minus_guard": {
+  "value": 0.0200558019910853,
+  "jackknife_se": 0.015138605326924372
+ },
+ "snr_A3_blk": {
+  "value": 0.005075425340973382,
+  "jackknife_se": 0.012321750566431894
+ },
+ "snr_A6_blk": {
+  "value": 0.033006195036896474,
+  "jackknife_se": 0.02232101822260705
+ },
+ "snr_tailguard": {
+  "value": 0.012950393045811175,
+  "jackknife_se": 0.014981768228883398
+ },
+ "groups": 38,
+ "P9_holds": false
+}

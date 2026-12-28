@@ -1,0 +1,62 @@
+{
+ "a": 0.1,
+ "b": 1.0,
+ "c": 1.0,
+ "d": 0.5,
+ "e": 1.0,
+ "det": 0.75,
+ "ae_minus_bd": -0.4,
+ "lam_star": -2.3749999999999996,
+ "grid_argmax_rho": -2.375,
+ "rho_at_lam_star": 1.2133333333333332,
+ "a_plus_lamstar_b": -2.2749999999999995,
+ "sup_rho_plus_grid": 0.959643705463183,
+ "argmax_rho_plus_grid": 20.0,
+ "b2_over_e": 1.0,
+ "best_lam_in_[0,1]_eta>=0": 1.0,
+ "mc": [
+  {
+   "lam": -2.3749999999999996,
+   "A=g*.E g": -2.276085096277056,
+   "E||g||^2": 9.4460783119379,
+   "best_improvement_eta>=0": 0.0,
+   "best_improvement_any_eta": 0.27421768031222904
+  },
+  {
+   "lam": 0.0,
+   "A=g*.E g": 0.09980367693475625,
+   "E||g||^2": 1.0082679995479107,
+   "best_improvement_eta>=0": 0.004939546794187373,
+   "best_improvement_any_eta": 0.004939546794187373
+  },
+  {
+   "lam": 0.5,
+   "A=g*.E g": 0.5999907870846117,
+   "E||g||^2": 2.1071677137584373,
+   "best_improvement_eta>=0": 0.08542009784886077,
+   "best_improvement_any_eta": 0.08542009784886077
+  },
+  {
+   "lam": 1.0,
+   "A=g*.E g": 1.1001778972344676,
+   "E||g||^2": 4.206165108876237,
+   "best_improvement_eta>=0": 0.143883011511956,
+   "best_improvement_any_eta": 0.143883011511956
+  },
+  {
+   "lam": 5.0,
+   "A=g*.E g": 5.101674778433309,
+   "E||g||^2": 57.00166078248061,
+   "best_improvement_eta>=0": 0.22830111603434142,
+   "best_improvement_any_eta": 0.22830111603434142
+  },
+  {
+   "lam": 50.0,
+   "A=g*.E g": 50.11851469192034,
+   "E||g||^2": 5061.3817599116155,
+   "best_improvement_eta>=0": 0.24814029390346742,
+   "best_improvement_any_eta": 0.24814029390346742
+  }
+ ],
+ "note_mc": "MC moments are those of the sampled Gaussian (second moments = S + mu mu^T), so A and E||g||^2 differ slightly from (a,b,c,d,e); signs are what matters"
+}

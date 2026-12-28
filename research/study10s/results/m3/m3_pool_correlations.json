@@ -1,0 +1,71 @@
+{
+ "n_clips": 320,
+ "n_prompts": 20,
+ "m3_k0_mean": -0.9583266720000001,
+ "m3_k0_sd": 0.7561649581105744,
+ "m3_all_mean": -0.75815691225,
+ "m3_within_sd_mean": 0.6754603148316336,
+ "m3_between_sd": 0.4727862334792707,
+ "correlations": {
+  "ab_PQ": {
+   "spearman_all": 0.5121832244455512,
+   "pearson_within_prompt": 0.5441490016790647,
+   "spearman_between_prompt_means": 0.5263157894736841
+  },
+  "ab_CE": {
+   "spearman_all": 0.5523807605543023,
+   "pearson_within_prompt": 0.6591677257098688,
+   "spearman_between_prompt_means": 0.5037593984962406
+  },
+  "ab_CU": {
+   "spearman_all": 0.5137887088741101,
+   "pearson_within_prompt": 0.5967561113461282,
+   "spearman_between_prompt_means": 0.5052631578947367
+  },
+  "ab_PC": {
+   "spearman_all": 0.05650433597984355,
+   "pearson_within_prompt": 0.20649675134666473,
+   "spearman_between_prompt_means": -0.30075187969924805
+  },
+  "clap_laion_unfused": {
+   "spearman_all": 0.33568797058565025,
+   "pearson_within_prompt": 0.43154585819550756,
+   "spearman_between_prompt_means": 0.4676691729323308
+  },
+  "clap_hw3_music_audioset": {
+   "spearman_all": 0.3250545659625582,
+   "pearson_within_prompt": 0.21109411131674904,
+   "spearman_between_prompt_means": 0.4330827067669173
+  },
+  "muq_mulan": {
+   "spearman_all": 0.1537910526469985,
+   "pearson_within_prompt": 0.2051364868027837,
+   "spearman_between_prompt_means": 0.12932330827067667
+  },
+  "gen10_oldRM_mean": {
+   "spearman_all": 0.6196052939970117,
+   "pearson_within_prompt": 0.6474759019910442,
+   "spearman_between_prompt_means": 0.3609022556390977
+  },
+  "kl_passt_softmax": {
+   "spearman_all": -0.25197682594556586,
+   "pearson_within_prompt": -0.24978288439640595,
+   "spearman_between_prompt_means": -0.24812030075187969
+  },
+  "sig_last_active_s": {
+   "spearman_all": 0.2733516572380067,
+   "pearson_within_prompt": 0.33180158862142,
+   "spearman_between_prompt_means": -0.28120300751879695
+  },
+  "sig_trailing_silence_s": {
+   "spearman_all": -0.03150254365078308,
+   "pearson_within_prompt": -0.02182625810209389,
+   "spearman_between_prompt_means": -0.3533834586466165
+  },
+  "sig_last1_rel_db_10s": {
+   "spearman_all": -0.24515608062578734,
+   "pearson_within_prompt": -0.1471370455000008,
+   "spearman_between_prompt_means": -0.12932330827067667
+  }
+ }
+}

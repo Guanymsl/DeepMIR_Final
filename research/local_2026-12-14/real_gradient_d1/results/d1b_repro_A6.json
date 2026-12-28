@@ -1,0 +1,14 @@
+{
+ "groups_d1b": 34,
+ "groups_d1x": 44,
+ "common_groups": 34,
+ "within_gram_rel_frobenius": {
+  "max": 0.0076569839082015825,
+  "median": 0.0016101786663397144
+ },
+ "rm_reward_max_abs_diff": {
+  "max": 0.0
+ },
+ "prompt_ids_equal": null,
+ "pass": true
+}

@@ -1,0 +1,72 @@
+# Expr4 evaluation settings (owner: eval). Frozen evaluators: none of these may be tuned on test results.
+# Paths are never stored here: they come from $EXPR4_ROOT and the environment variables named below.
+eval:
+  models:                      # key = outputs/<key>/<sample_id>.wav ; order = table order
+    baseline:      {label: "ACE-Step 1.5 Base",   short: "A0", method: null}
+    ddpo:          {label: "+ DDPO (M3)",         short: "A1", method: ddpo}
+    diffusion_nft: {label: "+ DiffusionNFT (M3)", short: "A3", method: diffusion_nft}
+  n_prompts: 100
+  duration_s: 10.0
+  duration_tol_s: 0.05         # |duration - 10 s| above this = error (shorter clips are never padded silently)
+  require_lock: true           # data/LOCK.json must exist and match
+  device: auto                 # auto | cpu | cuda
+  threads: 4
+  env:                         # names of environment variables (values are read at run time)
+    clap_python: EXPR4_PY_CLAP           # python that has laion_clap (default: current interpreter)
+    av_python: EXPR4_PY_AV               # python that has torch + torchaudio + av_bench + hear21passt
+    vendor_dir: EXPR4_METRICS_VENDOR     # folder containing av_bench/ and hear21passt/ (av-benchmark, PaSST sources)
+    torch_hub_dir: EXPR4_TORCH_HUB       # torch hub dir holding checkpoints/ (default: torch's own default)
+    clap_ckpt: EXPR4_CLAP_CKPT           # music_audioset_epoch_15_esc_90.14.pt (default: HF cache lookup)
+  clap:
+    checkpoint: music_audioset_epoch_15_esc_90.14.pt
+    sha256: fae3e9c087f2909c28a09dc31c8dfcdacbc42ba44c70e972b58c1bd1caf6dedd
+    hf_repo: lukewys/laion_clap
+    hf_revision: b3708341862f581175dba5c356a4ebf74a9b6651
+    amodel: HTSAT-base
+    enable_fusion: false
+    sample_rate: 48000
+    seconds: 10.0
+    batch_size: 1
+    scaling: none              # cosine in [-1, 1], NOT multiplied by 100
+    text_column: caption       # the ORIGINAL MusicCaps caption (spec section 5), not gen_prompt
+  fad:
+    vggish_weights: vggish-10086976.pth
+    vggish_sha256: 10086976245803799d9194e9a73d9b6c1549c71d1b80106f5cade5608a561f4b
+    sample_rate: 16000
+    seconds: 10.0
+    pooling: frames            # all 0.96 s VGGish frames of a set are pooled (av-benchmark / audioldm_eval)
+    covariance_ddof: 1
+    split_half_repeats: 20
+  kl:
+    passt_weights: passt-s-f128-p16-s10-ap.476-swa.pt
+    passt_sha256: 302903fa8c4aee817b11dc982da0b29aaf8d11a3e722420476d0a12c9db70c2c
+    sample_rate: 32000
+    seconds: 10.0
+    direction: "KL(softmax(reference) || softmax(generated))"
+  spectral:                    # analysis only, never in Table 1
+    n_fft: 2048
+    hop: 512
+    gate_dbfs: -50.0
+    hf_hz: 4000.0
+    bw_db: 30.0
+  bootstrap:
+    n: 10000
+    fad_n: 1000
+    seed: 20261216
+  blind:
+    seed: 20261216
+    n_questions: 20
+    prompt_column: gen_prompt  # text shown to listeners (the exact text the model received)
+    positions: [A, B, C]
+    audio_format: "PCM_16 WAV, original sample rate and channels, no loudness change, no tags"
+    questions:
+      overall:   "Which audio do you prefer overall?"
+      quality:   "Which audio has the best sound quality?"
+      alignment: "Which audio best matches the text description?"
+  human:
+    chance: 0.3333333333333333
+    bootstrap_n: 10000
+    min_respondents_warn: 10
+  plot:
+    smooth_window: 10          # trailing mean over rollout rounds (the raw curve is always drawn)
+    dpi: 300

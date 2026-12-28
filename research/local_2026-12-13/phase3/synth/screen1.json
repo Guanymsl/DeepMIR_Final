@@ -1,0 +1,826 @@
+[
+{
+"cfg": {
+"env": "E0",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A3",
+"lam": 0
+}
+},
+"out": "results/screen1/E0_A3_s0.json"
+},
+{
+"cfg": {
+"env": "E0",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A3_lr2",
+"lam": 0,
+"lr_mult": 2
+}
+},
+"out": "results/screen1/E0_A3_lr2_s0.json"
+},
+{
+"cfg": {
+"env": "E0",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A3_lr4",
+"lam": 0,
+"lr_mult": 4
+}
+},
+"out": "results/screen1/E0_A3_lr4_s0.json"
+},
+{
+"cfg": {
+"env": "E0",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_l0.1",
+"lam": 0.1
+}
+},
+"out": "results/screen1/E0_A6_l0.1_s0.json"
+},
+{
+"cfg": {
+"env": "E0",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_l0.25",
+"lam": 0.25
+}
+},
+"out": "results/screen1/E0_A6_l0.25_s0.json"
+},
+{
+"cfg": {
+"env": "E0",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_l0.5",
+"lam": 0.5
+}
+},
+"out": "results/screen1/E0_A6_l0.5_s0.json"
+},
+{
+"cfg": {
+"env": "E0",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6",
+"lam": 1
+}
+},
+"out": "results/screen1/E0_A6_s0.json"
+},
+{
+"cfg": {
+"env": "E0",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_ann025",
+"knots": [
+[
+609,
+1
+],
+[
+797,
+0.25
+]
+]
+}
+},
+"out": "results/screen1/E0_A6_ann025_s0.json"
+},
+{
+"cfg": {
+"env": "E0",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_ann0",
+"knots": [
+[
+609,
+1
+],
+[
+797,
+0
+]
+]
+}
+},
+"out": "results/screen1/E0_A6_ann0_s0.json"
+},
+{
+"cfg": {
+"env": "E0",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_pool",
+"lam": 1,
+"std": "batch_centered"
+}
+},
+"out": "results/screen1/E0_A6_pool_s0.json"
+},
+{
+"cfg": {
+"env": "E0",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_run",
+"lam": 1,
+"std": "running"
+}
+},
+"out": "results/screen1/E0_A6_run_s0.json"
+},
+{
+"cfg": {
+"env": "E0",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_dsl",
+"lam": 1,
+"dsl": true
+}
+},
+"out": "results/screen1/E0_A6_dsl_s0.json"
+},
+{
+"cfg": {
+"env": "E0",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_PN",
+"lam": 1,
+"norm": "position"
+}
+},
+"out": "results/screen1/E0_A6_PN_s0.json"
+},
+{
+"cfg": {
+"env": "E1",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A3",
+"lam": 0
+}
+},
+"out": "results/screen1/E1_A3_s0.json"
+},
+{
+"cfg": {
+"env": "E1",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A3_lr2",
+"lam": 0,
+"lr_mult": 2
+}
+},
+"out": "results/screen1/E1_A3_lr2_s0.json"
+},
+{
+"cfg": {
+"env": "E1",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A3_lr4",
+"lam": 0,
+"lr_mult": 4
+}
+},
+"out": "results/screen1/E1_A3_lr4_s0.json"
+},
+{
+"cfg": {
+"env": "E1",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_l0.1",
+"lam": 0.1
+}
+},
+"out": "results/screen1/E1_A6_l0.1_s0.json"
+},
+{
+"cfg": {
+"env": "E1",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_l0.25",
+"lam": 0.25
+}
+},
+"out": "results/screen1/E1_A6_l0.25_s0.json"
+},
+{
+"cfg": {
+"env": "E1",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_l0.5",
+"lam": 0.5
+}
+},
+"out": "results/screen1/E1_A6_l0.5_s0.json"
+},
+{
+"cfg": {
+"env": "E1",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6",
+"lam": 1
+}
+},
+"out": "results/screen1/E1_A6_s0.json"
+},
+{
+"cfg": {
+"env": "E1",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_ann025",
+"knots": [
+[
+609,
+1
+],
+[
+797,
+0.25
+]
+]
+}
+},
+"out": "results/screen1/E1_A6_ann025_s0.json"
+},
+{
+"cfg": {
+"env": "E1",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_ann0",
+"knots": [
+[
+609,
+1
+],
+[
+797,
+0
+]
+]
+}
+},
+"out": "results/screen1/E1_A6_ann0_s0.json"
+},
+{
+"cfg": {
+"env": "E1",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_pool",
+"lam": 1,
+"std": "batch_centered"
+}
+},
+"out": "results/screen1/E1_A6_pool_s0.json"
+},
+{
+"cfg": {
+"env": "E1",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_run",
+"lam": 1,
+"std": "running"
+}
+},
+"out": "results/screen1/E1_A6_run_s0.json"
+},
+{
+"cfg": {
+"env": "E1",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_dsl",
+"lam": 1,
+"dsl": true
+}
+},
+"out": "results/screen1/E1_A6_dsl_s0.json"
+},
+{
+"cfg": {
+"env": "E1",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_PN",
+"lam": 1,
+"norm": "position"
+}
+},
+"out": "results/screen1/E1_A6_PN_s0.json"
+},
+{
+"cfg": {
+"env": "E2",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A3",
+"lam": 0
+}
+},
+"out": "results/screen1/E2_A3_s0.json"
+},
+{
+"cfg": {
+"env": "E2",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A3_lr2",
+"lam": 0,
+"lr_mult": 2
+}
+},
+"out": "results/screen1/E2_A3_lr2_s0.json"
+},
+{
+"cfg": {
+"env": "E2",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A3_lr4",
+"lam": 0,
+"lr_mult": 4
+}
+},
+"out": "results/screen1/E2_A3_lr4_s0.json"
+},
+{
+"cfg": {
+"env": "E2",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_l0.1",
+"lam": 0.1
+}
+},
+"out": "results/screen1/E2_A6_l0.1_s0.json"
+},
+{
+"cfg": {
+"env": "E2",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_l0.25",
+"lam": 0.25
+}
+},
+"out": "results/screen1/E2_A6_l0.25_s0.json"
+},
+{
+"cfg": {
+"env": "E2",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_l0.5",
+"lam": 0.5
+}
+},
+"out": "results/screen1/E2_A6_l0.5_s0.json"
+},
+{
+"cfg": {
+"env": "E2",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6",
+"lam": 1
+}
+},
+"out": "results/screen1/E2_A6_s0.json"
+},
+{
+"cfg": {
+"env": "E2",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_ann025",
+"knots": [
+[
+609,
+1
+],
+[
+797,
+0.25
+]
+]
+}
+},
+"out": "results/screen1/E2_A6_ann025_s0.json"
+},
+{
+"cfg": {
+"env": "E2",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_ann0",
+"knots": [
+[
+609,
+1
+],
+[
+797,
+0
+]
+]
+}
+},
+"out": "results/screen1/E2_A6_ann0_s0.json"
+},
+{
+"cfg": {
+"env": "E2",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_pool",
+"lam": 1,
+"std": "batch_centered"
+}
+},
+"out": "results/screen1/E2_A6_pool_s0.json"
+},
+{
+"cfg": {
+"env": "E2",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_run",
+"lam": 1,
+"std": "running"
+}
+},
+"out": "results/screen1/E2_A6_run_s0.json"
+},
+{
+"cfg": {
+"env": "E2",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_dsl",
+"lam": 1,
+"dsl": true
+}
+},
+"out": "results/screen1/E2_A6_dsl_s0.json"
+},
+{
+"cfg": {
+"env": "E2",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_PN",
+"lam": 1,
+"norm": "position"
+}
+},
+"out": "results/screen1/E2_A6_PN_s0.json"
+},
+{
+"cfg": {
+"env": "E3",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A3",
+"lam": 0
+}
+},
+"out": "results/screen1/E3_A3_s0.json"
+},
+{
+"cfg": {
+"env": "E3",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A3_lr2",
+"lam": 0,
+"lr_mult": 2
+}
+},
+"out": "results/screen1/E3_A3_lr2_s0.json"
+},
+{
+"cfg": {
+"env": "E3",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A3_lr4",
+"lam": 0,
+"lr_mult": 4
+}
+},
+"out": "results/screen1/E3_A3_lr4_s0.json"
+},
+{
+"cfg": {
+"env": "E3",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_l0.1",
+"lam": 0.1
+}
+},
+"out": "results/screen1/E3_A6_l0.1_s0.json"
+},
+{
+"cfg": {
+"env": "E3",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_l0.25",
+"lam": 0.25
+}
+},
+"out": "results/screen1/E3_A6_l0.25_s0.json"
+},
+{
+"cfg": {
+"env": "E3",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_l0.5",
+"lam": 0.5
+}
+},
+"out": "results/screen1/E3_A6_l0.5_s0.json"
+},
+{
+"cfg": {
+"env": "E3",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6",
+"lam": 1
+}
+},
+"out": "results/screen1/E3_A6_s0.json"
+},
+{
+"cfg": {
+"env": "E3",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_ann025",
+"knots": [
+[
+609,
+1
+],
+[
+797,
+0.25
+]
+]
+}
+},
+"out": "results/screen1/E3_A6_ann025_s0.json"
+},
+{
+"cfg": {
+"env": "E3",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_ann0",
+"knots": [
+[
+609,
+1
+],
+[
+797,
+0
+]
+]
+}
+},
+"out": "results/screen1/E3_A6_ann0_s0.json"
+},
+{
+"cfg": {
+"env": "E3",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_pool",
+"lam": 1,
+"std": "batch_centered"
+}
+},
+"out": "results/screen1/E3_A6_pool_s0.json"
+},
+{
+"cfg": {
+"env": "E3",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_run",
+"lam": 1,
+"std": "running"
+}
+},
+"out": "results/screen1/E3_A6_run_s0.json"
+},
+{
+"cfg": {
+"env": "E3",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_dsl",
+"lam": 1,
+"dsl": true
+}
+},
+"out": "results/screen1/E3_A6_dsl_s0.json"
+},
+{
+"cfg": {
+"env": "E3",
+"seed": 0,
+"updates": 1500,
+"eval_every": 50,
+"lr": 3e-05,
+"arm": {
+"name": "A6_PN",
+"lam": 1,
+"norm": "position"
+}
+},
+"out": "results/screen1/E3_A6_PN_s0.json"
+}
+]

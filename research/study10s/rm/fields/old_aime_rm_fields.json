@@ -1,0 +1,23 @@
+{
+ "_note": "REFERENCE ONLY (old AIME-MERT RM of the 30-s study). Filled from gcca_experiment/outputs/checkpoints/rm/metrics.json and cross_rm_2026-12-15/bench/PREREG.md; TODO entries are deliberately left unverified.",
+ "source": "GCCA experiment: classmate-trained MLP head on frozen MERT-v1-330M (gcca_experiment/src/gcca/reward_model)",
+ "code_repository_commit": "TODO: GCCA code snapshot commit not recorded locally",
+ "format": "torch .pt dict {head:{d_in,d_hidden,dropout}, state_dict, mert:{layer,revision}}; MERT from HF cache",
+ "weights_files": "gcca_experiment/outputs/checkpoints/rm/rm_head.pt (+ HF m-a-p/MERT-v1-330M@5240c27)",
+ "weights_sha256": "cd81ecea103bab88f10d3e153bb6407dca6125f50696178e676dbc0399ecb2a2",
+ "licence_weights": "TODO: head trained in-course, licence never stated",
+ "licence_backbone": "TODO: verify MERT-v1-330M licence on its model card (README not in local HF cache)",
+ "licence_training_data": "AIME / AIME-survey: CC-BY-4.0 (cross_rm PREREG section 0)",
+ "training_data": "AIME Music Quality train split, 6228 pairs (12 dropped), early stopping on val (780 pairs)",
+ "preference_type": "pairwise (Bradley-Terry BCE), no ties",
+ "overlap_with_aime_test": false,
+ "overlap_with_study_prompts": "none known (AIME descriptions vs MusicCaps captions)",
+ "input_sample_rate": 24000,
+ "input_channels": "mono (channel mean)",
+ "input_duration_s": "10-s non-overlapping MERT chunks; 10-s clip = 1 chunk",
+ "loudness_normalisation": false,
+ "prompt_conditioned": false,
+ "output_semantics": "unbounded per-second logits r; clip score = masked mean R",
+ "higher_is_better": true,
+ "evaluator_version": "study10s_reward_adapter_v1 OldAIMEMertRM"
+}

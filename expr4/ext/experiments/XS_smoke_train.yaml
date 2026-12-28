@@ -1,0 +1,56 @@
+# Expr4 extension XS_smoke_train (ext/docs/PREREG.md section 2 (smoke)). Generated with the trainer's own resolution code;
+# `expected` must equal ext.train_variant / ext.gradbank's plan (checked at run time and by tests).
+# minutes_estimate: model load, 6 short variants with validation, tiny gradient bank, EVD of one variant.
+# controller.minutes = ceil(1.5 x minutes_estimate); lane 0 = RTX 5090, lane 1 = RTX 5070 Ti.
+id: XS_smoke_train
+type: train_variant
+question: 'SMOKE (not a result): every training hook through the real Trainer on the 5070 Ti; resume; G = 32 VRAM; tiny gradient
+  bank with the GPU linearity check; EVD of one variant'
+variants:
+- name: ddpo_mix
+  method: ddpo
+  resume_test: true
+  resume_after: 2
+  overrides:
+    seed: 43
+    rounds: 3
+    group_size: 8
+    advantage: shrink
+    adaptive_reference: {}
+    prompt_sampling: difficulty
+- name: nft_mix
+  method: diffusion_nft
+  resume_test: true
+  resume_after: 2
+  overrides:
+    seed: 43
+    adaptive_g: {budget: 24, max_rounds: 5}
+    advantage: rank
+    nft.old_decay: none
+    adaptive_reference: {}
+- name: nft_progress
+  method: diffusion_nft
+  evd: true
+  overrides: {rounds: 3, prompt_sampling: progress, nft.reference_coefficient: 0.1, learning_rate: 4.0e-05}
+- name: ddpo_g2_tps16
+  method: ddpo
+  overrides: {rounds: 3, group_size: 2, train_timesteps_per_sample: 16, kl_beta: 0.0, advantage: pooled, learning_rate: 0.002}
+- name: ddpo_g32
+  method: ddpo
+  overrides: {rounds: 1, group_size: 32}
+- name: nft_g32
+  method: diffusion_nft
+  overrides: {rounds: 1, group_size: 32}
+gradbank:
+  states: [ddpo_theta0, ddpo_u200, nft_theta0, nft_u200]
+  n_prompts: 1
+  n_samples: 2
+  linearity_tol: 0.05
+limits: {trainer_vram_reserved_gb: 15.0, gpu_used_gb: 15.5}
+minutes_estimate: 35
+controller:
+  lane: 0  # phase 24e (user, 2026-12-17): moved to the RTX 5090 while ws2 is down; VRAM limits below still guard 16 GB
+  minutes: 53
+  mem_gb: 40
+  cpus: 6
+  after: []

@@ -1,0 +1,16 @@
+# FINAL collect (ext/collect.py): same outputs as X99a / X99b (EXPR4_EXTENSION_BENCHMARK.csv/.json, privacy-scanned
+# publish/, CHECKPOINT_MANIFEST.csv), run ONCE after every listed item has ENDED (PASS or FAIL):
+# controller.after_ended lists every experiment with a controller block except XS_smoke, XS_smoke_train and X99*,
+# in ORDER.json order. `after` is empty: a FAIL upstream must not block the final collect. PASS whenever it ran.
+id: X99c_collect
+type: collect
+controller:
+  lane: 0
+  minutes: 30
+  mem_gb: 8
+  cpus: 2
+  after: []
+  after_ended: [X00_devset, T03, X01_cfg_1v7, T05, X05_m3probe, T07, X04_lcurve, T01, X08_gradbank, T11,
+                X02_cfg_grid, X01b_ctrl_5070, X03_steps, T13, X06_bonpool, T14, X07_m3uncert, T06, T04, T08, T02,
+                T15, T12, T16, T09, T17, T10, T18, T19, T21, T20, T22, T23, T25, T24, T26, T29, T27, T30, T28, T33,
+                T34, T35, T36, T37, T38, T39, T40]

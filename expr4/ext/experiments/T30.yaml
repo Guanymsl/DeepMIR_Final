@@ -1,0 +1,19 @@
+# Expr4 extension T30 (ext/docs/PREREG.md section 2). Generated with the trainer's own resolution code;
+# `expected` must equal ext.train_variant / ext.gradbank's plan (checked at run time and by tests).
+# minutes_estimate: RTX 5070 Ti timings of the formal runs, incl. model load (~3 min) and EVD (~12 min).
+# controller.minutes = ceil(1.5 x minutes_estimate); lane 0 = RTX 5090, lane 1 = RTX 5070 Ti.
+id: T30
+type: train_variant
+method: diffusion_nft
+question: 'Study 4: adaptive G (two-stage, 800-rollout budget)'
+overrides:
+  adaptive_g: {}
+expected: {rounds: realised, optimizer_steps: realised, training_log_rows: realised, backward_calls: 3200, generated_samples: 800,
+  checkpoints: realised, val_rounds: realised, evd: true}
+minutes_estimate: 53
+controller:
+  lane: 0
+  minutes: 80
+  mem_gb: 40
+  cpus: 6
+  after: [XS_smoke_train, X00_devset]

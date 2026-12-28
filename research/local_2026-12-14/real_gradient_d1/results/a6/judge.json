@@ -1,0 +1,52 @@
+{
+ "label": "REAL gradients, A6@2560 (seed 45), D1-ext confirmation set (groups 6+)",
+ "confirmation_groups": 38,
+ "confirmatory": true,
+ "note": null,
+ "Q1_remaining_signal_tail_only": {
+  "holds": false,
+  "p": {
+   "A3": 9.99950002499875e-05,
+   "A6": 9.99950002499875e-05,
+   "A3_body": 9.99950002499875e-05,
+   "A6_body_blk": 9.99950002499875e-05
+  }
+ },
+ "Q2_U1prime_premise_falsified_again": {
+  "holds": false,
+  "p_L": 0.34353282335883206,
+  "p_L_perm": 0.21858907054647267
+ },
+ "Q3_tail_energy_lever": {
+  "holds": false,
+  "tail_share": 0.17396805722035213,
+  "jackknife_se": 0.00971225831887181,
+  "threshold": 0.2
+ },
+ "Q4_descriptive": {
+  "snr": {
+   "A3": 0.0791963287616183,
+   "A6": 0.07221203476881634,
+   "L": 0.0006974660255173029
+  },
+  "p": {
+   "A3": 9.99950002499875e-05,
+   "A6": 9.99950002499875e-05,
+   "L": 0.34353282335883206
+  }
+ },
+ "Q5_var_ratio_lower_than_A3": {
+  "holds": true,
+  "A6": 1.016153000475741,
+  "A6_se": 0.09243769803288615,
+  "A3_reference": 3.04,
+  "A3_se": 0.41,
+  "gap": 2.0238469995242587,
+  "needed": 0.840582483799464
+ },
+ "Q6_descriptive": {
+  "corr_tail_body": 0.692062378832433,
+  "se": 0.04228491303069968,
+  "corr_tail_tail": 0.8146571157430773
+ }
+}

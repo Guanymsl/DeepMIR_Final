@@ -1,0 +1,16 @@
+# M3 / CLAP probes: 21 conditions (identity + 20 perturbations, ext/probe.py) x (100 D100 references + 100 X01 base
+# CFG-1 clips) = 4200 scored clips. X01 clips are reused (sha256-checked); missing ones are generated with the same seeds.
+id: X05_m3probe
+type: m3_probe
+dev_n: 100
+x01: X01_cfg_1v7
+conditions: [identity, lp8000, lp6000, lp4000, lp2000, lp1000, lp500, hp200, hp1000, gain_m20, gain_m6, peaknorm_m1,
+             keep7.5, keep5, keep2.5, zeros, snr30, snr10, snr0, noise_m20, reverse]
+metrics: [m3, clap, spectral]
+expected: {sources: 200, probe_clips: 4200, scored: 4200}
+controller:
+  lane: 0
+  minutes: 90
+  mem_gb: 40
+  cpus: 8
+  after: [XS_smoke, X00_devset]

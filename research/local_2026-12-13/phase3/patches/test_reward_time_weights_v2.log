@@ -1,0 +1,47 @@
+--- test_constant_reward_gives_zero_credit
+PASS  constant raw reward -> |a|, |local|, |w-1/2| ~ 0 for every mask/mass (scaled)  [540 cases, max 5.3e-11]
+PASS  constant raw reward -> |a|, |local|, |w-1/2| ~ 0 for every mask/mass (aggregation_only)  [540 cases, max 5.3e-11]
+PASS  constant raw reward -> |a|, |local|, |w-1/2| ~ 0 for every mask/mass (local_only)  [540 cases, max 3.6e-11]
+INFO  literal l0 = v r / kappa_i - R_i, constant reward, max |local| (tail v): full/uniform 1.46e-11, full/shared 1.46e-11, full/hetero 1.38e+04, lengths/uniform 7.72e+03, lengths/shared 2.72e+03, lengths/hetero 8.15e+03, holes/uniform 9.19e+03, holes/shared 6.00e+03, holes/hetero 1.41e+04, missing_tail/uniform 9.09e-13, missing_tail/shared 3.64e-12, missing_tail/hetero 3.38e+03, missing_head/uniform 2.04e+03, missing_head/shared 3.82e+03, missing_head/hetero 1.73e+04
+INFO  literal, random v: full/uniform 1.46e-11, full/shared 1.46e-11, full/hetero 2.23e+04, lengths/uniform 2.85e+04, lengths/shared 1.93e+04, lengths/hetero 2.86e+04, holes/uniform 2.02e+04, holes/shared 1.84e+04, holes/hetero 1.02e+05, missing_tail/uniform 1.44e+04, missing_tail/shared 8.92e+03, missing_tail/hetero 4.69e+04, missing_head/uniform 1.29e+04, missing_head/shared 1.85e+04, missing_head/hetero 7.18e+04
+PASS  literal formula: zero only where kappa_i agree on shared bins (full or missing-tail, uniform mass, tail v), leaks the reward level otherwise (missing head)
+--- test_085_vs_100_case
+INFO  G=2, raw reward 1 everywhere: Phase II R = [0.85, 1.0], a = [-0.9987, 0.9987], w range [0.320, 0.600]; v2 R = [1.0, 1.0], kappa = [0.85, 1.0]
+PASS  0.85/1.00 case (G=2): Phase II has spurious advantage, v2 has none
+INFO  G=4, raw reward 1 everywhere: Phase II R = [0.85, 1.0, 0.85, 1.0], a = [-0.9987, 0.9987, -0.9987, 0.9987], w range [0.320, 0.600]; v2 R = [1.0, 1.0, 1.0, 1.0], kappa = [0.85, 1.0, 0.85, 1.0]
+PASS  0.85/1.00 case (G=4): Phase II has spurious advantage, v2 has none
+--- test_full_masks_equal_phase2_up_to_eps
+PASS  full equal-length clips: v2 with eps' = 1e-4/kappa == Phase II patch + vendor double_centered  [720 cases, max diff 6.0e-15]
+INFO  default eps, per-second reward sd 1 (G=4, T=30, tail v, kappa=0.85): max|w_v2 - w_PhaseII| median 5.8e-05, max 2.2e-04; predicted relative advantage change (1-kappa) eps / (std(R') + kappa eps) median 1.2e-04
+INFO  default eps, per-second reward sd 0.1 (G=4, T=30, tail v, kappa=0.85): max|w_v2 - w_PhaseII| median 5.8e-04, max 2.1e-03; predicted relative advantage change (1-kappa) eps / (std(R') + kappa eps) median 1.2e-03
+INFO  default eps, per-second reward sd 0.01 (G=4, T=30, tail v, kappa=0.85): max|w_v2 - w_PhaseII| median 5.3e-03, max 1.7e-02; predicted relative advantage change (1-kappa) eps / (std(R') + kappa eps) median 1.1e-02
+INFO  default eps, per-second reward sd 0.001 (G=4, T=30, tail v, kappa=0.85): max|w_v2 - w_PhaseII| median 3.2e-02, max 5.5e-02; predicted relative advantage change (1-kappa) eps / (std(R') + kappa eps) median 7.1e-02
+PASS  kappa for the 24 s / 0.25 tail = 25.5 / 30  [kappa = 0.85]
+--- test_scale_and_shift_invariance
+PASS  scale invariance r -> c r (eps = 0), heterogeneous masks/masses  [192 groups x 3 modes x 3 scales, max diff 2.9e-15]
+PASS  shift invariance r -> r + b (default eps)  [max diff 4.2e-14]
+INFO  with the default eps (unit-sd rewards), max |w(c r) - w(r)| by c: c=0.001 4.6e-01, c=7 4.7e-03, c=1000 5.5e-03
+INFO  literal formula is not shift invariant under heterogeneous masks: max |w(r+3.3) - w(r)| = 7.12e-01
+--- test_unit_weights_reduce_to_vendor
+PASS  v = 1: all modes == vendor credit_weights(double_centered), full masks  [120 groups, max diff 3.4e-13]
+PASS  v = 1, any masks/masses: == credit_weights_weighted  [max diff 2.2e-15]
+--- test_aggregation_only_keeps_tail_credit
+PASS  aggregation_only: local credit direction is v-independent (l * denom == vendor l * denom)  [max 1.3e-15]
+PASS  aggregation_only, lambda=1: a_it - (r_it - rbar_t)/s is constant within each clip  [max spread 1.2e-14]
+PASS  scaled, lambda=1: a_it == v_t (r_it - rbar_t) / (kappa s) exactly  [max 1.1e-14]
+INFO  tail/head RMS of per-bin credit spread a_it - mean_j a_jt at lambda=1 (G=8, T=30, iid rewards, 200 groups), median [min, max]: vendor A6 0.990 [0.691, 1.313]; aggregation_only 0.963 [0.678, 1.269]; scaled 0.247 [0.173, 0.328]; local_only 0.321 [0.194, 0.542]
+PASS  aggregation_only does not reduce tail credit; scaled does
+--- test_heterogeneous_constraints_and_solvers
+PASS  heterogeneous masks/masses: local credit meets both constraints  [192 groups, max 7.2e-16]
+PASS  direct and alternating solvers give the same weights  [max 2.3e-13]
+PASS  box mapping: converged groups meet constraints after mapping  [192 converged, 0 fallbacks, max 9.9e-11]
+--- test_local_only_mode
+PASS  local_only, v = 1: == vendor double_centered (full masks, shared mass)  [max diff 3.6e-15]
+PASS  local_only: R and global advantage == vendor for any v, masks, masses  [270 groups, max diff 0.0e+00]
+PASS  local_only, lambda = 0: == A3 (vendor method='standard')  [max diff 0.0e+00]
+PASS  local_only: row/column residuals of local credit < 1e-10 (heterogeneous masks/masses)  [max 2.7e-15]
+--- test_input_validation
+PASS  rejects bad v shape, negative v, and a clip with kappa_i = 0
+
+24 PASS, 0 FAIL
+exit=0

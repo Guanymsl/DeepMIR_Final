@@ -1,0 +1,21 @@
+{
+ "n_clips": 320,
+ "all_exactly_10s_48k_stereo": true,
+ "r1_file_sha256": "73837a8563b61905c64399ef5c69f89503ee4b10374289310da669cf0ab2cf42",
+ "r2_file_sha256": "bf62b1336d4a94b750dce30a5618ed9c7d5ea97fc8bb636e75c186d05d1d46ed",
+ "r2_b1_equals_r1_b1_bitwise": true,
+ "r2_b8_equals_r2_b1_bitwise": true,
+ "r2_b8_equals_r1_b1_bitwise": true,
+ "n_r2_b1_ne_r1_b1": 0,
+ "r1_b8_vs_recorded_csv_max_abs": 4.9722099354498894e-09,
+ "r1_b8_reproduces_csv_to_8_decimals": true,
+ "r1_b8_minus_r1_b1_max_abs (rev-1 batch effect)": 0.001278221607208252,
+ "r1_b8_equals_r1_b1_bitwise": false,
+ "r2_vs_recorded_csv_max_abs": 0.0012782254421996875,
+ "r2_mean_sd": [
+  -0.7581325973500498,
+  0.8415216415579063
+ ],
+ "scores_file": "pool_scores_r1_r2_m3env.csv (repr floats, exact)",
+ "gpu": "NVIDIA GeForce RTX 5070 Ti"
+}

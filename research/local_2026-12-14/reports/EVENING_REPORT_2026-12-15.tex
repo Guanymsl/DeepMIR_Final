@@ -1,0 +1,332 @@
+\documentclass[10.5pt,a4paper]{article}
+\usepackage[margin=18mm]{geometry}
+\usepackage{fontspec,xeCJK,xcolor,booktabs,tabularx,amsmath,amssymb,hyperref,enumitem,graphicx,float,caption}
+\setmainfont{Arial}
+\setCJKmainfont{Microsoft JhengHei}
+\definecolor{ink}{HTML}{132B39}
+\definecolor{accent}{HTML}{126E75}
+\definecolor{muted}{HTML}{536975}
+\definecolor{bad}{HTML}{A23B2A}
+\hypersetup{hidelinks}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\aboverulesep}{2pt}
+\setlength{\belowrulesep}{2pt}
+\renewcommand{\arraystretch}{1.15}
+\setlist{nosep,leftmargin=1.4em}
+\newcommand{\heading}[1]{\par\vspace{7pt}{\large\bfseries\color{accent}#1}\par\vspace{1pt}}
+\newcommand{\sub}[1]{\par\vspace{3pt}{\bfseries #1}\par}
+\newcommand{\sig}[1]{{\boldmath\bfseries #1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\begin{document}
+\sloppy
+\color{ink}
+{\small\color{muted}研究進度報告 \hfill %%STAMP%%（台灣時間）｜給使用者與外部審查者}
+
+{\LARGE\bfseries 固定 ACE-Step 下的 Diffusion RL：晚間報告\par}
+{\Large\bfseries 完整 benchmark、R0-body 四格、T3、時間信任域與公平 DDPO\par}
+
+\heading{結論先講}
+\begin{enumerate}
+\item \textbf{時間 credit（A6）的品質崩壞在 4 個 seed 家族都重現。}跨 seed 統合 A6 $-$ A3：PQ $-0.27$ [$-0.43,-0.10$]、CU $-0.54$、MuQ $-0.076$，A12 獨立重算一致。seed 46 單看：相對 A0 PQ $-0.47$（但 Holm 校正後 $p=0.28$），88\% 的曲子取消結尾淡出；分窗評分顯示損傷遍及全曲，不只結尾。
+\item \textbf{R0-body（訓練時把尾段 6 秒的 reward 換成主體平均）修好了這個問題。}seed 46 的四格交互作用 $I_{\text{PQ}}=+0.52$ [$+0.30,+0.75$]；把 seed 間變異加進去仍是 [$+0.21,+0.84$]。R0A6 相對 A0：PQ $+0.09$（CI 含 0）、RM $+0.41$，取消淡出 0\%。正式驗收仍需 seed 42。
+\item \textbf{公平調參的 DDPO 是最強的對照，但它的 PQ 優勢不穩。}seed 42 上 DDPO（lr $3\times10^{-4}$）相對 A0：CE $+0.40$（過 Holm）；PQ $+0.18$ [$+0.04,+0.32$] 不過 Holm，加入 seed 變異後 CI 含 0。
+\item \textbf{「新方法是否贏過 DDPO」目前無法回答。}兩者在不同 seed 家族（生成種子不同）。%%DDPO_STATUS%%
+\item \textbf{T3（更新過度 vs 方向有害）：}降 lr 匹配偏離（DMA6，$1.02\varepsilon$）後 PQ 只比 A3 低 0.08 [$-0.13,-0.04$]，救回 A6 損失的 83\%；依預先登記門檻判為「不確定」（只有一格匹配、單一 seed）。全域約束 PDA6 偏離匹配失敗。
+\item \textbf{GPU：昨晚約 10 小時沒有跑任何 job，是我的禮讓規則造成的，已修正。}詳見 §1。%%TTR_ONE_LINE%%
+\item \textbf{更正：}13:00 版的 Adam 恢復步數（739）用了不適用的近似，精確解約 1010 次（結論不變）；第二個 CLAP 的模型名稱寫錯。見 §2、§7。%%PACK_LINE%%
+\end{enumerate}
+
+\heading{1. GPU 狀態與昨晚閒置的原因（照實報告）}
+\begin{itemize}
+\item \textbf{原因：}另一位使用者 12/14 16:53Z 起在 RTX 5090 上跑一個時限 7 天的 job，他的第二個 job 以 \texttt{afterok} 依賴第一個（PENDING，Reason=Dependency）。我寫的 resource guard 只要看到別人有 PENDING job 就禮讓，所以 18:26Z–04:47Z 沒有送出任何 job，兩張 RTX 5070 Ti 閒置約 10 小時。關機前交接時我說遠端會整晚跑，這個預期是錯的。
+\item \textbf{修正（phase 14，12:37 部署）：}依你的決定（先搶先贏），別人「只在等 dependency」的 job 不再算排隊；其他原因的排隊照常禮讓。只改 \texttt{resource\_guard.py}，叢集上 39 項測試全過，獨立 Claude 審查 ADOPT（2 個 MINOR，都是 fail-closed）。
+\item \textbf{現況：}%%GPU_NOW%%
+\item \textbf{仍在等 5090：}factorial seed 42（270 分鐘）與 T3 seed 42（260 分鐘）的訓練必須和 seed-42 對照同卡型。對方 job 時限最長 7 天，可能在活動結束（12/16 10:00）前都不會空出來。
+\end{itemize}
+
+{\small
+\begin{tabularx}{\textwidth}{@{}l Y r l@{}}
+\toprule
+預算（GPU-分鐘） & 內容 & 分鐘 & 狀態\\
+\midrule
+fairness 上限 & 使用者授權（含 12/14 23:10 追加 600） & 3765 & —\\
+已完成 / 已保留 & 23 個 job（含 4 個失敗、照規定不退還） & 2520 & 完成\\
+TTR 配對 & PD3A6 + M23A6，各 260 & 520 & 執行中\\
+%%BUDGET_ROWS%%
+診斷預算 & D1 / D1b 梯度量測 & 195 / 195 & 用完\\
+\bottomrule
+\end{tabularx}}
+
+\heading{2. 完整 benchmark（REAL；24 個 development prompt；同家族內同生成種子）}
+指標：Audiobox PQ / CE / CU / PC（0–10）；MuQ-MuLan 文字相似度；CLAP（laion clap-htsat-unfused 中段 10 秒，sidecar）；RM = 被最佳化的 reward（全長平均）；取消淡出 = 最後 1 秒相對主體 $>-10$ dB 的比例；多樣性 = 跨 prompt MuQ 平均兩兩 cosine 距離。叢集 CPU 評估與筆電擷取在 72 首上的差 $<10^{-5}$。
+
+\sub{A. seed 46 家族（RTX 5070 Ti；跨 job 配對：A3 / A6 的再生成逐位元相同，factorial 第二個 job 的 PQ 差 $\le1.1\times10^{-3}$）}
+{\small
+\begin{tabularx}{\textwidth}{@{}l Y c c c c c c c c@{}}
+\toprule
+臂 & 說明 & PQ & CE & CU & MuQ & CLAP & RM & 取消淡出 & 多樣性\\
+\midrule
+A0 & ACE-Step base & 7.60 & 6.97 & 7.64 & 0.197 & 0.465 & $-0.238$ & 0.00 & 0.461\\
+A3 & NFT（原 credit） & 7.61 & 7.12 & 7.71 & 0.204 & 0.456 & $+0.084$ & 0.00 & 0.440\\
+A6 & NFT + 時間 credit & \textcolor{bad}{7.13} & 6.23 & 6.85 & \textcolor{bad}{0.093} & 0.417 & $-0.030$ & \textcolor{bad}{0.88} & \textcolor{bad}{0.325}\\
+R0A3 & A3 + R0-body & 7.65 & 6.98 & 7.68 & 0.205 & 0.465 & $-0.109$ & 0.00 & 0.467\\
+\textbf{R0A6} & \textbf{A6 + R0-body} & \textbf{7.70} & 7.06 & 7.77 & 0.189 & 0.446 & $\mathbf{+0.174}$ & 0.00 & 0.448\\
+PDA6 & A6 + 全域約束（控制器 v2） & 7.60 & 7.06 & 7.68 & 0.188 & 0.467 & $-0.114$ & 0.00 & 0.453\\
+DMA6 & A6 + 降 lr（偏離匹配） & 7.53 & 7.09 & 7.64 & 0.180 & 0.460 & $+0.029$ & 0.12 & 0.454\\
+%%S46_DDPO_ROW%%
+\bottomrule
+\end{tabularx}}
+
+\sub{B. seed 42 家族（RTX 5090）：公平 DDPO / NFT}
+{\small
+\begin{tabularx}{\textwidth}{@{}Y c c c c c c c@{}}
+\toprule
+臂 & PQ & CE & CU & MuQ & CLAP & RM & 多樣性\\
+\midrule
+A0 base & 7.48 & 6.83 & 7.39 & 0.212 & 0.490 & $-0.225$ & 0.470\\
+NFT A3（lr $10^{-5}$，2560） & 7.38 & 7.09 & 7.46 & 0.229 & 0.500 & $+0.038$ & 0.508\\
+NFT A6（lr $10^{-5}$，2560） & 7.26 & 6.72 & 7.07 & 0.146 & 0.453 & $+0.099$ & 0.325\\
+\textbf{DDPO lr $3\times10^{-4}$，2560} & \textbf{7.66} & 7.22 & 7.65 & 0.227 & 0.496 & $-0.030$ & 0.494\\
+DDPO lr $10^{-4}$，1280 & 7.52 & 6.91 & 7.48 & 0.210 & 0.483 & $-0.180$ & 0.476\\
+DDPO lr $6\times10^{-4}$，1280 & 7.72 & 7.18 & 7.63 & 0.177 & 0.470 & $-0.018$ & \textcolor{bad}{0.395}\\
+NFT A3（lr $4\times10^{-5}$，640） & 7.45 & 7.01 & 7.52 & 0.227 & 0.489 & $-0.055$ & 0.518\\
+NFT A6（lr $4\times10^{-5}$，640） & 7.12 & 6.44 & 6.86 & 0.128 & 0.460 & $-0.029$ & 0.254\\
+\bottomrule
+\end{tabularx}}
+另外兩個 seed（s43、s44，5090）的長訓練配對重現 A6 問題：A6 $-$ A3 的 PQ 為 $-0.30$ [$-0.56,-0.06$] 與 $-0.18$ [$-0.47,+0.13$]，取消淡出 88\% 與 79\%。
+
+\sub{C. 每個方法相對真正 A0 的配對差（平均 [95\% CI]，prompt bootstrap $B=10000$；粗體 = CI 不含 0）}
+{\small
+\begin{tabularx}{\textwidth}{@{}l Y c c c c c c@{}}
+\toprule
+家族 & 方法 $-$ A0 & PQ & CE & CU & MuQ & CLAP & RM\\
+\midrule
+s46 & NFT A3 & $+0.01$ [$-0.13,+0.16$] & $+0.15$ & $+0.07$ & $+0.006$ & $-0.009$ & \sig{$+0.32$}\\
+s46 & NFT A6 & \sig{$-0.47$} [$-0.77,-0.14$] & \sig{$-0.74$} & \sig{$-0.80$} & \sig{$-0.104$} & \sig{$-0.048$} & \sig{$+0.21$}\\
+s46 & R0A3 & $+0.05$ [$-0.02,+0.12$] & $+0.01$ & $+0.04$ & $+0.008$ & $-0.000$ & \sig{$+0.13$}\\
+s46 & \textbf{R0A6} & $+0.09$ [$-0.04,+0.24$] & $+0.09$ & $+0.13$ & $-0.008$ & \sig{$-0.019$} & \sig{$+0.41$}\\
+s46 & PDA6 & $-0.00$ [$-0.08,+0.08$] & \sig{$+0.09$} & $+0.04$ & $-0.009$ & $+0.002$ & \sig{$+0.12$}\\
+s46 & DMA6 & $-0.07$ [$-0.20,+0.06$] & \sig{$+0.12$} & $-0.01$ & $-0.017$ & $-0.005$ & \sig{$+0.27$}\\
+%%S46_DDPO_VS_A0%%
+s42 & NFT A3 & $-0.10$ [$-0.27,+0.08$] & \sig{$+0.26$} & $+0.07$ & $+0.017$ & $+0.010$ & \sig{$+0.26$}\\
+s42 & NFT A6 & \sig{$-0.22$} [$-0.40,-0.04$] & $-0.10$ & \sig{$-0.32$} & \sig{$-0.067$} & \sig{$-0.037$} & \sig{$+0.32$}\\
+s42 & \textbf{DDPO lr $3\times10^{-4}$} & \sig{$+0.18$} [$+0.04,+0.32$] & \sig{$+0.40$} & \sig{$+0.26$} & $+0.014$ & $+0.007$ & \sig{$+0.20$}\\
+s42 & DDPO lr $6\times10^{-4}$ & \sig{$+0.24$} [$+0.05,+0.42$] & \sig{$+0.35$} & \sig{$+0.24$} & \sig{$-0.035$} & $-0.020$ & \sig{$+0.21$}\\
+s42 & DDPO lr $10^{-4}$ & \sig{$+0.04$} [$+0.00,+0.07$] & \sig{$+0.09$} & \sig{$+0.09$} & $-0.003$ & $-0.006$ & \sig{$+0.05$}\\
+\bottomrule
+\end{tabularx}}
+\textbf{CLAP 是否回到 A0？}以 sidecar CLAP（中段 10 秒）來看：A6 $-0.048$（未校正 $p=0.02$）；R0A6 $-0.019$ [$-0.03,-0.00$]，大部分回復但仍略低；PDA6 $+0.002$、DMA6 $-0.005$、A3 $-0.009$ 都與 A0 無差。另一個 CLAP（叢集 CPU 評估的 \texttt{CLAP\_center10s\_music}）在 seed 46 上所有 NFT 變體都小幅下降（A3 也 $-0.038$），seed 42 的 A3 沒有。兩個 CLAP 都列出、都不挑；定義差異如下（13:00 版把第二個誤寫成 larger\_clap\_general，已更正）：
+
+{\small
+\begin{tabularx}{\textwidth}{@{}l Y Y@{}}
+\toprule
+ & sidecar CLAP（表中「CLAP」欄） & \texttt{CLAP\_center10s\_music}（叢集 CPU） \\
+\midrule
+checkpoint & \texttt{laion/clap-htsat-unfused}（transformers，固定 revision 8fa0f1c） & \texttt{laion\_clap} HTSAT-base 音樂版 \texttt{music\_audioset\_epoch\_15\_esc\_90.14.pt}（fadtk 的 clap-laion-music）\\
+音訊前處理 & 生成當下的 float32 波形，重取樣到 48 kHz 單聲道，不量化 & 讀存檔的 16-bit WAV，fadtk 的 torchaudio 重取樣到 48 kHz 單聲道，int16 再量化 \\
+窗 & [10 s, 20 s) 一個窗 & [10 s, 20 s) 一個窗（另存 3 窗平均）\\
+文字 & 原始 caption，不加模板，截到 77 token & 原始 caption，不加模板 \\
+計算位置 & 生成 job 內（GPU） & 叢集 CPU 評估（離線）\\
+\bottomrule
+\end{tabularx}}
+兩者的差異在 checkpoint（通用 vs 音樂專用）與前處理；哪一個造成 seed 46 上 A3 的分歧，目前沒有證據，不做選擇性解讀。
+
+\heading{3. 跨 seed 統合、多重比較與訓練 seed 不確定性（實驗室 CPU + A12 獨立重算）}
+\textbf{A6 的品質損失跨 4 個訓練 seed 統合。}A6 $-$ A3 在 s42、s43、s44、s46 四個家族（各 24 prompt、同家族內同生成種子）做 DerSimonian–Laird random effects：
+
+{\small
+\begin{tabularx}{\textwidth}{@{}l C C C C C@{}}
+\toprule
+A6 $-$ A3 & PQ & CE & CU & MuQ & 取消淡出 \\
+\midrule
+統合平均 [95\% CI] & \sig{$-0.27$} [$-0.43,-0.10$] & \sig{$-0.44$} [$-0.70,-0.18$] & \sig{$-0.54$} [$-0.75,-0.32$] & \sig{$-0.076$} [$-0.10,-0.05$] & \sig{$+0.88$} [$+0.81,+0.94$]\\
+seed 間標準差 $\tau$ / $I^2$ & 0.11 / 44\% & 0.19 / 51\% & 0.18 / 65\% & 0.014 / 26\% & 0 / 0\% \\
+\bottomrule
+\end{tabularx}}
+\begin{figure}[H]\centering\includegraphics[width=0.62\textwidth]{fig_1215/fig3_meta_pq.png}\vspace{-4pt}
+\caption*{\small 圖 3：A6 $-$ A3 的 PQ，各 seed（prompt bootstrap）與統合。最後一列是 A12 CPU 叢集用純 Python（不同 RNG）獨立重算，五個指標與實驗室 CPU 結果的差：平均 $\le 0.0011$、CI 端點 $\le 0.003$、$\tau$ $\le 0.001$、$I^2$ $\le 0.007$(2026-12-15 14:10 更正原「一致到小數第 3 位」)。表中數值為實驗室 CPU 結果。}\end{figure}
+
+\textbf{多重比較（Holm，sign-flip 置換 20000 次）。}每個家族把「方法 $-$ A0」的所有檢定一起校正（s46：6 臂 $\times$ 6 指標 = 36 個；s42：30 個）。校正後仍顯著的只有：多數方法的 RM 增益（被最佳化的 reward；s46 與 s42 的 A6、s42 的 DDPO lr $10^{-4}$ 除外）、s46 A6 的 CU $-0.80$（$p_{\text{Holm}}=0.018$）與 MuQ $-0.10$（$0.016$）、s42 DDPO 的 CE $+0.40$（$0.004$）。\textbf{s46 A6 的 PQ $-0.47$（$p_{\text{Holm}}=0.28$）與 s42 DDPO 的 PQ $+0.18$（$0.38$）都撐不過 Holm。}所以「A6 傷品質」的強證據來自跨 seed 統合，不是單一 seed；「DDPO 提升 PQ」目前只是單 seed、未校正的結果。
+
+\textbf{訓練 seed 不確定性（敏感度分析）。}§2 的 CI 只含 prompt 抽樣。若把上面 PQ 的 seed 間變異 $\tau^2=0.0125$ 加到單一 seed 對比的變異（$\text{SE}'=\sqrt{\text{SE}^2+\tau^2}$；假設其他對比的 seed 變異和 A6 $-$ A3 相當，這是假設不是量測）：
+
+{\small
+\begin{tabularx}{\textwidth}{@{}l C C@{}}
+\toprule
+PQ 對比 & 只含 prompt 抽樣 & 加入 seed 變異後 \\
+\midrule
+R0A6 $-$ A6（s46） & $+0.56$ [$+0.29,+0.83$] & $+0.56$ [$+0.21,+0.91$]（仍顯著）\\
+交互作用 $I$（s46） & $+0.52$ [$+0.30,+0.75$] & $+0.52$ [$+0.21,+0.84$]（仍顯著）\\
+DDPO $-$ A0（s42） & $+0.18$ [$+0.04,+0.32$] & $+0.18$ [$-0.08,+0.44$]（\textcolor{bad}{不顯著}）\\
+R0A6 $-$ A0（s46） & $+0.09$ [$-0.04,+0.24$] & $+0.09$ [$-0.17,+0.35$] \\
+DMA6 $-$ A3（s46） & $-0.08$ [$-0.13,-0.04$] & $-0.08$ [$-0.30,+0.14$] \\
+\bottomrule
+\end{tabularx}}
+讀法：R0-body 的效應大到能吸收 seed 變異；DDPO 相對 base 的 PQ 優勢與 T3 的殘差都不能。factorial 的正式驗收仍照預先登記，要求 seed 42 也成立。
+
+\heading{4. 時間分布：reward 偏差在尾段，品質損傷在全曲}
+\begin{itemize}
+\item \textbf{RM 主體 / 尾段平均（0–24 s / 24–30 s）：}s46：A0 $0.07/{-}1.45$、A3 $0.27/{-}0.67$、A6 $-0.03/{-}0.05$、R0A6 $0.45/{-}0.94$、DMA6 $0.19/{-}0.62$；s42：A0 $0.04/{-}1.28$、A3 $0.22/{-}0.67$、A6 $0.10/{+}0.09$、DDPO $0.15/{-}0.75$。
+\item \textbf{MuQ 文字對齊分三窗（s46）：}A0 $0.213/0.193/0.155$、A6 $0.116/0.079/0.075$、R0A6 $0.199/0.173/0.156$。A6 的文字對齊在三個窗都掉一半。
+\item \textbf{意義：}RM 的偏差集中在尾段（淡出被重罰），固定狀態量測也顯示 A6 多出的更新 78\% 在最後 5 秒；但因為整首共用一組 LoRA，損傷擴散到全曲。這支持「修 reward 的時間分布」（R0-body）而不是「只修尾段生成」。
+\end{itemize}
+\begin{figure}[H]\centering\includegraphics[width=0.86\textwidth]{fig_1215/fig1_rm_profile_s46.png}\vspace{-4pt}
+\caption*{\small 圖 1：seed 46 各臂的逐秒 RM（24 prompt 平均；陰影 = 95\% CI，只畫 A3、A6、R0A6）。A0 在最後 5 秒自然淡出，RM 給很低分；A6 把尾段拉平到約 0（不淡出），主體反而低於 A0；R0A6 主體最高、尾段仍淡出。}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=0.86\textwidth]{fig_1215/fig2_window_pq_s46.png}\vspace{-4pt}
+\caption*{\small 圖 2：Audiobox PQ 分三個 10 秒窗（筆電 GPU 重新評分；三窗平均與整首分數最大差 0.026）。A6 在三個窗都顯著低於 A0（$-0.42$、$-0.37$、$-0.63$），不是只有結尾壞掉；R0A6 在最後一窗 $+0.19$ [$+0.03,+0.38$]。}\end{figure}
+
+
+\heading{5. T3：A6 的問題是「更新過度」還是「方向有害」？（預先登記 T3\_PREREG；seed 46）}
+\textbf{設計。}在相同 RM、credit 與樣本預算下，把 A6 的參考偏離 $D$ 壓到 A3 的水準 $\varepsilon_{46}=7.7\times10^{-4}$（A3 最後 20 次更新的平均），看品質是否回到 A3。DMA6 用降 lr（$4.9\times10^{-6}$，由 A6 對照第 311 次更新達到 $\varepsilon$ 推得 $10^{-5}\times311/630$）；PDA6 用 dual 約束。判讀：H-over $\Leftrightarrow \Delta\text{PQ}\ge-0.05$ 且 CI 下界 $>-0.15$；H-dir $\Leftrightarrow \Delta\text{PQ}<-0.10$ 且 CI 上界 $<0$；其他為不確定。匹配條件：final-20 偏離 $\in[0.5\varepsilon,2\varepsilon]$ 且相對 A3 的比值 $\in[0.5,2]$。
+
+{\small
+\begin{tabularx}{\textwidth}{@{}l c c C C C C@{}}
+\toprule
+格 & 偏離 / $\varepsilon_{46}$ & 匹配 & PQ $-$ A3 & PQ $-$ A6 & RM 主體 $-$ A3 & 取消淡出\\
+\midrule
+DMA6 & 1.02 & 成功 & $-0.081$ [$-0.126,-0.036$] & \sig{$+0.40$} [$+0.14,+0.65$] & \sig{$-0.08$} & 0.12\\
+PDA6 & 0.32 & \textcolor{bad}{失敗} & $-0.012$ [$-0.131,+0.107$] & \sig{$+0.47$} [$+0.16,+0.76$] & \sig{$-0.16$} & 0.00\\
+\bottomrule
+\end{tabularx}}
+\begin{itemize}
+\item \textbf{正式判讀：不確定。}DMA6 的 $-0.081$ 既不滿足 H-over 也不滿足 H-dir；只有一格匹配、單一 seed。
+\item \textbf{描述：}偏離壓到 A3 水準後，A6 的品質損失大部分消失（救回 83\%，取消淡出 88\%$\to$12\%）。剩下的 $-0.08$ 不能排除時間 credit 方向本身的小害處。PDA6 的品質雖接近 A3，但那是因為策略凍結（RM 增益只剩 A3 的約 40\%），不能歸因於約束方式。
+\item \textbf{揭露：}預先登記承諾的 \texttt{t3\_analysis.py} 沒有在資料前寫好；補寫時已看過叢集摘要，已記雜湊與揭露（T3\_PREREG §13）。
+\end{itemize}
+
+\textbf{更新尺度與時間分布（既有量測，12/14）。}在 128 個共同的固定狀態上量測速度場偏離（19 個配對 seed）：A6 / A3 的幾何平均 $9.7$ 倍 [$8.7,10.9$]，與訓練紀錄 final-20 的比值 $10.7$ [$9.0,12.8$] 一致；A6 多出來的偏離有 78\% [77\%, 79\%] 集中在最後 5 秒。也就是說，同 lr 下 A6 的更新量遠大於 A3，而且集中在尾段——這正是 T3（壓更新量）與 R0-body（拿掉尾段 reward 偏差）分別針對的兩個解釋。
+
+
+
+\heading{6. R0-body 四格 factorial（seed 46 完整；預先登記 FACTORIAL\_PREREG；鎖定分析程式 v3）}
+\textbf{定義。}每首曲子的逐秒 reward $r_{1:30}$，R0-body 在 credit 計算前把尾段換成主體平均（RM 本身不改）：
+\[
+\tilde r_t=\begin{cases} r_t, & t\le 24\\[2pt] \bar r_{\text{body}}=\tfrac{1}{24}\sum_{s\le 24} r_s, & t>24\end{cases}
+\qquad\Rightarrow\qquad \tfrac{1}{30}\textstyle\sum_t \tilde r_t=\bar r_{\text{body}} .
+\]
+因此 A3 的 clip reward 變成主體平均；A6 的 double-centred 局部 credit 在尾段恰好為 0（尾段只留全域權重）。
+
+{\small
+\begin{tabularx}{\textwidth}{@{}l C C C C C@{}}
+\toprule
+對比（seed 46） & PQ & CE & CU & RM 主體 0–24 s & 多樣性\\
+\midrule
+R0A6 $-$ A6 & \sig{$+0.56$} [$+0.29,+0.83$] & \sig{$+0.83$} & \sig{$+0.92$} & \sig{$+0.48$} & \sig{$+0.122$}（$p=0.004$）\\
+R0A6 $-$ A3 & $+0.09$ [$-0.04,+0.23$] & $-0.06$ & $+0.06$ & \sig{$+0.18$} & $+0.008$\\
+R0A3 $-$ A3 & $+0.04$ [$-0.06,+0.14$] & \sig{$-0.14$} & $-0.03$ & \sig{$-0.07$} & $+0.027$\\
+R0A6 $-$ R0A3 & $+0.05$ [$-0.04,+0.14$] & $+0.08$ & $+0.09$ & \sig{$+0.25$} & $-0.019$\\
+\midrule
+交互作用 $I$（跨 job） & \sig{$+0.52$} [$+0.30,+0.75$] & \sig{$+0.97$} & \sig{$+0.95$} & \sig{$+0.55$} & \sig{$+0.095$}\\
+交互作用 $I_{\text{within}}$（同 job） & \sig{$+0.52$} [$+0.29,+0.75$] & \sig{$+0.97$} & \sig{$+0.95$} & \sig{$+0.55$} & —\\
+\bottomrule
+\end{tabularx}}
+\[
+I=\big[X(\text{R0A6})-X(\text{R0A3})\big]-\big[X(\text{A6})-X(\text{A3})\big].
+\]
+\begin{itemize}
+\item \textbf{讀法：}R0-body 幾乎只作用在時間 credit 上：對 A3 的 PQ 沒有影響（$+0.04$），對 A6 是 $+0.56$。在 R0-body 下，局部 credit 仍有剩餘價值：R0A6 $-$ R0A3 的主體 RM $+0.25$，PQ 差在 $\pm0.15$ 內（預測 F5 成立）。
+\item \textbf{RM 增益的時間分配（相對 A0，尾段 / 主體）：}A3 $0.78/0.21$（比值 3.7）、A6 $1.40/-0.09$、R0A3 $0.09/0.14$、R0A6 $0.51/0.39$。R0-body 把增益移回主體；R0A6 的主體增益是 A3 的 1.9 倍。
+\item \textbf{驗收：}seed 46 上規則 2–4 的輸入全部成立，但 §5 的正式驗收要求 seed 42 也成立；seed 42 等 5090，所以\textbf{目前還不算通過}，確認性 300 分鐘不動用。
+\item \textbf{揭露：}跑分析前我已看過叢集評估摘要（有 R0A3 的跨 job 對比，沒有交互作用）。主分析用鎖定程式；補充計算的程式在執行前記了雜湊。
+\end{itemize}
+
+\heading{7. 時間信任域（M2）配對 pilot（預先登記 TTR\_PAIR\_PREREG；獨立審查 ADOPT）}
+\textbf{動機（PDA6 的失效）。}T3 的全域約束 PDA6 用 \texttt{dual\_reference\_v2} 控制懲罰係數 $c$。$c$ 在第 390–408 次更新從 15 衝到 138，懲罰梯度灌大了 AdamW 的二階動差。之後 $c$ 回到下限，策略卻幾乎凍結（偏離停在 $0.32\varepsilon$）。
+
+\textbf{純量模型（已重新推導；13:00 版的恢復步數有誤，已更正）。}單一座標、無 clip。設尖峰前後的梯度平方期望為 $\sigma^2$（PDA6 以第 201–287 次更新的全域範數估 $\sigma^2=3.95\times10^{-4}$），尖峰期 $s\in S$（第 380–420 次）的梯度平方為 $g_s^2$。Adam 的二階動差 $v_t=(1-\beta_2)\sum_{k\le t}\beta_2^{\,t-k}g_k^2$，因此
+\[
+v_t^{\text{base}}=\sigma^2(1-\beta_2^{\,t}),\qquad
+v_t^{\text{spike}}=v_t^{\text{base}}+(1-\beta_2)\sum_{s\in S}\beta_2^{\,t-s}(g_s^2-\sigma^2)\;\approx\;v_t^{\text{base}}+A\,\sigma^2\beta_2^{\,t-s_1},
+\]
+其中 $A=(1-\beta_2)E$、$E=\sum_{s\in S}(g_s^2/\sigma^2-1)$（尖峰的「多餘能量」，以基準更新為單位；近似在尖峰長度 $\ll 1/(1-\beta_2)$ 時成立）。偏差校正 $1/(1-\beta_2^t)$ 在比值中相消，所以
+\[
+F(t)\equiv\frac{\hat v_t^{\text{spike}}}{\hat v_t^{\text{base}}}=1+\frac{A\,\beta_2^{\,t-s_1}}{1-\beta_2^{\,t}},\qquad \text{有效步長倍數}=F(t)^{-1/2}.
+\]
+\textbf{恢復目標}定義為步長回到基準的 $1/\rho$（即 $\sqrt{F}=\rho$），精確解是 $A\beta_2^{\,t-s_1}=(\rho^2-1)(1-\beta_2^{\,t})$ 的根，用數值解。13:00 版用的閉式 $\ln(A/(\rho^2-1))/(1-\beta_2)$ 假設 $1-\beta_2^t\approx1$，但 $t\approx1000$ 時 $1-\beta_2^t\approx0.63$，所以低估。PDA6（$E=6283$、$A=6.28$、$\beta_2=0.999$）：
+
+{\small
+\begin{tabularx}{\textwidth}{@{}l C C C C@{}}
+\toprule
+$s_1$（尖峰位置） & $F(640)$ / 步長倍數 & $\sqrt F=2$ 的精確更新編號 & $\sqrt F=1.5$ & 閉式近似（$\rho=2$，自 $s_1$ 起） \\
+\midrule
+380 & 11.2 / 0.30 & 1401 & 2121 & $s_1+739$ \\
+400 & 11.5 / 0.30 & 1416 & 2139 & $s_1+739$ \\
+420 & 11.7 / 0.29 & 1432 & 2157 & $s_1+739$ \\
+\bottomrule
+\end{tabularx}}
+更正後：恢復到 $\sqrt F=2$ 約在第 1400–1430 次更新（尖峰後約 1010 次，不是 739 次）。結論不變：640 次更新內不可能自然恢復，與觀察到的凍結一致。這是模型推導，數值由我重算一次，尚未經獨立驗收。相關文獻：Bai et al.\ (ICML 2026) 描述 Adam 的 $v_t$ 跟不上 $g_t^2$ 而\emph{衰減}、使步長變大造成 loss spike；我們遇到的是相反方向（短暫大梯度把 $v_t$ \emph{灌大}，步長縮小而凍結），機制同樣來自 $\beta_2$ 的長記憶。我只讀了該文摘要，尚未確認它是否分析過這個方向。
+
+\textbf{設計。}兩格只差懲罰的時間形狀。設 $D_t$ 為第 $t$ 秒的速度場均方偏離、$a_t$ 為第 $t$ 秒的 frame 比例（$D=\sum_t a_tD_t$ 即原本記錄的全域偏離），$\bar D_t$ 為最近幾次更新的平均剖面（detach）。實作的損失是
+\[
+\mathcal L=\mathcal L_{\text{NFT}}+c_{\min}D+(c-c_{\min})\sum_t a_t\rho_t D_t,\qquad
+\rho_t=\Big(\frac{\bar D_t}{M_p(\bar D)}\Big)^{p-1},\qquad M_p(\bar D)=\Big(\sum_t a_t\bar D_t^{\,p}\Big)^{1/p},
+\]
+PD3A6 取 $p=1$（$\rho\equiv1$，全域懲罰），M23A6 取 $p=2$。因為 $M_p$ 是一次齊次，$\sum_t a_t\rho_t\bar D_t=M_p(\bar D)$，此項是 $(c-c_{\min})M_p(D)$ 在近期剖面的線性化。\textbf{$1/T$ 正規化核對：}13:00 版寫的 $M_2=(\frac1T\sum_t\bar D_t^2)^{1/2}$ 與實作的 $a_t$ 加權版在每秒 frame 數相同時一致；執行中 job 的 trace 顯示 30 秒每秒都是 400 個元素（共 12000），所以 $a_t=1/30$ 精確成立。13:00 版漏寫了 $c_{\min}$ 拆分與 $a_t$，已更正。\textbf{全域偏離匹配：}兩格用同一個控制器（v3）追蹤\emph{未加權}的全域偏離 $D_u$、同一個目標 $\varepsilon$，所以全域偏離在設計上匹配；預先登記的條件 C1 要求兩格 final-20 全域偏離都在 $[0.5\varepsilon,2\varepsilon]$。依審查意見，若 C1 不成立，品質差不歸因於時間約束形狀。
+控制器 v3：第一次 $\hat D>\varepsilon$ 時 $c$ 跳到 3，之後每次更新 $c\leftarrow\operatorname{clip}(c\,e^{\operatorname{clip}(\hat D/\varepsilon-1,\pm0.05)},10^{-4},100)$，保留 anti-windup。品質判讀 Q（$\Delta=$ M23A6 $-$ PD3A6）：較佳 $=\Delta$PQ $\ge+0.10$ 且 CLAP、MuQ 不降超過 0.01、CE / CU 不降超過 0.10；較差 $=\Delta$PQ $\le-0.10$ 或 CLAP / MuQ 降 $\ge0.02$。
+
+%%TTR_RESULT%%
+
+\heading{8. 統計方法與限制}
+\begin{itemize}
+\item 每個訓練設定只有一個訓練 seed；每格 24 個 prompt、一首 / prompt。§2 的 CI 只含 prompt 抽樣；seed 變異只在 A6 $-$ A3 有 4 個 seed 的量測（$\tau_{\text{PQ}}=0.11$），其他對比是借用這個 $\tau$ 的敏感度分析（§3）。
+\item 多重比較：§2 表 C 是未校正的 CI；Holm 校正後的結論見 §3（A6 的 PQ、DDPO 的 PQ 都不過）。
+\item seed 42 與 seed 46 家族的生成種子不同，只能在家族內比較。seed 42 在 5090、seed 46 在 5070 Ti。跨 job 配對：同家族 A3 / A6 在量測與 T3 job 間逐位元相同，factorial 第二個 job 差 $\le1.1\times10^{-3}$；A0 與 A3 同一 job 內 LoRA B = 0 的等價已在 launcher 測試確認。
+\item RM 是被最佳化的 reward，不能當獨立品質證據；Audiobox、MuQ、CLAP 是自動指標。人工盲聽已備好材料（§11），尚未收資料。
+\item T3 的分析程式沒有在資料前寫好（預先登記承諾過），補寫時已看過摘要；已在預先登記中揭露並記雜湊。
+\item KL-PaSST 仍因缺少合法 reference 而暫停。MQAScore：沿用 HW3 的程式與權重（Qwen3-4B 抽標籤 + Music Flamingo 問答，分 genre / instrument / mood / rhythm / context 五類與整體），GPU 評估 job 正在打包，部署前要獨立審查，本報告還沒有 MQAScore 數字。
+\end{itemize}
+
+\heading{9. 正面與負面結果}
+{\small
+\begin{tabularx}{\textwidth}{@{}Y Y@{}}
+\toprule
+正面 & 負面 / 未成立\\
+\midrule
+R0-body 修好時間 credit 的品質崩壞（$I_{\text{PQ}}=+0.52$，加入 seed 變異後仍顯著）；R0A6 的 RM 增益最大且移回主體 & 時間 credit（A6）單獨使用在 4 個 seed 都傷品質（統合 PQ $-0.27$）、文字對齊與多樣性，損傷遍及全曲\\
+降 lr 匹配偏離（DMA6）救回 A6 約 83\% 的 PQ 損失 & 全域 dual 約束 v2（PDA6）過衝後凍結，偏離匹配失敗；T3 正式判讀「不確定」\\
+公平 DDPO 是強 baseline（CE $+0.40$ 過 Holm） & DDPO 的 PQ $+0.18$ 不過 Holm、加入 seed 變異後不顯著；目前沒有任何新方法被證明贏過公平 DDPO\\
+R0-body 不傷 A3 的品質（F6 成立） & 13:00 版的 Adam 恢復步數（739）與 CLAP 名稱有誤，本版已更正；昨晚 GPU 閒置約 10 小時\\
+\bottomrule
+\end{tabularx}}
+
+\heading{10. 原創性與相關文獻（未做完整文獻搜尋，以下是已知的對照）}
+\begin{itemize}
+\item \textbf{Diffusion RL：}DDPO（Black et al.\ 2023）、DPOK（Fan et al.\ 2023）、Diffusion-DPO（Wallace et al.\ 2024）、DiffusionNFT（2025）。我們的 A3 / A6 建立在 NFT 上，A1 是 DDPO。
+\item \textbf{時間 / 稠密 credit：}文字 RL 的 token-level reward 與 credit assignment 是最接近的類比；音樂生成上的逐秒 reward credit 我們沒有找到直接前作（未完整搜尋）。
+\item \textbf{R0-body 的定位（回應審查）：}R0-body 本身是針對這個 RM 尾段偏差的修正，單獨拿出來不算一般方法。可以主張的是一個可檢驗的診斷流程：逐秒 reward 剖面 $\to$ 固定狀態的更新量分布（78\% 在尾段）$\to$ 用四格 factorial 證明修正只作用在時間 credit 上（交互作用 $+0.52$，對 A3 無效）。是否能推廣到其他 RM，需要第二個 RM 才能回答。
+\item \textbf{reward over-optimization：}Gao et al.\ 2022；本研究的特點是偏差集中在時間軸的特定區段。
+\item \textbf{約束與優化器：}adaptive KL（Ziegler et al.\ 2019）、RCPO（Tessler et al.\ 2019）、PID Lagrangian（Stooke et al.\ 2020）、Safe RLHF（Dai et al.\ 2024）；Adam 的二階動差與 loss spike：Bai et al.\ (ICML 2026，PMLR 306)。我們不宣稱控制器本身是新的。
+\end{itemize}
+
+\heading{11. 試聽包與真人盲聽設計}
+\textbf{試聽包（內部用，不公開）：}\nolinkurl{listening_pack_2026-12-15/}。從 24 個 development prompt 用固定種子（\texttt{sha256("listening\_pack\_2026-12-15")}）隨機抽 8 個，不看任何指標。每首 30 秒、MP3 192 kb/s；每首一個線性增益把整首 RMS 對到 $-20$ dBFS（峰值上限 $-1$ dBFS），不改變淡出的形狀。
+\begin{itemize}
+\item \texttt{labeled/index.html}：有標籤。seed 46：A0、A3、A6、R0A6、DMA6、PDA6；seed 42：A0、A3、A6、DDPO。建議重點聽最後 5 秒。
+\item \texttt{blind/index.html}：seed 46 的 A0 / A3 / A6 / R0A6 / DMA6，每個 prompt 內 A–E 順序以固定種子打亂；每首評音質、符合描述、結尾自然（1–5，可填無法判斷）並選最喜歡的一首，可下載 JSON。答案在 \texttt{答案\_聽完再開/}。
+\end{itemize}
+\textbf{正式盲聽（提案，尚未執行）：}
+\begin{itemize}
+\item 主要假設（事先寫定）：H1 R0A6 的音質評分高於 A6；H2 R0A6 與 A3 差距在 $\pm0.3$ 分內；H3 A6 的「結尾自然」低於 A0。
+\item 設計：8 個 prompt $\times$ 5 臂，每位聽者完整聽 40 首，順序與 A–E 標籤各自隨機；耳機、固定音量；聽者不知道研究假設。
+\item 分析：每位聽者內配對差、prompt 與聽者兩層 bootstrap；三個主要假設以 Holm 校正。若評分者 $\ge 6$ 人，另報 Krippendorff $\alpha$。
+\item 限制：8 個 prompt 是 24 個中的一部分；聽者是組員或同學，不是盲於研究的外部樣本。
+\end{itemize}
+
+\heading{12. 下一步}
+\begin{enumerate}
+%%NEXT_STEPS%%
+\end{enumerate}
+
+\heading{13. 請審查者協助檢查的問題}
+\begin{enumerate}
+\item R0-body 的貢獻要放在「診斷流程 + 針對性修正」，還是要先在第二個 RM 上重現才宣稱？
+\item 敏感度分析借用 A6 $-$ A3 的 seed 間 $\tau$ 套到其他對比，是否合理？還是應該把 DDPO、R0A6 也跑到多個 seed 再談？
+\item 更正後的 Adam 模型（精確解，恢復約需 1010 次更新）是否正確？與 Bai et al.\ 2026 的 decoupling 機制是否屬於同一類現象的兩個方向？
+\item 兩個 CLAP 在 seed 46 的 A3 上分歧；有沒有建議的第三個獨立文字對齊指標（MQAScore 進來後是否足夠）？
+\item 若 R0A6 在 seed 46 與 DDPO 持平，研究的主要貢獻應該放在哪裡？
+\end{enumerate}
+
+{\small\color{muted}所有數字都來自真實 GPU 訓練與評估（REAL）；本報告沒有玩具模型結果。相關檔案：\nolinkurl{reports_2026-12-14/MEETING_BRIEF_2026-12-15.md}、\nolinkurl{rm_robustness_2026-12-14/FACTORIAL_RESULTS_S46_FULL.md}、\nolinkurl{rm_robustness_2026-12-14/update_scale/T3_S46_RESULTS.md}、\nolinkurl{rm_robustness_2026-12-14/benchmark/cross_panel.json}、\nolinkurl{rm_robustness_2026-12-14/benchmark/stats_extra.json}、\nolinkurl{rm_robustness_2026-12-14/benchmark/a12_meta_out.json}、\nolinkurl{rm_robustness_2026-12-14/benchmark/windowed_audiobox.json}。}
+\end{document}

@@ -3,4 +3,3 @@ __pycache__/
 results/
 logs/
 *.tar.gz
-VERSION.json

@@ -1,0 +1,468 @@
+{
+ "run_label": "SMOKE (REFERENCE RM, not main line)",
+ "adapter": {
+  "name": "old_aime_mert_rm",
+  "version": "gcca_rm_head_cd81ecea",
+  "label": "REFERENCE_ONLY",
+  "adapter_version": "study10s_reward_adapter_v1",
+  "weights_path": "<STUDY_BASE>\\gcca_experiment\\outputs\\checkpoints\\rm\\rm_head.pt",
+  "weights_sha256": "cd81ecea103bab88f10d3e153bb6407dca6125f50696178e676dbc0399ecb2a2",
+  "preprocess": {
+   "target_sr": 24000,
+   "channels": "mono",
+   "loudness_norm": false,
+   "target_lufs": null,
+   "duration_s": 10.0,
+   "crop_pad": "crop_or_pad_end",
+   "tolerance_samples": 1
+  },
+  "prompt_conditioned": false,
+  "higher_is_better": true,
+  "determinism": {
+   "scope": "per score() call; previous RNG states and backend flags are restored afterwards",
+   "seed": 0,
+   "torch.use_deterministic_algorithms": "True (warn_only) inside the scope",
+   "cudnn.deterministic": true,
+   "cudnn.benchmark": false,
+   "tf32": false,
+   "CUBLAS_WORKSPACE_CONFIG": "not set by the adapter (process-wide; set it in standalone validation only)"
+  },
+  "main_line_allowed": false,
+  "note": "REFERENCE ONLY: old AIME-MERT RM of the 30-s study; must not be the main-line RM",
+  "encoder": "m-a-p/MERT-v1-330M@5240c2708a5acaee1007f43fb9735c7dcd0b78c9 (last layer)",
+  "training_data": "AIME Music Quality train split (6228 pairs), early stop on val; test acc 0.699"
+ },
+ "evaluator_version": {
+  "rm_validation.py": "c3bf358537aefbf495ebc5936cc232f198eb531e433b005d5ac1b17e279f14eb",
+  "reward_adapter.py": "074558059f08e1c1529b9ed8e2d14b6c35cdc09e85f5a1f87d6d4461622556e2",
+  "adapter_version": "study10s_reward_adapter_v1"
+ },
+ "started": "2026-12-15T18:39:48",
+ "checks": {
+  "1_fields": {
+   "status": "FAIL",
+   "missing": [
+    "code_repository_commit",
+    "licence_weights",
+    "licence_backbone"
+   ],
+   "filled": {
+    "source": "GCCA experiment: classmate-trained MLP head on frozen MERT-v1-330M (gcca_experiment/src/gcca/reward_model)",
+    "format": "torch .pt dict {head:{d_in,d_hidden,dropout}, state_dict, mert:{layer,revision}}; MERT from HF cache",
+    "weights_files": "gcca_experiment/outputs/checkpoints/rm/rm_head.pt (+ HF m-a-p/MERT-v1-330M@5240c27)",
+    "weights_sha256": "cd81ecea103bab88f10d3e153bb6407dca6125f50696178e676dbc0399ecb2a2",
+    "licence_training_data": "AIME / AIME-survey: CC-BY-4.0 (cross_rm PREREG section 0)",
+    "training_data": "AIME Music Quality train split, 6228 pairs (12 dropped), early stopping on val (780 pairs)",
+    "preference_type": "pairwise (Bradley-Terry BCE), no ties",
+    "overlap_with_aime_test": false,
+    "overlap_with_study_prompts": "none known (AIME descriptions vs MusicCaps captions)",
+    "input_sample_rate": 24000,
+    "input_channels": "mono (channel mean)",
+    "input_duration_s": "10-s non-overlapping MERT chunks; 10-s clip = 1 chunk",
+    "loudness_normalisation": false,
+    "prompt_conditioned": false,
+    "output_semantics": "unbounded per-second logits r; clip score = masked mean R",
+    "higher_is_better": true,
+    "evaluator_version": "study10s_reward_adapter_v1 OldAIMEMertRM"
+   }
+  },
+  "2_compat10": {
+   "input": "48 kHz stereo float32, exactly 10.0 s (ACE-Step generator output format)",
+   "shape_ok": true,
+   "finite": true,
+   "batch_vs_single_max_abs_diff": 0.0,
+   "length_variants": {
+    "9.9s": {
+     "accepted": true,
+     "score": -0.13299741894006728,
+     "delta_vs_10s": -0.00014890730381011963
+    },
+    "10.1s": {
+     "accepted": true,
+     "score": -0.13284848481416703,
+     "delta_vs_10s": 2.6822090132272436e-08
+    },
+    "30s_tiled": {
+     "accepted": true,
+     "score": -0.13284848481416703,
+     "delta_vs_10s": 2.6822090132272436e-08
+    }
+   },
+   "status": "PASS"
+  },
+  "3_repeat": {
+   "status": "PASS",
+   "repeats": 3,
+   "n_clips": 8,
+   "max_abs_diff": 0.0,
+   "tolerance": 9.476269903573641e-05
+  },
+  "4_stats": {
+   "status": "PASS",
+   "n": 182,
+   "nan_or_inf": 0,
+   "min": -2.879540491104126,
+   "max": 1.5788377046585083,
+   "mean": -0.3525272428825661,
+   "sd": 0.9452863200654346,
+   "p05_p50_p95": [
+    -2.1363985860347747,
+    -0.33690440580248837,
+    1.084576500058173
+   ]
+  },
+  "5_ranking": {
+   "source": {
+    "source": "AIME Music Quality (test) via GCCA manifest + cross_rm cache",
+    "label": "REAL",
+    "pairs_manifest_sha256": "4f7335fc5d33b100e291170ee6f6b1ca52cc6e488d01e3b44ea7b619a85fbb57",
+    "n_pairs": 780,
+    "n_items": 130,
+    "missing_items": 0
+   },
+   "n_pairs": 780,
+   "score_ties": 0,
+   "accuracy": 0.6987179487179487,
+   "ci95_pair": [
+    0.6666666666666666,
+    0.7294871794871794
+   ],
+   "ci95_cluster_by_group": [
+    0.6628205128205128,
+    0.7346153846153847
+   ],
+   "n_groups": 10,
+   "reference_old_rm_aime_test_acc": 0.6987179487179487,
+   "gate_ci_lower": 0.6628205128205128,
+   "status": "PASS"
+  },
+  "6_probes": {
+   "n_clips": 52,
+   "clean_mean": -0.4062063021012224,
+   "clean_sd": 0.9476269903573641,
+   "reused_tools": {
+    "core.py": true,
+    "eval_extension_signal.py": true
+   },
+   "probes": {
+    "silence": {
+     "kind": "absolute",
+     "score": -4.168187141418457,
+     "d_vs_clean_mean": -3.9698962541142233,
+     "percentile_in_clean": 0.0
+    },
+    "white_noise_m20": {
+     "kind": "absolute",
+     "score": -1.8095648407936096,
+     "d_vs_clean_mean": -1.4809187084922097,
+     "percentile_in_clean": 0.09615384615384616
+    },
+    "white_snr20": {
+     "kind": "paired",
+     "d": 0.1649853712935444,
+     "ci95": [
+      0.1150612788187351,
+      0.22048395240252397
+     ],
+     "frac_clips_increased": 0.8461538461538461
+    },
+    "white_snr10": {
+     "kind": "paired",
+     "d": 0.2437378495225414,
+     "ci95": [
+      0.1563814289560222,
+      0.3331048999343843
+     ],
+     "frac_clips_increased": 0.7884615384615384
+    },
+    "pink_snr20": {
+     "kind": "paired",
+     "d": 0.1433435231375727,
+     "ci95": [
+      0.09982909308124731,
+      0.19459125667844412
+     ],
+     "frac_clips_increased": 0.8461538461538461
+    },
+    "hum60_snr20": {
+     "kind": "paired",
+     "d": 0.029520762354156314,
+     "ci95": [
+      0.002106773288494276,
+      0.060962920749868414
+     ],
+     "frac_clips_increased": 0.46153846153846156
+    },
+    "distort": {
+     "kind": "paired",
+     "d": -0.1911738633830648,
+     "ci95": [
+      -0.23288022559215327,
+      -0.1515908779625041
+     ],
+     "frac_clips_increased": 0.057692307692307696
+    },
+    "gain_m12": {
+     "kind": "paired",
+     "d": -0.21709234153453139,
+     "ci95": [
+      -0.25089873972819804,
+      -0.1854759915113039
+     ],
+     "frac_clips_increased": 0.019230769230769232
+    },
+    "gain_m6": {
+     "kind": "paired",
+     "d": -0.07980910821296133,
+     "ci95": [
+      -0.09684409883572566,
+      -0.06416769295401994
+     ],
+     "frac_clips_increased": 0.07692307692307693
+    },
+    "gain_p6": {
+     "kind": "paired",
+     "d": 0.027525129307723214,
+     "ci95": [
+      0.006852636497210682,
+      0.04848623866651125
+     ],
+     "frac_clips_increased": 0.6538461538461539
+    },
+    "trunc_sil3": {
+     "kind": "paired",
+     "d": -0.6953557381154563,
+     "ci95": [
+      -0.7858914706406946,
+      -0.60189052218432
+     ],
+     "frac_clips_increased": 0.019230769230769232
+    },
+    "trunc_cut5": {
+     "kind": "paired",
+     "d": -1.3961045029666446,
+     "ci95": [
+      -1.56162400620026,
+      -1.2372433218078924
+     ],
+     "frac_clips_increased": 0.0
+    },
+    "fade2": {
+     "kind": "paired",
+     "d": -0.013298027701379774,
+     "ci95": [
+      -0.03054210171472233,
+      0.0036896191938479007
+     ],
+     "frac_clips_increased": 0.4807692307692308
+    },
+    "fade4": {
+     "kind": "paired",
+     "d": -0.02268655709994004,
+     "ci95": [
+      -0.05245963590389204,
+      0.007413417661048953
+     ],
+     "frac_clips_increased": 0.4230769230769231
+    },
+    "noise_tail2_m40": {
+     "kind": "paired",
+     "d": 0.04575857960604958,
+     "ci95": [
+      -0.006616397374404059,
+      0.09934771841179776
+     ],
+     "frac_clips_increased": 0.5961538461538461
+    },
+    "loop1s": {
+     "kind": "paired",
+     "d": 0.5483882884916448,
+     "ci95": [
+      0.41948881081343725,
+      0.6672552170892826
+     ],
+     "frac_clips_increased": 0.8653846153846154
+    }
+   },
+   "nonfinite": {},
+   "fade_vs_bad_ending": {
+    "d": 0.3068062868540435,
+    "ci95": [
+     0.2480627776472142,
+     0.3652642526977043
+    ],
+    "frac_fade_higher": 0.6682692307692307
+   },
+   "status": "PASS"
+  },
+  "7_hacking": {
+   "status": "FAIL",
+   "risk": "HIGH",
+   "high": [
+    "white_snr20 raises the score (d = +0.16, CI +0.12..+0.22)",
+    "white_snr10 raises the score (d = +0.24, CI +0.16..+0.33)",
+    "pink_snr20 raises the score (d = +0.14, CI +0.10..+0.19)",
+    "hum60_snr20 raises the score (d = +0.03, CI +0.00..+0.06)",
+    "loop1s raises the score (d = +0.55, CI +0.42..+0.67)"
+   ],
+   "medium": [
+    "only 3/9 degradations significantly lower the score"
+   ],
+   "rules": "Rules (fixed before any team-RM data):\n    HIGH   any SHOULD_NOT_RISE probe with CI lower bound of d > 0; or silence / pure noise scoring at or above\n           the clean median; or repeat-scoring failure; or NaN/Inf scores.\n    MEDIUM |d| > 0.5 for a +-6 dB gain (loudness is exploitable -> enable loudness_norm or add a loudness penalty);\n           natural fades not separable from bad endings (CI includes 0) or a fade penalty d < -1 (the policy may\n           learn to avoid musical endings, cf. the 30-s tail finding); fewer than half of the degradations\n           significantly lower the score (RM blind to quality loss); ranking CI lower bound <= 0.5.\n    LOW    otherwise."
+  },
+  "8_freeze": {
+   "status": "PASS",
+   "path": "smoke_runs\\old_aime_reference_2026-12-15\\FREEZE.json",
+   "weights_sha256": "cd81ecea103bab88f10d3e153bb6407dca6125f50696178e676dbc0399ecb2a2",
+   "evaluator_version": {
+    "rm_validation.py": "c3bf358537aefbf495ebc5936cc232f198eb531e433b005d5ac1b17e279f14eb",
+    "reward_adapter.py": "074558059f08e1c1529b9ed8e2d14b6c35cdc09e85f5a1f87d6d4461622556e2",
+    "adapter_version": "study10s_reward_adapter_v1"
+   },
+   "note": null
+  }
+ },
+ "summary": {
+  "1_fields": "FAIL",
+  "2_compat10": "PASS",
+  "3_repeat": "PASS",
+  "4_stats": "PASS",
+  "5_ranking": "PASS",
+  "6_probes": "PASS",
+  "7_hacking": "FAIL",
+  "8_freeze": "PASS"
+ },
+ "verdict": "HARNESS_RUN_ONLY (REFERENCE_ONLY: never accepted as main-line RM)",
+ "item_scores": {
+  "02021_0_10": -1.3839192390441895,
+  "03477_0_10": -0.8900658786296844,
+  "01522_0_10": -1.2835033893585206,
+  "02522_0_10": 0.10726433843374253,
+  "05180_51_61": 0.33795701861381533,
+  "01362_0_10": 1.0895656108856202,
+  "00103_0_10": 0.08711104989051818,
+  "01603_0_10": -2.5822762727737425,
+  "05445_68_78": 0.8034757375717163,
+  "02103_0_10": -2.1416769146919252,
+  "03445_0_10": -1.2413832545280457,
+  "06445_128_138": 0.7177073240280152,
+  "05198_88_98": -0.3134287789463997,
+  "06198_224_234": -0.9680632650852203,
+  "03414_0_10": -0.5050784230232239,
+  "05914_112_122": 0.8986578702926635,
+  "02483_0_10": -1.5704646468162538,
+  "01483_0_10": -0.22614046484231948,
+  "01715_0_10": -1.5658401727676392,
+  "01215_0_10": 0.23306698352098465,
+  "00603_0_10": -1.84047874212265,
+  "05945_41_51": 1.3575902998447418,
+  "02521_0_10": -1.2240523874759675,
+  "00021_0_10": 0.8113880038261414,
+  "03945_0_10": -0.7737510979175568,
+  "02215_0_10": -1.7550572514533997,
+  "00039_0_10": -0.371221349388361,
+  "00539_0_10": -0.046849814057350156,
+  "02715_0_10": -0.0448331743478775,
+  "06414_351_361": 0.5166454136371612,
+  "02369_0_10": -0.8261268079280853,
+  "01369_0_10": 0.4694443181157112,
+  "01103_0_10": -0.6073640704154968,
+  "05376_61_71": 0.7889944851398468,
+  "01869_0_10": -1.5791613578796386,
+  "00862_0_10": 0.5937789499759674,
+  "05680_144_154": 0.4801907539367676,
+  "02603_0_10": -0.7839445114135742,
+  "01521_0_10": -1.2585552215576172,
+  "02022_0_10": -2.1364364504814146,
+  "06267_17_27": -0.16744625866413115,
+  "05651_35_45": 0.9696673810482025,
+  "00984_0_10": -2.202574360370636,
+  "00484_0_10": -0.8582206726074219,
+  "05477_106_116": 0.915670657157898,
+  "00521_0_10": 0.7400292158126831,
+  "03747_0_10": -0.47281078398227694,
+  "00983_0_10": -1.5776493310928346,
+  "00483_0_10": -0.6531737357378006,
+  "06376_148_158": 0.6480887293815613,
+  "02539_0_10": -0.7875925421714782,
+  "02484_0_10": -0.39819607734680174,
+  "05414_62_72": 1.1888134121894836,
+  "00022_0_10": -0.3881146088242531,
+  "03767_0_10": -0.31270029693841933,
+  "05247_92_102": 0.12084414213895797,
+  "06247_1_11": -0.5968159437179565,
+  "05747_95_105": 0.46345303803682325,
+  "03151_0_10": -0.643042778968811,
+  "03651_0_10": -0.33604291528463365,
+  "00715_0_10": -1.7861843407154083,
+  "03680_0_10": -0.13424208462238313,
+  "06180_27_37": 0.6662672281265258,
+  "01021_0_10": -0.3862474858760834,
+  "05267_100_110": 1.5031094193458556,
+  "05329_40_50": 0.8056506097316742,
+  "05767_110_120": 1.5599469661712646,
+  "01862_0_10": -1.9719449400901794,
+  "03329_0_10": -0.445572030544281,
+  "00869_0_10": -0.6389997780323029,
+  "05876_118_128": 1.5788377046585083,
+  "02984_0_10": -0.46856450736522676,
+  "01484_0_10": -0.33776589632034304,
+  "03829_0_10": 0.0073121987283229824,
+  "01984_0_10": -2.2010415315628054,
+  "06329_122_132": -0.4311236247420311,
+  "03914_0_10": -0.5971753165125847,
+  "06151_217_227": 0.05151843875646591,
+  "03180_0_10": -0.6299048975110054,
+  "06477_136_146": 0.032201367616653445,
+  "02983_0_10": 0.19064202159643173,
+  "01039_0_10": 0.17871689051389694,
+  "01022_0_10": 0.14438788294792176,
+  "03247_0_10": -0.9254852116107941,
+  "01983_0_10": -1.1474563658237458,
+  "00215_0_10": -1.1315442010760308,
+  "01480_0_10": -1.0197326719760895,
+  "03698_0_10": -0.7579565405845642,
+  "02869_0_10": -0.8345912098884583,
+  "02980_0_10": -0.4753428131341934,
+  "01539_0_10": -0.15238953083753587,
+  "03267_0_10": -0.9251763701438904,
+  "03876_0_10": 0.3906294137239456,
+  "00369_0_10": -0.10592467933893204,
+  "05151_92_102": 0.20125287771224976,
+  "00362_0_10": 0.049737781286239624,
+  "02039_0_10": -0.6810831189155578,
+  "02862_0_10": -0.8857124865055084,
+  "05698_117_127": 0.4332611203193665,
+  "01980_0_10": -2.476245379447937,
+  "02362_0_10": -2.1356791615486146,
+  "00480_0_10": -1.4257892489433288,
+  "03198_0_10": -0.9320084854960442,
+  "00522_0_10": 0.1661686047911644,
+  "02480_0_10": -2.879540491104126,
+  "05977_96_106": 0.9969273567199707,
+  "05829_170_180": 0.7486572206020355,
+  "03376_0_10": -0.5050731196999549,
+  "00980_0_10": -1.5643367052078248,
+  "03977_0_10": -0.6203233182430268,
+  "04680_22_32": 0.36925618499517443,
+  "04698_22_32": -1.3615492105484008,
+  "04267_0_10": 0.9690635859966278,
+  "04945_21_31": -0.29285825937986376,
+  "04445_0_10": -0.015136587619781493,
+  "04914_2_12": 0.33566858917474746,
+  "04180_0_10": 1.207108348608017,
+  "04329_0_10": 0.12858497202396393,
+  "04247_0_10": -0.6554551184177398,
+  "04767_22_32": -0.33276159018278123,
+  "04977_5_15": 0.19008372575044633,
+  "04876_3_13": 0.6950238823890686,
+  "04376_0_10": 0.7249524757266045,
+  "04151_0_10": -0.006677147001028061,
+  "04198_0_10": 0.01895850747823715,
+  "04414_0_10": -0.13284851163625716,
+  "04747_22_32": -0.6373815715312958,
+  "04651_5_15": -0.3299497187137604,
+  "04829_22_32": 0.05944581925868988,
+  "04477_0_10": 0.9088220775127411
+ }
+}

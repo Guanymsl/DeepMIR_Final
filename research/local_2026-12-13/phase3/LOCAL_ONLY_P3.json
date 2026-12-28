@@ -1,0 +1,125 @@
+{
+ "note": "Phase III files kept local (vendored Codex code incl. an uncommitted worktree copy, run logs that may contain local paths, synthetic cache, in-progress checkpoints are not listed). Paths relative to local_phase3_2026-12-13/.",
+ "files": [
+  {
+   "path": ".gitattributes",
+   "bytes": 57,
+   "sha256": "ba3b12eaf569e3e66cd6c28c2190bbe0dbab9c25a70f2d2066854e9e1f23a7c0"
+  },
+  {
+   "path": ".gitignore",
+   "bytes": 84,
+   "sha256": "9825b61ac0b5b75067b31ee569a8c2501afbceeb5cf04ac30c2131813ced891e"
+  },
+  {
+   "path": "logs/hb_test.json",
+   "bytes": 101,
+   "sha256": "a7ddbadeba664258200efc14ecb3cc8e959ba06fd1f7f1ce49ca90599564e9a7"
+  },
+  {
+   "path": "logs/hb_test2.json",
+   "bytes": 101,
+   "sha256": "6d80b2aaa0a0048dbe166bdd5283abeca04494ecb9d8e1f0a5dc3988027b3335"
+  },
+  {
+   "path": "logs/hb_test2.pid",
+   "bytes": 10,
+   "sha256": "69a8ec30f14eedfcf77f17bb134fd6038e33a965a83b42ef3e0fde482c999eaa"
+  },
+  {
+   "path": "logs/hb_test3.json",
+   "bytes": 101,
+   "sha256": "f71606726269f7e44d7a59415822abf2418b32d276332e81b63d8fb67d2e5517"
+  },
+  {
+   "path": "logs/hb_test3.pid",
+   "bytes": 10,
+   "sha256": "8331605aae8f04ea9263fe952d9e5b01561de3a0770ce7307b081fa4b6e145ca"
+  },
+  {
+   "path": "logs/heartbeat.json",
+   "bytes": 898,
+   "sha256": "6c7c139f6e8edd26ea177b81ab91c0730793ef7b9622dfcf836b2e9b2d184aaf"
+  },
+  {
+   "path": "logs/real_grad_decomp.out",
+   "bytes": 1800,
+   "sha256": "1d1dde7eea5a59f38d6503e7e69b648b723d414b37f874077cb53a5500a98180"
+  },
+  {
+   "path": "logs/screen2.pool.err",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "logs/screen3.pool.err",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "logs/supervisor.pid",
+   "bytes": 5,
+   "sha256": "2b2bcc9eb2b60612da929f086220c29335cd2810a819295d0723c5a2944a44ff"
+  },
+  {
+   "path": "results/smoke/A3.json",
+   "bytes": 1408,
+   "sha256": "d8244caf9af158f2e86f8bdf2c6d1fd8f18939848a75430714fb87506d8af3ff"
+  },
+  {
+   "path": "results/smoke/A6.json",
+   "bytes": 1440,
+   "sha256": "13edbfe6634409857e84a9c97d924c727fc07c97a75afdbbc7e4e580b39a7bad"
+  },
+  {
+   "path": "results/smoke/A6dsl.json",
+   "bytes": 1460,
+   "sha256": "d4797c0f3c71ba6a7dc272a9f392848290fcbb7084f01334718a30c19b406166"
+  },
+  {
+   "path": "results/smoke/A6run.json",
+   "bytes": 1443,
+   "sha256": "7a34d90907e55429b5912f776adb237de70adcfae36f844d4f6bf8d6455477c5"
+  },
+  {
+   "path": "results/smoke/ck_full.json",
+   "bytes": 1487,
+   "sha256": "ab198f7fcebf8128d356c982f66868bd9c7e85db2518efa4d3d1eb4015cbf215"
+  },
+  {
+   "path": "results/smoke/ck_res.json",
+   "bytes": 1509,
+   "sha256": "24ac4e5a2e4d789a76f0763ca4888072bb07e8137c164becb38e84b011b5f2f3"
+  },
+  {
+   "path": "results/smoke/cpu_t2.json",
+   "bytes": 578,
+   "sha256": "dd34f14c022e2d01940d9fe04141a7a3b1fba539a752d1b3802b44293421163c"
+  },
+  {
+   "path": "results/smoke/cpu_time.json",
+   "bytes": 1437,
+   "sha256": "e28c4013038f0e55e7dd2fe5c1367b3a124e51efb11565ae2a87324cc03bcf6b"
+  },
+  {
+   "path": "results/smoke/tmp.json",
+   "bytes": 3229,
+   "sha256": "de4811d1959eb365ad3073d902324f2051cbfd0282ac8c9a249c1e7b79ac1b48"
+  },
+  {
+   "path": "scripts/publish_phase3.py",
+   "bytes": 5637,
+   "sha256": "cfd0fbe17703ca8f81a8a1109dd10b0cbb8b779f62cfb5050a3219db30e191e3"
+  },
+  {
+   "path": "vendor/credit_a702250.py",
+   "bytes": 21054,
+   "sha256": "d074c31de4cdd5f779ef7fc75f8f46ba561704ce7eeec05c09abb38b29e9a666"
+  },
+  {
+   "path": "vendor/objective_a702250.py",
+   "bytes": 2095,
+   "sha256": "ca4c737f4e96b3e97b7021a9583f7b105fa75223404f87b0454abfdb29400d8d"
+  }
+ ]
+}

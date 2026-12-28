@@ -1,0 +1,19 @@
+{
+ "version": "study10s_splits_v1",
+ "duration_s": 10,
+ "counts": {
+  "train": 2663,
+  "dev_panel": 20,
+  "dev_screen": 220
+ },
+ "sha256_ids": {
+  "train": "f62697221afab4180dc7e4b736dc262d1d60f6ff83b6b5d840d577fdddd5bcfb",
+  "dev_panel": "1e1061426facce7b960f291d988878eb7cfdeed0cd8bd9670f9e7d16332c7592",
+  "dev_screen": "792854360c586fe65a9eb2e575003b256c202136a67029a8e40a2748efab8364"
+ },
+ "seed_rule": "seed_for(\"study10s\", example_id, k); panel k=0; Best-of-N pool k=0..15",
+ "final_test": {
+  "source": "frozen_candidate_list.json items 301-600",
+  "status": "frozen, unopened"
+ }
+}

@@ -1,0 +1,27 @@
+{
+ "scope": "REAL training logs; labels only",
+ "runs": {
+  "A3_s46": {
+   "updates": 640,
+   "final20_reference_deviation": 0.0007706773582867755
+  },
+  "A6_s46": {
+   "updates": 640,
+   "final20_reference_deviation": 0.008278700108621705
+  },
+  "R0A6_s46": {
+   "updates": 640,
+   "final20_reference_deviation": 0.0010597843032883248,
+   "rows_checked": 640,
+   "rows_ambiguous": 0,
+   "recorded_reward_transform": "r0_body_v1",
+   "matches_transformed": 1.0,
+   "matches_raw": 0.0,
+   "transform_check": "applied (log)"
+  }
+ },
+ "ratios": {
+  "F8_R0A6_over_A6_s46": 0.12801337038222116,
+  "R0A6_over_A3_s46": 1.3751335651591443
+ }
+}

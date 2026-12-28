@@ -1,0 +1,23 @@
+{
+ "_instructions": "Fill every field BY HAND from the team's delivery note (null, empty or 'TODO...' counts as missing in rm_validation.py check 1). Do not guess.",
+ "source": null,
+ "code_repository_commit": null,
+ "format": null,
+ "weights_files": null,
+ "weights_sha256": null,
+ "licence_weights": null,
+ "licence_backbone": null,
+ "licence_training_data": null,
+ "training_data": null,
+ "preference_type": null,
+ "overlap_with_aime_test": null,
+ "overlap_with_study_prompts": null,
+ "input_sample_rate": null,
+ "input_channels": null,
+ "input_duration_s": null,
+ "loudness_normalisation": null,
+ "prompt_conditioned": null,
+ "output_semantics": null,
+ "higher_is_better": null,
+ "evaluator_version": null
+}

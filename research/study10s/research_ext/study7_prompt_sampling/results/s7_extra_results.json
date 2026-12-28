@@ -1,0 +1,104 @@
+{
+ "mc3": {
+  "label": "SYNTHETIC MC-3",
+  "a": [
+   0.0,
+   1.0,
+   3.0,
+   -2.0
+  ],
+  "seeds": 10,
+  "T": 20000,
+  "results": {
+   "uniform|iw=0|lr=0.01": {
+    "theta_mean": 0.49008929410803886,
+    "theta_sd": 0.03669951706465037,
+    "target_Jq_minimiser": 0.5,
+    "Jp_minimiser": 0.5
+   },
+   "uniform|iw=0|lr=0.001": {
+    "theta_mean": 0.4929441799846491,
+    "theta_sd": 0.03290210933628094,
+    "target_Jq_minimiser": 0.5,
+    "Jp_minimiser": 0.5
+   },
+   "uniform|iw=1|lr=0.01": {
+    "theta_mean": 0.49008929410803886,
+    "theta_sd": 0.03669951706465037,
+    "target_Jq_minimiser": 0.5,
+    "Jp_minimiser": 0.5
+   },
+   "uniform|iw=1|lr=0.001": {
+    "theta_mean": 0.4929441799846491,
+    "theta_sd": 0.03290210933628094,
+    "target_Jq_minimiser": 0.5,
+    "Jp_minimiser": 0.5
+   },
+   "skew_0.55_0.25_0.15_0.05|iw=0|lr=0.01": {
+    "theta_mean": 0.6013233103255565,
+    "theta_sd": 0.025919727449180002,
+    "target_Jq_minimiser": 0.5,
+    "Jp_minimiser": 0.6
+   },
+   "skew_0.55_0.25_0.15_0.05|iw=0|lr=0.001": {
+    "theta_mean": 0.6050278322570632,
+    "theta_sd": 0.01733705020374411,
+    "target_Jq_minimiser": 0.5,
+    "Jp_minimiser": 0.6
+   },
+   "skew_0.55_0.25_0.15_0.05|iw=1|lr=0.01": {
+    "theta_mean": 0.5056344876249164,
+    "theta_sd": 0.04678999673041999,
+    "target_Jq_minimiser": 0.5,
+    "Jp_minimiser": 0.6
+   },
+   "skew_0.55_0.25_0.15_0.05|iw=1|lr=0.001": {
+    "theta_mean": 0.515066985041512,
+    "theta_sd": 0.03046706853013255,
+    "target_Jq_minimiser": 0.5,
+    "Jp_minimiser": 0.6
+   },
+   "skew_mix0.3|iw=0|lr=0.01": {
+    "theta_mean": 0.5629101992922939,
+    "theta_sd": 0.03364473918170171,
+    "target_Jq_minimiser": 0.5,
+    "Jp_minimiser": 0.5700000000000002
+   },
+   "skew_mix0.3|iw=0|lr=0.001": {
+    "theta_mean": 0.5698397485726231,
+    "theta_sd": 0.02617987401776486,
+    "target_Jq_minimiser": 0.5,
+    "Jp_minimiser": 0.5700000000000002
+   },
+   "skew_mix0.3|iw=1|lr=0.01": {
+    "theta_mean": 0.4882464709200064,
+    "theta_sd": 0.053617996043619505,
+    "target_Jq_minimiser": 0.5,
+    "Jp_minimiser": 0.5700000000000002
+   },
+   "skew_mix0.3|iw=1|lr=0.001": {
+    "theta_mean": 0.5021890611751051,
+    "theta_sd": 0.033129796448746196,
+    "target_Jq_minimiser": 0.5,
+    "Jp_minimiser": 0.5700000000000002
+   }
+  }
+ },
+ "mc4": {
+  "label": "SYNTHETIC MC-4 (deterministic mean field)",
+  "easy_first_p_hack_at": {
+   "0": 0.5,
+   "50": 0.9995832904876922,
+   "100": 0.9999999810604677,
+   "200": 1.0,
+   "399": 1.0
+  },
+  "hard_first_p_hack_at": {
+   "0": 0.5,
+   "50": 0.33778181966827137,
+   "100": 0.333473670964912,
+   "200": 0.33333347483359516,
+   "399": 0.3333333333334861
+  }
+ }
+}

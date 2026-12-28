@@ -1,0 +1,19 @@
+{
+ "label": "REAL",
+ "pairs_manifest_sha256": "4f7335fc5d33b100e291170ee6f6b1ca52cc6e488d01e3b44ea7b619a85fbb57",
+ "crops_manifest_sha256": "e74f206e6598a4a441da1e586d930dd10a98be61bb7b81acaa72e817bae05ad8",
+ "split_manifest_hash12": "4f7335fc5d33",
+ "n_crops": 1300,
+ "n_complete": 1299,
+ "batches": [
+  260,
+  355,
+  334,
+  350
+ ],
+ "n_pairs": {
+  "train": 6240,
+  "val": 780,
+  "test": 780
+ }
+}

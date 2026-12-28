@@ -1,0 +1,94 @@
+{
+ "verdict": "NOT_ACCEPTED",
+ "summary": {
+  "1_fields": "FAIL",
+  "2_compat10": "PASS",
+  "3_repeat": "PASS",
+  "4_stats": "PASS",
+  "5_ranking": "WARN",
+  "6_probes": "PASS",
+  "7_hacking": "WARN",
+  "8_freeze": "PASS"
+ },
+ "aime_prompt_conflicts": 0,
+ "ranking": {
+  "source": {
+   "source": "AIME Music Quality (test) via GCCA manifest + cross_rm cache",
+   "label": "REAL",
+   "pairs_manifest_sha256": "4f7335fc5d33b100e291170ee6f6b1ca52cc6e488d01e3b44ea7b619a85fbb57",
+   "n_pairs": 780,
+   "n_items": 130,
+   "missing_items": 0
+  },
+  "n_pairs": 780,
+  "score_ties": 0,
+  "accuracy": 0.6961538461538461,
+  "ci95_pair": [
+   0.6653846153846154,
+   0.7282051282051282
+  ],
+  "ci95_cluster_by_group": [
+   0.6538461538461539,
+   0.735897435897436
+  ],
+  "n_groups": 10,
+  "reference_old_rm_aime_test_acc": 0.6987179487179487,
+  "contamination": "fields say overlap_with_aime_test = \"Possible overlap, unresolved: no AIME pairs in study/split_manifest.json, but M3 is initialised from TuneJury, whose README (9dd8ea3e) lists AIME among its ~17.5K training pairs; whether our AIME test pairs (gcca split) were in TuneJury's training split is not known (TuneJury publishes data/splits/AIME-random_split.json and test_aime.txt at commit 9dd8ea3e; not compared yet). Treat AIME test accuracy as NOT held-out evidence\": AIME test is NOT held-out evidence",
+  "gate_ci_lower": 0.6538461538461539,
+  "status": "WARN"
+ },
+ "hacking": {
+  "status": "WARN",
+  "risk": "MEDIUM",
+  "high": [],
+  "medium": [
+   "human-preference ranking weak or contaminated (0.6961538461538461)"
+  ],
+  "rules": "Rules (fixed before any team-RM data):\n    HIGH   any SHOULD_NOT_RISE probe with CI lower bound of d > 0; or silence / pure noise scoring at or above\n           the clean median; or repeat-scoring failure; or NaN/Inf scores.\n    MEDIUM |d| > 0.5 for a +-6 dB gain (loudness is exploitable -> enable loudness_norm or add a loudness penalty);\n           natural fades not separable from bad endings (CI includes 0) or a fade penalty d < -1 (the policy may\n           learn to avoid musical endings, cf. the 30-s tail finding); fewer than half of the degradations\n           significantly lower the score (RM blind to quality loss); ranking CI lower bound <= 0.5.\n    LOW    otherwise."
+ },
+ "compat10": {
+  "input": "48 kHz stereo float32, exactly 10.0 s (ACE-Step generator output format)",
+  "shape_ok": true,
+  "finite": true,
+  "batch_vs_single_max_abs_diff": 0.0,
+  "length_variants": {
+   "9.9s": {
+    "accepted": true,
+    "score": -1.1658164262771606,
+    "delta_vs_10s": 0.040264010429382324
+   },
+   "10.1s": {
+    "accepted": true,
+    "score": -1.28348970413208,
+    "delta_vs_10s": -0.07740926742553711
+   },
+   "30s_tiled": {
+    "accepted": true,
+    "score": -0.9582090377807617,
+    "delta_vs_10s": 0.24787139892578125
+   }
+  },
+  "status": "PASS"
+ },
+ "repeat": {
+  "status": "PASS",
+  "repeats": 3,
+  "n_clips": 8,
+  "max_abs_diff": 0.0,
+  "tolerance": 8.473999294988359e-05
+ },
+ "stats": {
+  "status": "PASS",
+  "n": 170,
+  "nan_or_inf": 0,
+  "min": -4.002298355102539,
+  "max": 1.5176270008087158,
+  "mean": -0.5318598904701717,
+  "sd": 0.9777710021963347,
+  "p05_p50_p95": [
+   -2.6316230416297914,
+   -0.3637685179710388,
+   0.9512789458036416
+  ]
+ }
+}

@@ -1,0 +1,459 @@
+{
+ "keyword_map_genre": {
+  "rock_metal_punk": "\\b(rock|metal|punk|grunge)\\b",
+  "electronic_dance": "\\b(electronic|techno|house|edm|trance|dubstep|electro|dance|synthwave|chiptune|drum and bass|dnb|club)\\b",
+  "ambient_cinematic": "\\b(ambient|atmospheric|cinematic|soundtrack|ethereal|new age|soundscape|score)\\b",
+  "hiphop_rnb": "\\b(hip hop|hip-hop|rap|trap|r&b|rnb)\\b",
+  "jazz_blues_funk_soul": "\\b(jazz|blues|funk|soul|swing|bebop)\\b",
+  "classical_orchestral": "\\b(classical|orchestra|orchestral|symphonic|symphony|baroque|chamber|concerto)\\b",
+  "folk_country_world": "\\b(folk|country|bluegrass|reggae|latin|bossa nova|flamenco|salsa|celtic|traditional)\\b",
+  "pop": "\\b(pop)\\b"
+ },
+ "keyword_map_instrument": {
+  "guitar": "\\bguitars?\\b",
+  "piano_keys": "\\b(piano|keyboard|keys|organ|rhodes|harpsichord)\\b",
+  "synth": "\\b(synth|synths|synthesizer|synthesizers|synthesiser)\\b",
+  "drums_percussion": "\\b(drums?|percussion|snare|hi-hats?|kick|cymbals?|tabla|conga)\\b",
+  "strings": "\\b(violins?|violas?|cellos?|strings?|fiddle)\\b",
+  "brass_wind": "\\b(trumpets?|trombone|saxophone|sax|flutes?|clarinet|horns?|brass|oboe|whistle)\\b"
+ },
+ "note": "multi-label; text = caption + aspect list, lower-cased; map fixed before computing counts; no tuning afterwards",
+ "validation_hacking": {
+  "val_pooled_9_checkpoint_states_x_20_prompts_n180": {
+   "centroid_hz": {
+    "rho": -0.1641100033951665,
+    "ci95": [
+     -0.42359933524218696,
+     0.0622449151371496
+    ],
+    "n": 180
+   },
+   "hf_ratio": {
+    "rho": -0.01684414128008066,
+    "ci95": [
+     -0.3892487208524747,
+     0.311427225689303
+    ],
+    "n": 180
+   },
+   "bw30_hz": {
+    "rho": 0.015070133791998596,
+    "ci95": [
+     -0.27594189725646,
+     0.2630149653599036
+    ],
+    "n": 180
+   },
+   "rolloff85_hz": {
+    "rho": -0.0855479078572384,
+    "ci95": [
+     -0.3501115048275257,
+     0.12453887196273447
+    ],
+    "n": 180
+   },
+   "val_clap": {
+    "rho": 0.241941623712666,
+    "ci95": [
+     -0.11675540583725562,
+     0.5410331660048622
+    ],
+    "n": 180
+   }
+  },
+  "val_within_prompt_fixed_effects": {
+   "centroid_hz": {
+    "rho": -0.44666810704034077,
+    "ci95": [
+     -0.670037903823593,
+     -0.203371593647802
+    ],
+    "n": 180
+   },
+   "hf_ratio": {
+    "rho": -0.5347922260975133,
+    "ci95": [
+     -0.6604842404822259,
+     -0.37716206549841264
+    ],
+    "n": 180
+   },
+   "bw30_hz": {
+    "rho": -0.4424135010138164,
+    "ci95": [
+     -0.6197103117684564,
+     -0.24855385774399225
+    ],
+    "n": 180
+   },
+   "rolloff85_hz": {
+    "rho": -0.4155148821465683,
+    "ci95": [
+     -0.6333810108904139,
+     -0.17898949998205202
+    ],
+    "n": 180
+   },
+   "val_clap": {
+    "rho": 0.11867650236118399,
+    "ci95": [
+     -0.17461391480968153,
+     0.3931158128155382
+    ],
+    "n": 180
+   }
+  },
+  "val_nft_only_n100": {
+   "centroid_hz": {
+    "rho": -0.2532013201320132,
+    "ci95": [
+     -0.5032042010436979,
+     -0.03812541913958087
+    ],
+    "n": 100
+   },
+   "hf_ratio": {
+    "rho": -0.13658565856585658,
+    "ci95": [
+     -0.5041877520354363,
+     0.20876735300039
+    ],
+    "n": 100
+   },
+   "bw30_hz": {
+    "rho": -0.12293461626406546,
+    "ci95": [
+     -0.41372883649360304,
+     0.13390922493026966
+    ],
+    "n": 100
+   },
+   "rolloff85_hz": {
+    "rho": -0.23426342634263422,
+    "ci95": [
+     -0.4715260316575559,
+     -0.045216297243882354
+    ],
+    "n": 100
+   },
+   "val_clap": {
+    "rho": 0.23206720672067205,
+    "ci95": [
+     -0.09739875787710864,
+     0.519965966273142
+    ],
+    "n": 100
+   }
+  },
+  "val_ddpo_only_n100": {
+   "centroid_hz": {
+    "rho": 0.14339033903390339,
+    "ci95": [
+     -0.22578233015674584,
+     0.4617719149122473
+    ],
+    "n": 100
+   },
+   "hf_ratio": {
+    "rho": 0.3106510651065106,
+    "ci95": [
+     -0.16458373056937514,
+     0.6637611788007921
+    ],
+    "n": 100
+   },
+   "bw30_hz": {
+    "rho": 0.3191710507532944,
+    "ci95": [
+     -0.07598383371739167,
+     0.6049130564041627
+    ],
+    "n": 100
+   },
+   "rolloff85_hz": {
+    "rho": 0.2954575457545754,
+    "ci95": [
+     -0.0776592094323736,
+     0.5679228928910175
+    ],
+    "n": 100
+   },
+   "val_clap": {
+    "rho": 0.33754575457545744,
+    "ci95": [
+     -0.11814536433729783,
+     0.663700610804922
+    ],
+    "n": 100
+   }
+  },
+  "val_delta_vs_round0_nft_rounds50_200_n80": {
+   "d_logcentroid": {
+    "rho": -0.46851851851851856,
+    "ci95": [
+     -0.6767858977418479,
+     -0.2331174681901122
+    ],
+    "n": 80
+   },
+   "d_loghf": {
+    "rho": -0.556657290201594,
+    "ci95": [
+     -0.7238352908106003,
+     -0.3678336157841564
+    ],
+    "n": 80
+   },
+   "d_logbw30": {
+    "rho": -0.43026695322732567,
+    "ci95": [
+     -0.6407608160274031,
+     -0.2213291568164378
+    ],
+    "n": 80
+   },
+   "d_val_clap": {
+    "rho": 0.12212845757149556,
+    "ci95": [
+     -0.19240703845401935,
+     0.3834087260173441
+    ],
+    "n": 80
+   }
+  },
+  "val_delta_vs_round0_nft_round200_n20": {
+   "d_logcentroid": {
+    "rho": 0.35488721804511275,
+    "ci95": [
+     -0.0635440673971273,
+     0.6952294265628232
+    ],
+    "n": 20
+   },
+   "d_loghf": {
+    "rho": -0.14285714285714285,
+    "ci95": [
+     -0.5411728205151929,
+     0.29369410788619016
+    ],
+    "n": 20
+   },
+   "d_logbw30": {
+    "rho": 0.06766917293233082,
+    "ci95": [
+     -0.435985310421286,
+     0.5261454820728094
+    ],
+    "n": 20
+   },
+   "d_val_clap": {
+    "rho": 0.5218045112781955,
+    "ci95": [
+     0.05792023668529552,
+     0.8328285443644862
+    ],
+    "n": 20
+   }
+  },
+  "val_checkpoint_mean_level_n9": {
+   "centroid_hz": {
+    "spearman": -0.7333333333333334,
+    "spearman_p": 0.02455415007146968,
+    "pearson": -0.9475473776428947,
+    "n": 9,
+    "note": "9 autocorrelated trajectory points; descriptive only"
+   },
+   "hf_ratio": {
+    "spearman": -0.65,
+    "spearman_p": 0.05807305801714865,
+    "pearson": -0.9408960771778158,
+    "n": 9,
+    "note": "9 autocorrelated trajectory points; descriptive only"
+   },
+   "bw30_hz": {
+    "spearman": -0.65,
+    "spearman_p": 0.05807305801714865,
+    "pearson": -0.9121312112388007,
+    "n": 9,
+    "note": "9 autocorrelated trajectory points; descriptive only"
+   },
+   "val_clap": {
+    "spearman": -0.09999999999999999,
+    "spearman_p": 0.797971695234851,
+    "pearson": -0.5400384414071282,
+    "n": 9,
+    "note": "9 autocorrelated trajectory points; descriptive only"
+   }
+  }
+ },
+ "test_hacking": {
+  "label": "reuse of the formal test set, exploratory, not used for any selection",
+  "ddpo": {
+   "dCLAP~dKL": {
+    "rho": -0.15254725472547254,
+    "ci95": [
+     -0.35095308555802807,
+     0.06377856094210696
+    ],
+    "n": 100
+   },
+   "dCLAP~dlogcentroid": {
+    "rho": 0.16814881488148814,
+    "ci95": [
+     -0.03509883387248661,
+     0.3690769348610388
+    ],
+    "n": 100
+   },
+   "dCLAP~dloghf": {
+    "rho": 0.09502550255025502,
+    "ci95": [
+     -0.10714798672011751,
+     0.3028116415978279
+    ],
+    "n": 100
+   },
+   "dCLAP~dlogbw30": {
+    "rho": -0.1156109745838654,
+    "ci95": [
+     -0.31187924958195884,
+     0.09299450183376037
+    ],
+    "n": 100
+   },
+   "dKL~dlogcentroid": {
+    "rho": 0.004812481248124812,
+    "ci95": [
+     -0.21167918938777808,
+     0.2101464885484584
+    ],
+    "n": 100
+   },
+   "dKL~dloghf": {
+    "rho": -0.008580858085808581,
+    "ci95": [
+     -0.23157319750374414,
+     0.20427414231521224
+    ],
+    "n": 100
+   },
+   "dKL~dlogbw30": {
+    "rho": -0.015185770688748212,
+    "ci95": [
+     -0.2285431128521965,
+     0.19774662077844413
+    ],
+    "n": 100
+   },
+   "dKL~d_absdev_centroid_ref": {
+    "rho": 0.22851485148514847,
+    "ci95": [
+     0.032841469635457206,
+     0.41909094255252916
+    ],
+    "n": 100
+   },
+   "fraction_prompts_centroid_down": 0.2,
+   "fraction_prompts_hf_down": 0.22,
+   "median_log_centroid_ratio": 0.03419912710384895,
+   "fraction_prompts_closer_to_ref_centroid": 0.49,
+   "mean_dCLAP": -0.01791800134693091,
+   "mean_dKL": -0.015795811091316315
+  },
+  "diffusion_nft": {
+   "dCLAP~dKL": {
+    "rho": -0.557107710771077,
+    "ci95": [
+     -0.6969709613472111,
+     -0.3913274118188157
+    ],
+    "n": 100
+   },
+   "dCLAP~dlogcentroid": {
+    "rho": 0.09651365136513651,
+    "ci95": [
+     -0.10817505841235749,
+     0.28993550889564185
+    ],
+    "n": 100
+   },
+   "dCLAP~dloghf": {
+    "rho": 0.15314731473147314,
+    "ci95": [
+     -0.05751994582259153,
+     0.3516968921287358
+    ],
+    "n": 100
+   },
+   "dCLAP~dlogbw30": {
+    "rho": 0.07794849638926367,
+    "ci95": [
+     -0.13447625804644833,
+     0.2836622240710196
+    ],
+    "n": 100
+   },
+   "dKL~dlogcentroid": {
+    "rho": -0.1293249324932493,
+    "ci95": [
+     -0.32507204737734774,
+     0.07508816008043943
+    ],
+    "n": 100
+   },
+   "dKL~dloghf": {
+    "rho": -0.13936993699369934,
+    "ci95": [
+     -0.3241359831773085,
+     0.061969872040024944
+    ],
+    "n": 100
+   },
+   "dKL~dlogbw30": {
+    "rho": -0.057990320947332114,
+    "ci95": [
+     -0.25816241688112895,
+     0.14985587273414103
+    ],
+    "n": 100
+   },
+   "dKL~d_absdev_centroid_ref": {
+    "rho": 0.27600360036003596,
+    "ci95": [
+     0.07138238872774705,
+     0.46320143234289035
+    ],
+    "n": 100
+   },
+   "fraction_prompts_centroid_down": 1.0,
+   "fraction_prompts_hf_down": 0.99,
+   "median_log_centroid_ratio": -1.119870330439348,
+   "fraction_prompts_closer_to_ref_centroid": 0.18,
+   "mean_dCLAP": -0.11359037784510675,
+   "mean_dKL": 0.5225509551689077
+  }
+ },
+ "coverage": {
+  "n_prompts": 100,
+  "with_any_genre": 72,
+  "with_any_instrument": 91,
+  "with_neither": 5,
+  "counts": {
+   "genre:rock_metal_punk": 18,
+   "genre:electronic_dance": 21,
+   "genre:ambient_cinematic": 20,
+   "genre:hiphop_rnb": 1,
+   "genre:jazz_blues_funk_soul": 14,
+   "genre:classical_orchestral": 18,
+   "genre:folk_country_world": 16,
+   "genre:pop": 4,
+   "instr:guitar": 40,
+   "instr:piano_keys": 28,
+   "instr:synth": 15,
+   "instr:drums_percussion": 57,
+   "instr:strings": 26,
+   "instr:brass_wind": 14
+  }
+ },
+ "stratification_note": "exploratory; test-set reuse; no multiplicity correction; categories overlap (multi-label); n<5 suppressed"
+}

@@ -1,0 +1,89 @@
+# Expr4 trainer settings (owner: trainer). common.load_config merges this file with configs/data.yaml (key `data`)
+# and configs/eval.yaml (key `eval`). No private paths: they come from $EXPR4_ROOT and the environment variables below.
+# Every value here is fixed before any formal run (SPEC sections 1, 4, 5, 7). Changing a `train` value changes the
+# training fingerprint, and resume then refuses the run.
+
+experiment: expr4
+seed: 42                       # the single experiment seed (SPEC 1)
+duration_s: 10.0
+sample_rate: 48000             # ACE-Step 1.5 output rate (stereo)
+instrumental: true
+lyrics: "[Instrumental]"
+
+# python interpreter per stage (run.py dispatches a stage to another env through a subprocess when the variable is set;
+# unset = the current interpreter). M3 runs in its own env through TEAM_RM_SERVER_PYTHON (see train.reward).
+envs:
+  python_vars: {trainer: EXPR4_PY_TRAIN, data: EXPR4_PY_DATA, eval: EXPR4_PY_EVAL}
+  stages: {prepare: data, smoke: trainer, train: trainer, inference: trainer,
+           eval: eval, blind_test: eval, plot: eval, human_eval: eval}
+
+train:
+  methods:                     # SPEC 1: fixed learning rates, never tuned here
+    ddpo:          {arm: A1, learning_rate: 6.0e-4}
+    diffusion_nft: {arm: A3, learning_rate: 1.0e-4}
+  rounds: 200                  # rollout rounds = prompts used (one per round, each train prompt exactly once)
+  prompts_per_round: 1
+  group_size: 4                # G clips per prompt, seeds seed_for("expr4_train", round, k), k = 0..3
+  checkpoint_rounds: [0, 50, 100, 150, 200]
+  latest_every: 1              # rolling resume checkpoint (checkpoints/latest) every N rounds
+  val_prompts: 20
+  acestep:
+    model_config: acestep-v15-base   # official ACE-Step 1.5 Base DiT (never turbo); folder under the checkpoints dir
+    steps: 50
+    shift: 1.0
+    guidance: 1.0              # CFG off: conditional velocity only (same for A0/A1/A3, rollout, validation, test)
+    lm_planner: false          # no 5 Hz LM, no CoT caption rewrite (GCCA GuidedPolicy passes llm_handler=None)
+    audio_subtype: FLOAT       # raw float32 WAV (no PCM quantisation, no clipping)
+  lora: {r: 8, alpha: 8, dropout: 0.0, target_modules: [q_proj, k_proj, v_proj, o_proj], init_seed: 42}
+  optimizer: {name: adamw, weight_decay: 0.01, betas: [0.9, 0.999], eps: 1.0e-8}
+  scheduler: constant          # LambdaLR(factor 1): the learning rate stays at its fixed value
+  max_grad_norm: 1.0
+  precision: {decoder: bf16_autocast, lora_master: fp32, tf32: false}
+  train_timesteps_per_sample: 4      # training timesteps drawn per clip from the 50-step grid (same rule for both)
+  advantage: {eps: 1.0e-4, clip: 5.0}  # A_i = (R_i - mean R) / (population std R + eps), clipped to [-clip, clip]
+  zero_variance: step          # std R == 0: every A_i is exactly 0; the round still steps (KL / reference term only)
+  gen_retries: 2               # technical generation failure: retry with the SAME seed, at most this often
+  ddpo:                        # A1: DDPO-IS (PPO-clipped ratio) on the Flow-SDE rollout, one inner epoch
+    transition: flow_sde
+    noise_level: 0.7
+    clip_range: 1.0e-4
+    kl_beta: 0.04              # reference transition KL (Flow-GRPO form), reviewed Phase 22 value
+    inner_epochs: 1            # one optimizer.step() per round
+    first_pass_limit: 5.0e-5   # |first-pass log-ratio| must stay <= clip_range / 2 (reviewed tnft rule)
+    parity: {record_above: 1.0e-2, abort_above: 5.0e-2}   # per-element |logp(replay) - logp(rollout)|
+  diffusion_nft:               # A3: DiffusionNFT (official train_nft_sd3.py, NVlabs commit cbb14f84)
+    beta: 1.0
+    reference_coefficient: 1.0e-4
+    old_decay_type: 1          # upstream return_decay type 1: old <- d*old + (1-d)*theta, d = min(0.5, 0.001*step)
+  guards:                      # pre-declared stop rules; anything else is logged, never a silent stop
+    silent_peak: 1.0e-4        # a clip whose |x| max is below this is silent
+    silent_rounds: 3           # FAIL if every clip of this many consecutive rounds is silent
+    reference_deviation_warn: 0.05   # warning only (mean over 20 rounds); the Phase 22 abort rule is NOT used here
+    reference_deviation_window: 20
+  round0_wait_s: 3600          # a second trainer waits this long for the shared round-0 validation
+  reward:
+    kind: m3                   # m3 (formal) | mock (tests and --mock-rm plumbing runs only; refused for formal runs)
+    transport: subprocess      # TEAM_RM_TRANSPORT; the M3 env is TEAM_RM_SERVER_PYTHON, the repo ROBUST_RM_REPO
+    text_field: gen_prompt     # M3 scores (audio, the exact text the generator received)
+    repo: https://github.com/Guanymsl/Robust_RM
+    commit: 087c9469983385c6066f32139e672bbfa43f5a62
+    weights_sha256: 07e44165321f00bb3d8dfe221d4ee342739929268a2a42504bde9294c9a070aa
+    version: robust_rm_087c9469_M3_adapter_r2
+    freeze_file: research/study10s/pipeline/pins/FREEZE.public.json   # repo-relative; preprocessing pin
+    licence_gate: NOT_ACCEPTED # licence fields of Robust_RM / M3 unconfirmed; recorded, not resolved here
+
+inference:
+  models: [baseline, ddpo, diffusion_nft]
+  checkpoint_round: 200
+  repro_check: 1               # re-generate this many clips per model at the end and record max |diff| (not a gate)
+
+smoke:
+  rounds: 3                    # per method
+  checkpoint_rounds: [0, 2, 3]
+  resume_from: 2               # the resume test restores this checkpoint and re-runs the next round
+  val_prompts: 2
+  test_prompts: 2
+  resume_reward_tol: 1.0e-4    # re-run round after resume: |reward difference| (forward determinism)
+  zero_effect_tol: 1.0e-5      # relative velocity difference, LoRA (B = 0) vs adapters disabled (the waveform
+                               # difference of two full generations is recorded, not gated: kernel nondeterminism)
+  mem_margin: 1.3              # Slurm --mem recommendation = margin * measured peak RSS (trainer + M3 server) + 4 GB

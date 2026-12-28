@@ -1,0 +1,185 @@
+{
+ "item": "ttr3_pd_lane2_s46",
+ "state": "PASS",
+ "paired_training_seed": 46,
+ "full_checkpoint_verified": true,
+ "worst_reference_window": 0.002193720038530955,
+ "eval_cohort": "already_approved_development_only",
+ "matched_eval_pairs": 24,
+ "paired_arms": [
+  "A3",
+  "A6",
+  "PDA6",
+  "PD3A6"
+ ],
+ "new_arms": [
+  "PD3A6"
+ ],
+ "samples_per_arm": 2560,
+ "cell": "PD3A6",
+ "power_p": 1,
+ "drift_target": 0.00077,
+ "arm_summaries": {
+  "PD3A6": {
+   "final20_reference_deviation": 0.000936312874205214,
+   "worst_reference_window": 0.0014319836514005146,
+   "learning_rate": 1e-05,
+   "drift_match_success": true,
+   "gradient_norm_by_80_updates": {
+    "1-80": 0.009657647099811584,
+    "81-160": 0.014325911054038442,
+    "161-240": 0.019106801666202954,
+    "241-320": 0.01859844198334031,
+    "321-400": 0.020067645161179825,
+    "401-480": 0.013772260368568823,
+    "481-560": 0.01950133180944249,
+    "561-640": 0.019376862747594713
+   },
+   "adam_final": {
+    "adam_dir_rms": 0.40142144045996725,
+    "adam_dir_mean_abs": 0.31015537761951273,
+    "sqrt_mean_v_hat": 9.287825986186608e-06
+   },
+   "controller": {
+    "name": "dual_reference_v3",
+    "k": 1.0,
+    "window": 10,
+    "c_init": 0.0001,
+    "c_min": 0.0001,
+    "c_max": 100.0,
+    "c_act": 3.0,
+    "delta": 0.05,
+    "target": 0.00077
+   },
+   "c_max_used": 4.529213923826425,
+   "c_final": 3.5494886522796407,
+   "first_constrained_update": 287,
+   "constrained_updates": 354,
+   "updates_at_c_max": 0,
+   "temporal_spec": {
+    "name": "temporal_power_mean_v1",
+    "profile_window": 10,
+    "bins": 30,
+    "p": 1
+   },
+   "profile_decomposition_max_rel_error": 9.887223675632315e-08,
+   "final20_profile": {
+    "n": 30,
+    "mean": 0.0009363128770810273,
+    "min": 0.00026055151377990884,
+    "max": 0.007429169741521571
+   },
+   "final20_concentration": {
+    "G": 0.0009363128770810273,
+    "M2": 0.0018987792503166187,
+    "tail5_share": 0.7315593084003281,
+    "Hn": 0.741576502834644,
+    "S_exp": 12.456568320601361,
+    "S_pr": 7.294815176533667
+   },
+   "frame_mass": {
+    "n": 30,
+    "mean": 0.03333333333333333,
+    "min": 0.03333333333333333,
+    "max": 0.03333333333333333
+   },
+   "rho_final": {
+    "n": 30,
+    "mean": 1.0,
+    "min": 1.0,
+    "max": 1.0
+   },
+   "rho_tail5_mean_final": 1.0
+  },
+  "PDA6": {
+   "final20_reference_deviation": 0.0002454390869161216,
+   "worst_reference_window": 0.002193720038530955,
+   "learning_rate": 1e-05,
+   "drift_match_success": false,
+   "gradient_norm_by_80_updates": {
+    "1-80": 0.009720781815121881,
+    "81-160": 0.01443464906187728,
+    "161-240": 0.019287821432226338,
+    "241-320": 0.01888707297621295,
+    "321-400": 0.042653447680640964,
+    "401-480": 0.06492419671267272,
+    "481-560": 0.015739311862853357,
+    "561-640": 0.01500234687118791
+   },
+   "adam_final": {
+    "adam_dir_rms": 0.09092388880825568,
+    "adam_dir_mean_abs": 0.06905516941324082,
+    "sqrt_mean_v_hat": 2.8794091717935065e-05
+   },
+   "controller": {
+    "name": "dual_reference_v2",
+    "k": 1.0,
+    "window": 10,
+    "c_init": 0.0001,
+    "c_min": 0.0001,
+    "c_max": 10000.0,
+    "target": 0.00077
+   },
+   "c_max_used": 141.06202223862036,
+   "c_final": 0.0001,
+   "first_constrained_update": 287,
+   "constrained_updates": 177,
+   "updates_at_c_max": 0
+  }
+ },
+ "optional_arm_status": {
+  "PDA6": {
+   "included": true
+  },
+  "M23A6": {
+   "included": false,
+   "reason": "run not complete at panel time"
+  }
+ },
+ "global_deviation_ratios_final20": {
+  "PD3A6_over_PDA6": 3.8148482622297126
+ },
+ "reused_controls": {
+  "A3": {
+   "run": "monday_budget2560_A3_s46_lane1",
+   "commit": "89da0524e3a9",
+   "train_py": "5cffae500162",
+   "credit_py": "832ecb0c836b",
+   "parent_run": "weekend_confirm640_A3_s46_lane1"
+  },
+  "A6": {
+   "run": "monday_budget2560_A6_s46_lane1",
+   "commit": "89da0524e3a9",
+   "train_py": "5cffae500162",
+   "credit_py": "832ecb0c836b",
+   "parent_run": "monday_confirm640_A6_s46_lane1"
+  }
+ },
+ "training_snapshot": "89da0524e3a9",
+ "evaluation_snapshot": "c015f9d628ef",
+ "milestones_updates": [
+  160,
+  320,
+  480
+ ],
+ "validation": {
+  "status": "paired_eval_complete",
+  "n": 24,
+  "A6_minus_A3": {
+   "R": -0.11428280244581401,
+   "CLAP_center10s": -0.039243602620748184,
+   "trailing_silent_seconds": -0.7083333333333334,
+   "rms": 0.020838542530934017
+  }
+ },
+ "fixed_state_measurement": {
+  "state": "PASS",
+  "D_fixed": {
+   "A3": 0.0008033208281403859,
+   "A6": 0.006518924203646748,
+   "PDA6": 0.00022919975316426644,
+   "DMA6": 0.000765509164807554,
+   "PD3A6": 0.0008578952123343697
+  }
+ }
+}

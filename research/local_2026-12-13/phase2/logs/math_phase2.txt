@@ -1,0 +1,33 @@
+== L1 per-second credit alignment rho(lambda) = corr(c_t, r_t - rbar_t)
+logged groups 1104 (2560 A3/A6/A6_perm, s42-s52); within-group covariance S estimated from them
+effective number of independent seconds (tr S)^2/tr(S^2) = 2.7 of 30; top eigenvalue share 0.55
+lambda  iid T=30 iid T_eff  S body  S tail direct body direct tail
+  0.00     0.183     0.604   0.776   0.642       0.710       0.557
+  0.10     0.627     0.703   0.821   0.745       0.771       0.703
+  0.25     0.898     0.823   0.881   0.859       0.835       0.822
+  0.50     0.985     0.943   0.952   0.959       0.877       0.863
+  0.75     0.998     0.990   0.990   0.993       0.868       0.849
+  1.00     1.000     1.000   1.000   1.000       0.839       0.829
+
+== L2 Adam equilibrium on an independent per-second quadratic bandit (SYNTHETIC); batch credit == credit_ref checked
+lambda rho_iid  pred V/V(1)=1/rho Adam V/V(1) SGD V/V(1)   (V = stationary mean squared error of theta)
+  0.00   0.183               5.48        4.40       1.50
+  0.10   0.627               1.60        1.28       0.48
+  0.25   0.898               1.11        1.06       0.64
+  0.50   0.985               1.01        0.99       0.82
+  1.00   1.000               1.00        1.00       1.00
+
+== W1 optimal tail weight under shared quality + tail energy bias (calib fold, orig clips)
+n=120; tail-body reward gap ~ +0.0722 per dB of tail-body level; B=0.3591, s2=0.0792 -> w* = s2/(s2+6B) = 0.035
+   (independent-noise model; RM per-second noise is autocorrelated, which raises the effective s2 of sums and pushes w* up)
+   lag-1 autocorrelation of body residuals +0.86
+
+== T1 relative-to-warm-up rules fire on any power-law growth: dev(u)=c u^p, baseline=mean dev[0,W) -> first u with dev>k*baseline
+p=0.5 k=2: fires at u = 69  (closed form W*(k/(p+1))^(1/p) = 71)
+p=0.5 k=4: fires at u = 274  (closed form W*(k/(p+1))^(1/p) = 284)
+p=1.0 k=2: fires at u = 39  (closed form W*(k/(p+1))^(1/p) = 40)
+p=1.0 k=4: fires at u = 78  (closed form W*(k/(p+1))^(1/p) = 80)
+p=2.0 k=2: fires at u = 33  (closed form W*(k/(p+1))^(1/p) = 33)
+p=2.0 k=4: fires at u = 46  (closed form W*(k/(p+1))^(1/p) = 46)
+p=3.0 k=2: fires at u = 32  (closed form W*(k/(p+1))^(1/p) = 32)
+p=3.0 k=4: fires at u = 40  (closed form W*(k/(p+1))^(1/p) = 40)

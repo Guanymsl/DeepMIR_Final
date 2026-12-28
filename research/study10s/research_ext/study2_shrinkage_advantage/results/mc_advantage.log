@@ -1,0 +1,35 @@
+<local path removed>:49: RuntimeWarning: divide by zero encountered in divide
+  return np.sqrt(np.maximum(ss, 0.0) / (G - 1 - ddof))
+<local path removed>:49: RuntimeWarning: invalid value encountered in divide
+  return np.sqrt(np.maximum(ss, 0.0) / (G - 1 - ddof))
+calib_gauss_d16    G= 2 done    5.5s  fit d0=126.08
+calib_gauss_d16    G= 4 done   10.4s  fit d0=19.86
+calib_gauss_d16    G= 8 done   15.4s  fit d0=17.05
+calib_gauss_d16    G=16 done   20.5s  fit d0=16.03
+calib_gauss_d16    G=32 done   26.4s  fit d0=16.00
+homo_gauss         G= 2 done   32.2s  fit d0=197.09
+homo_gauss         G= 4 done   37.2s  fit d0=236.01
+homo_gauss         G= 8 done   42.1s  fit d0=2149.33
+homo_gauss         G=16 done   47.5s  fit d0=inf
+homo_gauss         G=32 done   53.3s  fit d0=1934.49
+hetero_gauss_d4    G= 2 done   58.8s  fit d0=5.19
+hetero_gauss_d4    G= 4 done   63.5s  fit d0=3.95
+hetero_gauss_d4    G= 8 done   68.1s  fit d0=4.01
+hetero_gauss_d4    G=16 done   73.1s  fit d0=4.02
+hetero_gauss_d4    G=32 done   79.1s  fit d0=4.06
+t5_d16             G= 2 done   84.2s  fit d0=13.59
+t5_d16             G= 4 done   89.2s  fit d0=10.56
+t5_d16             G= 8 done   93.7s  fit d0=11.39
+t5_d16             G=16 done   99.1s  fit d0=12.57
+t5_d16             G=32 done  104.7s  fit d0=13.83
+leftskew_d16       G= 2 done  110.3s  fit d0=12.46
+leftskew_d16       G= 4 done  115.0s  fit d0=11.64
+leftskew_d16       G= 8 done  119.5s  fit d0=14.96
+leftskew_d16       G=16 done  124.4s  fit d0=14.90
+leftskew_d16       G=32 done  130.1s  fit d0=15.27
+strongskew_d16     G= 2 done  135.6s  fit d0=1.41
+strongskew_d16     G= 4 done  140.4s  fit d0=1.71
+strongskew_d16     G= 8 done  145.0s  fit d0=2.15
+strongskew_d16     G=16 done  149.7s  fit d0=2.76
+strongskew_d16     G=32 done  155.3s  fit d0=3.52
+total 155.4 s

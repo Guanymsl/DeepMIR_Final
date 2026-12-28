@@ -1,0 +1,56 @@
+{
+ "real_logs.py": {
+  "returncode": 0,
+  "seconds": 7.4,
+  "under_2_min": true,
+  "stderr_tail": ""
+ },
+ "mc_adam_drift.py": {
+  "returncode": 0,
+  "seconds": 19.1,
+  "under_2_min": true,
+  "stderr_tail": ""
+ },
+ "mc_group_size.py": {
+  "returncode": 0,
+  "seconds": 29.8,
+  "under_2_min": true,
+  "stderr_tail": ""
+ },
+ "mc_estimators.py": {
+  "returncode": 0,
+  "seconds": 63.4,
+  "under_2_min": true,
+  "stderr_tail": ""
+ },
+ "mc_bon.py": {
+  "returncode": 0,
+  "seconds": 59.8,
+  "under_2_min": true,
+  "stderr_tail": ""
+ },
+ "mc_adaptive_g.py": {
+  "returncode": 0,
+  "seconds": 68.1,
+  "under_2_min": true,
+  "stderr_tail": ""
+ },
+ "mc_lcb.py": {
+  "returncode": 0,
+  "seconds": 4.2,
+  "under_2_min": true,
+  "stderr_tail": ""
+ },
+ "mc_dual.py": {
+  "returncode": 0,
+  "seconds": 17.2,
+  "under_2_min": true,
+  "stderr_tail": ""
+ },
+ "mc_importance.py": {
+  "returncode": 0,
+  "seconds": 28.6,
+  "under_2_min": true,
+  "stderr_tail": ""
+ }
+}

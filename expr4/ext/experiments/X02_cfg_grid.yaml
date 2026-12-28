@@ -1,0 +1,44 @@
+# Dose-response: CFG {2, 3, 5, 9} x 3 models x D100 x k0 (1200) + diversity subset: first 20 of D100 x k1-3 x
+# CFG {1, 3, 7} x 3 models (540). CFG 1 and 7 at k0 come from X01 (same seeds). Diversity (primary) = k1-k3.
+id: X02_cfg_grid
+type: gen_eval
+gpu_contains: "5090"
+dev_n: 100
+grid:
+  - {block: grid, models: [base, ddpo_u200, nft_u200], cfg_scale: [2, 3, 5, 9], steps: [50], k: [0]}
+  - {block: div, models: [base, ddpo_u200, nft_u200], cfg_scale: [1, 3, 7], steps: [50], k: [1, 2, 3], prompts: 20}
+checks:
+  dit_calls: true
+  cfg_differs: {pairs: [[3, 9]], prompts: 1}
+score:
+  metrics: [m3, clap, kl, fad, spectral]
+  embeddings: true
+  group_by: [block, model, cfg_scale, steps]
+compare:
+  - [grid|base|cfg2|s50, X01_cfg_1v7:main|base|cfg1|s50]
+  - [grid|base|cfg3|s50, X01_cfg_1v7:main|base|cfg1|s50]
+  - [grid|base|cfg5|s50, X01_cfg_1v7:main|base|cfg1|s50]
+  - [grid|base|cfg9|s50, X01_cfg_1v7:main|base|cfg1|s50]
+  - [grid|ddpo_u200|cfg2|s50, X01_cfg_1v7:main|ddpo_u200|cfg1|s50]
+  - [grid|ddpo_u200|cfg3|s50, X01_cfg_1v7:main|ddpo_u200|cfg1|s50]
+  - [grid|ddpo_u200|cfg5|s50, X01_cfg_1v7:main|ddpo_u200|cfg1|s50]
+  - [grid|ddpo_u200|cfg9|s50, X01_cfg_1v7:main|ddpo_u200|cfg1|s50]
+  - [grid|nft_u200|cfg2|s50, X01_cfg_1v7:main|nft_u200|cfg1|s50]
+  - [grid|nft_u200|cfg3|s50, X01_cfg_1v7:main|nft_u200|cfg1|s50]
+  - [grid|nft_u200|cfg5|s50, X01_cfg_1v7:main|nft_u200|cfg1|s50]
+  - [grid|nft_u200|cfg9|s50, X01_cfg_1v7:main|nft_u200|cfg1|s50]
+  - [div|base|cfg3|s50, div|base|cfg1|s50]
+  - [div|base|cfg7|s50, div|base|cfg1|s50]
+  - [div|ddpo_u200|cfg3|s50, div|ddpo_u200|cfg1|s50]
+  - [div|ddpo_u200|cfg7|s50, div|ddpo_u200|cfg1|s50]
+  - [div|nft_u200|cfg3|s50, div|nft_u200|cfg1|s50]
+  - [div|nft_u200|cfg7|s50, div|nft_u200|cfg1|s50]
+  - [div|ddpo_u200|cfg1|s50, div|base|cfg1|s50]
+  - [div|nft_u200|cfg1|s50, div|base|cfg1|s50]
+expected: {clips: 1740}
+controller:
+  lane: 0
+  minutes: 180
+  mem_gb: 40
+  cpus: 8
+  after: [XS_smoke, X00_devset]

@@ -1,0 +1,35 @@
+{
+ "what": "Is HF laion/larger_clap_music usable? CPU check 2026-12-15 (script larger_clap_music_check.py, run from the scratchpad; paths inside are that run's).",
+ "laion/larger_clap_music": {
+  "revision": "a0b4534a14f58e20944452dff00a22a06ce629d1",
+  "pytorch_model.bin_sha256": "5c289311f4a030d768af7ffbfdecd01b008aa64824211899a4e59f4f9d154fd1"
+ },
+ "control": "laion/clap-htsat-unfused @ 8fa0f1c6d0433df6e97c127f64b2a1d6c0dcda8a",
+ "captions": 6,
+ "audio": "8 SMOKE clips (k0 crops of 30-s listening-pack A0 audio)",
+ "verdict": "BROKEN: all text-tower LayerNorm weights are exactly 1.0 (never trained), 6 unrelated captions embed at cos>=0.9993, audio embeddings near-collapsed (mean pairwise cos 0.968 vs 0.539 for the control). Do not use; the loader reports no missing keys, so the breakage is in the published weights, not a key mismatch.",
+ "results": {
+  "music": {
+   "missing_keys": 0,
+   "missing_text": 0,
+   "unexpected_keys": 0,
+   "missing_examples": [],
+   "text_LayerNorm_weights_all_exactly_1_fraction": 1.0,
+   "text_pairwise_cos_mean": 0.9994868636131287,
+   "text_pairwise_cos_min": 0.9992598295211792,
+   "audio_pairwise_cos_mean_8_smoke_clips": 0.9678729176521301,
+   "text_param_std_mean": 1.911800459642202
+  },
+  "htsat_unfused_control": {
+   "missing_keys": 0,
+   "missing_text": 0,
+   "unexpected_keys": 0,
+   "missing_examples": [],
+   "text_LayerNorm_weights_all_exactly_1_fraction": 0.0,
+   "text_pairwise_cos_mean": 0.2878880500793457,
+   "text_pairwise_cos_min": -0.016874074935913086,
+   "audio_pairwise_cos_mean_8_smoke_clips": 0.5385005474090576,
+   "text_param_std_mean": 1.9571331697695245
+  }
+ }
+}

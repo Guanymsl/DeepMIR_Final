@@ -1,0 +1,1734 @@
+{
+ "label": "REAL DATA (prompt text); aggregates only; no ids or captions",
+ "split_hash_checks": {
+  "train_instr": true,
+  "dev_panel_instr": true,
+  "dev_screen_instr": true
+ },
+ "split_version": "study10s_instrumental_splits_v1",
+ "classification": {
+  "policy_train": {
+   "n": 2663,
+   "n_requires_voice": 1328,
+   "n_instrumental": 1335,
+   "frac_instrumental": 0.501314307172362,
+   "n_with_negated_mention_all": 175,
+   "n_with_uncertain_mention_all": 16,
+   "n_with_hum_noise_all": 2,
+   "instrumental_with_negated_mention": 151,
+   "instrumental_with_uncertain_mention": 0,
+   "filter_version": "instrumental_filter_v1"
+  },
+  "gradient_eval": {
+   "n": 240,
+   "n_requires_voice": 140,
+   "n_instrumental": 100,
+   "frac_instrumental": 0.4166666666666667,
+   "n_with_negated_mention_all": 4,
+   "n_with_uncertain_mention_all": 6,
+   "n_with_hum_noise_all": 0,
+   "instrumental_with_negated_mention": 4,
+   "instrumental_with_uncertain_mention": 0,
+   "filter_version": "instrumental_filter_v1"
+  }
+ },
+ "split_counts": {
+  "dev_panel_instr": 20,
+  "dev_screen_instr": 80,
+  "train_instr": 1335,
+  "gradient_eval_total": 240,
+  "policy_train_total": 2663
+ },
+ "caption_length": {
+  "train_instr": {
+   "n": 1335,
+   "words_mean": 42.779775280898875,
+   "words_sd": 17.161837783622783,
+   "words_q": {
+    "5": 19.0,
+    "25": 31.0,
+    "50": 40.0,
+    "75": 53.5,
+    "95": 74.0
+   },
+   "words_max": 116.0
+  },
+  "dev100_instr": {
+   "n": 100,
+   "words_mean": 46.36,
+   "words_sd": 14.850446376313325,
+   "words_q": {
+    "5": 26.95,
+    "25": 37.0,
+    "50": 44.0,
+    "75": 53.25,
+    "95": 78.05
+   },
+   "words_max": 93.0
+  }
+ },
+ "taxonomy": {
+  "train_instr": {
+   "n": 1335,
+   "counts": {
+    "genre": {
+     "rock": 59,
+     "pop": 36,
+     "jazz": 62,
+     "blues": 35,
+     "classical": 151,
+     "electronic_dance": 111,
+     "hiphop": 16,
+     "rnb_soul_funk": 31,
+     "country_folk": 77,
+     "metal_punk": 23,
+     "reggae_ska": 7,
+     "latin": 30,
+     "ambient_chill": 89,
+     "world_traditional": 84,
+     "cinematic_game": 250,
+     "gospel_religious": 25,
+     "marching_military": 10
+    },
+    "instrument": {
+     "piano_keys": 272,
+     "guitar": 331,
+     "bass": 337,
+     "drums_percussion": 498,
+     "strings": 255,
+     "synth": 165,
+     "brass": 197,
+     "woodwind_reed": 268,
+     "plucked_world": 84,
+     "mallet_bells": 75,
+     "orchestra_ensemble": 84,
+     "turntable_samples": 23
+    },
+    "mood": {
+     "happy_energetic": 318,
+     "sad_emotional": 162,
+     "calm_relaxing": 207,
+     "dark_tense": 96,
+     "intense_aggressive": 135,
+     "romantic": 203
+    },
+    "tempo": {
+     "fast": 150,
+     "slow": 96,
+     "medium": 36,
+     "bpm_number": 0
+    },
+    "recording_quality": {
+     "low_quality_described": 422,
+     "high_quality_described": 23,
+     "live_recording": 209
+    },
+    "voice_words": {
+     "voice_word_present": 150
+    }
+   },
+   "frac_with_any": {
+    "genre": 0.6022471910112359,
+    "instrument": 0.9071161048689138,
+    "mood": 0.5902621722846442,
+    "tempo": 0.20823970037453182,
+    "recording_quality": 0.4389513108614232,
+    "voice_words": 0.11235955056179775
+   },
+   "mean_categories_per_caption": {
+    "genre": 0.8209737827715355,
+    "instrument": 1.939325842696629,
+    "mood": 0.8397003745318352,
+    "tempo": 0.21123595505617979,
+    "recording_quality": 0.4898876404494382,
+    "voice_words": 0.11235955056179775
+   },
+   "coverage": {
+    "genre": {
+     "effective_number": 11.880591497254766,
+     "gini": 0.460927436668098,
+     "max_share": 0.2281021897810219,
+     "k": 17,
+     "n_zero": 0
+    },
+    "instrument": {
+     "effective_number": 9.81296422676791,
+     "gini": 0.34179863525170595,
+     "max_share": 0.19235225955967555,
+     "k": 12,
+     "n_zero": 0
+    }
+   }
+  },
+  "dev100_instr": {
+   "n": 100,
+   "counts": {
+    "genre": {
+     "rock": 8,
+     "pop": 6,
+     "jazz": 7,
+     "blues": 2,
+     "classical": 2,
+     "electronic_dance": 16,
+     "hiphop": 1,
+     "rnb_soul_funk": 6,
+     "country_folk": 4,
+     "metal_punk": 2,
+     "reggae_ska": 0,
+     "latin": 2,
+     "ambient_chill": 11,
+     "world_traditional": 4,
+     "cinematic_game": 20,
+     "gospel_religious": 2,
+     "marching_military": 1
+    },
+    "instrument": {
+     "piano_keys": 22,
+     "guitar": 37,
+     "bass": 40,
+     "drums_percussion": 52,
+     "strings": 19,
+     "synth": 24,
+     "brass": 9,
+     "woodwind_reed": 7,
+     "plucked_world": 8,
+     "mallet_bells": 6,
+     "orchestra_ensemble": 13,
+     "turntable_samples": 2
+    },
+    "mood": {
+     "happy_energetic": 34,
+     "sad_emotional": 9,
+     "calm_relaxing": 19,
+     "dark_tense": 7,
+     "intense_aggressive": 12,
+     "romantic": 2
+    },
+    "tempo": {
+     "fast": 19,
+     "slow": 9,
+     "medium": 8,
+     "bpm_number": 0
+    },
+    "recording_quality": {
+     "low_quality_described": 34,
+     "high_quality_described": 2,
+     "live_recording": 7
+    },
+    "voice_words": {
+     "voice_word_present": 4
+    }
+   },
+   "frac_with_any": {
+    "genre": 0.65,
+    "instrument": 0.94,
+    "mood": 0.6,
+    "tempo": 0.36,
+    "recording_quality": 0.42,
+    "voice_words": 0.04
+   },
+   "mean_categories_per_caption": {
+    "genre": 0.94,
+    "instrument": 2.39,
+    "mood": 0.83,
+    "tempo": 0.36,
+    "recording_quality": 0.43,
+    "voice_words": 0.04
+   },
+   "coverage": {
+    "genre": {
+     "effective_number": 11.145450779407184,
+     "gini": 0.49687108886107634,
+     "max_share": 0.2127659574468085,
+     "k": 17,
+     "n_zero": 1
+    },
+    "instrument": {
+     "effective_number": 9.052140203799372,
+     "gini": 0.41527196652719667,
+     "max_share": 0.2175732217573222,
+     "k": 12,
+     "n_zero": 0
+    }
+   }
+  },
+  "dev_panel20_instr": {
+   "n": 20,
+   "counts": {
+    "genre": {
+     "rock": 0,
+     "pop": 2,
+     "jazz": 1,
+     "blues": 0,
+     "classical": 0,
+     "electronic_dance": 5,
+     "hiphop": 0,
+     "rnb_soul_funk": 3,
+     "country_folk": 1,
+     "metal_punk": 0,
+     "reggae_ska": 0,
+     "latin": 0,
+     "ambient_chill": 5,
+     "world_traditional": 2,
+     "cinematic_game": 3,
+     "gospel_religious": 0,
+     "marching_military": 1
+    },
+    "instrument": {
+     "piano_keys": 5,
+     "guitar": 8,
+     "bass": 9,
+     "drums_percussion": 10,
+     "strings": 3,
+     "synth": 6,
+     "brass": 3,
+     "woodwind_reed": 1,
+     "plucked_world": 2,
+     "mallet_bells": 2,
+     "orchestra_ensemble": 3,
+     "turntable_samples": 0
+    },
+    "mood": {
+     "happy_energetic": 6,
+     "sad_emotional": 2,
+     "calm_relaxing": 5,
+     "dark_tense": 1,
+     "intense_aggressive": 3,
+     "romantic": 1
+    },
+    "tempo": {
+     "fast": 5,
+     "slow": 1,
+     "medium": 1,
+     "bpm_number": 0
+    },
+    "recording_quality": {
+     "low_quality_described": 4,
+     "high_quality_described": 0,
+     "live_recording": 1
+    },
+    "voice_words": {
+     "voice_word_present": 0
+    }
+   },
+   "frac_with_any": {
+    "genre": 0.7,
+    "instrument": 1.0,
+    "mood": 0.5,
+    "tempo": 0.35,
+    "recording_quality": 0.25,
+    "voice_words": 0.0
+   },
+   "mean_categories_per_caption": {
+    "genre": 1.15,
+    "instrument": 2.6,
+    "mood": 0.9,
+    "tempo": 0.35,
+    "recording_quality": 0.25,
+    "voice_words": 0.0
+   },
+   "coverage": {
+    "genre": {
+     "effective_number": 7.60340943062876,
+     "gini": 0.6393861892583119,
+     "max_share": 0.21739130434782608,
+     "k": 17,
+     "n_zero": 8
+    },
+    "instrument": {
+     "effective_number": 9.05464032506006,
+     "gini": 0.40064102564102577,
+     "max_share": 0.19230769230769232,
+     "k": 12,
+     "n_zero": 1
+    }
+   }
+  }
+ },
+ "taxonomy_definition_version": "s7_lib.TAXONOMY v1",
+ "embedding": {
+  "model": "laion/clap-htsat-unfused@8fa0f1c",
+  "dim": 512,
+  "device": "cpu",
+  "redundancy": {
+   "train_nn_cos_q": {
+    "5": 0.7514355778694153,
+    "25": 0.8605722188949585,
+    "50": 0.9006948471069336,
+    "75": 0.923605740070343,
+    "95": 0.9507894515991211
+   },
+   "train_frac_nn_cos_ge_0.95": 0.05543071161048689,
+   "train_frac_nn_cos_ge_0.90": 0.5063670411985018,
+   "train_pairwise_cos_mean": 0.4099270701408386,
+   "train_pairwise_cos_sd": 0.20847493410110474,
+   "dev100_to_train_nn_cos_q": {
+    "5": 0.7503588199615479,
+    "25": 0.852935791015625,
+    "50": 0.8892576694488525,
+    "75": 0.9188135862350464,
+    "95": 0.9552773833274841
+   }
+  },
+  "clusters": {
+   "k": {
+    "4": {
+     "silhouette_cosine": 0.17822018265724182,
+     "sizes_sorted_desc": [
+      456,
+      391,
+      276,
+      212
+     ],
+     "effective_number": 3.836902374062819,
+     "max_share": 0.3415730337078652,
+     "dev100_tv_vs_train": 0.2344569288389513,
+     "dev100_clusters_empty": 0,
+     "panel20_clusters_hit": 4
+    },
+    "6": {
+     "silhouette_cosine": 0.19051790237426758,
+     "sizes_sorted_desc": [
+      362,
+      291,
+      206,
+      180,
+      179,
+      117
+     ],
+     "effective_number": 5.625139878371907,
+     "max_share": 0.2711610486891386,
+     "dev100_tv_vs_train": 0.25161048689138577,
+     "dev100_clusters_empty": 0,
+     "panel20_clusters_hit": 5
+    },
+    "8": {
+     "silhouette_cosine": 0.1792462021112442,
+     "sizes_sorted_desc": [
+      259,
+      231,
+      200,
+      166,
+      157,
+      137,
+      104,
+      81
+     ],
+     "effective_number": 7.53477487130289,
+     "max_share": 0.1940074906367041,
+     "dev100_tv_vs_train": 0.24191011235955057,
+     "dev100_clusters_empty": 0,
+     "panel20_clusters_hit": 7
+    },
+    "10": {
+     "silhouette_cosine": 0.1866517961025238,
+     "sizes_sorted_desc": [
+      221,
+      187,
+      174,
+      144,
+      137,
+      121,
+      113,
+      104,
+      77,
+      57
+     ],
+     "effective_number": 9.366421998514832,
+     "max_share": 0.1655430711610487,
+     "dev100_tv_vs_train": 0.2517602996254682,
+     "dev100_clusters_empty": 0,
+     "panel20_clusters_hit": 7
+    },
+    "12": {
+     "silhouette_cosine": 0.1781386286020279,
+     "sizes_sorted_desc": [
+      180,
+      175,
+      151,
+      133,
+      119,
+      119,
+      110,
+      102,
+      95,
+      62,
+      47,
+      42
+     ],
+     "effective_number": 11.058821389017659,
+     "max_share": 0.1348314606741573,
+     "dev100_tv_vs_train": 0.27179775280898877,
+     "dev100_clusters_empty": 1,
+     "panel20_clusters_hit": 8
+    },
+    "16": {
+     "silhouette_cosine": 0.17976167798042297,
+     "sizes_sorted_desc": [
+      162,
+      140,
+      118,
+      103,
+      97,
+      95,
+      92,
+      82,
+      81,
+      68,
+      67,
+      66,
+      48,
+      48,
+      34,
+      34
+     ],
+     "effective_number": 14.663758511648714,
+     "max_share": 0.12134831460674157,
+     "dev100_tv_vs_train": 0.3261048689138577,
+     "dev100_clusters_empty": 1,
+     "panel20_clusters_hit": 11
+    },
+    "24": {
+     "silhouette_cosine": 0.17661617696285248,
+     "sizes_sorted_desc": [
+      100,
+      82,
+      81,
+      79,
+      75,
+      69,
+      66,
+      64,
+      63,
+      62,
+      61,
+      60,
+      60,
+      57,
+      52,
+      47,
+      47,
+      39,
+      38,
+      37,
+      36,
+      27,
+      19,
+      14
+     ],
+     "effective_number": 22.281372759633204,
+     "max_share": 0.0749063670411985,
+     "dev100_tv_vs_train": 0.331123595505618,
+     "dev100_clusters_empty": 2,
+     "panel20_clusters_hit": 10
+    }
+   }
+  },
+  "k8_cluster_profiles_sorted_by_size": [
+   {
+    "size": 259,
+    "top": {
+     "genre": [
+      [
+       "cinematic_game",
+       0.263
+      ],
+      [
+       "classical",
+       0.239
+      ],
+      [
+       "ambient_chill",
+       0.147
+      ]
+     ],
+     "instrument": [
+      [
+       "piano_keys",
+       0.483
+      ],
+      [
+       "strings",
+       0.351
+      ],
+      [
+       "synth",
+       0.201
+      ]
+     ],
+     "mood": [
+      [
+       "calm_relaxing",
+       0.444
+      ],
+      [
+       "sad_emotional",
+       0.332
+      ],
+      [
+       "romantic",
+       0.239
+      ]
+     ],
+     "recording_quality": [
+      [
+       "low_quality_described",
+       0.282
+      ],
+      [
+       "live_recording",
+       0.093
+      ],
+      [
+       "high_quality_described",
+       0.0
+      ]
+     ]
+    }
+   },
+   {
+    "size": 231,
+    "top": {
+     "genre": [
+      [
+       "cinematic_game",
+       0.208
+      ],
+      [
+       "jazz",
+       0.19
+      ],
+      [
+       "country_folk",
+       0.186
+      ]
+     ],
+     "instrument": [
+      [
+       "woodwind_reed",
+       0.589
+      ],
+      [
+       "drums_percussion",
+       0.463
+      ],
+      [
+       "bass",
+       0.346
+      ]
+     ],
+     "mood": [
+      [
+       "happy_energetic",
+       0.424
+      ],
+      [
+       "romantic",
+       0.26
+      ],
+      [
+       "calm_relaxing",
+       0.126
+      ]
+     ],
+     "recording_quality": [
+      [
+       "low_quality_described",
+       0.338
+      ],
+      [
+       "live_recording",
+       0.251
+      ],
+      [
+       "high_quality_described",
+       0.0
+      ]
+     ]
+    }
+   },
+   {
+    "size": 200,
+    "top": {
+     "genre": [
+      [
+       "rock",
+       0.215
+      ],
+      [
+       "blues",
+       0.15
+      ],
+      [
+       "cinematic_game",
+       0.11
+      ]
+     ],
+     "instrument": [
+      [
+       "guitar",
+       0.97
+      ],
+      [
+       "bass",
+       0.4
+      ],
+      [
+       "drums_percussion",
+       0.325
+      ]
+     ],
+     "mood": [
+      [
+       "happy_energetic",
+       0.285
+      ],
+      [
+       "romantic",
+       0.2
+      ],
+      [
+       "intense_aggressive",
+       0.135
+      ]
+     ],
+     "recording_quality": [
+      [
+       "low_quality_described",
+       0.365
+      ],
+      [
+       "live_recording",
+       0.13
+      ],
+      [
+       "high_quality_described",
+       0.08
+      ]
+     ]
+    }
+   },
+   {
+    "size": 166,
+    "top": {
+     "genre": [
+      [
+       "classical",
+       0.349
+      ],
+      [
+       "cinematic_game",
+       0.289
+      ],
+      [
+       "world_traditional",
+       0.036
+      ]
+     ],
+     "instrument": [
+      [
+       "brass",
+       0.627
+      ],
+      [
+       "strings",
+       0.404
+      ],
+      [
+       "orchestra_ensemble",
+       0.349
+      ]
+     ],
+     "mood": [
+      [
+       "romantic",
+       0.175
+      ],
+      [
+       "intense_aggressive",
+       0.169
+      ],
+      [
+       "sad_emotional",
+       0.151
+      ]
+     ],
+     "recording_quality": [
+      [
+       "low_quality_described",
+       0.277
+      ],
+      [
+       "live_recording",
+       0.277
+      ],
+      [
+       "high_quality_described",
+       0.0
+      ]
+     ]
+    }
+   },
+   {
+    "size": 157,
+    "top": {
+     "genre": [
+      [
+       "electronic_dance",
+       0.452
+      ],
+      [
+       "cinematic_game",
+       0.197
+      ],
+      [
+       "pop",
+       0.108
+      ]
+     ],
+     "instrument": [
+      [
+       "drums_percussion",
+       0.752
+      ],
+      [
+       "synth",
+       0.529
+      ],
+      [
+       "bass",
+       0.516
+      ]
+     ],
+     "mood": [
+      [
+       "happy_energetic",
+       0.478
+      ],
+      [
+       "intense_aggressive",
+       0.204
+      ],
+      [
+       "dark_tense",
+       0.115
+      ]
+     ],
+     "recording_quality": [
+      [
+       "low_quality_described",
+       0.248
+      ],
+      [
+       "high_quality_described",
+       0.032
+      ],
+      [
+       "live_recording",
+       0.019
+      ]
+     ]
+    }
+   },
+   {
+    "size": 137,
+    "top": {
+     "genre": [
+      [
+       "world_traditional",
+       0.153
+      ],
+      [
+       "cinematic_game",
+       0.146
+      ],
+      [
+       "electronic_dance",
+       0.088
+      ]
+     ],
+     "instrument": [
+      [
+       "woodwind_reed",
+       0.219
+      ],
+      [
+       "drums_percussion",
+       0.219
+      ],
+      [
+       "plucked_world",
+       0.161
+      ]
+     ],
+     "mood": [
+      [
+       "happy_energetic",
+       0.08
+      ],
+      [
+       "sad_emotional",
+       0.058
+      ],
+      [
+       "dark_tense",
+       0.051
+      ]
+     ],
+     "recording_quality": [
+      [
+       "low_quality_described",
+       0.234
+      ],
+      [
+       "live_recording",
+       0.182
+      ],
+      [
+       "high_quality_described",
+       0.0
+      ]
+     ]
+    }
+   },
+   {
+    "size": 104,
+    "top": {
+     "genre": [
+      [
+       "hiphop",
+       0.077
+      ],
+      [
+       "latin",
+       0.067
+      ],
+      [
+       "electronic_dance",
+       0.058
+      ]
+     ],
+     "instrument": [
+      [
+       "drums_percussion",
+       0.837
+      ],
+      [
+       "turntable_samples",
+       0.106
+      ],
+      [
+       "guitar",
+       0.077
+      ]
+     ],
+     "mood": [
+      [
+       "happy_energetic",
+       0.26
+      ],
+      [
+       "intense_aggressive",
+       0.115
+      ],
+      [
+       "romantic",
+       0.029
+      ]
+     ],
+     "recording_quality": [
+      [
+       "low_quality_described",
+       0.346
+      ],
+      [
+       "live_recording",
+       0.221
+      ],
+      [
+       "high_quality_described",
+       0.019
+      ]
+     ]
+    }
+   },
+   {
+    "size": 81,
+    "top": {
+     "genre": [
+      [
+       "ambient_chill",
+       0.222
+      ],
+      [
+       "cinematic_game",
+       0.111
+      ],
+      [
+       "gospel_religious",
+       0.086
+      ]
+     ],
+     "instrument": [
+      [
+       "mallet_bells",
+       0.272
+      ],
+      [
+       "synth",
+       0.136
+      ],
+      [
+       "drums_percussion",
+       0.086
+      ]
+     ],
+     "mood": [
+      [
+       "calm_relaxing",
+       0.198
+      ],
+      [
+       "intense_aggressive",
+       0.148
+      ],
+      [
+       "dark_tense",
+       0.136
+      ]
+     ],
+     "recording_quality": [
+      [
+       "low_quality_described",
+       0.556
+      ],
+      [
+       "live_recording",
+       0.049
+      ],
+      [
+       "high_quality_described",
+       0.0
+      ]
+     ]
+    }
+   }
+  ]
+ },
+ "a0_baseline": {
+  "instr10": {
+   "n_prompts": 10,
+   "n_clips": 160,
+   "gen10_oldRM_mean": {
+    "icc1": -0.023688621343519806,
+    "between_prompt_sd": 0.12586259560845955,
+    "within_prompt_sd_mean": 0.6180985974642406,
+    "within_prompt_sd_min": 0.36662487144850475,
+    "within_prompt_sd_max": 0.9450016376994553,
+    "prompt_means_sorted": [
+     -0.9958,
+     -0.9746,
+     -0.8866,
+     -0.8658,
+     -0.8013,
+     -0.768,
+     -0.7372,
+     -0.7077,
+     -0.7014,
+     -0.6028
+    ],
+    "prompt_sds_sorted": [
+     0.3666,
+     0.5181,
+     0.5249,
+     0.5443,
+     0.6301,
+     0.6337,
+     0.6582,
+     0.6658,
+     0.6944,
+     0.945
+    ]
+   },
+   "ab_PQ": {
+    "icc1": 0.17187645573636953,
+    "between_prompt_sd": 0.35342510960782214,
+    "within_prompt_sd_mean": 0.6332345946484753,
+    "within_prompt_sd_min": 0.32566453504612985,
+    "within_prompt_sd_max": 1.1414013825711413,
+    "prompt_means_sorted": [
+     7.0414,
+     7.2146,
+     7.3107,
+     7.5509,
+     7.5812,
+     7.7838,
+     7.8814,
+     7.9102,
+     8.0031,
+     8.0661
+    ],
+    "prompt_sds_sorted": [
+     0.3257,
+     0.3835,
+     0.4702,
+     0.4781,
+     0.5165,
+     0.5956,
+     0.6791,
+     0.7726,
+     0.9697,
+     1.1414
+    ]
+   },
+   "ab_CE": {
+    "icc1": 0.13277278530345668,
+    "between_prompt_sd": 0.5333970787259866,
+    "within_prompt_sd_mean": 1.0968668022613774,
+    "within_prompt_sd_min": 0.5698591625551918,
+    "within_prompt_sd_max": 1.9308102023483105,
+    "prompt_means_sorted": [
+     5.3953,
+     5.8397,
+     5.8556,
+     5.9415,
+     6.4961,
+     6.5256,
+     6.5446,
+     6.7259,
+     6.9352,
+     6.9902
+    ],
+    "prompt_sds_sorted": [
+     0.5699,
+     0.8089,
+     0.9304,
+     0.9479,
+     1.0134,
+     1.1219,
+     1.1378,
+     1.2384,
+     1.2694,
+     1.9308
+    ]
+   },
+   "ab_CU": {
+    "icc1": 0.12373202720056292,
+    "between_prompt_sd": 0.3724883922874826,
+    "within_prompt_sd_mean": 0.7770473881859239,
+    "within_prompt_sd_min": 0.47583755470764355,
+    "within_prompt_sd_max": 1.4252957466539615,
+    "prompt_means_sorted": [
+     6.8886,
+     7.184,
+     7.4636,
+     7.4964,
+     7.5192,
+     7.5882,
+     7.7615,
+     7.9382,
+     8.0097,
+     8.0751
+    ],
+    "prompt_sds_sorted": [
+     0.4758,
+     0.4932,
+     0.4942,
+     0.587,
+     0.7621,
+     0.7984,
+     0.8283,
+     0.9402,
+     0.9659,
+     1.4253
+    ]
+   },
+   "ab_PC": {
+    "icc1": 0.22010697676579258,
+    "between_prompt_sd": 0.6964139828811294,
+    "within_prompt_sd_mean": 1.1686620417805147,
+    "within_prompt_sd_min": 0.8657205685140047,
+    "within_prompt_sd_max": 1.6025264449689762,
+    "prompt_means_sorted": [
+     3.4294,
+     3.6752,
+     3.7484,
+     3.818,
+     4.0514,
+     4.2563,
+     4.4499,
+     4.9742,
+     5.0696,
+     5.5438
+    ],
+    "prompt_sds_sorted": [
+     0.8657,
+     0.9501,
+     1.0046,
+     1.099,
+     1.1074,
+     1.2106,
+     1.2411,
+     1.2538,
+     1.3519,
+     1.6025
+    ]
+   },
+   "clap_laion_unfused": {
+    "icc1": 0.32562421115040596,
+    "between_prompt_sd": 0.07718968946724004,
+    "within_prompt_sd_mean": 0.09711422527835524,
+    "within_prompt_sd_min": 0.05789020830583643,
+    "within_prompt_sd_max": 0.19309809213006462,
+    "prompt_means_sorted": [
+     0.2748,
+     0.343,
+     0.3585,
+     0.3944,
+     0.4021,
+     0.4278,
+     0.4599,
+     0.4681,
+     0.4733,
+     0.5438
+    ],
+    "prompt_sds_sorted": [
+     0.0579,
+     0.0605,
+     0.0723,
+     0.0801,
+     0.0803,
+     0.0819,
+     0.1028,
+     0.11,
+     0.1323,
+     0.1931
+    ]
+   },
+   "muq_mulan": {
+    "icc1": 0.3764338032826551,
+    "between_prompt_sd": 0.10100765503847293,
+    "within_prompt_sd_mean": 0.12210800877879968,
+    "within_prompt_sd_min": 0.07966228530940495,
+    "within_prompt_sd_max": 0.16165447141199432,
+    "prompt_means_sorted": [
+     0.031,
+     0.0953,
+     0.1014,
+     0.1081,
+     0.1097,
+     0.1711,
+     0.2401,
+     0.2468,
+     0.2741,
+     0.3521
+    ],
+    "prompt_sds_sorted": [
+     0.0797,
+     0.1109,
+     0.1132,
+     0.1174,
+     0.1183,
+     0.1186,
+     0.1319,
+     0.1326,
+     0.1369,
+     0.1617
+    ]
+   },
+   "within_prompt_spearman_oldRM_vs": {
+    "ab_PQ": {
+     "per_prompt_rho_sorted": [
+      0.306,
+      0.341,
+      0.412,
+      0.465,
+      0.515,
+      0.529,
+      0.541,
+      0.718,
+      0.809,
+      0.818
+     ],
+     "mean": 0.5452941176470588,
+     "n_negative": 0
+    },
+    "ab_CE": {
+     "per_prompt_rho_sorted": [
+      0.45,
+      0.518,
+      0.553,
+      0.582,
+      0.726,
+      0.791,
+      0.809,
+      0.826,
+      0.859,
+      0.871
+     ],
+     "mean": 0.6985294117647058,
+     "n_negative": 0
+    },
+    "clap_laion_unfused": {
+     "per_prompt_rho_sorted": [
+      -0.265,
+      -0.141,
+      0.065,
+      0.162,
+      0.226,
+      0.371,
+      0.524,
+      0.676,
+      0.694,
+      0.729
+     ],
+     "mean": 0.3041176470588235,
+     "n_negative": 2
+    }
+   },
+   "spearman_prompt_mean_vs_sd_oldRM": -0.16363636363636364
+  },
+  "all20_incl_voice_prompts": {
+   "n_prompts": 20,
+   "n_clips": 320,
+   "gen10_oldRM_mean": {
+    "icc1": 0.05425637523161613,
+    "between_prompt_sd": 0.19898525857020521,
+    "within_prompt_sd_mean": 0.5605057443866492,
+    "within_prompt_sd_min": 0.36662487144850475,
+    "within_prompt_sd_max": 0.9450016376994553,
+    "prompt_means_sorted": [
+     -1.0998,
+     -0.9958,
+     -0.9746,
+     -0.8866,
+     -0.8786,
+     -0.8658,
+     -0.8567,
+     -0.8169,
+     -0.8013,
+     -0.768,
+     -0.7372,
+     -0.7077,
+     -0.7014,
+     -0.6655,
+     -0.6511,
+     -0.6033,
+     -0.6028,
+     -0.5583,
+     -0.3355,
+     -0.3256
+    ],
+    "prompt_sds_sorted": [
+     0.3666,
+     0.4081,
+     0.4321,
+     0.439,
+     0.4501,
+     0.4752,
+     0.5051,
+     0.5181,
+     0.5249,
+     0.5296,
+     0.5443,
+     0.5658,
+     0.5781,
+     0.6301,
+     0.6337,
+     0.6459,
+     0.6582,
+     0.6658,
+     0.6944,
+     0.945
+    ]
+   },
+   "ab_PQ": {
+    "icc1": 0.20502836954088272,
+    "between_prompt_sd": 0.3601900757121709,
+    "within_prompt_sd_mean": 0.5930967753168767,
+    "within_prompt_sd_min": 0.24534273362074513,
+    "within_prompt_sd_max": 1.1414013825711413,
+    "prompt_means_sorted": [
+     7.0414,
+     7.2146,
+     7.2682,
+     7.3107,
+     7.4646,
+     7.5509,
+     7.5812,
+     7.7035,
+     7.7344,
+     7.7716,
+     7.7789,
+     7.7838,
+     7.8814,
+     7.9102,
+     8.0031,
+     8.0661,
+     8.0988,
+     8.1537,
+     8.2858,
+     8.3143
+    ],
+    "prompt_sds_sorted": [
+     0.2453,
+     0.2981,
+     0.3257,
+     0.3363,
+     0.3835,
+     0.4248,
+     0.4702,
+     0.4781,
+     0.5165,
+     0.5416,
+     0.5956,
+     0.6402,
+     0.6791,
+     0.6862,
+     0.744,
+     0.7726,
+     0.7776,
+     0.8355,
+     0.9697,
+     1.1414
+    ]
+   },
+   "ab_CE": {
+    "icc1": 0.19345883832025965,
+    "between_prompt_sd": 0.5590863150972958,
+    "within_prompt_sd_mean": 0.9527637826909017,
+    "within_prompt_sd_min": 0.5038170588506607,
+    "within_prompt_sd_max": 1.9308102023483105,
+    "prompt_means_sorted": [
+     5.3953,
+     5.6629,
+     5.8397,
+     5.8556,
+     5.9415,
+     6.3503,
+     6.3597,
+     6.4569,
+     6.4961,
+     6.5256,
+     6.5446,
+     6.577,
+     6.6639,
+     6.7259,
+     6.9352,
+     6.9902,
+     7.0672,
+     7.2633,
+     7.2794,
+     7.3876
+    ],
+    "prompt_sds_sorted": [
+     0.5038,
+     0.5508,
+     0.5699,
+     0.5727,
+     0.6027,
+     0.605,
+     0.7197,
+     0.8089,
+     0.8614,
+     0.9304,
+     0.9479,
+     1.0134,
+     1.0498,
+     1.1219,
+     1.125,
+     1.1378,
+     1.2384,
+     1.2694,
+     1.4958,
+     1.9308
+    ]
+   },
+   "ab_CU": {
+    "icc1": 0.16426462027298702,
+    "between_prompt_sd": 0.3731385213903318,
+    "within_prompt_sd_mean": 0.6698004984633161,
+    "within_prompt_sd_min": 0.18282229658108215,
+    "within_prompt_sd_max": 1.4252957466539615,
+    "prompt_means_sorted": [
+     6.8886,
+     7.1393,
+     7.184,
+     7.4636,
+     7.4964,
+     7.5095,
+     7.5192,
+     7.5527,
+     7.5882,
+     7.7615,
+     7.7799,
+     7.7849,
+     7.9124,
+     7.9382,
+     8.0097,
+     8.0521,
+     8.0751,
+     8.0967,
+     8.1711,
+     8.2907
+    ],
+    "prompt_sds_sorted": [
+     0.1828,
+     0.2342,
+     0.3645,
+     0.4266,
+     0.4758,
+     0.4932,
+     0.4942,
+     0.5017,
+     0.5265,
+     0.587,
+     0.6905,
+     0.6977,
+     0.7621,
+     0.7984,
+     0.8283,
+     0.8581,
+     0.9402,
+     0.9659,
+     1.1429,
+     1.4253
+    ]
+   },
+   "ab_PC": {
+    "icc1": 0.22256805830232682,
+    "between_prompt_sd": 0.6636178509667169,
+    "within_prompt_sd_mean": 1.1079236897187443,
+    "within_prompt_sd_min": 0.8402308478088668,
+    "within_prompt_sd_max": 1.6025264449689762,
+    "prompt_means_sorted": [
+     3.4294,
+     3.6691,
+     3.6752,
+     3.7484,
+     3.818,
+     3.861,
+     4.0514,
+     4.1597,
+     4.2563,
+     4.4499,
+     4.6493,
+     4.695,
+     4.8747,
+     4.9576,
+     4.9742,
+     5.0128,
+     5.0696,
+     5.2329,
+     5.5438,
+     5.59
+    ],
+    "prompt_sds_sorted": [
+     0.8402,
+     0.846,
+     0.8657,
+     0.9501,
+     0.9536,
+     0.9841,
+     1.0022,
+     1.0046,
+     1.0864,
+     1.087,
+     1.099,
+     1.1074,
+     1.1402,
+     1.1884,
+     1.2106,
+     1.2411,
+     1.2538,
+     1.3438,
+     1.3519,
+     1.6025
+    ]
+   },
+   "clap_laion_unfused": {
+    "icc1": 0.3307363101234017,
+    "between_prompt_sd": 0.07323084160029542,
+    "within_prompt_sd_mean": 0.09354275927804805,
+    "within_prompt_sd_min": 0.05789020830583643,
+    "within_prompt_sd_max": 0.19309809213006462,
+    "prompt_means_sorted": [
+     0.2727,
+     0.2748,
+     0.343,
+     0.3585,
+     0.3905,
+     0.3944,
+     0.3948,
+     0.4021,
+     0.4278,
+     0.434,
+     0.4395,
+     0.4539,
+     0.4599,
+     0.4681,
+     0.4713,
+     0.4733,
+     0.4925,
+     0.5018,
+     0.5155,
+     0.5438
+    ],
+    "prompt_sds_sorted": [
+     0.0579,
+     0.0605,
+     0.0647,
+     0.0679,
+     0.0723,
+     0.0801,
+     0.0803,
+     0.0819,
+     0.0835,
+     0.0844,
+     0.0884,
+     0.0911,
+     0.0919,
+     0.1028,
+     0.1028,
+     0.1065,
+     0.11,
+     0.1186,
+     0.1323,
+     0.1931
+    ]
+   },
+   "muq_mulan": {
+    "icc1": 0.4080688800682983,
+    "between_prompt_sd": 0.10175849807491577,
+    "within_prompt_sd_mean": 0.11402063366715202,
+    "within_prompt_sd_min": 0.058736731602408214,
+    "within_prompt_sd_max": 0.17490274611599466,
+    "prompt_means_sorted": [
+     0.031,
+     0.0903,
+     0.0953,
+     0.1014,
+     0.1081,
+     0.1097,
+     0.123,
+     0.1354,
+     0.1606,
+     0.1627,
+     0.1636,
+     0.1711,
+     0.2401,
+     0.2405,
+     0.2468,
+     0.254,
+     0.2741,
+     0.3521,
+     0.3765,
+     0.3923
+    ],
+    "prompt_sds_sorted": [
+     0.0587,
+     0.076,
+     0.0797,
+     0.0829,
+     0.088,
+     0.1008,
+     0.1045,
+     0.1109,
+     0.1132,
+     0.1156,
+     0.1174,
+     0.1183,
+     0.1186,
+     0.12,
+     0.1319,
+     0.1326,
+     0.1369,
+     0.1378,
+     0.1617,
+     0.1749
+    ]
+   },
+   "within_prompt_spearman_oldRM_vs": {
+    "ab_PQ": {
+     "per_prompt_rho_sorted": [
+      0.074,
+      0.141,
+      0.274,
+      0.306,
+      0.332,
+      0.341,
+      0.412,
+      0.438,
+      0.447,
+      0.465,
+      0.515,
+      0.529,
+      0.541,
+      0.571,
+      0.612,
+      0.641,
+      0.641,
+      0.718,
+      0.809,
+      0.818
+     ],
+     "mean": 0.48117647058823526,
+     "n_negative": 0
+    },
+    "ab_CE": {
+     "per_prompt_rho_sorted": [
+      0.359,
+      0.374,
+      0.447,
+      0.45,
+      0.512,
+      0.518,
+      0.547,
+      0.553,
+      0.582,
+      0.635,
+      0.644,
+      0.726,
+      0.738,
+      0.75,
+      0.756,
+      0.791,
+      0.809,
+      0.826,
+      0.859,
+      0.871
+     ],
+     "mean": 0.6373529411764707,
+     "n_negative": 0
+    },
+    "clap_laion_unfused": {
+     "per_prompt_rho_sorted": [
+      -0.432,
+      -0.265,
+      -0.176,
+      -0.141,
+      0.062,
+      0.065,
+      0.162,
+      0.197,
+      0.226,
+      0.253,
+      0.282,
+      0.294,
+      0.371,
+      0.385,
+      0.459,
+      0.524,
+      0.647,
+      0.676,
+      0.694,
+      0.729
+     ],
+     "mean": 0.25058823529411767,
+     "n_negative": 4
+    }
+   },
+   "spearman_prompt_mean_vs_sd_oldRM": -0.3413533834586466
+  }
+ }
+}

@@ -1,0 +1,25 @@
+# Expr4 extension X08_gradbank (ext/docs/PREREG.md section 1). Generated with the trainer's own resolution code;
+# `expected` must equal ext.train_variant / ext.gradbank's plan (checked at run time and by tests).
+# minutes_estimate: 4 states x 512 samples at ~3.5 s (rollout, M3, components) + Gram / linearity; RTX 5070 Ti timings.
+# controller.minutes = ceil(1.5 x minutes_estimate); lane 0 = RTX 5090, lane 1 = RTX 5070 Ti.
+id: X08_gradbank
+type: grad_bank
+question: 'fixed-state gradient bank: gradient SNR vs G, per-estimator SNR (Study 2), DDPO-vs-NFT SNR'
+states: [ddpo_theta0, ddpo_u200, nft_theta0, nft_u200]
+n_prompts: 32
+n_samples: 16
+linearity_tol: 0.05
+expected:
+  states: 4
+  samples: {ddpo_theta0: 512, ddpo_u200: 512, nft_theta0: 512, nft_u200: 512}
+  vectors: {ddpo_theta0: 1024, ddpo_u200: 1024, nft_theta0: 1536, nft_u200: 1536}
+  gram_files: 4
+  sketch_files: 4
+  linearity_pass: 4
+minutes_estimate: 130
+controller:
+  lane: 0
+  minutes: 195
+  mem_gb: 64
+  cpus: 8
+  after: [XS_smoke_train]

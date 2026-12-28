@@ -1,0 +1,34 @@
+# Quality-time trade-off: steps {10, 20, 30, 100} x 3 models x CFG 1 x D100 (1200); 50 steps come from X01.
+# gen_seconds per clip is recorded in manifest.csv / per_clip.csv (RTX 5090 only; wall time is not compared across GPUs).
+id: X03_steps
+type: gen_eval
+gpu_contains: "5090"
+dev_n: 100
+grid:
+  - {block: steps, models: [base, ddpo_u200, nft_u200], cfg_scale: [1], steps: [10, 20, 30, 100], k: [0]}
+checks:
+  dit_calls: true
+score:
+  metrics: [m3, clap, kl, fad, spectral]
+  embeddings: false
+  group_by: [block, model, cfg_scale, steps]
+compare:
+  - [steps|base|cfg1|s10, X01_cfg_1v7:main|base|cfg1|s50]
+  - [steps|base|cfg1|s20, X01_cfg_1v7:main|base|cfg1|s50]
+  - [steps|base|cfg1|s30, X01_cfg_1v7:main|base|cfg1|s50]
+  - [steps|base|cfg1|s100, X01_cfg_1v7:main|base|cfg1|s50]
+  - [steps|ddpo_u200|cfg1|s10, X01_cfg_1v7:main|ddpo_u200|cfg1|s50]
+  - [steps|ddpo_u200|cfg1|s20, X01_cfg_1v7:main|ddpo_u200|cfg1|s50]
+  - [steps|ddpo_u200|cfg1|s30, X01_cfg_1v7:main|ddpo_u200|cfg1|s50]
+  - [steps|ddpo_u200|cfg1|s100, X01_cfg_1v7:main|ddpo_u200|cfg1|s50]
+  - [steps|nft_u200|cfg1|s10, X01_cfg_1v7:main|nft_u200|cfg1|s50]
+  - [steps|nft_u200|cfg1|s20, X01_cfg_1v7:main|nft_u200|cfg1|s50]
+  - [steps|nft_u200|cfg1|s30, X01_cfg_1v7:main|nft_u200|cfg1|s50]
+  - [steps|nft_u200|cfg1|s100, X01_cfg_1v7:main|nft_u200|cfg1|s50]
+expected: {clips: 1200}
+controller:
+  lane: 0
+  minutes: 120
+  mem_gb: 40
+  cpus: 8
+  after: [XS_smoke, X00_devset]

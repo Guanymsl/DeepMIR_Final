@@ -1,0 +1,8 @@
+ok A6_anneal_lin {0: 1.0, 259: 1.0, 260: 1.0, 300: 0.5, 339: 0.012499999999999956, 340: 0.0, 639: 0.0}
+ok A6_switch_1280 {319: 1.0, 320: 0.0, 639: 0.0}
+ok A6_floor_0.25 {300: 0.625, 340: 0.25, 639: 0.25}
+rejected as expected {'mode': 'linear', 'knots': [[260, 0.5], [340, 0.0]]}
+rejected as expected {'mode': 'step', 'knots': [[320, 1.5]]}
+ok property checks on 2000 random schedules (monotone, exact at knots, base before first knot)
+NOTE knot beyond a 640-update budget accepted: ('step', ((700, 0.0),)) -> lambda at u=639: 1.0
+ALL PASSED

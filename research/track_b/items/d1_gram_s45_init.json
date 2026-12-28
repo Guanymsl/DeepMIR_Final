@@ -1,0 +1,27 @@
+{
+ "item": "d1_gram_s45_init",
+ "state": "PASS",
+ "diagnostic": "d1_block_gram",
+ "training_seed": 45,
+ "parameter_updates": 0,
+ "input_checkpoint_verified": true,
+ "checkpoint": "init",
+ "prompt_pool": "reference_gradient",
+ "groups": 6,
+ "n_vectors": 240,
+ "a3_reconstruction_rel_err": 0.010250130744396993,
+ "a6_block_reconstruction_rel_err": [
+  0.41031705751839037,
+  0.5231696982390822,
+  0.691982521037385,
+  0.5853073960912466,
+  0.38497512622303576,
+  0.18359862860468817
+ ],
+ "backward_passes": 960,
+ "elapsed_seconds": 164.4573905467987,
+ "decoder_dtype": "torch.bfloat16",
+ "eval_cohort": "gradient_diagnostic_reference_pool",
+ "scope": "REAL gradient diagnostic; no training",
+ "code_snapshot": "c015f9d628ef"
+}

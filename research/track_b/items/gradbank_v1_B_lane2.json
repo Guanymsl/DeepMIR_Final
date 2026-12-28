@@ -1,0 +1,5 @@
+{
+ "item": "gradbank_v1_B_lane2",
+ "state": "FAIL",
+ "reason": "Custom run has no complete checkpoint, safe trajectory or development pairing"
+}

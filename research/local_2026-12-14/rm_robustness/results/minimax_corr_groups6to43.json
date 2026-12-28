@@ -1,0 +1,9108 @@
+{
+ "label": "Analytic model; V REAL-calibrated (D1-ext total reward covariance); HYP_* variants hypothetical",
+ "checks": {
+  "C1_interior": {
+   "n": 0.027861708191859038,
+   "inside_box": true,
+   "max_abs_w_diff": 5.510934319996608e-09,
+   "risk_rel_diff": 1.1102230246251565e-16
+  },
+  "C3": {
+   "d2=+0.05,rho=+0.6 -> w2": 0.0,
+   "d2=-0.05,rho=-0.6 -> w2": 0.497512437810945,
+   "d2=-0.05,rho=0 -> w2": 0.0
+  },
+  "C4_max_abs_diff": 4.440892098500626e-16
+ },
+ "summary": {
+  "E4diag|rho_tail=0.7": {
+   "w_tail_min": 0.9813874788493738,
+   "w_tail_median": 1.0,
+   "w_tail_max": 1.0,
+   "w_body_median": 1.0
+  },
+  "E4diag|rho_tail=1.0": {
+   "w_tail_min": 0.0,
+   "w_tail_median": 0.0,
+   "w_tail_max": 1.5276405878644835e-15,
+   "w_body_median": 1.0
+  },
+  "E4diag|rho_tail=1.5": {
+   "w_tail_min": 0.0,
+   "w_tail_median": 0.0,
+   "w_tail_max": 0.0,
+   "w_body_median": 1.0
+  },
+  "diag_real|rho_tail=0.7": {
+   "w_tail_min": 0.8182976417974009,
+   "w_tail_median": 1.0,
+   "w_tail_max": 1.0,
+   "w_body_median": 1.0
+  },
+  "diag_real|rho_tail=1.0": {
+   "w_tail_min": 0.0,
+   "w_tail_median": 0.0,
+   "w_tail_max": 2.0003884645466307e-18,
+   "w_body_median": 1.0
+  },
+  "diag_real|rho_tail=1.5": {
+   "w_tail_min": 0.0,
+   "w_tail_median": 0.0,
+   "w_tail_max": 0.0,
+   "w_body_median": 1.0
+  },
+  "full_real|rho_tail=0.7": {
+   "w_tail_min": 0.14392223472838436,
+   "w_tail_median": 1.0,
+   "w_tail_max": 1.0,
+   "w_body_median": 1.0
+  },
+  "full_real|rho_tail=1.0": {
+   "w_tail_min": 0.0,
+   "w_tail_median": 0.0,
+   "w_tail_max": 0.0,
+   "w_body_median": 1.0
+  },
+  "full_real|rho_tail=1.5": {
+   "w_tail_min": 0.0,
+   "w_tail_median": 0.0,
+   "w_tail_max": 0.0,
+   "w_body_median": 1.0
+  },
+  "HYP_tailbody_0|rho_tail=0.7": {
+   "w_tail_min": 0.29200801441036806,
+   "w_tail_median": 1.0,
+   "w_tail_max": 1.0,
+   "w_body_median": 1.0
+  },
+  "HYP_tailbody_0|rho_tail=1.0": {
+   "w_tail_min": 0.0,
+   "w_tail_median": 0.0,
+   "w_tail_max": 2.5006093607128946e-18,
+   "w_body_median": 1.0
+  },
+  "HYP_tailbody_0|rho_tail=1.5": {
+   "w_tail_min": 0.0,
+   "w_tail_median": 0.0,
+   "w_tail_max": 0.0,
+   "w_body_median": 1.0
+  },
+  "HYP_tailbody_-0.1|rho_tail=0.7": {
+   "w_tail_min": 0.48999959226144424,
+   "w_tail_median": 1.0,
+   "w_tail_max": 1.0,
+   "w_body_median": 1.0
+  },
+  "HYP_tailbody_-0.1|rho_tail=1.0": {
+   "w_tail_min": 0.3333333333333333,
+   "w_tail_median": 0.3333333333333333,
+   "w_tail_max": 0.3333333333333333,
+   "w_body_median": 1.0
+  },
+  "HYP_tailbody_-0.1|rho_tail=1.5": {
+   "w_tail_min": 0.0,
+   "w_tail_median": 0.0,
+   "w_tail_max": 0.0,
+   "w_body_median": 1.0
+  },
+  "max_kkt_violation": 8.11648845083938e-10,
+  "min_eig_HYP": {
+   "tailbody_0": 0.0007098737776526929,
+   "tailbody_-0.1": 0.0007083161911235664
+  }
+ },
+ "rows": [
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 0.5,
+   "n": 4,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 7.033387500000028,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 7.107791561825588,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 12.86690722871879,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 12.040374051433531,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 11.511128499505691,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 0.5,
+   "n": 4,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 8.164350000000029,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 8.461966247302266,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.3834904274472415,
+    "risk": 28.50898440431274,
+    "kkt": 1.825527690269474e-16
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.6552727309135083,
+    "risk": 27.45414243765658,
+    "kkt": 9.916795744327273e-14
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.8333333333333334,
+    "risk": 25.90064427658345,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 0.5,
+   "n": 4,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.9813874788493738,
+    "risk": 12.687094416243585,
+    "kkt": 5.524007881888611e-15
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.8182976417974009,
+    "risk": 13.710898160549144,
+    "kkt": 2.0236881364690593e-10
+   },
+   "full_real": {
+    "w_body": 0.9919621678201483,
+    "w_tail": 0.14392223472838436,
+    "risk": 82.22918268018488,
+    "kkt": 7.937641652413885e-15
+   },
+   "HYP_tailbody_0": {
+    "w_body": 0.987305200735293,
+    "w_tail": 0.29200801441036806,
+    "risk": 81.59185951116804,
+    "kkt": 4.920496783383508e-10
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 0.9843959675214199,
+    "w_tail": 0.48999959226144424,
+    "risk": 78.64712828137903,
+    "kkt": 2.008037987437071e-10
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 0.5,
+   "n": 16,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 6.750646875000028,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 6.769247890456418,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 8.209026807179718,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 8.002393512858404,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 7.870082124876443,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 0.5,
+   "n": 16,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 7.033387500000028,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 7.107791561825588,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 12.86690722871879,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 12.040374051433531,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 11.511128499505691,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 0.5,
+   "n": 16,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 8.164350000000029,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 8.461966247302266,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.3834904274472415,
+    "risk": 28.50898440431274,
+    "kkt": 1.8255276902695607e-16
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.6552727309135083,
+    "risk": 27.45414243765658,
+    "kkt": 9.916795744327776e-14
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.8333333333333334,
+    "risk": 25.90064427658345,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 0.5,
+   "n": 64,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 6.679961718750028,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 6.6846119726141255,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 7.044556701794951,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 6.992898378214622,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 6.959820531219132,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 0.5,
+   "n": 64,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 6.750646875000028,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 6.769247890456418,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 8.209026807179718,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 8.002393512858404,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 7.870082124876443,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 0.5,
+   "n": 64,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 7.033387500000028,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 7.107791561825588,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 12.86690722871879,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 12.040374051433531,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 11.511128499505691,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 1.0,
+   "n": 4,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 22.27938749999993,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 22.353791561825492,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 28.112907228718694,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 27.286374051433437,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 26.757128499505598,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 1.0,
+   "n": 4,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 23.410349999999934,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 23.70796624730217,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 46.74442891487497,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 43.43829620573395,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 41.32131399802259,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 1.0,
+   "n": 4,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 27.934199999999933,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 29.12466498920889,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.34305603414568564,
+    "risk": 108.21247376006721,
+    "kkt": 2.396793351992654e-17
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.6160799567594016,
+    "risk": 104.46353261373943,
+    "kkt": 3.7958792659000166e-16
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.8130500875396803,
+    "risk": 98.58168562662777,
+    "kkt": 1.0739770684624687e-16
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 1.0,
+   "n": 16,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 21.996646874999932,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 22.015247890456322,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 23.45502680717962,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 23.248393512858307,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 23.11608212487635,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 1.0,
+   "n": 16,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 22.27938749999993,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 22.353791561825492,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 28.112907228718694,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 27.286374051433437,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 26.757128499505598,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 1.0,
+   "n": 16,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 23.410349999999934,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 23.70796624730217,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 46.74442891487497,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 43.43829620573395,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 41.32131399802259,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 1.0,
+   "n": 64,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 21.92596171874993,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 21.93061197261403,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 22.290556701794856,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 22.238898378214525,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 22.205820531219036,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 1.0,
+   "n": 64,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 21.996646874999932,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 22.015247890456322,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 23.45502680717962,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 23.248393512858307,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 23.11608212487635,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 1.0,
+   "n": 64,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 22.27938749999993,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 22.353791561825492,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 28.112907228718694,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 27.286374051433437,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 26.757128499505598,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 2.0,
+   "n": 4,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 79.2313874999998,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 79.30579156182536,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 85.06490722871857,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 84.2383740514333,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 83.70912849950547,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 2.0,
+   "n": 4,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 80.3623499999998,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 80.65996624730204,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 103.69642891487484,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 100.39029620573382,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 98.27331399802245,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 2.0,
+   "n": 4,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 84.8861999999998,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 86.07666498920875,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 178.22251565949998,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 164.99798482293585,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 156.5300559920904,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 2.0,
+   "n": 16,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 78.9486468749998,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 78.96724789045619,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 80.40702680717949,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 80.20039351285817,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 80.06808212487621,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 2.0,
+   "n": 16,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 79.2313874999998,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 79.30579156182536,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 85.06490722871857,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 84.2383740514333,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 83.70912849950547,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 2.0,
+   "n": 16,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 80.3623499999998,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 80.65996624730204,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 103.69642891487484,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 100.39029620573382,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 98.27331399802245,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 2.0,
+   "n": 64,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 78.8779617187498,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 78.8826119726139,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 79.24255670179473,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 79.1908983782144,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 79.1578205312189,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 2.0,
+   "n": 64,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 78.9486468749998,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 78.96724789045619,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 80.40702680717949,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 80.20039351285817,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 80.06808212487621,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 2.0,
+   "n": 64,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 79.2313874999998,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 79.30579156182536,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 85.06490722871857,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 84.2383740514333,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 83.70912849950547,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 0.5,
+   "n": 4,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 11.266987500000099,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 11.341391561825658,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 17.10050722871886,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 16.2739740514336,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 15.744728499505761,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 0.5,
+   "n": 4,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 12.3979500000001,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 12.695566247302336,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.5,
+    "risk": 33.46309910152519,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.7678218877297841,
+    "risk": 32.06038110875579,
+    "kkt": 1.3181751900965728e-16
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.9372665624697144,
+    "risk": 30.28522630671111,
+    "kkt": 1.3807032180437881e-16
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 0.5,
+   "n": 4,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 16.9218000000001,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.9490003077601746,
+    "risk": 18.091156758624127,
+    "kkt": 8.11648845083938e-10
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.16666666666666666,
+    "risk": 87.60345319866597,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.3135216091769785,
+    "risk": 86.84376066666367,
+    "kkt": 1.5349969387429094e-17
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.510503257305799,
+    "risk": 83.69874033960664,
+    "kkt": 7.966010803206598e-17
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 0.5,
+   "n": 16,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 10.984246875000098,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 11.002847890456488,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 12.442626807179789,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 12.235993512858474,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 12.103682124876514,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 0.5,
+   "n": 16,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 11.266987500000099,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 11.341391561825658,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 17.10050722871886,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 16.2739740514336,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 15.744728499505761,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 0.5,
+   "n": 16,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 12.3979500000001,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 12.695566247302336,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.5,
+    "risk": 33.46309910152519,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.7678218877297841,
+    "risk": 32.06038110875579,
+    "kkt": 1.3181751900966315e-16
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.9372665624697144,
+    "risk": 30.28522630671111,
+    "kkt": 1.3807032180438527e-16
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 0.5,
+   "n": 64,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 10.913561718750099,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 10.918211972614197,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 11.278156701795021,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 11.226498378214693,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 11.193420531219202,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 0.5,
+   "n": 64,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 10.984246875000098,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 11.002847890456488,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 12.442626807179789,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 12.235993512858474,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 12.103682124876514,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 0.5,
+   "n": 64,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 11.266987500000099,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 11.341391561825658,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 17.10050722871886,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 16.2739740514336,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 15.744728499505761,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 1.0,
+   "n": 4,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 29.53698750000002,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 29.61139156182558,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 35.37050722871878,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 34.54397405143352,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 34.014728499505686,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 1.0,
+   "n": 4,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 30.667950000000022,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 30.96556624730226,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 54.00202891487507,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 50.69589620573404,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 48.57891399802267,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 1.0,
+   "n": 4,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 35.19180000000002,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 36.38226498920898,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.4037076240980209,
+    "risk": 117.09426805898349,
+    "kkt": 4.589759338813873e-17
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.6751843829020393,
+    "risk": 112.64021227741418,
+    "kkt": 5.819280181913584e-11
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.8475507082904125,
+    "risk": 106.27611053168602,
+    "kkt": 2.541365043999338e-17
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 1.0,
+   "n": 16,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 29.25424687500002,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 29.27284789045641,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 30.71262680717971,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 30.505993512858396,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 30.37368212487644,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 1.0,
+   "n": 16,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 29.53698750000002,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 29.61139156182558,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 35.37050722871878,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 34.54397405143352,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 34.014728499505686,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 1.0,
+   "n": 16,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 30.667950000000022,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 30.96556624730226,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 54.00202891487507,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 50.69589620573404,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 48.57891399802267,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 1.0,
+   "n": 64,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 29.18356171875002,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 29.18821197261412,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 29.548156701794944,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 29.496498378214614,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 29.463420531219125,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 1.0,
+   "n": 64,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 29.25424687500002,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 29.27284789045641,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 30.71262680717971,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 30.505993512858396,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 30.37368212487644,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 1.0,
+   "n": 64,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 29.53698750000002,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 29.61139156182558,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 35.37050722871878,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 34.54397405143352,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 34.014728499505686,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 2.0,
+   "n": 4,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 92.53698749999995,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 92.61139156182551,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 98.37050722871871,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 97.54397405143345,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 97.01472849950562,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 2.0,
+   "n": 4,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 93.66794999999995,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 93.96556624730219,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 117.002028914875,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 113.69589620573397,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 111.57891399802261,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 2.0,
+   "n": 4,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 98.19179999999996,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 99.3822649892089,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 191.52811565950014,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 178.30358482293602,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 169.83565599209055,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 2.0,
+   "n": 16,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 92.25424687499995,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 92.27284789045635,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 93.71262680717965,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 93.50599351285832,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 93.37368212487637,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 2.0,
+   "n": 16,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 92.53698749999995,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 92.61139156182551,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 98.37050722871871,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 97.54397405143345,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 97.01472849950562,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 2.0,
+   "n": 16,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 93.66794999999995,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 93.96556624730219,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 117.002028914875,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 113.69589620573397,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 111.57891399802261,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 2.0,
+   "n": 64,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 92.18356171874996,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 92.18821197261406,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 92.54815670179488,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 92.49649837821455,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 92.46342053121906,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 2.0,
+   "n": 64,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 92.25424687499995,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 92.27284789045635,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 93.71262680717965,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 93.50599351285832,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 93.37368212487637,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 2.0,
+   "n": 64,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 92.53698749999995,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 92.61139156182551,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 98.37050722871871,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 97.54397405143345,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 97.01472849950562,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 0.5,
+   "n": 4,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 20.62698750000016,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 20.70139156182572,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 26.46050722871892,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 25.633974051433665,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 25.104728499505825,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 0.5,
+   "n": 4,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 21.75795000000016,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 22.055566247302398,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.5348815694721147,
+    "risk": 43.89577563672649,
+    "kkt": 2.7164340194694775e-16
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.9265153788435095,
+    "risk": 41.75339365218004,
+    "kkt": 4.4522701285636657e-17
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 39.668913998022816,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 0.5,
+   "n": 4,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 26.28180000000016,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 27.472264989209116,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.16666666666666666,
+    "risk": 98.76345319866603,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.3404120426430575,
+    "risk": 97.64973142487426,
+    "kkt": 2.742962616872934e-17
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.5665610269873466,
+    "risk": 94.05551091094713,
+    "kkt": 7.622973742476185e-10
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 0.5,
+   "n": 16,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 20.34424687500016,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 20.36284789045655,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 21.80262680717985,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 21.595993512858534,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 21.463682124876577,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 0.5,
+   "n": 16,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 20.62698750000016,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 20.70139156182572,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 26.46050722871892,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 25.633974051433665,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 25.104728499505825,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 0.5,
+   "n": 16,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 21.75795000000016,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 22.055566247302398,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.5348815694721147,
+    "risk": 43.89577563672649,
+    "kkt": 2.716434019469573e-16
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.9265153788435095,
+    "risk": 41.75339365218004,
+    "kkt": 4.452270128563833e-17
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 39.668913998022816,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 0.5,
+   "n": 64,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 20.27356171875016,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 20.27821197261426,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 20.638156701795083,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 20.586498378214753,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 20.553420531219263,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 0.5,
+   "n": 64,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 20.34424687500016,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 20.36284789045655,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 21.80262680717985,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 21.595993512858534,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 21.463682124876577,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 0.5,
+   "n": 64,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 20.62698750000016,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 20.70139156182572,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 26.46050722871892,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 25.633974051433665,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 25.104728499505825,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 1.0,
+   "n": 4,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 43.936987500000065,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 44.011391561825626,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 49.77050722871883,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 48.94397405143357,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 48.41472849950573,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 1.0,
+   "n": 4,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 45.06795000000007,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 45.365566247302304,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 68.4020289148751,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 65.09589620573408,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 62.97891399802272,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 1.0,
+   "n": 4,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 49.59180000000007,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 50.78226498920902,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.5,
+    "risk": 133.85239640610055,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.7678218877297818,
+    "risk": 128.2415244350229,
+    "kkt": 1.807642203835772e-16
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.9372665624697122,
+    "risk": 121.1409052268442,
+    "kkt": 4.7399479568980476e-17
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 1.0,
+   "n": 16,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 43.65424687500007,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 43.67284789045646,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 45.11262680717976,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 44.905993512858444,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 44.77368212487648,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 1.0,
+   "n": 16,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 43.936987500000065,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 44.011391561825626,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 49.77050722871883,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 48.94397405143357,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 48.41472849950573,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 1.0,
+   "n": 16,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 45.06795000000007,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 45.365566247302304,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 68.4020289148751,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 65.09589620573408,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 62.97891399802272,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 1.0,
+   "n": 64,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 43.58356171875007,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 43.58821197261416,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 43.948156701794986,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 43.89649837821466,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 43.86342053121917,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 1.0,
+   "n": 64,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 43.65424687500007,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 43.67284789045646,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 45.11262680717976,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 44.905993512858444,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 44.77368212487648,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 1.0,
+   "n": 64,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 43.936987500000065,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 44.011391561825626,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 49.77050722871883,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 48.94397405143357,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 48.41472849950573,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 2.0,
+   "n": 4,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 117.01698750000001,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 117.09139156182557,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 122.85050722871878,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 122.02397405143351,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 121.49472849950568,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 2.0,
+   "n": 4,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 118.14795000000001,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 118.44556624730225,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 141.48202891487506,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 138.17589620573403,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 136.05891399802266,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 2.0,
+   "n": 4,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 122.67180000000002,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 123.86226498920897,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 216.0081156595002,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 202.78358482293606,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 194.31565599209063,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 2.0,
+   "n": 16,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 116.73424687500001,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 116.75284789045641,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 118.1926268071797,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 117.98599351285839,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 117.85368212487643,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 2.0,
+   "n": 16,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 117.01698750000001,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 117.09139156182557,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 122.85050722871878,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 122.02397405143351,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 121.49472849950568,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 2.0,
+   "n": 16,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 118.14795000000001,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 118.44556624730225,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 141.48202891487506,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 138.17589620573403,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 136.05891399802266,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 2.0,
+   "n": 64,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 116.66356171875002,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 116.66821197261412,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 117.02815670179494,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 116.97649837821461,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 116.94342053121912,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 2.0,
+   "n": 64,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 116.73424687500001,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 116.75284789045641,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 118.1926268071797,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 117.98599351285839,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 117.85368212487643,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 0.7,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 2.0,
+   "n": 64,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 117.01698750000001,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 117.09139156182557,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 122.85050722871878,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 122.02397405143351,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 1.0,
+    "risk": 121.49472849950568,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 0.5,
+   "n": 4,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 2.0149890546453302e-16,
+    "risk": 12.338549999999978,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 12.374921135505259,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 16.51532935003659,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 16.515329350036588,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 16.428843263295768,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 0.5,
+   "n": 4,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 7.605685069175613e-17,
+    "risk": 13.022999999999978,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 2.8912057932946783e-19,
+    "risk": 13.168484542021098,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 29.730117400146426,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 29.73011740014642,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 29.38417305318314,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 0.5,
+   "n": 4,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 3.33395582634193e-18,
+    "risk": 15.760799999999978,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 16.342738168084455,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 0.9964475374287288,
+    "w_tail": 0.0,
+    "risk": 82.58070969866921,
+    "kkt": 2.543260268615162e-16
+   },
+   "HYP_tailbody_0": {
+    "w_body": 0.9964475374287289,
+    "w_tail": 0.0,
+    "risk": 82.58070969866921,
+    "kkt": 3.1790753357689544e-16
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 0.9985397814150087,
+    "w_tail": 0.3333333333333333,
+    "risk": 81.20404595561325,
+    "kkt": 1.9341541876545584e-16
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 0.5,
+   "n": 16,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 12.167437499999979,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 7.345292437034916e-19,
+    "risk": 12.176530283876298,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 13.211632337509132,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 13.211632337509132,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 13.190010815823927,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 0.5,
+   "n": 16,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 2.0149890546453302e-16,
+    "risk": 12.338549999999978,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 12.374921135505259,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 16.51532935003659,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 16.515329350036588,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 16.428843263295768,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 0.5,
+   "n": 16,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 7.605685069175613e-17,
+    "risk": 13.022999999999978,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 2.8912057932946783e-19,
+    "risk": 13.168484542021098,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 29.730117400146426,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 29.73011740014642,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 29.38417305318314,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 0.5,
+   "n": 64,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 12.124659374999979,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 12.126932570969059,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 12.385708084377267,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 12.385708084377267,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 12.380302703955966,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 0.5,
+   "n": 64,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 12.167437499999979,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 7.345292437034916e-19,
+    "risk": 12.176530283876298,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 13.211632337509132,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 13.211632337509132,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 13.190010815823927,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 0.5,
+   "n": 64,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 2.0149890546453302e-16,
+    "risk": 12.338549999999978,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 12.374921135505259,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 16.51532935003659,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 16.515329350036588,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 16.428843263295768,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 1.0,
+   "n": 4,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.459877542332752e-16,
+    "risk": 42.21854999999996,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 42.254921135505235,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 46.39532935003657,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 46.39532935003657,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 46.30884326329575,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 1.0,
+   "n": 4,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 42.902999999999956,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 43.04848454202108,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 59.61011740014641,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 2.3129646346357427e-18,
+    "risk": 59.6101174001464,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 59.264173053183114,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 1.0,
+   "n": 4,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 45.640799999999956,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 46.22273816808443,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 112.46926960058573,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 112.46926960058573,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 111.08549221273259,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 1.0,
+   "n": 16,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 42.04743749999996,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 42.05653028387628,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 43.09163233750911,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 43.09163233750911,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 43.070010815823906,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 1.0,
+   "n": 16,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.459877542332752e-16,
+    "risk": 42.21854999999996,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 42.254921135505235,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 46.39532935003657,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 46.39532935003657,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 46.30884326329575,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 1.0,
+   "n": 16,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 42.902999999999956,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 43.04848454202108,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 59.61011740014641,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 2.3129646346357427e-18,
+    "risk": 59.6101174001464,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 59.264173053183114,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 1.0,
+   "n": 64,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 42.00465937499996,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 42.00693257096904,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 42.265708084377245,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 42.265708084377245,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 42.260302703955944,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 1.0,
+   "n": 64,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 42.04743749999996,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 42.05653028387628,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 43.09163233750911,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 43.09163233750911,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 43.070010815823906,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 1.0,
+   "n": 64,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.459877542332752e-16,
+    "risk": 42.21854999999996,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 42.254921135505235,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 46.39532935003657,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 46.39532935003657,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 46.30884326329575,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 2.0,
+   "n": 4,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 155.97854999999993,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 156.0149211355052,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 160.15532935003654,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 160.15532935003654,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 160.06884326329572,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 2.0,
+   "n": 4,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 156.66299999999993,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 156.80848454202103,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 173.37011740014637,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 173.37011740014637,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 173.0241730531831,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 2.0,
+   "n": 4,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 159.40079999999992,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 159.9827381680844,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 226.22926960058572,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 226.2292696005857,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 224.84549221273255,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 2.0,
+   "n": 16,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 155.80743749999993,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 155.81653028387626,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 156.85163233750907,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 3.75289452154312e-19,
+    "risk": 156.85163233750907,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 156.83001081582387,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 2.0,
+   "n": 16,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 155.97854999999993,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 156.0149211355052,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 160.15532935003654,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 160.15532935003654,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 160.06884326329572,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 2.0,
+   "n": 16,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 156.66299999999993,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 156.80848454202103,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 173.37011740014637,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 173.37011740014637,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 173.0241730531831,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 2.0,
+   "n": 64,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.521137013835123e-16,
+    "risk": 155.76465937499992,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 155.766932570969,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 156.02570808437721,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 156.02570808437721,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 156.0203027039559,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 2.0,
+   "n": 64,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 155.80743749999993,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 155.81653028387626,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 156.85163233750907,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 3.75289452154312e-19,
+    "risk": 156.85163233750907,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 156.83001081582387,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 2.0,
+   "n": 64,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 155.97854999999993,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 156.0149211355052,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 160.15532935003654,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 160.15532935003654,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 160.06884326329572,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 0.5,
+   "n": 4,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 17.868150000000053,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 17.904521135505334,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 22.044929350036664,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 22.044929350036664,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 21.958443263295845,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 0.5,
+   "n": 4,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 18.552600000000055,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 18.698084542021174,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 35.2597174001465,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 2.4067869976743186e-18,
+    "risk": 35.2597174001465,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 34.91377305318321,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 0.5,
+   "n": 4,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 3.4423487268312773e-17,
+    "risk": 21.290400000000055,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 21.872338168084532,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 88.11886960058584,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 88.11886960058582,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 86.7350922127327,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 0.5,
+   "n": 16,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 17.697037500000054,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 7.345292437034915e-19,
+    "risk": 17.706130283876373,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 18.741232337509206,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 18.741232337509206,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 18.719610815824,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 0.5,
+   "n": 16,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 17.868150000000053,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 17.904521135505334,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 22.044929350036664,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 22.044929350036664,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 21.958443263295845,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 0.5,
+   "n": 16,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 18.552600000000055,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 18.698084542021174,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 35.2597174001465,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 2.4067869976743186e-18,
+    "risk": 35.2597174001465,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 34.91377305318321,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 0.5,
+   "n": 64,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 6.776304553173212e-17,
+    "risk": 17.654259375000056,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 3.125761700891118e-19,
+    "risk": 17.656532570969134,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 17.915308084377344,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 2.5006093607128946e-18,
+    "risk": 17.915308084377344,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 17.90990270395604,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 0.5,
+   "n": 64,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 17.697037500000054,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 7.345292437034915e-19,
+    "risk": 17.706130283876373,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 18.741232337509206,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 18.741232337509206,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 18.719610815824,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 0.5,
+   "n": 64,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 17.868150000000053,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 17.904521135505334,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 22.044929350036664,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 22.044929350036664,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 21.958443263295845,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 1.0,
+   "n": 4,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.4598775423327516e-16,
+    "risk": 52.06815000000009,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.734723475976807e-18,
+    "risk": 52.104521135505365,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 56.2449293500367,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 56.2449293500367,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 56.15844326329588,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 1.0,
+   "n": 4,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 52.752600000000086,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 52.89808454202121,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 69.45971740014653,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 69.45971740014653,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 69.11377305318325,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 1.0,
+   "n": 4,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 55.490400000000086,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 56.07233816808456,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 122.31886960058587,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 122.31886960058586,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 120.93509221273273,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 1.0,
+   "n": 16,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 51.89703750000009,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 2.0003884645466307e-18,
+    "risk": 51.90613028387641,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 52.94123233750924,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 52.94123233750924,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 52.919610815824036,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 1.0,
+   "n": 16,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.4598775423327516e-16,
+    "risk": 52.06815000000009,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.734723475976807e-18,
+    "risk": 52.104521135505365,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 56.2449293500367,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 56.2449293500367,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 56.15844326329588,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 1.0,
+   "n": 16,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 52.752600000000086,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 52.89808454202121,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 69.45971740014653,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 69.45971740014653,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 69.11377305318325,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 1.0,
+   "n": 64,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 51.85425937500009,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 51.85653257096917,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 52.115308084377375,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 52.115308084377375,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 52.109902703956074,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 1.0,
+   "n": 64,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 51.89703750000009,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 2.0003884645466307e-18,
+    "risk": 51.90613028387641,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 52.94123233750924,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 52.94123233750924,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 52.919610815824036,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 1.0,
+   "n": 64,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.4598775423327516e-16,
+    "risk": 52.06815000000009,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 1.734723475976807e-18,
+    "risk": 52.104521135505365,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 56.2449293500367,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 56.2449293500367,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 56.15844326329588,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 2.0,
+   "n": 4,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 174.46815000000018,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 174.50452113550546,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 178.6449293500368,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 178.6449293500368,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 178.55844326329597,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 2.0,
+   "n": 4,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 175.15260000000018,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 175.2980845420213,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 191.85971740014662,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 191.85971740014662,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 191.51377305318334,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 2.0,
+   "n": 4,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 7.966178876932145e-17,
+    "risk": 177.89040000000017,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 178.47233816808466,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 244.71886960058595,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 244.71886960058595,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 243.33509221273283,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 2.0,
+   "n": 16,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 174.2970375000002,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 5.782411586589357e-19,
+    "risk": 174.3061302838765,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 175.34123233750933,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 175.34123233750933,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 175.31961081582412,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 2.0,
+   "n": 16,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 174.46815000000018,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 174.50452113550546,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 178.6449293500368,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 178.6449293500368,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 178.55844326329597,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 2.0,
+   "n": 16,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 175.15260000000018,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 175.2980845420213,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 191.85971740014662,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 191.85971740014662,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 191.51377305318334,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 2.0,
+   "n": 64,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 174.25425937500017,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 174.25653257096926,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 174.51530808437747,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 174.51530808437747,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 174.50990270395616,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 2.0,
+   "n": 64,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 174.2970375000002,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 5.782411586589357e-19,
+    "risk": 174.3061302838765,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 175.34123233750933,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 175.34123233750933,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 175.31961081582412,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 2.0,
+   "n": 64,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 174.46815000000018,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 174.50452113550546,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 178.6449293500368,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 178.6449293500368,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 178.55844326329597,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 0.5,
+   "n": 4,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 4.3183731554958837e-16,
+    "risk": 29.3881500000001,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 29.42452113550538,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 33.564929350036714,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 33.56492935003671,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 33.47844326329589,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 0.5,
+   "n": 4,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 30.0726000000001,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 30.21808454202122,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 46.779717400146545,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 46.77971740014654,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 46.43377305318326,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 0.5,
+   "n": 4,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 32.8104000000001,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 33.39233816808458,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 99.63886960058588,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 99.63886960058586,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 98.25509221273273,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 0.5,
+   "n": 16,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 9.66025501522544e-17,
+    "risk": 29.2170375000001,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 29.22613028387642,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 30.261232337509252,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 30.261232337509252,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 30.239610815824047,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 0.5,
+   "n": 16,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 4.3183731554958837e-16,
+    "risk": 29.3881500000001,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 29.42452113550538,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 33.564929350036714,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 33.56492935003671,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 33.47844326329589,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 0.5,
+   "n": 16,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 30.0726000000001,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 30.21808454202122,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 46.779717400146545,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 46.77971740014654,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 46.43377305318326,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 0.5,
+   "n": 64,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 1.5276405878644835e-15,
+    "risk": 29.1742593750001,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 29.17653257096918,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 29.43530808437739,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 2.3129646346357427e-18,
+    "risk": 29.43530808437739,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 29.429902703956085,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 0.5,
+   "n": 64,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 9.66025501522544e-17,
+    "risk": 29.2170375000001,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 29.22613028387642,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 30.261232337509252,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 30.261232337509252,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 30.239610815824047,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 0.5,
+   "n": 64,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 4.3183731554958837e-16,
+    "risk": 29.3881500000001,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 29.42452113550538,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 33.564929350036714,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 33.56492935003671,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 33.47844326329589,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 1.0,
+   "n": 4,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 2.919755084665503e-16,
+    "risk": 70.78815000000016,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 70.82452113550544,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 74.96492935003677,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 74.96492935003677,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 74.87844326329595,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 1.0,
+   "n": 4,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 71.47260000000016,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 71.61808454202128,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 88.1797174001466,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 2.3129646346357427e-18,
+    "risk": 88.1797174001466,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 87.83377305318332,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 1.0,
+   "n": 4,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 74.21040000000016,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 74.79233816808464,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 141.03886960058594,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 141.03886960058594,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 139.6550922127328,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 1.0,
+   "n": 16,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 4.996003610813204e-16,
+    "risk": 70.61703750000017,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 5.782411586589357e-19,
+    "risk": 70.62613028387648,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 71.66123233750932,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 71.66123233750932,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 71.6396108158241,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 1.0,
+   "n": 16,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 2.919755084665503e-16,
+    "risk": 70.78815000000016,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 70.82452113550544,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 74.96492935003677,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 74.96492935003677,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 74.87844326329595,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 1.0,
+   "n": 16,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 71.47260000000016,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 71.61808454202128,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 88.1797174001466,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 2.3129646346357427e-18,
+    "risk": 88.1797174001466,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 87.83377305318332,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 1.0,
+   "n": 64,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 70.57425937500015,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 70.57653257096923,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 70.83530808437744,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 70.83530808437744,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 70.82990270395615,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 1.0,
+   "n": 64,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 4.996003610813204e-16,
+    "risk": 70.61703750000017,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 5.782411586589357e-19,
+    "risk": 70.62613028387648,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 71.66123233750932,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 71.66123233750932,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 71.6396108158241,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 1.0,
+   "n": 64,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 2.919755084665503e-16,
+    "risk": 70.78815000000016,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 70.82452113550544,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 74.96492935003677,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 74.96492935003677,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 74.87844326329595,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 2.0,
+   "n": 4,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 9.847809698523799e-16,
+    "risk": 207.58815000000027,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 207.62452113550555,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 211.76492935003688,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 211.76492935003688,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 211.67844326329606,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 2.0,
+   "n": 4,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 5.26272007692056e-16,
+    "risk": 208.27260000000027,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 208.41808454202138,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 224.9797174001467,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 224.9797174001467,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 224.63377305318343,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 2.0,
+   "n": 4,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 211.01040000000026,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 211.59233816808475,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 277.83886960058607,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 277.838869600586,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 276.4550922127329,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 2.0,
+   "n": 16,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 8.059956218581319e-16,
+    "risk": 207.41703750000028,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 207.4261302838766,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 208.46123233750941,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 208.46123233750941,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 208.4396108158242,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 2.0,
+   "n": 16,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 9.847809698523799e-16,
+    "risk": 207.58815000000027,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 207.62452113550555,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 211.76492935003688,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 211.76492935003688,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 211.67844326329606,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 2.0,
+   "n": 16,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 5.26272007692056e-16,
+    "risk": 208.27260000000027,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 208.41808454202138,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 224.9797174001467,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 224.9797174001467,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 224.63377305318343,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 2.0,
+   "n": 64,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 207.37425937500026,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 4.691118151928823e-20,
+    "risk": 207.37653257096935,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 207.63530808437756,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 207.63530808437756,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 207.62990270395625,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 2.0,
+   "n": 64,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 8.059956218581319e-16,
+    "risk": 207.41703750000028,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 207.4261302838766,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 208.46123233750941,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 208.46123233750941,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 208.4396108158242,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.0,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 2.0,
+   "n": 64,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 9.847809698523799e-16,
+    "risk": 207.58815000000027,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 207.62452113550555,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 211.76492935003688,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 211.76492935003688,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.3333333333333333,
+    "risk": 211.67844326329606,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 0.5,
+   "n": 4,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 12.338549999999978,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 12.374921135505259,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 16.51532935003659,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 16.515329350036588,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 16.515329350036588,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 0.5,
+   "n": 4,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 13.022999999999978,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 13.168484542021098,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 29.730117400146426,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 29.73011740014642,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 29.73011740014642,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 0.5,
+   "n": 4,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 15.760799999999978,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 16.342738168084455,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 0.9964475374287289,
+    "w_tail": 0.0,
+    "risk": 82.58070969866921,
+    "kkt": 3.814890402922745e-16
+   },
+   "HYP_tailbody_0": {
+    "w_body": 0.9964475374287289,
+    "w_tail": 0.0,
+    "risk": 82.58070969866921,
+    "kkt": 3.1790753357689544e-16
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 0.9964475374287289,
+    "w_tail": 0.0,
+    "risk": 82.58070969866921,
+    "kkt": 3.1790753357689544e-16
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 0.5,
+   "n": 16,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 12.167437499999979,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 12.176530283876298,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 13.211632337509132,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 13.211632337509132,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 13.211632337509132,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 0.5,
+   "n": 16,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 12.338549999999978,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 12.374921135505259,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 16.51532935003659,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 16.515329350036588,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 16.515329350036588,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 0.5,
+   "n": 16,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 13.022999999999978,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 13.168484542021098,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 29.730117400146426,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 29.73011740014642,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 29.73011740014642,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 0.5,
+   "n": 64,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 12.124659374999979,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 12.126932570969059,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 12.385708084377267,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 12.385708084377267,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 12.385708084377267,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 0.5,
+   "n": 64,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 12.167437499999979,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 12.176530283876298,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 13.211632337509132,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 13.211632337509132,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 13.211632337509132,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 0.5,
+   "n": 64,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 12.338549999999978,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 12.374921135505259,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 16.51532935003659,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 16.515329350036588,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 16.515329350036588,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 1.0,
+   "n": 4,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 42.21854999999996,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 42.254921135505235,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 46.39532935003657,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 46.39532935003657,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 46.39532935003657,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 1.0,
+   "n": 4,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 42.902999999999956,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 43.04848454202108,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 59.61011740014641,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 59.6101174001464,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 59.6101174001464,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 1.0,
+   "n": 4,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 45.640799999999956,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 46.22273816808443,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 112.46926960058573,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 112.46926960058573,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 112.46926960058573,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 1.0,
+   "n": 16,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 42.04743749999996,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 42.05653028387628,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 43.09163233750911,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 43.09163233750911,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 43.09163233750911,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 1.0,
+   "n": 16,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 42.21854999999996,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 42.254921135505235,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 46.39532935003657,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 46.39532935003657,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 46.39532935003657,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 1.0,
+   "n": 16,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 42.902999999999956,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 43.04848454202108,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 59.61011740014641,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 59.6101174001464,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 59.6101174001464,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 1.0,
+   "n": 64,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 42.00465937499996,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 42.00693257096904,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 42.265708084377245,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 42.265708084377245,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 42.265708084377245,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 1.0,
+   "n": 64,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 42.04743749999996,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 42.05653028387628,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 43.09163233750911,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 43.09163233750911,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 43.09163233750911,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 1.0,
+   "n": 64,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 42.21854999999996,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 42.254921135505235,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 46.39532935003657,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 46.39532935003657,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 46.39532935003657,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 2.0,
+   "n": 4,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 155.97854999999993,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 156.0149211355052,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 160.15532935003654,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 160.15532935003654,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 160.15532935003654,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 2.0,
+   "n": 4,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 156.66299999999993,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 156.80848454202103,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 173.37011740014637,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 173.37011740014637,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 173.37011740014637,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 2.0,
+   "n": 4,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 159.40079999999992,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 159.9827381680844,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 226.22926960058572,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 226.2292696005857,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 226.2292696005857,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 2.0,
+   "n": 16,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 155.80743749999993,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 155.81653028387626,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 156.85163233750907,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 156.85163233750907,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 156.85163233750907,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 2.0,
+   "n": 16,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 155.97854999999993,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 156.0149211355052,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 160.15532935003654,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 160.15532935003654,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 160.15532935003654,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 2.0,
+   "n": 16,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 156.66299999999993,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 156.80848454202103,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 173.37011740014637,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 173.37011740014637,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 173.37011740014637,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 2.0,
+   "n": 64,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 155.76465937499992,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 155.766932570969,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 156.02570808437721,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 156.02570808437721,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 156.02570808437721,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 2.0,
+   "n": 64,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 155.80743749999993,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 155.81653028387626,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 156.85163233750907,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 156.85163233750907,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 156.85163233750907,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.02,
+   "Mtail_over_Mbody": 2.0,
+   "n": 64,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 155.97854999999993,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 156.0149211355052,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 160.15532935003654,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 160.15532935003654,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 160.15532935003654,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 0.5,
+   "n": 4,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 17.868150000000053,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 17.904521135505334,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 22.044929350036664,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 22.044929350036664,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 22.044929350036664,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 0.5,
+   "n": 4,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 18.552600000000055,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 18.698084542021174,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 35.2597174001465,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 35.2597174001465,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 35.2597174001465,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 0.5,
+   "n": 4,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 21.290400000000055,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 21.872338168084532,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 88.11886960058584,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 88.11886960058582,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 88.11886960058582,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 0.5,
+   "n": 16,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 17.697037500000054,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 17.706130283876373,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 18.741232337509206,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 18.741232337509206,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 18.741232337509206,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 0.5,
+   "n": 16,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 17.868150000000053,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 17.904521135505334,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 22.044929350036664,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 22.044929350036664,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 22.044929350036664,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 0.5,
+   "n": 16,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 18.552600000000055,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 18.698084542021174,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 35.2597174001465,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 35.2597174001465,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 35.2597174001465,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 0.5,
+   "n": 64,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 17.654259375000056,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 17.656532570969134,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 17.915308084377344,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 17.915308084377344,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 17.915308084377344,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 0.5,
+   "n": 64,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 17.697037500000054,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 17.706130283876373,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 18.741232337509206,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 18.741232337509206,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 18.741232337509206,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 0.5,
+   "n": 64,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 17.868150000000053,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 17.904521135505334,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 22.044929350036664,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 22.044929350036664,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 22.044929350036664,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 1.0,
+   "n": 4,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 52.06815000000009,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 52.104521135505365,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 56.2449293500367,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 56.2449293500367,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 56.2449293500367,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 1.0,
+   "n": 4,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 52.752600000000086,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 52.89808454202121,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 69.45971740014653,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 69.45971740014653,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 69.45971740014653,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 1.0,
+   "n": 4,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 55.490400000000086,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 56.07233816808456,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 122.31886960058587,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 122.31886960058586,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 122.31886960058586,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 1.0,
+   "n": 16,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 51.89703750000009,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 51.90613028387641,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 52.94123233750924,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 52.94123233750924,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 52.94123233750924,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 1.0,
+   "n": 16,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 52.06815000000009,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 52.104521135505365,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 56.2449293500367,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 56.2449293500367,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 56.2449293500367,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 1.0,
+   "n": 16,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 52.752600000000086,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 52.89808454202121,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 69.45971740014653,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 69.45971740014653,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 69.45971740014653,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 1.0,
+   "n": 64,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 51.85425937500009,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 51.85653257096917,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 52.115308084377375,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 52.115308084377375,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 52.115308084377375,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 1.0,
+   "n": 64,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 51.89703750000009,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 51.90613028387641,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 52.94123233750924,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 52.94123233750924,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 52.94123233750924,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 1.0,
+   "n": 64,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 52.06815000000009,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 52.104521135505365,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 56.2449293500367,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 56.2449293500367,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 56.2449293500367,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 2.0,
+   "n": 4,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 174.46815000000018,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 174.50452113550546,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 178.6449293500368,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 178.6449293500368,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 178.6449293500368,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 2.0,
+   "n": 4,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 175.15260000000018,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 175.2980845420213,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 191.85971740014662,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 191.85971740014662,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 191.85971740014662,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 2.0,
+   "n": 4,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 177.89040000000017,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 178.47233816808466,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 244.71886960058595,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 244.71886960058595,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 244.71886960058595,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 2.0,
+   "n": 16,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 174.2970375000002,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 174.3061302838765,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 175.34123233750933,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 175.34123233750933,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 175.34123233750933,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 2.0,
+   "n": 16,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 174.46815000000018,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 174.50452113550546,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 178.6449293500368,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 178.6449293500368,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 178.6449293500368,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 2.0,
+   "n": 16,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 175.15260000000018,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 175.2980845420213,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 191.85971740014662,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 191.85971740014662,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 191.85971740014662,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 2.0,
+   "n": 64,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 174.25425937500017,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 174.25653257096926,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 174.51530808437747,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 174.51530808437747,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 174.51530808437747,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 2.0,
+   "n": 64,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 174.2970375000002,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 174.3061302838765,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 175.34123233750933,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 175.34123233750933,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 175.34123233750933,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.05,
+   "Mtail_over_Mbody": 2.0,
+   "n": 64,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 174.46815000000018,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 174.50452113550546,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 178.6449293500368,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 178.6449293500368,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 178.6449293500368,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 0.5,
+   "n": 4,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 29.3881500000001,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 29.42452113550538,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 33.564929350036714,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 33.56492935003671,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 33.56492935003671,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 0.5,
+   "n": 4,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 30.0726000000001,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 30.21808454202122,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 46.779717400146545,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 46.77971740014654,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 46.77971740014654,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 0.5,
+   "n": 4,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 32.8104000000001,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 33.39233816808458,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 99.63886960058588,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 99.63886960058586,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 99.63886960058586,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 0.5,
+   "n": 16,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 29.2170375000001,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 29.22613028387642,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 30.261232337509252,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 30.261232337509252,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 30.261232337509252,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 0.5,
+   "n": 16,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 29.3881500000001,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 29.42452113550538,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 33.564929350036714,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 33.56492935003671,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 33.56492935003671,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 0.5,
+   "n": 16,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 30.0726000000001,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 30.21808454202122,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 46.779717400146545,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 46.77971740014654,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 46.77971740014654,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 0.5,
+   "n": 64,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 29.1742593750001,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 29.17653257096918,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 29.43530808437739,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 29.43530808437739,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 29.43530808437739,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 0.5,
+   "n": 64,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 29.2170375000001,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 29.22613028387642,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 30.261232337509252,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 30.261232337509252,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 30.261232337509252,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 0.5,
+   "n": 64,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 29.3881500000001,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 29.42452113550538,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 33.564929350036714,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 33.56492935003671,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 33.56492935003671,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 1.0,
+   "n": 4,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 70.78815000000016,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 70.82452113550544,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 74.96492935003677,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 74.96492935003677,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 74.96492935003677,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 1.0,
+   "n": 4,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 71.47260000000016,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 71.61808454202128,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 88.1797174001466,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 88.1797174001466,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 88.1797174001466,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 1.0,
+   "n": 4,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 74.21040000000016,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 74.79233816808464,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 141.03886960058594,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 141.03886960058594,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 141.03886960058594,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 1.0,
+   "n": 16,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 70.61703750000017,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 70.62613028387648,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 71.66123233750932,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 71.66123233750932,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 71.66123233750932,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 1.0,
+   "n": 16,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 70.78815000000016,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 70.82452113550544,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 74.96492935003677,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 74.96492935003677,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 74.96492935003677,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 1.0,
+   "n": 16,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 71.47260000000016,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 71.61808454202128,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 88.1797174001466,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 88.1797174001466,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 88.1797174001466,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 1.0,
+   "n": 64,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 70.57425937500015,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 70.57653257096923,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 70.83530808437744,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 70.83530808437744,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 70.83530808437744,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 1.0,
+   "n": 64,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 70.61703750000017,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 70.62613028387648,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 71.66123233750932,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 71.66123233750932,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 71.66123233750932,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 1.0,
+   "n": 64,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 70.78815000000016,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 70.82452113550544,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 74.96492935003677,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 74.96492935003677,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 74.96492935003677,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 2.0,
+   "n": 4,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 207.58815000000027,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 207.62452113550555,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 211.76492935003688,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 211.76492935003688,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 211.76492935003688,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 2.0,
+   "n": 4,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 208.27260000000027,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 208.41808454202138,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 224.9797174001467,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 224.9797174001467,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 224.9797174001467,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 2.0,
+   "n": 4,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 211.01040000000026,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 211.59233816808475,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 277.83886960058607,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 277.838869600586,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 277.838869600586,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 2.0,
+   "n": 16,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 207.41703750000028,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 207.4261302838766,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 208.46123233750941,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 208.46123233750941,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 208.46123233750941,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 2.0,
+   "n": 16,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 207.58815000000027,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 207.62452113550555,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 211.76492935003688,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 211.76492935003688,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 211.76492935003688,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 2.0,
+   "n": 16,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 208.27260000000027,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 208.41808454202138,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 224.9797174001467,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 224.9797174001467,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 224.9797174001467,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 2.0,
+   "n": 64,
+   "sd_scale": 0.5,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 207.37425937500026,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 207.37653257096935,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 207.63530808437756,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 207.63530808437756,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 207.63530808437756,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 2.0,
+   "n": 64,
+   "sd_scale": 1.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 207.41703750000028,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 207.4261302838766,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 208.46123233750941,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 208.46123233750941,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 208.46123233750941,
+    "kkt": 0.0
+   }
+  },
+  {
+   "rho_tail": 1.5,
+   "rho_body": 0.1,
+   "Mtail_over_Mbody": 2.0,
+   "n": 64,
+   "sd_scale": 2.0,
+   "E4diag": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 207.58815000000027,
+    "kkt": 0.0
+   },
+   "diag_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 207.62452113550555,
+    "kkt": 0.0
+   },
+   "full_real": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 211.76492935003688,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_0": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 211.76492935003688,
+    "kkt": 0.0
+   },
+   "HYP_tailbody_-0.1": {
+    "w_body": 1.0,
+    "w_tail": 0.0,
+    "risk": 211.76492935003688,
+    "kkt": 0.0
+   }
+  }
+ ],
+ "cov_file": "reward_cov_d1x_groups6to43.json"
+}

@@ -1,0 +1,4 @@
+sha256  9b9621f460fe59a37c1798d75668b588942e9cbcc403d10c7c095d6e3ae41ab5  PREDICTIONS_PREREG.md
+bytes   3212
+frozen  2026-12-15 (local time), before any formal experiment and before the new team RM exists
+rule    PREDICTIONS_PREREG.md is never edited; a later version goes into PREDICTIONS_PREREG_v2.md and its hash is appended to this file

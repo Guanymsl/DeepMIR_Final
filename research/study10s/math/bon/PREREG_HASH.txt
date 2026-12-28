@@ -1,0 +1,6 @@
+sha256  3be77ac2e950668db1a1a8aa4f8fb55fbf6257954a08f5ab77388c1c4b9e52da  BON_PREDICTIONS_PREREG.md
+bytes   12938
+frozen  2026-12-15T19:10:50+08:00
+status  written before any 10-s BoN pool exists and before the new team RM was delivered
+verify  python -c "import hashlib;print(hashlib.sha256(open('BON_PREDICTIONS_PREREG.md','rb').read()).hexdigest())"
+rule    the prereg file is never edited after this time; any change goes to a dated PREREG_AMENDMENT_<n>.md made before the pool is scored

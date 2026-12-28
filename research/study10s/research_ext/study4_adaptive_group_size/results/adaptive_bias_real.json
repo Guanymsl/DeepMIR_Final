@@ -1,0 +1,104 @@
+{
+ "script": "adaptive_bias_real.py",
+ "label": "REAL-DATA old RM (30-s logs; 10-s pool resampled)",
+ "logs_30s_G4": {
+  "n_groups": 73614,
+  "ref_fixed4": {
+   "loo": 0.14057626408828552,
+   "current": 0.2941060985707352
+  },
+  "ref_fixed2": {
+   "loo": 0.14254185524151436,
+   "current": 0.20836760023320783
+  },
+  "rules": {
+   "R_high": {
+    "frac_continued": 0.5,
+    "u_mean": {
+     "loo": 0.10071234765762146,
+     "current": 0.21460349946806564
+    },
+    "ratio_to_same_mix_control": {
+     "loo": 0.7114510925406594,
+     "current": 0.8541879902526017
+    }
+   },
+   "R_low": {
+    "frac_continued": 0.5,
+    "u_mean": {
+     "loo": 0.18240577167217845,
+     "current": 0.28787019933587743
+    },
+    "ratio_to_same_mix_control": {
+     "loo": 1.2885489074593406,
+     "current": 1.145812009747398
+    }
+   },
+   "R_rand": {
+    "frac_continued": 0.5001765968429919,
+    "u_mean": {
+     "loo": 0.14122063739348936,
+     "current": 0.2508596205290329
+    },
+    "ratio_to_same_mix_control": {
+     "loo": 0.9976117672438963,
+     "current": 0.9984383406467394
+    }
+   }
+  }
+ },
+ "pool_10s_instrumental": {
+  "R_high": {
+   "loo_factor_mean_over_prompts": 0.6979573262578692,
+   "loo_factor_range": [
+    0.659400013404025,
+    0.7217724001609703
+   ],
+   "naive_split_factor_mean": 0.7758516750163648,
+   "naive_split_factor_range": [
+    0.7602257130790528,
+    0.7807536443600477
+   ],
+   "ipw_split_factor_mean": 0.9963631003513008,
+   "ipw_split_factor_range": [
+    0.9916727819780451,
+    1.001457691436549
+   ]
+  },
+  "R_low": {
+   "loo_factor_mean_over_prompts": 1.3047986305033592,
+   "loo_factor_range": [
+    1.2830528058094999,
+    1.339140408397889
+   ],
+   "naive_split_factor_mean": 1.2265004001654956,
+   "naive_split_factor_range": [
+    1.21878151530918,
+    1.2348836920623656
+   ],
+   "ipw_split_factor_mean": 1.0068475298106248,
+   "ipw_split_factor_range": [
+    0.9985592096046915,
+    1.0139601600327188
+   ]
+  },
+  "R_rand": {
+   "loo_factor_mean_over_prompts": 0.9989283671681081,
+   "loo_factor_range": [
+    0.9961597902171012,
+    1.0018693880810912
+   ],
+   "naive_split_factor_mean": 0.9989224823646617,
+   "naive_split_factor_range": [
+    0.9965858111875532,
+    1.0014873621414773
+   ],
+   "ipw_split_factor_mean": 0.9990851938634056,
+   "ipw_split_factor_range": [
+    0.9947229204414751,
+    1.0033932421767155
+   ]
+  }
+ },
+ "seconds": 2.078024387359619
+}

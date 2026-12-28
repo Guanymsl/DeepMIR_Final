@@ -1,0 +1,26 @@
+{
+ "closed_form_max_rel_err": 1.504352198367087e-14,
+ "mc_equicorrelated_rho0.6_gauss": {
+  "monte_carlo": 1261.175875343338,
+  "formula": 1269.1596409786332,
+  "rel_err": 0.006290592119001675
+ },
+ "mc_equicorrelated_rho0.6_t5": {
+  "monte_carlo": 1272.935868104437,
+  "formula": 1269.1596409786332,
+  "rel_err": 0.0029753759920163147
+ },
+ "cross_term_equicorrelated_rho0.6": 3.31999381130537e-14,
+ "mc_ar1_phi0.8_gauss": {
+  "monte_carlo": 1280.8289471029025,
+  "formula": 1294.3537914058168,
+  "rel_err": 0.010449109349171648
+ },
+ "mc_ar1_phi0.8_t5": {
+  "monte_carlo": 1283.3279603804735,
+  "formula": 1294.3537914058168,
+  "rel_err": 0.008518405940131642
+ },
+ "cross_term_ar1_phi0.8": 2.459438164671803,
+ "fails": []
+}

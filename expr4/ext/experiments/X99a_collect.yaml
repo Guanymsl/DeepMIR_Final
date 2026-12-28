@@ -1,0 +1,12 @@
+# Collect (ext/collect.py): EXPR4_EXTENSION_BENCHMARK.csv/.json (PREREG section 14 columns), a privacy-scanned
+# publish/ folder (STATUS, set_metrics, training logs; no WAV, no checkpoint, no ids/captions/absolute paths) and
+# CHECKPOINT_MANIFEST.csv over $EXPR4_ROOT/ext. Read only outside ext/X99a_collect/. PASS whenever it ran; experiments that
+# failed or are missing are listed in the Status column and in the notes. Never idempotent: every run re-collects.
+id: X99a_collect
+type: collect
+controller:
+  lane: 0
+  minutes: 20
+  mem_gb: 8
+  cpus: 2
+  after: [X01_cfg_1v7]

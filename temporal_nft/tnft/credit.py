@@ -401,3 +401,178 @@ def joint_weights(credit, advantage, mask, mass, candidate, global_weight, q, ad
         "joint_clip_row_violation": scalar(float(((q64 * clipped).sum(-1) - info["target"]).abs().max())),
     }
 # <<< A8 joint
+# >>> A8 batch
+# Multi-prompt credit with one shared scale, a lagged running std and an annealed-lambda helper
+# (for the rubric-aligned multi-prompt trainer). Added after 89da052, like the A8 joint block.
+
+BATCH_STD = ("group", "batch_raw", "batch_centered", "running")
+BATCH_METHODS = ("standard", "clip_centered", "global_preserving", "double_centered")
+
+
+def batch_reward_variance(R, kind):
+    """Variance of the clip rewards R [B,G] of one batch (population, ddof 0).
+
+    batch_centered: mean over prompts and samples of (R_bi - mean_i R_bi)^2, the pooled
+                    within-prompt variance; per-prompt reward offsets do not enter.
+    batch_raw:      variance of all B*G values around the batch mean (within + between prompts),
+                    so it is never below batch_centered.
+    """
+    if kind == "batch_centered":
+        return (R - R.mean(-1, keepdim=True)).square().mean()
+    if kind == "batch_raw":
+        return R.reshape(-1).var(unbiased=False)
+    raise ValueError(kind)
+
+
+class RunningRewardStd:
+    """EMA of the per-batch reward variance, kept as explicit, checkpointable state.
+
+    kind: "batch_centered" or "batch_raw" (see batch_reward_variance). decay: weight of the old
+    estimate per batch; the first batch initialises it (as scripts/credit_toy.py's "g" credit).
+    lagged=True (default): the scale used for a batch comes only from earlier batches; on the very
+    first batch, which has no history, the batch's own std is used. lagged=False folds the current
+    batch in before use (the toy's convention). Neither reads a later batch. Zero variance is
+    allowed: callers divide by std + eps, as credit_weights does.
+    """
+
+    def __init__(self, kind="batch_centered", decay=.9, lagged=True):
+        if kind not in ("batch_centered", "batch_raw") or not 0 <= decay < 1:
+            raise ValueError("kind must be batch_centered/batch_raw and 0 <= decay < 1")
+        self.kind, self.decay, self.lagged = kind, float(decay), bool(lagged)
+        self.variance, self.count = None, 0
+
+    def value(self):
+        """Current std estimate (float), or None before any update."""
+        return None if self.variance is None else math.sqrt(max(self.variance, 0.))
+
+    def update(self, R):
+        variance = float(batch_reward_variance(R.double(), self.kind))
+        if not math.isfinite(variance):
+            raise ValueError("Nonfinite batch reward variance")
+        self.variance = variance if self.variance is None else (
+            self.decay * self.variance + (1 - self.decay) * variance)
+        self.count += 1
+
+    def scale_for(self, R):
+        """(std used for this batch, source) and the state update, in a leakage-free order."""
+        if not self.lagged:
+            self.update(R)
+            return self.value(), "running_including_current"
+        if self.variance is None:
+            std, source = math.sqrt(float(batch_reward_variance(R.double(), self.kind))), "first_batch_own"
+        else:
+            std, source = self.value(), "running_lagged"
+        self.update(R)
+        return std, source
+
+    def state_dict(self):
+        return {"kind": self.kind, "decay": self.decay, "lagged": self.lagged,
+                "variance": self.variance, "count": self.count}
+
+    def load_state_dict(self, state):
+        if (state["kind"], float(state["decay"]), bool(state["lagged"])) != (self.kind, self.decay, self.lagged):
+            raise ValueError("Running-std settings differ from the checkpoint")
+        self.variance, self.count = state["variance"], int(state["count"])
+
+
+def lambda_schedule(update, total, start=1., end=0., shape="linear", hold=0):
+    """lambda for the 0-based update index: start for the first `hold` updates, then from start to
+    end over the remaining total - hold updates (linear or cosine), then end. shape="constant" is
+    the fixed-lambda arm. The linear default with end=0 is lambda_0 (1 - t/T) of Proposition 8."""
+    if shape == "constant":
+        return float(start)
+    if total <= hold or hold < 0 or update < 0:
+        raise ValueError("Need 0 <= hold < total and update >= 0")
+    progress = min(max((update - hold) / (total - hold), 0.), 1.)
+    if shape == "cosine":
+        progress = (1 - math.cos(math.pi * progress)) / 2
+    elif shape != "linear":
+        raise ValueError(shape)
+    return float(start + (end - start) * progress)
+
+
+@torch.no_grad()
+def batch_credit_weights(rewards, mask=None, mass=None, method="double_centered", strength=1.,
+                         adv_clip=5., mapping="clip", std="batch_centered", running=None, eps=1e-4):
+    """Temporal credit for B prompts x G samples x T bins, with one shared scale.
+
+    Each prompt's G x T matrix is its own preference group: the global advantage is centred and the
+    local credit (clip- or double-)centred within that prompt only; prompts are never pooled into
+    one group. Global and local advantages of every prompt are divided by the same denominator
+    sigma + eps (eps as in credit_weights), where sigma is
+      "group":          each prompt's own std, so every prompt equals credit_weights bit for bit;
+      "batch_centered": sqrt(batch_reward_variance(R, "batch_centered")), pooled within-prompt std;
+      "batch_raw":      the std of all B*G clip rewards;
+      "running":        running.scale_for(R), a RunningRewardStd (lagged by default; it is updated
+                        here, after its value is read).
+    The weights then follow the chosen mapping per prompt: "clip", "projection" (row-only), or
+    "joint" (A8; a prompt whose constraints are infeasible falls back to the row-only projection).
+
+    Bound: with the batch_centered (or batch_raw) std, |a_bi| <= sqrt(B (G - 1)) (one prompt holding
+    all the variance in one sample), so A8 stays feasible while B (G - 1) < adv_clip^2, e.g.
+    B <= 8 at G = 4 and adv_clip 5 (sqrt 24 = 4.90). Larger batches, or a running std below the
+    current spread, can exceed adv_clip; such a prompt falls back (stats "joint_fallback").
+
+    Returns w [B,G,T] and stats: per-prompt tensors with a leading B axis, plus sigma, std source,
+    the bound sqrt(B (G - 1)), and the residuals of the row (q-weighted mean = a_bi) and column
+    (per-second sum over the group = 0) constraints of the mapped credit.
+    """
+    if rewards.ndim != 3 or rewards.shape[1] < 2 or adv_clip <= 0:
+        raise ValueError("Expected [prompts, group>=2, temporal bins] and positive adv_clip")
+    if method not in BATCH_METHODS or std not in BATCH_STD or mapping not in ("clip", "projection", "joint"):
+        raise ValueError("Unsupported batch method, std or mapping")
+    if (std == "running") != (running is not None):
+        raise ValueError("std='running' needs a RunningRewardStd, and only it does")
+    B, G, T = rewards.shape
+    mask = torch.ones_like(rewards, dtype=torch.bool) if mask is None else mask.bool().expand(B, G, T)
+    mass = None if mass is None else mass.expand(B, G, T)
+    if not torch.isfinite(rewards[mask]).all():
+        raise ValueError("Nonfinite valid rewards")
+    qs = [normalized_mass(mask[b], None if mass is None else mass[b]).to(rewards.dtype) for b in range(B)]
+    rs = [torch.where(mask[b], rewards[b], 0) for b in range(B)]
+    R = torch.stack([(q * r).sum(-1) for q, r in zip(qs, rs)])
+    source = std
+    if std == "batch_centered" or std == "batch_raw":
+        sigma = batch_reward_variance(R, std).sqrt()
+    elif std == "running":
+        value, source = running.scale_for(R)
+        sigma = torch.tensor(value, dtype=rewards.dtype, device=rewards.device)
+    ws, per = [], []
+    for b in range(B):
+        q, r, m = qs[b], rs[b], mask[b]
+        Rb = R[b]
+        s = Rb.std(unbiased=False) if std == "group" else sigma
+        denom = s + eps
+        ag = (Rb - Rb.mean()) / denom
+        wg = (0.5 + ag.clamp(-adv_clip, adv_clip) / (2 * adv_clip)).clamp(0, 1)
+        if method == "standard":
+            local = torch.zeros_like(r)
+        else:
+            local = (r - Rb[:, None]) / denom
+            if method == "double_centered":
+                local = local - (local * m).sum(0, keepdim=True) / m.sum(0, keepdim=True).clamp_min(1)
+                local = local - (q * local).sum(-1, keepdim=True)
+        local = torch.where(m, local, 0)
+        a = ag[:, None] + strength * local
+        candidate = .5 + a / (2 * adv_clip)
+        extra = {}
+        if mapping == "clip":
+            w = candidate.clamp(0, 1)
+        elif mapping == "projection":
+            w = bounded_projection(candidate, wg, q)
+        else:
+            w, extra = joint_weights(a, ag, m, None if mass is None else mass[b], candidate, wg, q, adv_clip)
+        w = torch.where(m, w, 0)
+        c = (w.double() - .5) * 2 * adv_clip
+        support = q > 0
+        per.append({"global_reward": Rb, "global_advantage": ag, "local_advantage": local,
+                    "global_weight": wg, "q": q, "denom": denom,
+                    "presaturation": ((a.abs() > adv_clip) & m).sum() / m.sum(),
+                    "row_residual": ((q.double() * c).sum(-1) - ag.double()).abs().max(),
+                    "column_residual": torch.where(support, c, 0).sum(0).abs().max(), **extra})
+        ws.append(w)
+    stats = {k: torch.stack([p[k] for p in per]) for k in per[0]}
+    stats.update(sigma=stats["denom"] - eps if std == "group" else sigma, std=std, std_source=source,
+                 advantage_bound=math.sqrt(B * (G - 1)))
+    return torch.stack(ws), stats
+# <<< A8 batch

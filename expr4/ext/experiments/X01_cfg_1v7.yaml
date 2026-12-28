@@ -1,0 +1,32 @@
+# {base, ddpo_u200, nft_u200} x CFG {1, 7} x D100 x k0 = 600 clips on the RTX 5090.
+# Checks (gates): one DiT call per step with batch 2 at CFG 7 (uncond rows = null_condition_emb) and batch 1 at CFG 1;
+# CFG-7 clip != CFG-1 clip (same seed); CFG-1 clip of every model bit-identical to the formal inference.py call.
+id: X01_cfg_1v7
+type: gen_eval
+gpu_contains: "5090"
+dev_n: 100
+grid:
+  - {block: main, models: [base, ddpo_u200, nft_u200], cfg_scale: [1, 7], steps: [50], k: [0]}
+checks:
+  dit_calls: true
+  cfg_differs: {pairs: [[1, 7]], prompts: 3}
+  formal_identity: [base, ddpo_u200, nft_u200]
+score:
+  metrics: [m3, clap, kl, fad, spectral]
+  embeddings: true
+  group_by: [block, model, cfg_scale, steps]
+compare:                               # paired a - b over (prompt_id, k); FAD difference with one prompt bootstrap
+  - [main|base|cfg7|s50, main|base|cfg1|s50]
+  - [main|ddpo_u200|cfg7|s50, main|ddpo_u200|cfg1|s50]
+  - [main|nft_u200|cfg7|s50, main|nft_u200|cfg1|s50]
+  - [main|ddpo_u200|cfg1|s50, main|base|cfg1|s50]
+  - [main|nft_u200|cfg1|s50, main|base|cfg1|s50]
+  - [main|ddpo_u200|cfg7|s50, main|base|cfg7|s50]
+  - [main|nft_u200|cfg7|s50, main|base|cfg7|s50]
+expected: {clips: 600}
+controller:
+  lane: 0
+  minutes: 90
+  mem_gb: 40
+  cpus: 8
+  after: [XS_smoke, X00_devset]

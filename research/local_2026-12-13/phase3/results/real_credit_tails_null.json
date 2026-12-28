@@ -1,0 +1,60 @@
+{
+ "n_groups": 1104,
+ "note": "offline replay of logged per-second rewards; development data only",
+ "by_stage": {
+  "early": {
+   "groups": 368,
+   "s_over_pooled_quantiles(5,25,50,75,95)": [
+    0.3445174408523236,
+    0.6714117070308423,
+    0.9353271449392833,
+    1.1657105553830716,
+    1.599259801926077
+   ],
+   "frac_s_below_half_pooled": 0.11684782608695653,
+   "max_abs_global_adv_group": 1.7302052288625032,
+   "max_abs_global_adv_pooled": 3.120884566588889,
+   "excess_kurtosis_local_group": 19.29890688730364,
+   "excess_kurtosis_local_pooled": 0.20615826875820353,
+   "max_abs_local_group": 154.68921818797256,
+   "max_abs_local_pooled": 24.012441072214713,
+   "saturation_lambda1_group": 0.40212862318840586,
+   "saturation_lambda1_pooled": 0.34291213768115936,
+   "tail_share_local_abs_group": 0.20083769752384023,
+   "tail_share_local_abs_pooled": 0.2008376975238402,
+   "kappa_empirical_abs": 1.2593730277440907,
+   "kappa_signal_slope": 1.442058776243106,
+   "tail_share_local_abs_group_pooledsum": 0.20066938516629018,
+   "tail_share_local_abs_pooled_pooledsum": 0.2008236730193193,
+   "local_numerator_R2_on_global_dev_mean": 0.0007310324134440993,
+   "local_numerator_R2_tail_mean": 0.0007185447062078391
+  },
+  "tail": {
+   "groups": 736,
+   "s_over_pooled_quantiles(5,25,50,75,95)": [
+    0.403943274130523,
+    0.6735208559980332,
+    0.9130541816697044,
+    1.1903066439440346,
+    1.528735871274762
+   ],
+   "frac_s_below_half_pooled": 0.11413043478260869,
+   "max_abs_global_adv_group": 1.730982578507438,
+   "max_abs_global_adv_pooled": 3.211506266643485,
+   "excess_kurtosis_local_group": 15.751566289073029,
+   "excess_kurtosis_local_pooled": 0.304060187083143,
+   "max_abs_local_group": 152.73164333059532,
+   "max_abs_local_pooled": 29.728806560635512,
+   "saturation_lambda1_group": 0.4265851449275363,
+   "saturation_lambda1_pooled": 0.3728374094202898,
+   "tail_share_local_abs_group": 0.1993626377370422,
+   "tail_share_local_abs_pooled": 0.1993626377370422,
+   "kappa_empirical_abs": 1.2154292827095887,
+   "kappa_signal_slope": 1.391488115915351,
+   "tail_share_local_abs_group_pooledsum": 0.20059625723151978,
+   "tail_share_local_abs_pooled_pooledsum": 0.1990539065228309,
+   "local_numerator_R2_on_global_dev_mean": 0.0004708013768992436,
+   "local_numerator_R2_tail_mean": 0.0006899560935905898
+  }
+ }
+}

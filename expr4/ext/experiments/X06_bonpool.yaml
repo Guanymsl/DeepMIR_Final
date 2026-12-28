@@ -1,0 +1,15 @@
+# Best-of-N pool: {base, ddpo_u200, nft_u200} x first 50 of D100 x k0-31, CFG 1, 50 steps (4800 clips); every clip
+# gets M3, CLAP, KL, spectral and the CLAP / VGGish / PaSST embeddings. BoN by M3 for N in {1, 2, 4, 8, 16, 32}.
+id: X06_bonpool
+type: bon_pool
+models: [base, ddpo_u200, nft_u200]
+prompts: 50
+k: 32
+Ns: [1, 2, 4, 8, 16, 32]
+expected: {clips: 4800, scored: 4800, bon_rows: 18}
+controller:
+  lane: 0
+  minutes: 330
+  mem_gb: 48
+  cpus: 8
+  after: [XS_smoke, X00_devset]

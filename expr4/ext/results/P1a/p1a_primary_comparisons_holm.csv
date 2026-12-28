@@ -1,0 +1,7 @@
+method,metric,kind,n,diff,ci95_lo,ci95_hi,ci_holm6_lo,ci_holm6_hi,p_raw,p_raw_source,p_bootstrap,wilcoxon_p,cohen_dz,p_holm6,reject_holm_0.05
+ddpo,clap,prompt-level paired,100,-0.017918,-0.0292666,-0.00748621,-0.0340915,-0.00412926,0.000899996,paired sign-flip randomisation (200k MC),0.0005,0.000592802,-0.321191,0.00269999,True
+ddpo,kl_passt,prompt-level paired,100,-0.0157958,-0.100831,0.0553991,-0.134642,0.0769587,0.726971,paired sign-flip randomisation (200k MC),0.7201,0.620516,-0.0392657,1,False
+diffusion_nft,clap,prompt-level paired,100,-0.11359,-0.140464,-0.0868907,-0.149364,-0.0776155,4.99998e-06,paired sign-flip randomisation (200k MC),0,8.17824e-12,-0.827219,2.49999e-05,True
+diffusion_nft,kl_passt,prompt-level paired,100,0.522551,0.342647,0.710348,0.289362,0.778939,4.99998e-06,paired sign-flip randomisation (200k MC),0,3.41388e-07,0.553171,2.49999e-05,True
+ddpo,fad,"set-level (published bootstrap over prompts, 1000 resamples)",100,-0.0535021,-0.290147,0.176953,,,0.653431,APPROXIMATE: normal approximation from the published bootstrap CI (FAD frames not re-resampled here),,,,1,False
+diffusion_nft,fad,"set-level (published bootstrap over prompts, 1000 resamples)",100,5.89293,4.07467,7.17592,,,9.4369e-14,APPROXIMATE: normal approximation from the published bootstrap CI (FAD frames not re-resampled here),,,,5.66214e-13,True
