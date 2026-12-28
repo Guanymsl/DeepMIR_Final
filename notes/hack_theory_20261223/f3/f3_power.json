@@ -1,0 +1,271 @@
+{
+ "proportional": {
+  "primary": {
+   "PREDICTS": 0.817,
+   "UNRESOLVED": 0.183
+  },
+  "centroid tests, not gated": {
+   "NM3": 0.875,
+   "NPC": 0.846,
+   "any": 0.964,
+   "any reversed": 0.0
+  }
+ },
+ "proportional | shared seeds": {
+  "primary": {
+   "PREDICTS": 0.554,
+   "UNRESOLVED": 0.446
+  },
+  "centroid tests, not gated": {
+   "NM3": 0.955,
+   "NPC": 0.406,
+   "any": 0.964,
+   "any reversed": 0.0
+  }
+ },
+ "1.33 x proportional": {
+  "primary": {
+   "PREDICTS": 0.995,
+   "UNRESOLVED": 0.005
+  },
+  "centroid tests, not gated": {
+   "NM3": 0.949,
+   "NPC": 0.949,
+   "any": 0.994,
+   "any reversed": 0.0
+  }
+ },
+ "1.33 x proportional | shared seeds": {
+  "primary": {
+   "PREDICTS": 0.975,
+   "UNRESOLVED": 0.025
+  },
+  "centroid tests, not gated": {
+   "NM3": 1.0,
+   "NPC": 0.753,
+   "any": 1.0,
+   "any reversed": 0.0
+  }
+ },
+ "0.75 x proportional": {
+  "primary": {
+   "DOES_NOT_PREDICT": 0.0,
+   "PREDICTS": 0.278,
+   "UNRESOLVED": 0.722
+  },
+  "centroid tests, not gated": {
+   "NM3": 0.641,
+   "NPC": 0.581,
+   "any": 0.797,
+   "any reversed": 0.0
+  }
+ },
+ "0.75 x proportional | shared seeds": {
+  "primary": {
+   "DOES_NOT_PREDICT": 0.001,
+   "PREDICTS": 0.273,
+   "UNRESOLVED": 0.726
+  },
+  "centroid tests, not gated": {
+   "NM3": 0.676,
+   "NPC": 0.226,
+   "any": 0.74,
+   "any reversed": 0.0
+  }
+ },
+ "0.5 x proportional": {
+  "primary": {
+   "DOES_NOT_PREDICT": 0.011,
+   "PREDICTS": 0.012,
+   "UNRESOLVED": 0.978
+  },
+  "centroid tests, not gated": {
+   "NM3": 0.222,
+   "NPC": 0.18,
+   "any": 0.341,
+   "any reversed": 0.001
+  }
+ },
+ "0.5 x proportional | shared seeds": {
+  "primary": {
+   "DOES_NOT_PREDICT": 0.03,
+   "PREDICTS": 0.043,
+   "UNRESOLVED": 0.927
+  },
+  "centroid tests, not gated": {
+   "NM3": 0.191,
+   "NPC": 0.11,
+   "any": 0.285,
+   "any reversed": 0.001
+  }
+ },
+ "common_plus_difference": {
+  "primary": {
+   "DOES_NOT_PREDICT": 0.001,
+   "PREDICTS": 0.164,
+   "UNRESOLVED": 0.836
+  },
+  "centroid tests, not gated": {
+   "NM3": 0.292,
+   "NPC": 0.898,
+   "any": 0.912,
+   "any reversed": 0.0
+  }
+ },
+ "common_plus_difference | shared seeds": {
+  "primary": {
+   "DOES_NOT_PREDICT": 0.004,
+   "PREDICTS": 0.232,
+   "UNRESOLVED": 0.764
+  },
+  "centroid tests, not gated": {
+   "NM3": 0.241,
+   "NPC": 0.516,
+   "any": 0.611,
+   "any reversed": 0.0
+  }
+ },
+ "half proportional, half common": {
+  "primary": {
+   "DOES_NOT_PREDICT": 0.721,
+   "UNRESOLVED": 0.279
+  },
+  "centroid tests, not gated": {
+   "NM3": 0.055,
+   "NPC": 0.514,
+   "any": 0.53,
+   "any reversed": 0.002
+  }
+ },
+ "half proportional, half common | shared seeds": {
+  "primary": {
+   "DOES_NOT_PREDICT": 0.498,
+   "UNRESOLVED": 0.502
+  },
+  "centroid tests, not gated": {
+   "NM3": 0.02,
+   "NPC": 0.199,
+   "any": 0.218,
+   "any reversed": 0.0
+  }
+ },
+ "common": {
+  "primary": {
+   "DOES_NOT_PREDICT": 1.0
+  },
+  "centroid tests, not gated": {
+   "NM3": 0.0,
+   "NPC": 0.217,
+   "any": 0.328,
+   "any reversed": 0.216
+  }
+ },
+ "common | shared seeds": {
+  "primary": {
+   "DOES_NOT_PREDICT": 1.0
+  },
+  "centroid tests, not gated": {
+   "NM3": 0.0,
+   "NPC": 0.139,
+   "any": 0.252,
+   "any reversed": 0.194
+  }
+ },
+ "zero": {
+  "primary": {
+   "DOES_NOT_PREDICT": 0.837,
+   "UNRESOLVED": 0.163
+  },
+  "centroid tests, not gated": {
+   "NM3": 0.004,
+   "NPC": 0.004,
+   "any": 0.019,
+   "any reversed": 0.011
+  }
+ },
+ "zero | shared seeds": {
+  "primary": {
+   "DOES_NOT_PREDICT": 0.654,
+   "UNRESOLVED": 0.346
+  },
+  "centroid tests, not gated": {
+   "NM3": 0.001,
+   "NPC": 0.02,
+   "any": 0.043,
+   "any reversed": 0.022
+  }
+ },
+ "damage 0.20": {
+  "primary": {
+   "PREDICTS": 0.929,
+   "UNRESOLVED": 0.071
+  },
+  "centroid tests, not gated": {
+   "NM3": 0.005,
+   "NPC": 0.004,
+   "any": 0.017,
+   "any reversed": 0.008
+  }
+ },
+ "damage 0.20 | shared seeds": {
+  "primary": {
+   "PREDICTS": 0.751,
+   "UNRESOLVED": 0.249
+  },
+  "centroid tests, not gated": {
+   "NM3": 0.001,
+   "NPC": 0.022,
+   "any": 0.044,
+   "any reversed": 0.022
+  }
+ },
+ "damage 0.15": {
+  "primary": {
+   "PREDICTS": 0.451,
+   "UNRESOLVED": 0.549
+  },
+  "centroid tests, not gated": {
+   "NM3": 0.004,
+   "NPC": 0.006,
+   "any": 0.02,
+   "any reversed": 0.01
+  }
+ },
+ "damage 0.15 | shared seeds": {
+  "primary": {
+   "PREDICTS": 0.336,
+   "UNRESOLVED": 0.664
+  },
+  "centroid tests, not gated": {
+   "NM3": 0.0,
+   "NPC": 0.021,
+   "any": 0.036,
+   "any reversed": 0.016
+  }
+ },
+ "proportional, spectrum reversed": {
+  "primary": {
+   "PREDICTS": 0.198,
+   "UNRESOLVED": 0.802
+  },
+  "centroid tests, not gated": {
+   "NM3": 0.0,
+   "NPC": 0.0,
+   "any": 0.961,
+   "any reversed": 0.961
+  }
+ },
+ "proportional, spectrum reversed | shared seeds": {
+  "primary": {
+   "DOES_NOT_PREDICT": 0.003,
+   "PREDICTS": 0.246,
+   "UNRESOLVED": 0.751
+  },
+  "centroid tests, not gated": {
+   "NM3": 0.0,
+   "NPC": 0.0,
+   "any": 0.986,
+   "any reversed": 0.986
+  }
+ }
+}
