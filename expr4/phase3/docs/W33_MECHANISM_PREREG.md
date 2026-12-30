@@ -482,3 +482,57 @@ against those of the controls, courtesy mode, and that the copies in `phase3/doc
 reversed value, the refusals, a short run on a small stand-in model on the CPU, and that a wrong sign in the log is found.
 `tests/test_w33_g2.py`: scales above 1. Peak memory of the same kinds of items on the RTX 5070 Ti: training 10.9 GB of the card and 6.8 GB
 of system memory; evaluation 10.4 GB and 9.3 GB.
+
+## 12. S6 (wave 33g): training seeds 45, 46 and 47 of the main NFT comparison
+
+Written 2026-12-31, before any training step of these seeds. The project owner approved these three runs on 2026-12-31, under the
+conditions that the reading rules are frozen first, that an independent review has passed before the deployment, and that the owner's other
+jobs go first; the deployment note quotes the approval. Development prompts only (D100): **no test100**, no other setting, no seed after 47.
+The results of seeds 42 to 44 that were reported on the test prompts stay as they are. The contrasts, labels and allowed sentences are in
+`phase3/docs/s6/S6_MORE_SEEDS_PREREG.md`; that file and its analysis code are listed with their sha256 in `phase3/docs/s6/SHA256SUMS`.
+This section only says what is trained and generated and how. If the texts differ, the frozen file is right for the reading and this section
+for the training and the generation.
+
+### 12.1 The items
+
+Three items on lane 0 (RTX 5090), priorities 1039 to 1041, behind every open item.
+
+| Items | What | Time limit | Measured time of the same item |
+|---|---|---|---|
+| `P2_Q4_high_weak_s45_u200`, `_s46_u200`, `_s47_u200` | type `train_variant`: the formal NFT recipe on 1.5 Base with `seed` as its only override, 200 updates, then 100 clips of the raw weights at update 200 | 77 min | 37 and 38 min (seeds 43 and 44) |
+
+`seed` sets the start of the adapter, the order of the training prompts and the noise of the training clips. The evaluation uses the same
+prompts, captions and generation seeds in every arm. The items run in courtesy mode, as described in section 11.1, on this card.
+
+### 12.2 Stops and repeats
+
+The classes are those of sections 2 and 8 of the frozen file. A run that the trainer's own guards stop because of something the run itself did
+is reported by name and not repeated. A score of M3 that is not finite belongs here too, although the scoring process reports it as an ordinary
+error without the trainer's "do not retry" mark. A run that fits no class of the frozen file is not repeated and not read until a written
+amendment exists. A set-up fault before the first update, a technical failure, or an item that ended without training because
+somebody else had begun to wait (it leaves no result folder) may be repeated once as `<ID>_r2` with the same configuration, seed and code, as a
+reviewed addition to the plan; the reason is written down before any score of a new run is read. No run is resumed or forced on under its own name.
+Before a run is called killed, Slurm must show that its job is gone. Until all three runs are finished or stopped, nobody reads their
+development evaluation (`per_clip.csv`, `set_metrics.json` and what is derived from them). Item states, times, memory and training logs may be
+watched, but no run is stopped, repeated or left out because of them. The analysis runs once, on the CPU. Before it runs, the prompts, captions
+and generation seeds of the new runs are compared with those of Base, as was done for seeds 43 and 44; this check prints no score.
+
+### 12.3 Known differences to seeds 42, 43 and 44
+
+- Seed 42 was trained on an RTX 5070 Ti; seeds 43 to 47 on the RTX 5090. All arms were or will be evaluated on the RTX 5090.
+- Seeds 43 and 44 ran on 2026-12-19 from an earlier source bundle. Between that bundle and the code of this wave these files are byte-identical,
+  except for line ends: `train.py`, `reward.py`, `dataset.py`, `inference.py`, `common.py`, `eval_common.py`, everything in `algorithms/` that a 1.5
+  run uses, `ext/score.py`, `ext/devset.py`, `ext/sampling.py`, `ext/evd_backend.py` and `configs/expr4.yaml`. Files that take part and have
+  changed: `ext/train_variant.py` (options of other experiments, each used only when its key is in the config, and a check before training
+  that the policy matches the config), `ext/run_ext.py` (handlers and checks of newer item types), `ext/gen.py` (checkpoint names of newer
+  models, the ACE-Step v1 model, and checks), `eval.py` (an optional cache path for CLAP) and `ext/collect.py` (one branch for the RTX 5070 Ti
+  hosts). New since then and also used: `ext/sft.py` (checks that the generator is the one of the config; for 1.5 Base it changes nothing).
+- The recipe fingerprint computed with the old and with the present code is the same, and equals the one recorded by seeds 43 and 44. The same
+  holds for the fingerprints that include the seed.
+- The launcher is newer, with the consequences described in section 10.4.
+
+### 12.4 Checks before the deployment
+
+`tests/test_s6_items.py`: the three items equal those of seeds 43 and 44 except for the name, the seed, the priority and courtesy mode; the
+resolved configs differ only in the seed; the fingerprints; the names used by the frozen script; and that the copies in `phase3/docs/s6/` match
+their list. Peak memory of seeds 43 and 44 on the RTX 5090: 11.9 GB of the card and 6.1 GB of system memory.

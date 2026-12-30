@@ -35,6 +35,7 @@ PIN = {"F1_INF_s42": "cec6d0e861cccef14f590794633687cedaa589d09c02e3886536e91278
        "F1_SHUF_s44": "8bebd6e3eb38b93828ee2fe812cc1866cba8caf95311fa87e2308bc6e775d101"}
 STAMP = "e4818f360275e03e2afb51c0538b4fb9b1a067d9d2dedd1fca0cbe173fda3fc7"                      # of SHA256SUMS, 2026-12-25T19:44:48Z
 FORBIDDEN = ("bach" + "elor1", "icc" + "id", "/shared/", "/home/", "c:" + "/users", "app" + "data")   # split on purpose
+LATER = [f"P2_Q4_high_weak_s{s}_u200" for s in (45, 46, 47)]                                   # tests/test_s6_items.py
 load = R.load_experiment
 
 
@@ -62,7 +63,7 @@ def test_ids_and_controller_settings():
     assert sorted(p.stem for p in [*EXP.glob("F1_*.yaml"), *EXP.glob("FLIP_*.yaml")]) == sorted(new)
     old = {p.stem for p in EXP.glob("*.yaml")} | {x["exp_prefix"] for x in order["items"]}
     rest = [((yaml.safe_load(p.read_text(encoding="utf-8")) or {}).get("controller") or {}).get("priority", 0)
-            for p in EXP.glob("*.yaml") if p.stem not in new]
+            for p in EXP.glob("*.yaml") if p.stem not in new and p.stem not in LATER]
     prio = [load(i)["controller"]["priority"] for i in new]
     assert prio == sorted(set(prio)) and prio[0] > max(rest)                          # F1, then F2, after everything else
     for i in new:

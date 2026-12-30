@@ -1,0 +1,333 @@
+{
+ "assumption": "development prompts behave like the three-seed test estimates",
+ "experiments": 200000,
+ "metrics": {
+  "m3": {
+   "assumed": {
+    "mean_in_predicted_direction": 0.868,
+    "seed_sd": 0.4853,
+    "prompt_se": 0.12743
+   },
+   "full": {
+    "4_seeds": {
+     "CONFIRMED": 0.62083,
+     "REVERSED": 0.0
+    },
+    "5_seeds": {
+     "CONFIRMED": 0.782235,
+     "REVERSED": 0.0
+    },
+    "6_seeds": {
+     "CONFIRMED": 0.87745,
+     "REVERSED": 0.0
+    },
+    "REPLICATED_IN_NEW_SEEDS": 0.712605,
+    "REPLICATED_with_2_new_seeds": 0.79573,
+    "REPLICATED_given_old": 0.70922,
+    "REPLICATED_with_2_new_seeds_given_old": 0.79281,
+    "CONFIRMED_given_old": 0.936785
+   },
+   "half": {
+    "4_seeds": {
+     "CONFIRMED": 0.202695,
+     "REVERSED": 0.00033
+    },
+    "5_seeds": {
+     "CONFIRMED": 0.273065,
+     "REVERSED": 0.00011
+    },
+    "6_seeds": {
+     "CONFIRMED": 0.338855,
+     "REVERSED": 6.5e-05
+    },
+    "REPLICATED_IN_NEW_SEEDS": 0.28394,
+    "REPLICATED_with_2_new_seeds": 0.423885,
+    "REPLICATED_given_old": 0.348885,
+    "REPLICATED_with_2_new_seeds_given_old": 0.4891,
+    "CONFIRMED_given_old": 0.675215
+   },
+   "zero": {
+    "4_seeds": {
+     "CONFIRMED": 0.018135,
+     "REVERSED": 0.01875
+    },
+    "5_seeds": {
+     "CONFIRMED": 0.019475,
+     "REVERSED": 0.01881
+    },
+    "6_seeds": {
+     "CONFIRMED": 0.019975,
+     "REVERSED": 0.019575
+    },
+    "REPLICATED_IN_NEW_SEEDS": 0.03714,
+    "REPLICATED_with_2_new_seeds": 0.104405,
+    "REPLICATED_given_old": 0.08199,
+    "REPLICATED_with_2_new_seeds_given_old": 0.18094,
+    "CONFIRMED_given_old": 0.25054
+   }
+  },
+  "clap": {
+   "assumed": {
+    "mean_in_predicted_direction": 0.07,
+    "seed_sd": 0.0465,
+    "prompt_se": 0.0127
+   },
+   "full": {
+    "4_seeds": {
+     "CONFIRMED": 0.479325,
+     "REVERSED": 1e-05
+    },
+    "5_seeds": {
+     "CONFIRMED": 0.63177,
+     "REVERSED": 0.0
+    },
+    "6_seeds": {
+     "CONFIRMED": 0.740885,
+     "REVERSED": 0.0
+    },
+    "REPLICATED_IN_NEW_SEEDS": 0.57257,
+    "REPLICATED_with_2_new_seeds": 0.68468,
+    "REPLICATED_given_old": 0.564165,
+    "REPLICATED_with_2_new_seeds_given_old": 0.67961,
+    "CONFIRMED_given_old": 0.808795
+   },
+   "half": {
+    "4_seeds": {
+     "CONFIRMED": 0.15178,
+     "REVERSED": 0.000665
+    },
+    "5_seeds": {
+     "CONFIRMED": 0.202395,
+     "REVERSED": 0.000365
+    },
+    "6_seeds": {
+     "CONFIRMED": 0.246305,
+     "REVERSED": 0.00032
+    },
+    "REPLICATED_IN_NEW_SEEDS": 0.217105,
+    "REPLICATED_with_2_new_seeds": 0.35081,
+    "REPLICATED_given_old": 0.261975,
+    "REPLICATED_with_2_new_seeds_given_old": 0.40179,
+    "CONFIRMED_given_old": 0.499595
+   },
+   "zero": {
+    "4_seeds": {
+     "CONFIRMED": 0.018205,
+     "REVERSED": 0.01811
+    },
+    "5_seeds": {
+     "CONFIRMED": 0.019715,
+     "REVERSED": 0.01878
+    },
+    "6_seeds": {
+     "CONFIRMED": 0.019645,
+     "REVERSED": 0.019685
+    },
+    "REPLICATED_IN_NEW_SEEDS": 0.03597,
+    "REPLICATED_with_2_new_seeds": 0.10075,
+    "REPLICATED_given_old": 0.07121,
+    "REPLICATED_with_2_new_seeds_given_old": 0.163215,
+    "CONFIRMED_given_old": 0.18196
+   }
+  },
+  "kl_passt": {
+   "assumed": {
+    "mean_in_predicted_direction": 0.3115,
+    "seed_sd": 0.1926,
+    "prompt_se": 0.08395
+   },
+   "full": {
+    "4_seeds": {
+     "CONFIRMED": 0.459055,
+     "REVERSED": 5e-06
+    },
+    "5_seeds": {
+     "CONFIRMED": 0.587125,
+     "REVERSED": 5e-06
+    },
+    "6_seeds": {
+     "CONFIRMED": 0.672125,
+     "REVERSED": 0.0
+    },
+    "REPLICATED_IN_NEW_SEEDS": 0.470645,
+    "REPLICATED_with_2_new_seeds": 0.591235,
+    "REPLICATED_given_old": 0.56832,
+    "REPLICATED_with_2_new_seeds_given_old": 0.678695,
+    "CONFIRMED_given_old": 0.877205
+   },
+   "half": {
+    "4_seeds": {
+     "CONFIRMED": 0.134975,
+     "REVERSED": 0.000615
+    },
+    "5_seeds": {
+     "CONFIRMED": 0.177715,
+     "REVERSED": 0.000525
+    },
+    "6_seeds": {
+     "CONFIRMED": 0.210435,
+     "REVERSED": 0.00038
+    },
+    "REPLICATED_IN_NEW_SEEDS": 0.14916,
+    "REPLICATED_with_2_new_seeds": 0.25838,
+    "REPLICATED_given_old": 0.32022,
+    "REPLICATED_with_2_new_seeds_given_old": 0.45583,
+    "CONFIRMED_given_old": 0.668315
+   },
+   "zero": {
+    "4_seeds": {
+     "CONFIRMED": 0.01566,
+     "REVERSED": 0.01567
+    },
+    "5_seeds": {
+     "CONFIRMED": 0.01751,
+     "REVERSED": 0.01751
+    },
+    "6_seeds": {
+     "CONFIRMED": 0.018575,
+     "REVERSED": 0.018145
+    },
+    "REPLICATED_IN_NEW_SEEDS": 0.020775,
+    "REPLICATED_with_2_new_seeds": 0.061095,
+    "REPLICATED_given_old": 0.13229,
+    "REPLICATED_with_2_new_seeds_given_old": 0.242505,
+    "CONFIRMED_given_old": 0.38139
+   }
+  },
+  "fad": {
+   "assumed": {
+    "mean_in_predicted_direction": 4.3124,
+    "seed_sd": 1.4825,
+    "prompt_se": 0.63337
+   },
+   "full": {
+    "4_seeds": {
+     "CONFIRMED": 0.916665,
+     "REVERSED": 0.0
+    },
+    "5_seeds": {
+     "CONFIRMED": 0.978095,
+     "REVERSED": 0.0
+    },
+    "6_seeds": {
+     "CONFIRMED": 0.993075,
+     "REVERSED": 0.0
+    },
+    "REPLICATED_IN_NEW_SEEDS": 0.918995,
+    "REPLICATED_with_2_new_seeds": 0.944555,
+    "REPLICATED_given_old": 0.927085,
+    "REPLICATED_with_2_new_seeds_given_old": 0.950175,
+    "CONFIRMED_given_old": 0.999415
+   },
+   "half": {
+    "4_seeds": {
+     "CONFIRMED": 0.389885,
+     "REVERSED": 2e-05
+    },
+    "5_seeds": {
+     "CONFIRMED": 0.504695,
+     "REVERSED": 1.5e-05
+    },
+    "6_seeds": {
+     "CONFIRMED": 0.5869,
+     "REVERSED": 5e-06
+    },
+    "REPLICATED_IN_NEW_SEEDS": 0.4039,
+    "REPLICATED_with_2_new_seeds": 0.5306,
+    "REPLICATED_given_old": 0.64422,
+    "REPLICATED_with_2_new_seeds_given_old": 0.742045,
+    "CONFIRMED_given_old": 0.96899
+   },
+   "zero": {
+    "4_seeds": {
+     "CONFIRMED": 0.016545,
+     "REVERSED": 0.0159
+    },
+    "5_seeds": {
+     "CONFIRMED": 0.017835,
+     "REVERSED": 0.017245
+    },
+    "6_seeds": {
+     "CONFIRMED": 0.01805,
+     "REVERSED": 0.018075
+    },
+    "REPLICATED_IN_NEW_SEEDS": 0.02144,
+    "REPLICATED_with_2_new_seeds": 0.06265,
+    "REPLICATED_given_old": 0.212905,
+    "REPLICATED_with_2_new_seeds_given_old": 0.341305,
+    "CONFIRMED_given_old": 0.69351
+   }
+  },
+  "centroid_hz": {
+   "assumed": {
+    "mean_in_predicted_direction": 1203.1017,
+    "seed_sd": 312.2204,
+    "prompt_se": 105.15926
+   },
+   "full": {
+    "4_seeds": {
+     "CONFIRMED": 0.994305,
+     "REVERSED": 0.0
+    },
+    "5_seeds": {
+     "CONFIRMED": 0.99977,
+     "REVERSED": 0.0
+    },
+    "6_seeds": {
+     "CONFIRMED": 0.99999,
+     "REVERSED": 0.0
+    },
+    "REPLICATED_IN_NEW_SEEDS": 0.996425,
+    "REPLICATED_with_2_new_seeds": 0.997525,
+    "REPLICATED_given_old": 0.996835,
+    "REPLICATED_with_2_new_seeds_given_old": 0.99794,
+    "CONFIRMED_given_old": 1.0
+   },
+   "half": {
+    "4_seeds": {
+     "CONFIRMED": 0.65372,
+     "REVERSED": 0.0
+    },
+    "5_seeds": {
+     "CONFIRMED": 0.80555,
+     "REVERSED": 0.0
+    },
+    "6_seeds": {
+     "CONFIRMED": 0.886225,
+     "REVERSED": 0.0
+    },
+    "REPLICATED_IN_NEW_SEEDS": 0.702375,
+    "REPLICATED_with_2_new_seeds": 0.786255,
+    "REPLICATED_given_old": 0.869,
+    "REPLICATED_with_2_new_seeds_given_old": 0.90904,
+    "CONFIRMED_given_old": 0.99753
+   },
+   "zero": {
+    "4_seeds": {
+     "CONFIRMED": 0.017835,
+     "REVERSED": 0.01683
+    },
+    "5_seeds": {
+     "CONFIRMED": 0.018515,
+     "REVERSED": 0.01791
+    },
+    "6_seeds": {
+     "CONFIRMED": 0.01896,
+     "REVERSED": 0.01891
+    },
+    "REPLICATED_IN_NEW_SEEDS": 0.027905,
+    "REPLICATED_with_2_new_seeds": 0.081555,
+    "REPLICATED_given_old": 0.25811,
+    "REPLICATED_with_2_new_seeds_given_old": 0.395235,
+    "CONFIRMED_given_old": 0.736225
+   }
+  }
+ },
+ "at_least_one_false_label_of_five_if_independent": {
+  "CONFIRMED_5_fresh_seeds": 0.08965232460847017,
+  "CONFIRMED_6_fresh_seeds": 0.09164893645139827,
+  "CONFIRMED_6_seeds_given_old": 0.9693387486142644,
+  "REPLICATED_3_new_seeds": 0.13536590763935075,
+  "REPLICATED_3_new_seeds_given_old": 0.5679776487233896
+ }
+}

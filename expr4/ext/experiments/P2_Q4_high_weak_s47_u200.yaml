@@ -1,0 +1,39 @@
+# S6 (phase3/docs/s6/S6_MORE_SEEDS_PREREG.md): training seed 47 of the main NFT comparison, read on the development prompts only.
+# Only id, overrides.seed, controller.priority and controller.queue differ from P2_Q4_high_weak_s43_u200.
+id: P2_Q4_high_weak_s47_u200
+type: train_variant
+method: diffusion_nft
+question: Matched modern-runtime comparison; all allocation and EVD settings are fixed.
+overrides:
+  seed: 47
+minutes_estimate: 51
+expected:
+  rounds: 200
+  optimizer_steps: 200
+  training_log_rows: 200
+  backward_calls: 3200
+  generated_samples: 800
+  checkpoints:
+  - 0
+  - 50
+  - 100
+  - 150
+  - 200
+  val_rounds:
+  - 0
+  - 50
+  - 100
+  - 150
+  - 200
+  evd: true
+controller:
+  lane: 0
+  priority: 1041
+  minutes: 77
+  mem_gb: 40
+  cpus: 6
+  after:
+  - XS_smoke_train
+  - X00_devset
+  - P2_Q4_s42_factorial_gate
+  queue: false                       # courtesy mode: starts only on a free card with nobody else waiting for it

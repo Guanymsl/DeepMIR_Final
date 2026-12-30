@@ -2,3 +2,5 @@
 * text=auto eol=lf
 *.png binary
 *.pdf binary
+# Frozen reading rules: kept byte for byte, their sha256 is registered
+expr4/phase3/docs/s6/* -text
