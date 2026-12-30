@@ -409,3 +409,76 @@ of 8 updates that ends with S4, S5 is not in this comparison); the logged gradie
 run; the other arms keep their fingerprints and code records; the items equal the `R3` items in memory, processors and time limits.
 On a small stand-in model on the CPU. Peak memory of the same `R3` items on the RTX 5090: 15.4 GB of the card and 9.0 GB of system memory in
 the launcher records; the runner itself recorded up to 9.3 GB of system memory.
+
+## 11. F1 and F2 (wave 33f): matched update size, and the reward with its sign reversed
+
+Written 2026-12-26, before any clip or training step of F1 or F2 exists. **Not approved for deployment when this was written.** Nothing
+here runs before the project owner has said yes; the approval is quoted, with its time, in the deployment note. Development prompts only
+(D100): **no test100**, no further seed, scale, reward or model. The questions, contrasts, thresholds, labels and allowed sentences are in
+`phase3/docs/f1f2/F1_MATCHED_SIZE_PREREG.md` and `phase3/docs/f1f2/F2_SIGN_FLIP_PREREG.md`; those files and their analysis code are listed
+with their sha256 in `phase3/docs/f1f2/SHA256SUMS`. This section only says what is trained and generated and how. If the texts differ, the
+two frozen files are right for the reading and this section for the training and the generation.
+
+### 11.1 The items
+
+Nine items on lane 1 (RTX 5070 Ti, the card type that trained and evaluated every control), priorities 1030 to 1038, behind every open item.
+
+| Items | What | Time limit | Measured time of like items |
+|---|---|---|---|
+| `F1_INF_s42`, `_s43`, `_s44` | type `w33_eval`, no training: Base, `P2_RSF_base_s` at scale 1, and at 0.742 / 0.512 / 0.873; 300 clips each | 60 min | 1000 clips of G2 in 33-35 min |
+| `F1_SHUF_s42`, `_s43`, `_s44` | the same with `SHUF_NFT_s` at scale 1, and at 1.347 / 1.952 / 1.146 | 60 min | as above |
+| `FLIP_NFT_s42`, `_s43`, `_s44` | the config of `P2_RSF_base_s` and `reward_sign: {mode: negate}`: 125 updates, then 100 clips | 90 min | 26-27 min |
+
+All adapters are the raw weights at update 125, and each F1 item names the sha256 that the accepted run evaluated. A scale above 1 is new:
+condition `scale1_ddd` stands for 1.ddd, between 1 and 2, and is applied by the same code as the smaller scales (section 3).
+
+**Courtesy mode.** These items have `queue: false`. The launcher then submits one only when the card is free and no job of anybody else
+waits for it, one at a time, at the lowest Slurm priority. The owner's jobs of another project count as somebody else, although they run
+under the same account: a running one takes the card, and a waiting one that is bound to this node, or to no node, holds the item back
+(except one whose start time lies after the end of our item, or a CPU job bound to no node that still waits for another job). A waiting job
+of another account holds the item back wherever on the partition it waits, unless it only waits for running jobs.
+The check is repeated when the job starts. If somebody has begun to wait in between, the job ends without having generated anything
+and the launcher marks the item REVIEW. Such an item is started again with the same configuration as `<ID>_r2`, which counts as a technical
+repeat.
+
+### 11.2 The reversed reward
+
+`ext/reward_sign.py`. The reward model scores the four clips of a round as always. The advantages are computed from minus these scores.
+Nothing else reads the reversed value: raw reward columns, monitoring, validation and D100 scores keep the sign of the model. Two columns are
+added to the training log, the mode and the four values that were used. After the run every round is checked again from the log: the value used is
+minus the score, and the advantages follow from the value used. A run in which one round fails this check is not PASS. The option is refused
+together with any option except `seed` and `rounds`, for DDPO, and in a smoke run.
+
+### 11.3 Stops and repeats
+
+The stop rules of the formal recipe apply unchanged. A `FLIP_NFT` run that the trainer's own checks reject is reported and not repeated. A
+technical failure (killed job, machine or disk error, the launcher's memory, card or time limits, REVIEW as in 11.1) may be repeated with
+the same seed, configuration and code; the reason is written down before any score of that item is read. One FAIL of an F1 item is not
+technical: for one of the first ten prompts, the clips of `matched` and `full` are the same file, for example both silent. It is reported
+and not repeated. Each analysis runs once, on the CPU, when all of its items are finished or definitely stopped. Until then only item
+states, times and memory are looked at.
+
+### 11.4 Known differences to the controls
+
+- The controls are finished and their results are known. They are not trained or generated again, except for the full arms of F1, which
+  test that the evaluation path reproduces the accepted numbers (check C4 of F1).
+- The controls were evaluated at the end of their own training item. F1 generates its clips in a `w33_eval` item instead, F2 as the controls
+  did.
+- The controls ran from earlier source bundles. Their recorded code identity equals that of commits `c902a87` (`P2_RSF_base_s42`),
+  `35dfaba` (`P2_RSF_base_s43` and `_s44`) and `9c26580` (`SHUF_NFT`). Between the oldest of these and the code of this wave,
+  these files are byte-identical: `train.py`, `reward.py`, `dataset.py`, `inference.py`, `eval.py`, `eval_common.py`, `common.py`,
+  `algorithms/diffusion_nft.py`, `algorithms/policy.py`, `ext/score.py`, `ext/devset.py` and the files in `configs/`. Three files that take part have
+  changed. `ext/train_variant.py`: options of other experiments, each used only when its key is in the config, and checks. `ext/run_ext.py`:
+  handlers and checks of newer item types. `ext/gen.py`: checkpoint names of newer models, and checks. New since then and also used:
+  `ext/sft.py` (checks that the generator is the one of the config; for 1.5 Base it changes nothing), for F2 `ext/reward_sign.py`, and for
+  F1 `ext/w33.py` and `ext/lora_gate.py`. The resolved training config of each `FLIP_NFT` item equals that of its control except for
+  `reward_sign`.
+- The launcher is newer than the one of the runs of 2026-12-21 (`P2_RSF_base_s42`), with the consequences described in section 10.4.
+
+### 11.5 Checks before the deployment
+
+`tests/test_f12_items.py`: the nine items against the frozen files (names, arms, scales, pins, seeds, clip counts), the resolved configs
+against those of the controls, courtesy mode, and that the copies in `phase3/docs/f1f2/` match their list. `tests/test_reward_sign.py`: the
+reversed value, the refusals, a short run on a small stand-in model on the CPU, and that a wrong sign in the log is found.
+`tests/test_w33_g2.py`: scales above 1. Peak memory of the same kinds of items on the RTX 5070 Ti: training 10.9 GB of the card and 6.8 GB
+of system memory; evaluation 10.4 GB and 9.3 GB.

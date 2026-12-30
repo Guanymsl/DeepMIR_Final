@@ -1,0 +1,34 @@
+# F2 (phase3/docs/f1f2/F2_SIGN_FLIP_PREREG.md): P2_RSF_base_s42 trained on minus the M3 score.
+# Only id, question, overrides.reward_sign, minutes_estimate and controller.priority, .minutes, .after, .queue differ from P2_RSF_base_s42.
+id: FLIP_NFT_s42
+type: train_variant
+method: diffusion_nft
+question: 'F2 sign flip on ACE-Step 1.5: the formal NFT recipe of P2_RSF_base_s42, trained on minus the M3 score; does the audio still
+  become darker when the reward is reversed? RTX 5070 Ti, s42, 125 updates, D100 (preregistered decision rule over s42, s43, s44)'
+overrides: {rounds: 125, reward_sign: {mode: negate}}
+expected:
+  rounds: 125
+  optimizer_steps: 125
+  training_log_rows: 125
+  backward_calls: 2000
+  generated_samples: 500
+  checkpoints: &id001
+  - 0
+  - 50
+  - 100
+  - 125
+  val_rounds: *id001
+  evd: true
+minutes_estimate: 30
+controller:
+  lane: 1
+  priority: 1036
+  minutes: 90
+  mem_gb: 40
+  cpus: 6
+  after:
+  - P2_RSF_base_s42
+  - XS_smoke_train
+  - X00_devset
+  ws2_shared_clap: true
+  queue: false                       # courtesy mode: starts only on a free card with nobody else waiting for it

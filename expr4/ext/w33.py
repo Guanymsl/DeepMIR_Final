@@ -12,6 +12,7 @@ Conditions (50 steps, t_k = 1 - k/50):
                        policy.use_state restores the previous tensors exactly; runs through the `full` gate for the counts.
                        The state that is PASSED IN is scaled: policy.generate(caption, seed, state) overwrites the live
                        parameters with it, so scaling the live parameters before the call would have no effect
+  scale1_XXX           the same with a factor above 1, 1.XXX (always three decimals; scale1_347 = x 1.347)
 Every hooked clip checks, at its first decoder call, that the live LoRA parameters are the intended (scaled) state, and the
 manifest records the sha256 of that state (lora_state_sha256).
 The checkpoints are pinned: an item names the sha256 of every checkpoint state it uses (checkpoint_sha256, taken from the
@@ -45,6 +46,7 @@ CODE_FIELD = "gate_code_sha256"                 # sha256 of the code that made t
 T_TOL = 0.004                                   # bf16 rounding of t in (0, 1] is at most 2^-9 = 0.00195
 LORA_NAME = re.compile(r"^decoder\.(?:[\w]+\.)*?layers\.\d+\.(self_attn|cross_attn)\.([qkvo])_proj\.lora_[AB](\.|$)")
 SCALE = re.compile(r"^scale0(\d\d|\d\d[1-9])$")  # the digits after the leading 0 are decimals; one name per number
+SCALE_UP = re.compile(r"^scale1_([0-9]{3})$")     # 1.XXX, always three decimals: one name per number, never read as 0.XXX
 # Steps with the LoRA on, largest and smallest t of them. Written by hand from the table in the preregistration (section 3) and
 # deliberately NOT computed with lora_gate.gate_steps(): the gate itself uses that function, so a mistake there would agree.
 EXPECTED_ON = {"none": (0, None, None),
@@ -69,8 +71,14 @@ def parse_condition(name: str) -> dict:
         if not 0 < s < 1:
             raise ValueError(f"condition {name!r}: the scale must be between 0 and 1")
         return {"name": name, "gate": "full", "scale": s, "on_steps": EXPECTED_ON["full"][0]}
+    m = SCALE_UP.fullmatch(name)
+    if m:
+        s = float("1." + m.group(1))
+        if not 1 < s < 2:
+            raise ValueError(f"condition {name!r}: the scale must be between 1 and 2")
+        return {"name": name, "gate": "full", "scale": s, "on_steps": EXPECTED_ON["full"][0]}
     if name not in EXPECTED_ON:
-        raise ValueError(f"unknown condition {name!r} (base | {' | '.join(EXPECTED_ON)} | scale0XX | scale0XXX)")
+        raise ValueError(f"unknown condition {name!r} (base | {' | '.join(EXPECTED_ON)} | scale0XX | scale0XXX | scale1_XXX)")
     return {"name": name, "gate": name, "scale": 1.0, "on_steps": EXPECTED_ON[name][0]}
 
 
@@ -317,6 +325,7 @@ def scaled_arms(arms: list[dict], states: dict) -> dict:
 def s7_audio(cfg: dict, s: dict, arms: list[dict], per_arm: dict, dev: list[dict]) -> dict:
     """S7 (iii) from the clips of this item: s = {arm, against, prompts, limit, record_vs}. Relative rms of the difference between the
     clips of `arm` and of each arm in `against` (denominator: the latter, which must have the larger scale), first `prompts` prompts.
+    A checkpoint evaluated at a scale above 1 is therefore written as arm: full, against: [the scaled arm].
     limit true: >= S7_DIFFERENT on at least 9 of 10 prompts for every pair; false: recorded. The same file twice always fails.
     record_vs: the Base arm of the same item; its numbers (denominator: Base) never decide anything, a tiny effect is a result."""
     import torch

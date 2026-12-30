@@ -1,0 +1,46 @@
+# F1 (phase3/docs/f1f2/F1_MATCHED_SIZE_PREREG.md); no training; item 5 of 6. No s4 block: the comparison with the accepted
+# evaluation is check C4 of the analysis, which is stated next to the labels and does not stop an item.
+id: F1_SHUF_s43
+type: w33_eval
+question: 'F1 matched size: the shuffled-reward adapter of SHUF_NFT_s43 at scale 1 and at scale 1.952, where its displacement
+  equals that of P2_RSF_base_s43 (Base + 2 conditions, D100, k = 0, CFG 1, 50 steps; no training)'
+gpu_contains: '5070'
+dev_n: 100
+k:
+- 0
+arms:
+- name: base
+  checkpoint: base
+  condition: base
+- name: full
+  checkpoint: ext:SHUF_NFT_s43:r125
+  condition: full
+- name: matched
+  checkpoint: ext:SHUF_NFT_s43:r125
+  condition: scale1_952
+checkpoint_sha256:
+  ext:SHUF_NFT_s43:r125: f5a7f9e858d94e10f23011f26ba03cc17f86beaadda29f81c3ef9df7eccac3ce
+s7_audio:
+  arm: full
+  against:
+  - matched
+  prompts: 10
+  limit: false
+  record_vs: base
+expected:
+  clips: 300
+minutes_estimate: 12
+requires_pass:
+- W33_CHECK
+- SHUF_NFT_s43
+controller:
+  lane: 1
+  priority: 1034
+  minutes: 60
+  mem_gb: 16
+  cpus: 8
+  after:
+  - X00_devset
+  - SHUF_NFT_s43
+  ws2_shared_clap: true
+  queue: false                       # courtesy mode: starts only on a free card with nobody else waiting for it

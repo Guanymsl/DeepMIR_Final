@@ -218,7 +218,7 @@ def test_existing_yamls_resolve_byte_identically(tmp_path):
     later = ("P2_RSF_", "P2_XM_", "P2X_AR2_", "P2X_REG_", "P2X_RUB_", "P2_RSL_",   # YAMLs added after the golden commit (waves 26f / 26g / 26i / 26l)
              "SFT_NFT_", "SFT_DDPO_", "SFT_SMK_tv",                                 # wave 28 (SFT generator; tests/test_w28_sft.py)
              "W29_", "SHUF_NFT_", "W32_",                                           # waves 29, 31, 32 (their own tests)
-             "W33_E2B_M0_")                                                         # wave 33b (tests/test_reward_head.py)
+             "W33_E2B_M0_", "FLIP_NFT_")                                            # wave 33b, F2 (tests/test_reward_head.py, test_f12_items.py)
     extra = sorted(k for k in set(got) - set(gold["records"]) if not k.startswith(later))
     assert extra == sorted(["P2_V1D_smoke/v1d_ddpo3", *NEW_IDS[1:]])
     f = TV.apply_overrides(full, "ddpo", {}, n_train=200)

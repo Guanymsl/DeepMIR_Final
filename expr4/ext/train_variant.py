@@ -80,6 +80,10 @@ Overrides (YAML `overrides:`; values equal to the formal ones are no-ops, so `se
                                (seed, round) stream; every other seed stream and the raw M3 columns are unchanged.
                                diffusion_nft, single-prompt path only, beside seed and rounds only. The log gains
                                ext/reward_shuffle.SHUF_FIELDS, the code record that file, verify_run its log_checks.
+  reward_sign: {mode: negate}  reversed-reward run (ext/reward_sign.py): the advantages are computed from -R; raw M3
+                               columns, monitoring, validation and every seed stream are unchanged. diffusion_nft,
+                               single-prompt path only, beside seed and rounds only. The log gains
+                               ext/reward_sign.SIGN_FIELDS, the code record that file, verify_run its log_checks.
   reward_head: {name: M0, checkpoint: study/checkpoints/M0_best.pt, sha256: ...}
                                wave 33b, E2b (ext/reward_head.py, docs/W33_MECHANISM_PREREG.md): the training reward is
                                another MLP head of the same Robust_RM checkout (same encoders, preprocessing, server);
@@ -441,7 +445,8 @@ def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int
              "train_timesteps_per_sample", "group_size", "rounds", "prompt_order", "advantage", "advantage_kappa",
              "adaptive_reference", "adaptive_g", "prompt_sampling", "timestep_sampling", "reward_correction",
              "backend", "reference_term", "reward", "spectral_constraint",      # F3; w29: spectral_constraint
-             "reward_shuffle", "reward_head"} | set(PORTED_KEYS)                # shuffled-reward control; wave 33b
+             "reward_shuffle", "reward_head",                                  # shuffled-reward control; wave 33b
+             "reward_sign"} | set(PORTED_KEYS)                                 # reversed reward
     if "uncertainty" in ov or "reward_lcb" in ov:
         raise NotImplementedError("uncertainty-aware reward (T31/T32) is pending on X07; no trainer support yet")
     bad = sorted(set(ov) - known)
@@ -645,6 +650,10 @@ def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int
         from ext import reward_shuffle as SH
         x["reward_shuffle"] = SH.settings(ov["reward_shuffle"], method, ov)
         changed.append("reward_shuffle")
+    if "reward_sign" in ov:                             # reversed reward (ext/reward_sign.py; opt-in)
+        from ext import reward_sign as SG
+        x["reward_sign"] = SG.settings(ov["reward_sign"], method, ov)
+        changed.append("reward_sign")
     if "reward_head" in ov:                             # wave 33b, E2b (ext/reward_head.py; opt-in)
         from ext import reward_head as RH
         x["reward_head"] = RH.settings(ov["reward_head"], method, ov)
@@ -792,6 +801,13 @@ class ExtTrainer(T.Trainer):
             if method != "diffusion_nft" or self.use_batch_path or clash or self.dit_pin is not None:
                 raise ValueError(f"reward_shuffle takes the plain 1.5 Base single-prompt NFT path only ({clash})")
             self.LOG_FIELDS = self.LOG_FIELDS + SH.SHUF_FIELDS       # only in reward_shuffle runs
+        self.sign = self.x.get("reward_sign")                       # reversed reward (None: every other run)
+        if self.sign is not None:
+            from ext import reward_sign as SG
+            clash = sorted(set(self.x) - {"seed", "changed", "reward_sign"})
+            if method != "diffusion_nft" or self.use_batch_path or clash or self.dit_pin is not None:
+                raise ValueError(f"reward_sign takes the plain 1.5 Base single-prompt NFT path only ({clash})")
+            self.LOG_FIELDS = self.LOG_FIELDS + SG.SIGN_FIELDS       # only in reward_sign runs
         self.head = self.x.get("reward_head")                       # wave 33b (ext/reward_head.py; None: every other run)
         if self.head is not None:
             from ext import reward_head as RH
@@ -876,6 +892,9 @@ class ExtTrainer(T.Trainer):
                 rec[name] = hashlib.sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest() if f.is_file() else None
         if getattr(self, "shuf", None) is not None:                # shuffled-reward control: ext/reward_shuffle.py
             f = HERE / "reward_shuffle.py"
+            rec[C._code_name(f)] = hashlib.sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+        if getattr(self, "sign", None) is not None:                # reversed reward: ext/reward_sign.py
+            f = HERE / "reward_sign.py"
             rec[C._code_name(f)] = hashlib.sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
         if getattr(self, "head", None) is not None:                # wave 33b: ext/reward_head.py + its server file
             from ext import reward_head as RH
@@ -1077,7 +1096,7 @@ class ExtTrainer(T.Trainer):
         else:
             row = self.train_rows[r - 1]
         prompt, text = row["gen_prompt"], row[self.text_field]
-        two = rc = sc = shuf = None
+        two = rc = sc = shuf = sign = None
         if self.sc is not None and self.sc_lambda is not None and self.sc_lambda > self.sc["lambda_max"]:
             self._sc_stop(r)                                        # wave 29 stop rule (lambda > lambda_max)
         if self.two is not None:
@@ -1120,9 +1139,13 @@ class ExtTrainer(T.Trainer):
             if self.shuf is not None:                               # shuffled-reward control: which clip gets which score
                 from ext import reward_shuffle as SH
                 shuf = SH.step(rewards, SH.run_seed(self.cfg), r)
+            if self.sign is not None:                               # reversed reward: -R for the advantages
+                from ext import reward_sign as SG
+                sign = SG.step(rewards)
             t2 = time.time()
         G = len(seeds)
-        adv, zero_var, sp2 = self.advantages(shuf["reward_used"] if shuf is not None else
+        adv, zero_var, sp2 = self.advantages(sign["reward_used"] if sign is not None else
+                                             shuf["reward_used"] if shuf is not None else
                                              sc["reward_used"] if sc is not None else
                                              rewards if rc is None else rc["reward_corrected"])
         if zero_var and tc["zero_variance"] != "step":
@@ -1192,6 +1215,8 @@ class ExtTrainer(T.Trainer):
                 self.sc_lambda = float(sc["lambda_next"])
         if shuf is not None:                                # reward_shuffle runs only (ext/reward_shuffle.py)
             ext.update(shuf["log"])
+        if sign is not None:                                # reward_sign runs only (ext/reward_sign.py)
+            ext.update(sign["log"])
         out.update(ext)
         return out
 
@@ -1457,6 +1482,9 @@ def verify_run(p: dict) -> tuple[dict, list[str]]:
     if (p["cfg"]["train"].get("ext") or {}).get("reward_shuffle") is not None and rows:   # ext/reward_shuffle.log_checks
         from ext import reward_shuffle as SH
         failed += [f"reward_shuffle_{k}" for k, ok in SH.log_checks(rows, p["cfg"]).items() if not ok]
+    if (p["cfg"]["train"].get("ext") or {}).get("reward_sign") is not None and rows:      # ext/reward_sign.log_checks
+        from ext import reward_sign as SG
+        failed += [f"reward_sign_{k}" for k, ok in SG.log_checks(rows, p["cfg"]).items() if not ok]
     head = (p["cfg"]["train"].get("ext") or {}).get("reward_head")
     if head is not None:                                # wave 33b only (ext/reward_head.status_checks)
         from ext import reward_head as RH
@@ -1851,6 +1879,8 @@ def _log_checks(rd: Path, tc: dict, ddpo_gates: dict | None = None) -> dict:
         hooks.update({f"sc_{k}": v for k, v in W29.log_checks(rows, x_["spectral_constraint"], tc).items()})
     if x_.get("reward_shuffle"):                        # shuffled-reward control: not smoke-tested by a lab item
         raise ValueError("reward_shuffle has no smoke path (tests/test_reward_shuffle.py covers it)")
+    if x_.get("reward_sign"):                           # reversed reward: not smoke-tested by a lab item
+        raise ValueError("reward_sign has no smoke path (tests/test_reward_sign.py covers it)")
     if x_.get("reward_head"):                           # wave 33b: not smoke-tested by a lab item
         raise ValueError("reward_head has no smoke path (tests/test_reward_head.py covers it)")
     return {**hooks, "grad_finite_nonzero": all(math.isfinite(g) and g > 0 for g in gn),

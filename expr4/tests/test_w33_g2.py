@@ -85,6 +85,23 @@ def test_condition_names_and_steps():
             W.parse_condition(bad)
 
 
+def test_condition_names_above_one():
+    """scale1_XXX = x 1.XXX, always three decimals; the older names keep their meaning and nothing can be read in two ways."""
+    for n, s in (("scale1_347", 1.347), ("scale1_952", 1.952), ("scale1_146", 1.146), ("scale1_500", 1.5), ("scale1_001", 1.001)):
+        c = W.parse_condition(n)
+        assert (c["gate"], c["scale"], c["on_steps"]) == ("full", s, 50)
+    for n, s in (("scale0742", 0.742), ("scale0512", 0.512), ("scale0873", 0.873)):
+        assert W.parse_condition(n)["scale"] == s
+    for bad in ("scale1_000", "scale1_5", "scale1_50", "scale1_3470", "scale1347", "scale1.347", "scale2_000", "scale0_742", "scale1_",
+                "scale1_347 ", "scale1_347\n", "Scale1_347", "scale1_-47", "scale1_\u0663\u0664\u0667"):
+        with pytest.raises(ValueError):
+            W.parse_condition(bad)
+    st = {"l.lora_A.weight": torch.randn(4, 8), "l.lora_B.weight": torch.randn(8, 4)}
+    for s in (0.742, 0.512, 0.873, 1.347, 1.952, 1.146):                                          # factors that are not powers of two
+        f = W.scale_facts(st, W.scaled_state(st, s), s)
+        assert W.scale_ok(f) and abs(f["lora_B_norm_ratio"] - s) < 1e-5 and not W.scale_ok({**f, "lambda": s + 1e-3})
+
+
 def test_expected_steps_are_literal_and_match_the_time_grid():
     """The table in w33.py is written by hand; here it is compared with the grid t = 1 - k / 50 and with the reference gate."""
     ks = {"none": [], "full": range(50), "low04": range(30, 50), "low06": range(20, 50), "low08": range(10, 50), "high06": range(20)}
@@ -630,6 +647,36 @@ def test_s7_audio_from_the_clips_of_the_item(evaluated):
                 {**S7A, "record_vs": "full"}, {k: v for k, v in S7A.items() if k != "record_vs"}):
         with pytest.raises(ValueError):
             W.s7_audio(cfg, bad, arms, per, dev)
+
+
+def test_arms_base_full_matched_with_a_scale_above_one(world, tmp_path, monkeypatch):
+    """The arms of a displacement-matched evaluation: folder names from the arm names, the factor in lora_scale, one applied state
+    per arm, and the audio check with the unscaled arm first (the arm it is compared with must have the larger scale)."""
+    cfg, pol, paths, _ = world
+    out = C.path(cfg, "ext", "W33_UP")
+    out.mkdir(parents=True)
+    arms = [{"name": n, "checkpoint": "nft_u200", "condition": c} for n, c in (("base", "base"), ("full", "full"), ("matched", "scale1_347"))]
+    s7 = {"arm": "full", "against": ["matched"], "prompts": 10, "limit": False, "record_vs": "base"}
+    exp = {"arms": arms, "_dev_paths": paths, "score": False, "checkpoint_sha256": _pin(cfg, pol), "s7_audio": s7, "expected": {"clips": 6}}
+    r = W.run_eval(cfg, exp, out, QUIET, policy=pol)
+    assert r["failed"] == [] and r["counts"]["clips"] == 6
+    man = {n: C.read_csv(out / "evd" / n / "manifest.csv") for n in ("base", "full", "matched")}
+    assert {n: {float(m["lora_scale"]) for m in v} for n, v in man.items()} == {"base": {1.0}, "full": {1.0}, "matched": {1.347}}
+    assert {m["condition"] for m in man["matched"]} == {"scale1_347"} and all(int(m["on_calls"]) == 50 for m in man["matched"])
+    sha = {n: {m["lora_state_sha256"] for m in v} for n, v in man.items()}
+    assert all(len(v) == 1 for v in sha.values()) and len(set.union(*sha.values())) == 3
+    assert {m["checkpoint_sha256"] for m in man["matched"]} == {m["checkpoint_sha256"] for m in man["full"]}
+    c = C.read_json(out / "checks.json")
+    assert set(c["S7_scaled_states"]) == {"matched"} and abs(c["S7_scaled_states"]["matched"]["lora_B_norm_ratio"] - 1.347) < 1e-5
+    assert set(c["S7_audio"]["pairs"]) == {"full|matched"} and c["S7_audio"]["ok"] and min(c["S7_audio"]["pairs"]["full|matched"]) > 0
+    ready, dev = W._arms(exp), DV.load_dev(paths)
+    with pytest.raises(ValueError):                                                              # the larger scale first is refused
+        W.s7_audio(cfg, {**s7, "arm": "matched", "against": ["full"]}, ready, man, dev)
+    _no_clips(monkeypatch, pol)                                                                  # a wrong factor stops before a clip
+    real = W.scaled_state
+    monkeypatch.setattr(W, "scaled_state", lambda s, k: real(s, 0.347 if k == 1.347 else k))
+    with pytest.raises(RuntimeError, match="matched: the scaled state is wrong"):
+        W.run_eval(cfg, exp, tmp_path, QUIET, policy=pol)
 
 
 def W_load(cfg, row):

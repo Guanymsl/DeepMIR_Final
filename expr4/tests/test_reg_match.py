@@ -459,6 +459,9 @@ def test_reg_match_not_in_any_existing_trainer_digest():
         if p.stem.startswith("SHUF_NFT_"):                          # shuffled-reward control: tests/test_reward_shuffle.py
             assert extra == ["ext/reward_shuffle.py"], p.stem
             continue
+        if p.stem.startswith("FLIP_NFT_"):                          # reversed-reward runs: tests/test_f12_items.py
+            assert extra == ["ext/reward_sign.py"], p.stem
+            continue
         if p.stem in ("W33_E2B_M0_s42", "W33_E2B_M0_s43", "W33_E2B_M0_s44"):   # wave 33b: tests/test_reward_head.py
             assert extra == ["ext/reward_head.py", "ext/reward_head_server/m3_score_server.py", "ext/w29.py"], p.stem
             continue
