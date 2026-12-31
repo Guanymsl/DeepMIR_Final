@@ -1,0 +1,10 @@
+F1_INF_s42 {"state": "OK", "full": true, "matched": true, "file": true, "scaled_twice": false, "factor_plus_0.001": false, "unscaled": false}
+F1_INF_s43 {"state": "OK", "full": true, "matched": true, "file": true, "scaled_twice": false, "factor_plus_0.001": false, "unscaled": false}
+F1_INF_s44 {"state": "OK", "full": true, "matched": true, "file": true, "scaled_twice": false, "factor_plus_0.001": false, "unscaled": false}
+F1_SHUF_s42 {"state": "OK", "full": true, "matched": true, "file": true, "scaled_twice": false, "factor_plus_0.001": false, "unscaled": false}
+F1_SHUF_s43 {"state": "OK", "full": true, "matched": true, "file": true, "scaled_twice": false, "factor_plus_0.001": false, "unscaled": false}
+F1_SHUF_s44 {"state": "OK", "full": true, "matched": true, "file": true, "scaled_twice": false, "factor_plus_0.001": false, "unscaled": false}
+FLIP_NFT_s42 {"state": "OK", "raw_vs_control": 0.0, "advantages_all_rounds": 0.0, "loss_values_all_rounds": 3.5762786843029915e-08, "rounds": 125, "same_prompt_and_seeds": true}
+FLIP_NFT_s43 {"state": "OK", "raw_vs_control": 0.0, "advantages_all_rounds": 0.0, "loss_values_all_rounds": 3.5762786843029915e-08, "rounds": 125, "same_prompt_and_seeds": true}
+FLIP_NFT_s44 {"state": "OK", "raw_vs_control": 0.0, "advantages_all_rounds": 0.0, "loss_values_all_rounds": 3.5762786843029915e-08, "rounds": 125, "same_prompt_and_seeds": true}
+EXTRA LOOKS OK
