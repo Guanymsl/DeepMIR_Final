@@ -35,7 +35,8 @@ What the rules allow to be said:
 
 Not claimed: that size does not matter, or anything about the test prompts, DDPO, other recipes, other reward models or human preference.
 Matching used one norm of the weights. A rescaled adapter is not a model that training would have reached, and the shuffled adapters at a
-scale above 1 (1.35 / 1.95 / 1.15) extrapolate. The label of the closed shuffled-reward control (REWARD) is not changed.
+scale above 1 (1.35 / 1.95 / 1.15) extrapolate. The results of the unscaled adapters were known when the rules were written. The error rates
+stated in the rules assume Gaussian means and independent contrasts, while the real contrasts share arms. The label of the closed shuffled-reward control (REWARD) is not changed.
 
 Checks C1 to C4 passed. The regenerated Base and full arms gave the accepted centroid and FAD exactly; no prompt was left out.
 
@@ -60,18 +61,21 @@ What the rules allow to be said:
 
 The label says in which direction the spectrum moves, not that the audio is still music.
 
-**Seed 43 collapsed** (*after the fact*, from the per-clip table). In 92 of its 100 clips the model gives a signal with nearly the same statistics
-whatever the prompt: RMS 0.55 to 0.59 (the loudest Base clip has 0.24), a 30 dB bandwidth of 23.4 Hz (Base: at least 539 Hz), centroid 2152 Hz with a
-standard deviation of 41 Hz between clips, mean CLAP 0.004. The energy sits at very low frequencies. That fits with loudness in LUFS falling
-by 17 LU although RMS rises, so the clips are not simply quiet. This is read from the tables; nobody has listened to them. The run passed the
+**Seed 43 collapsed** (*after the fact*, from the per-clip table). In 92 of its 100 clips RMS, bandwidth and centroid are nearly the
+same whatever the prompt: RMS 0.55 to 0.59 (the loudest Base clip has 0.24), a 30 dB bandwidth of 23.4 Hz (Base: at least 539 Hz), centroid 2152 Hz with a
+standard deviation of 41 Hz between clips, mean CLAP 0.004. CLAP and M3 still differ between these clips (-0.24 to
++0.24 and -5.5 to -3.1). By the definition of the bandwidth, the strongest component lies at or below 23.4 Hz and everything above it is more
+than 30 dB weaker in average power. The centroid weighs magnitudes instead of power and can therefore still be near 2 kHz (rolloff85 6.3 to
+7.6 kHz). Loudness in LUFS falls by 17 LU although RMS rises, so the clips are not simply quiet. This is read from the tables; nobody has listened to them. The run passed the
 trainer's own checks.
 - The centroid rise of this seed (+410 Hz) comes from these clips: +452 Hz on average in the 92, -72 Hz in the other 8. **So seed 43 is no
-  evidence that training against M3 brightens intact audio.** Only seeds 42 and 44 could show that, and their audio has not been shown to be
-  intact.
+  evidence that training against M3 brightens intact audio.** The audio of seeds 42 and 44 has not been shown to be
+  intact either, and the rules give no label for a subset of the seeds.
 - No rule allows leaving the seed or the clips out. They stay in every number above, and the label stands as the rules define it.
 - One prompt (`x_dev_024`) collapsed in the same way in seeds 42 and 44. Without it their centroid changes are +556 and +1837 Hz instead of
   +555 and +1823 Hz. No clip of Base, of the +M3 runs or of F1 looks like this. Seed 42 has a second odd clip
-  (`x_dev_020`: bandwidth 234 Hz, RMS 0.021, both below every Base clip).
+  (`x_dev_020`: bandwidth 234 Hz, RMS 0.021, both below every Base clip); without both, its change is +550 Hz. Quieter than every Base clip,
+  but not narrower, are also `x_dev_099` in seed 42, `x_dev_073` in seed 43, and `x_dev_002` and `x_dev_057` in seed 44.
 
 **Seeds 42 and 44** (*after the fact*). Seed 42 (+555 Hz) does not separate from Base in FAD (+0.35 [-0.20, +1.17]) or CLAP
 (-0.017 [-0.037, +0.002]), but KL-PaSST is worse (+0.22 [+0.08, +0.38]). Seed 44, with the largest rise (+1823 Hz), is worse than Base in all
@@ -87,10 +91,12 @@ Descriptive: the even parts of five features, that is, the change common to both
 | PC | -0.35 [-0.48, -0.22] | [-1.28, +0.59] |
 | PQ | -0.50 [-0.60, -0.38] | [-2.41, +1.42] |
 
-In these three runs all five means are negative, and their intervals with seeds held fixed exclude 0; with seed variance all five include 0. Seed 43 makes up 75 to 94 %
-of each sum. This neither shows a sign-independent rise of these features nor excludes one.
+In these three runs all five means are negative, and their intervals with seeds held fixed exclude 0; with seed variance all five include 0.
+*After the fact:* seed 43 makes up 75 to 94 % of each sum. This neither shows a sign-independent rise of these features nor excludes one.
 
 Displacement ratio D(-M3) / D(+M3): 0.99 / 1.24 / 1.10.
+
+The three contrasts share one Base arm; with that, the simulated rate without any effect is 5.2 % instead of 4.4 %.
 
 Nothing here is a statement about sound quality, human preference, the test prompts, DDPO or other reward models.
 
@@ -113,3 +119,6 @@ Nothing here is a statement about sound quality, human preference, the test prom
   of this page it found nine errors: four of rounding, one missing phrase, the size of the collapse in seed 43, the collapsed clip in seeds 42
   and 44, a one-sided text on those two seeds, and the even parts without intervals. A second look found three sentences that said too much.
   All are corrected here.
+- After publication, a separate checker of the session that wrote the rules compared the page with the rules, both JSON files, the printouts and
+  the per-clip tables. It found no wrong number or label and nothing against the rules. It suggested four changes of wording and two more
+  limits, which this version contains. It did not check the audio, the bootstraps or this Record section.
