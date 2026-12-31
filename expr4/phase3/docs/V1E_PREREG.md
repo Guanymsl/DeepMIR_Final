@@ -119,6 +119,10 @@ in `train.ext.changed` (unit test `test_w27b_v1e.py`).
 The prompt order, rollout seeds and timestep draws depend only on the training seed. Round 1 of `E_s4X` and `F_s4X`
 therefore uses the same prompt, the same initial weights and the same noise, and the runs diverge only through the reward.
 
+> **Correction, 2026-12-31.** The prompt order does not depend on the training seed, as the table and the sentence above say. It is a fixed column
+> of the locked training split and is the same for seeds 42, 43 and 44. The training seed sets the start of the adapter, the rollout seeds, the
+> timestep draws and the forward noise. The comparison of `E_s4X` with `F_s4X` is not affected. The runs were finished when this was written.
+
 **Non-training differences (recorded).**
 - The scorer also loads Audiobox (about 1–2 GB more card memory).
 - The jobs run under the wave-27a launcher, a software watchdog. It polls tree RSS + swap every 0.5 s and the card every

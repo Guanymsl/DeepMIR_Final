@@ -536,3 +536,19 @@ and generation seeds of the new runs are compared with those of Base, as was don
 `tests/test_s6_items.py`: the three items equal those of seeds 43 and 44 except for the name, the seed, the priority and courtesy mode; the
 resolved configs differ only in the seed; the fingerprints; the names used by the frozen script; and that the copies in `phase3/docs/s6/` match
 their list. Peak memory of seeds 43 and 44 on the RTX 5090: 11.9 GB of the card and 6.1 GB of system memory.
+
+### 12.5 Corrections to 12.1 and 12.3 (2026-12-31)
+
+Written after the items were deployed (2026-12-31T02:02Z) and before any of the three runs started; no score of them exists. The independent review
+of the package found the two mistakes. They are mistakes of this text. The configurations, the code, the frozen rules in `phase3/docs/s6/` and the
+deployed bundle are unchanged, so the bundle still carries the uncorrected sentences.
+
+1. **12.1 says that `seed` sets the order of the training prompts. It does not.** The order is a column of the locked training split. It was drawn
+   once from the data seed and is the same for every training seed (`dataset.py`, `train_order`; `common.py`, `train_sequence`;
+   `ext/train_variant.py`, `_select_train_rows`). `seed` sets the start of the adapter, the noise of the training clips, the training timesteps and
+   the forward noise of the NFT loss. So the spread between seeds, and every interval built on it, contains no variation from the prompt order, and
+   no text may say that it does. The frozen rules do not say it.
+2. **12.3 lists `ext/evd_backend.py` as unchanged. No file of that name exists**, in the old or the new bundle or in any commit. FAD, KL-PaSST and
+   CLAP are computed in `ext/score.py` (unchanged) and `eval.py` (named in 12.3 as changed). Two changed files that these runs load or can load
+   are missing from the list: `configs/data.yaml` (one key that describes an excluded prompt pool has a new name; it is read only when the split is built, and
+   the split is locked) and `ext/estimators.py` (only additions). Neither changes these runs.
