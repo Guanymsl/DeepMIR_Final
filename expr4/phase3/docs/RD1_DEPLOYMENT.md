@@ -30,3 +30,9 @@ Written 2027-01-02, after the independent review and before the first training s
 The writers of the rules will also read the total level after peak normalisation from the same tables. It needs nothing new from the runs, changes nothing in `phase3/docs/rd1/`, and is read only after the main analysis.
 Its forecast was fixed at 2027-01-01T18:17:52Z (time stated by its writers; the two hashes were checked on this copy at 18:18:16Z): `loud1_forecast.json` `dc2b32e422e5de705ff58cc5df214913585bad921acf0eb4438eee7cfd847b5f`,
 `loud1_forecast.py` `a8152e39acebfc8e7d556b8808804425e86a7358f4fdb7e596f067ac888ed38f`. Its label rules were not frozen when this note was written.
+
+## Added after the deployment
+
+- **Deployed 2027-01-01T18:33:38Z**: 18 items (twelve trainings, the check of the first one, five evaluations), all on the same RTX 5070 Ti machine. The code and the first part of this note were public before that.
+- **Additional reading.** Its label rules and its analysis script were frozen at 2027-01-01T18:33:59Z (time stated by its writers), sha256 of the list `36fbc4111ab3fe8a4f61f705ae9413245a0e8f23db852ce5257892d8a2772525`.
+  That is about 20 seconds after the deployment and before any run had been submitted. It is a secondary, descriptive reading: it decides no RD1 label and reads only the table `CLIPS.csv`, after the main analysis has finished.
