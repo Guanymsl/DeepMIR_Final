@@ -1,0 +1,38 @@
+X01_cfg_1v7: STATUS.json state 'PASS', ended '2026-12-17T09:34:58+0000', force_required None, error None, files_in_status_history 0, FAIL in status_history False
+P2_Q4_high_weak_s43_u200: STATUS.json state 'PASS', ended '2026-12-19T18:18:15+0000', force_required None, error None, files_in_status_history 1, FAIL in status_history False
+P2_Q4_high_weak_s44_u200: STATUS.json state 'PASS', ended '2026-12-19T20:49:35+0000', force_required None, error None, files_in_status_history 1, FAIL in status_history False
+P2_Q4_modern_base_s42: STATUS.json state 'PASS', ended '2026-12-19T06:03:47+0000', force_required None, error None, files_in_status_history 1, FAIL in status_history False
+P2_Q4_high_weak_s45_u200: STATUS.json state 'PASS', ended '2026-12-31T23:07:45+0000', force_required None, error None, files_in_status_history 1, FAIL in status_history False
+P2_Q4_high_weak_s45_u200_r2: STATUS.json not there
+P2_Q4_high_weak_s46_u200: STATUS.json state 'PASS', ended '2026-12-31T23:49:47+0000', force_required None, error None, files_in_status_history 1, FAIL in status_history False
+P2_Q4_high_weak_s46_u200_r2: STATUS.json not there
+P2_Q4_high_weak_s47_u200: STATUS.json state 'PASS', ended '2027-01-01T00:30:37+0000', force_required None, error None, files_in_status_history 1, FAIL in status_history False
+P2_Q4_high_weak_s47_u200_r2: STATUS.json not there
+Base: found | rows 100 | prompts matched to Base 100 | finite values m3 100, clap 100, kl_passt 100, centroid_hz 100
+  code_sha256 48ae674e47c7c345785309a1510e30261d8c9001b659b7230d4a0f0fa2480e56
+  registered hash matched: per_clip.csv, set_metrics.json, embeddings.npz, manifest.csv
+  stored FAD reproduced: yes (difference 2.2e-13)
+seed 42: found | rows 100 | prompts matched to Base 100 | finite values m3 100, clap 100, kl_passt 100, centroid_hz 100
+  code_sha256 48ae674e47c7c345785309a1510e30261d8c9001b659b7230d4a0f0fa2480e56
+  registered hash matched: per_clip.csv, set_metrics.json, embeddings.npz, manifest.csv
+  stored FAD reproduced: yes (difference 4.3e-14)
+seed 43: found | rows 100 | prompts matched to Base 100 | finite values m3 100, clap 100, kl_passt 100, centroid_hz 100
+  code_sha256 e37b0216afb020cb571c30604bad817288cdc5108c6258f64e39c6785f4b111b
+  formal_train_fingerprint (compared) 6dd49a6579ead421db8e3b4de317fa193580565a8d3d193a1c026531c6f825b9
+  train_fingerprint (not compared) 1a0e3fdfab2cb96c51ac738a5a824ecd45d5a9206e2e864da940c2ae9891f6f8
+  registered hash matched: run/evd/per_clip.csv, run/evd/set_metrics.json, run/evd/_features.npz
+  stored FAD reproduced: yes (difference 1.5e-13)
+seed 44: found | rows 100 | prompts matched to Base 100 | finite values m3 100, clap 100, kl_passt 100, centroid_hz 100
+  code_sha256 e37b0216afb020cb571c30604bad817288cdc5108c6258f64e39c6785f4b111b
+  formal_train_fingerprint (compared) 6dd49a6579ead421db8e3b4de317fa193580565a8d3d193a1c026531c6f825b9
+  train_fingerprint (not compared) 5784df5a87f48c48b181780504f106dabd9df99be27123e85a6e8e3901d8a05e
+  registered hash matched: run/evd/per_clip.csv, run/evd/set_metrics.json, run/evd/_features.npz
+  stored FAD reproduced: yes (difference 1.1e-14)
+P2_Q4_modern_base_s42: found | rows 100 | prompts matched to Base 100 | finite values m3 100, clap 100, kl_passt 100, centroid_hz 100
+  code_sha256 799b3254d1d6141ce072723611c3d59e8a1180b759bf0d4bf12dd3971cf72209
+  formal_train_fingerprint (compared) 6dd49a6579ead421db8e3b4de317fa193580565a8d3d193a1c026531c6f825b9
+  train_fingerprint (not compared) 6dd49a6579ead421db8e3b4de317fa193580565a8d3d193a1c026531c6f825b9
+  registered hash matched: run/evd/per_clip.csv, run/evd/set_metrics.json | hash not required: run/evd/_features.npz
+  stored FAD reproduced: yes (difference 7.8e-14)
+seeds 45 to 47: only the state above was read
+LAYOUT_OK

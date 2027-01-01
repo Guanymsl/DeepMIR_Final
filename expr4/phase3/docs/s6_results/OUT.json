@@ -1,0 +1,918 @@
+{
+ "analysis_time_utc": "2027-01-01T03:07:18+00:00",
+ "decided_after_results_of_seeds_42_to_44": true,
+ "prompts": "100 development prompts",
+ "stopped": [],
+ "stopped_sentence": null,
+ "runs": {
+  "X01_cfg_1v7": {
+   "state": "PASS",
+   "ended": "2026-12-17T09:34:58+0000",
+   "force_required": null,
+   "error": null,
+   "files_in_status_history": 0
+  },
+  "P2_Q4_high_weak_s43_u200": {
+   "state": "PASS",
+   "ended": "2026-12-19T18:18:15+0000",
+   "force_required": null,
+   "error": null,
+   "files_in_status_history": 1
+  },
+  "P2_Q4_high_weak_s44_u200": {
+   "state": "PASS",
+   "ended": "2026-12-19T20:49:35+0000",
+   "force_required": null,
+   "error": null,
+   "files_in_status_history": 1
+  },
+  "P2_Q4_modern_base_s42": {
+   "state": "PASS",
+   "ended": "2026-12-19T06:03:47+0000",
+   "force_required": null,
+   "error": null,
+   "files_in_status_history": 1
+  },
+  "P2_Q4_high_weak_s45_u200": {
+   "state": "PASS",
+   "ended": "2026-12-31T23:07:45+0000",
+   "force_required": null,
+   "error": null,
+   "files_in_status_history": 1
+  },
+  "P2_Q4_high_weak_s46_u200": {
+   "state": "PASS",
+   "ended": "2026-12-31T23:49:47+0000",
+   "force_required": null,
+   "error": null,
+   "files_in_status_history": 1
+  },
+  "P2_Q4_high_weak_s47_u200": {
+   "state": "PASS",
+   "ended": "2027-01-01T00:30:37+0000",
+   "force_required": null,
+   "error": null,
+   "files_in_status_history": 1
+  }
+ },
+ "replaced_by_technical_repeat": {},
+ "not_read": {},
+ "prompts_left_out": [],
+ "clips_without_value": {},
+ "metrics": {
+  "m3": {
+   "predicted": "up",
+   "label": "CONFIRMED",
+   "new_seeds": "REPLICATED_IN_NEW_SEEDS",
+   "n_seeds": 6,
+   "df": 5,
+   "mean": 1.056165595833833,
+   "seed_sd": 0.498475640264895,
+   "prompt_se": 0.10199094597829964,
+   "interval": [
+    0.49615485715508567,
+    1.6161763345125801
+   ],
+   "seeds": {
+    "42": {
+     "delta": 0.24186066709458828,
+     "ci95": [
+      -0.056640042191371316,
+      0.5304285579165444
+     ],
+     "new": false,
+     "predicted_sign": true,
+     "hit": false
+    },
+    "43": {
+     "delta": 1.170253562964499,
+     "ci95": [
+      0.9484365041516721,
+      1.3784405962750315
+     ],
+     "new": false,
+     "predicted_sign": true,
+     "hit": true
+    },
+    "44": {
+     "delta": 1.0944614778086543,
+     "ci95": [
+      0.9243231181949377,
+      1.2620429673343896
+     ],
+     "new": false,
+     "predicted_sign": true,
+     "hit": true
+    },
+    "45": {
+     "delta": 1.7933959141373634,
+     "ci95": [
+      1.6253506523668768,
+      1.9706940694246442
+     ],
+     "new": true,
+     "predicted_sign": true,
+     "hit": true
+    },
+    "46": {
+     "delta": 0.9224110780656338,
+     "ci95": [
+      0.7492878972860053,
+      1.0905546698542312
+     ],
+     "new": true,
+     "predicted_sign": true,
+     "hit": true
+    },
+    "47": {
+     "delta": 1.1146108749322594,
+     "ci95": [
+      0.9750181932682171,
+      1.257319088709075
+     ],
+     "new": true,
+     "predicted_sign": true,
+     "hit": true
+    }
+   },
+   "sentences": [
+    "On the 100 development prompts, over 6 training seeds, the M3 score changed in the predicted direction: +1.056 [+0.4962, +1.616] against Base (95 % interval with prompt and seed variation). The extension was decided after the results of seeds 42 to 44 had been read, on test and on development prompts, so this pooled interval is not independent evidence.",
+    "Each of the 3 finished new seeds (of 3 planned) moved the M3 score in the predicted direction, with a prompt interval that excludes zero, on the same 100 prompts and Base clips as the old seeds."
+   ]
+  },
+  "clap": {
+   "predicted": "down",
+   "label": "CONFIRMED",
+   "new_seeds": "REPLICATED_IN_NEW_SEEDS",
+   "n_seeds": 6,
+   "df": 5,
+   "mean": -0.05871437328608784,
+   "seed_sd": 0.03586829060538055,
+   "prompt_se": 0.013520471162292023,
+   "interval": [
+    -0.10474817204309393,
+    -0.01268057452908175
+   ],
+   "seeds": {
+    "42": {
+     "delta": -0.11219459599921507,
+     "ci95": [
+      -0.14196636691511164,
+      -0.08350180131038837
+     ],
+     "new": false,
+     "predicted_sign": true,
+     "hit": true
+    },
+    "43": {
+     "delta": -0.06716022188533011,
+     "ci95": [
+      -0.0944495933689954,
+      -0.04024691851666681
+     ],
+     "new": false,
+     "predicted_sign": true,
+     "hit": true
+    },
+    "44": {
+     "delta": -0.015349545069290973,
+     "ci95": [
+      -0.039091858324169004,
+      0.007396910805720264
+     ],
+     "new": false,
+     "predicted_sign": true,
+     "hit": false
+    },
+    "45": {
+     "delta": -0.08419368755523468,
+     "ci95": [
+      -0.11244371429360552,
+      -0.05610301228896805
+     ],
+     "new": true,
+     "predicted_sign": true,
+     "hit": true
+    },
+    "46": {
+     "delta": -0.03576790716122025,
+     "ci95": [
+      -0.062263430420519655,
+      -0.00975876360535923
+     ],
+     "new": true,
+     "predicted_sign": true,
+     "hit": true
+    },
+    "47": {
+     "delta": -0.03762028204623599,
+     "ci95": [
+      -0.06253523966818947,
+      -0.013491563720823604
+     ],
+     "new": true,
+     "predicted_sign": true,
+     "hit": true
+    }
+   },
+   "sentences": [
+    "On the 100 development prompts, over 6 training seeds, the CLAP similarity changed in the predicted direction: -0.05871 [-0.1047, -0.01268] against Base (95 % interval with prompt and seed variation). The extension was decided after the results of seeds 42 to 44 had been read, on test and on development prompts, so this pooled interval is not independent evidence.",
+    "Each of the 3 finished new seeds (of 3 planned) moved the CLAP similarity in the predicted direction, with a prompt interval that excludes zero, on the same 100 prompts and Base clips as the old seeds."
+   ]
+  },
+  "kl_passt": {
+   "predicted": "up",
+   "label": "CONFIRMED",
+   "new_seeds": "REPLICATED_IN_NEW_SEEDS",
+   "n_seeds": 6,
+   "df": 5,
+   "mean": 0.38013936761541967,
+   "seed_sd": 0.183198606536962,
+   "prompt_se": 0.10384456797729108,
+   "interval": [
+    0.10016228915364844,
+    0.6601164460771909
+   ],
+   "seeds": {
+    "42": {
+     "delta": 0.713723916455875,
+     "ci95": [
+      0.48908689608173167,
+      0.951104323091595
+     ],
+     "new": false,
+     "predicted_sign": true,
+     "hit": true
+    },
+    "43": {
+     "delta": 0.360090154459354,
+     "ci95": [
+      0.17121757356077244,
+      0.5643296959846766
+     ],
+     "new": false,
+     "predicted_sign": true,
+     "hit": true
+    },
+    "44": {
+     "delta": 0.17663677549948031,
+     "ci95": [
+      0.013877130471424852,
+      0.3546665863801111
+     ],
+     "new": false,
+     "predicted_sign": true,
+     "hit": true
+    },
+    "45": {
+     "delta": 0.42207386952167186,
+     "ci95": [
+      0.20854279430626577,
+      0.6489545731587459
+     ],
+     "new": true,
+     "predicted_sign": true,
+     "hit": true
+    },
+    "46": {
+     "delta": 0.3307000071162569,
+     "ci95": [
+      0.1104203765662331,
+      0.5467027363623037
+     ],
+     "new": true,
+     "predicted_sign": true,
+     "hit": true
+    },
+    "47": {
+     "delta": 0.27761148263987967,
+     "ci95": [
+      0.09815894571608358,
+      0.45279017434712093
+     ],
+     "new": true,
+     "predicted_sign": true,
+     "hit": true
+    }
+   },
+   "sentences": [
+    "On the 100 development prompts, over 6 training seeds, KL-PaSST changed in the predicted direction: +0.3801 [+0.1002, +0.6601] against Base (95 % interval with prompt and seed variation). The extension was decided after the results of seeds 42 to 44 had been read, on test and on development prompts, so this pooled interval is not independent evidence.",
+    "Each of the 3 finished new seeds (of 3 planned) moved KL-PaSST in the predicted direction, with a prompt interval that excludes zero, on the same 100 prompts and Base clips as the old seeds."
+   ]
+  },
+  "fad": {
+   "predicted": "up",
+   "label": "CONFIRMED",
+   "new_seeds": "REPLICATED_IN_NEW_SEEDS",
+   "n_seeds": 6,
+   "df": 5,
+   "mean": 4.373681960951756,
+   "seed_sd": 2.1357117007839674,
+   "prompt_se": 0.7120660625884996,
+   "interval": [
+    1.7333872260646626,
+    7.013976695838849
+   ],
+   "seeds": {
+    "42": {
+     "delta": 6.712550143313404,
+     "ci95": [
+      4.808460502460886,
+      8.090403989218984
+     ],
+     "new": false,
+     "predicted_sign": true,
+     "hit": true
+    },
+    "43": {
+     "delta": 4.571986290426159,
+     "ci95": [
+      2.942597031383244,
+      5.902306559588689
+     ],
+     "new": false,
+     "predicted_sign": true,
+     "hit": true
+    },
+    "44": {
+     "delta": 2.7106983248409584,
+     "ci95": [
+      1.4803703086454723,
+      3.8941072704954083
+     ],
+     "new": false,
+     "predicted_sign": true,
+     "hit": true
+    },
+    "45": {
+     "delta": 7.007719473186526,
+     "ci95": [
+      5.165994609139708,
+      8.226448604899497
+     ],
+     "new": true,
+     "predicted_sign": true,
+     "hit": true
+    },
+    "46": {
+     "delta": 1.7712766656428371,
+     "ci95": [
+      0.631080796644933,
+      2.919574404472227
+     ],
+     "new": true,
+     "predicted_sign": true,
+     "hit": true
+    },
+    "47": {
+     "delta": 3.467860868300651,
+     "ci95": [
+      2.008323184798327,
+      4.61324946138941
+     ],
+     "new": true,
+     "predicted_sign": true,
+     "hit": true
+    }
+   },
+   "sentences": [
+    "On the 100 development prompts, over 6 training seeds, FAD changed in the predicted direction: +4.374 [+1.733, +7.014] against Base (95 % interval with prompt and seed variation). The extension was decided after the results of seeds 42 to 44 had been read, on test and on development prompts, so this pooled interval is not independent evidence.",
+    "Each of the 3 finished new seeds (of 3 planned) moved FAD in the predicted direction, with a prompt interval that excludes zero, on the same 100 prompts and Base clips as the old seeds."
+   ]
+  },
+  "centroid_hz": {
+   "predicted": "down",
+   "label": "CONFIRMED",
+   "new_seeds": "REPLICATED_IN_NEW_SEEDS",
+   "n_seeds": 6,
+   "df": 5,
+   "mean": -916.1973831371712,
+   "seed_sd": 178.51550802806165,
+   "prompt_se": 81.49939866904728,
+   "interval": [
+    -1162.392498429805,
+    -670.0022678445373
+   ],
+   "seeds": {
+    "42": {
+     "delta": -1186.8202188512014,
+     "ci95": [
+      -1375.0386431857182,
+      -1006.107927973053
+     ],
+     "new": false,
+     "predicted_sign": true,
+     "hit": true
+    },
+    "43": {
+     "delta": -876.3865744538451,
+     "ci95": [
+      -1034.276726615873,
+      -734.8633991729695
+     ],
+     "new": false,
+     "predicted_sign": true,
+     "hit": true
+    },
+    "44": {
+     "delta": -648.1836911016288,
+     "ci95": [
+      -783.0675354603638,
+      -526.8874474564232
+     ],
+     "new": false,
+     "predicted_sign": true,
+     "hit": true
+    },
+    "45": {
+     "delta": -984.714987986438,
+     "ci95": [
+      -1159.5035681156776,
+      -819.1408266958733
+     ],
+     "new": true,
+     "predicted_sign": true,
+     "hit": true
+    },
+    "46": {
+     "delta": -839.2982179388656,
+     "ci95": [
+      -996.9011814689568,
+      -692.3654328241711
+     ],
+     "new": true,
+     "predicted_sign": true,
+     "hit": true
+    },
+    "47": {
+     "delta": -961.7806084910477,
+     "ci95": [
+      -1134.1318093323605,
+      -798.8736688707361
+     ],
+     "new": true,
+     "predicted_sign": true,
+     "hit": true
+    }
+   },
+   "sentences": [
+    "On the 100 development prompts, over 6 training seeds, the spectral centroid in Hz changed in the predicted direction: -916.2 [-1162, -670] against Base (95 % interval with prompt and seed variation). The extension was decided after the results of seeds 42 to 44 had been read, on test and on development prompts, so this pooled interval is not independent evidence.",
+    "Each of the 3 finished new seeds (of 3 planned) moved the spectral centroid in Hz in the predicted direction, with a prompt interval that excludes zero, on the same 100 prompts and Base clips as the old seeds."
+   ]
+  }
+ },
+ "sources": {
+  "base_and_42": {
+   "files": {
+    "per_clip.csv": "715a1799c2ebd451cd153d870617d253972f68627bc357cd5132588979a00c55",
+    "set_metrics.json": "37b8b36e5664d9761195e5613fa2f9ca3880b6903fa504577db6f0e59517cb53",
+    "embeddings.npz": "72c45a0e66d43a921b6ffbad525cf0d079d4aea7ac3e5593ff77b51513f11df4",
+    "manifest.csv": "bc294d8efcbeffa6f59af59331b290244427c58559b941137c2016c682663cdc"
+   },
+   "code_sha256": "48ae674e47c7c345785309a1510e30261d8c9001b659b7230d4a0f0fa2480e56"
+  },
+  "43": {
+   "files": {
+    "run/evd/per_clip.csv": "0930cc144a051536a967465716b77284d4ddbb86a9b36b390b0bd0d47551a749",
+    "run/evd/set_metrics.json": "a440921188fc45f2f7b1574d92236047dd34b520dc3cad6163523dd3e095c82b",
+    "run/evd/_features.npz": "8474dcaf6b9b0221f39e886588e85fa9e1904a4bce48df1c690dc8598018edbd"
+   },
+   "code_sha256": "e37b0216afb020cb571c30604bad817288cdc5108c6258f64e39c6785f4b111b",
+   "recipe": "6dd49a6579ead421db8e3b4de317fa193580565a8d3d193a1c026531c6f825b9",
+   "train_fingerprint": "1a0e3fdfab2cb96c51ac738a5a824ecd45d5a9206e2e864da940c2ae9891f6f8",
+   "checkpoint": "c6d4b18939770c8d675914ce90729e96d98e415b4c99cfd6d5a3bbb49a2c8b2d"
+  },
+  "44": {
+   "files": {
+    "run/evd/per_clip.csv": "1c305649fee33dcd398060afa82abf4a2a73bb118cbf21edfce76a2a38f34855",
+    "run/evd/set_metrics.json": "65c0a9e52b389551c86d305be010f7a5124c5a338204e5bfcfd527c536e0fc18",
+    "run/evd/_features.npz": "0b28bfc2a9b120d7877b9d30b4e04e290e5d25969bc8aa17960cc66f8699f572"
+   },
+   "code_sha256": "e37b0216afb020cb571c30604bad817288cdc5108c6258f64e39c6785f4b111b",
+   "recipe": "6dd49a6579ead421db8e3b4de317fa193580565a8d3d193a1c026531c6f825b9",
+   "train_fingerprint": "5784df5a87f48c48b181780504f106dabd9df99be27123e85a6e8e3901d8a05e",
+   "checkpoint": "8c70801a77626d6a95f9c41676ddfe6157ae6bca5620b4ca801de875e68dc5f8"
+  },
+  "45": {
+   "files": {
+    "run/evd/per_clip.csv": "2653c3c7df9ee4935216cbe40dcdc43c6a186eb720e0e1236133a7ea47c419ba",
+    "run/evd/set_metrics.json": "c18e035a0bafe7da65646e59703d39c8f548b8d1273f4837c8c52b8de14af3d4",
+    "run/evd/_features.npz": "a55e50981806371d9331e9a7524f8d141ee4910a03c2dfb96ab0bae1dab99355"
+   },
+   "code_sha256": "0e37c54908723db223dd5b2dc4bff0572c6368af119cc67f53cdbbb9b501a176",
+   "recipe": "6dd49a6579ead421db8e3b4de317fa193580565a8d3d193a1c026531c6f825b9",
+   "train_fingerprint": "c5bd598cba9957d4112ad488c108e4df5fc779c2a82f666b5361359db420b756",
+   "checkpoint": "7094c365fab8f971b77800a759a9579b62d81460bb08fb599a59a542a9e0c6f8"
+  },
+  "46": {
+   "files": {
+    "run/evd/per_clip.csv": "801c01b99a34f732df25d7a9c20786f4741b3de7b946e16d963d6f28cc99b0aa",
+    "run/evd/set_metrics.json": "31577cf5328afdb112f949f6b138e237866ce7c5289d3c0cc799bac77d8de549",
+    "run/evd/_features.npz": "97ffc633c051d93fe1314046c5c66f07971ccdbfecad484704798436bb1e52c3"
+   },
+   "code_sha256": "0e37c54908723db223dd5b2dc4bff0572c6368af119cc67f53cdbbb9b501a176",
+   "recipe": "6dd49a6579ead421db8e3b4de317fa193580565a8d3d193a1c026531c6f825b9",
+   "train_fingerprint": "c9cd2648b1635e5b316f73255677354ed3d465884285449aa8976b75913defbb",
+   "checkpoint": "4412aef119e365d185d492ef1ddfb3692dd1e8210f46066f672c3e1cc6ba5e6e"
+  },
+  "47": {
+   "files": {
+    "run/evd/per_clip.csv": "e90e057edb8c96bdc78f71a6e0d9101115522efb522cca856455571e4a2b9d93",
+    "run/evd/set_metrics.json": "01d8e96e49b4f016a780b9fb6ca1ec6c5f2f87f02b94d189602d641a93502e0a",
+    "run/evd/_features.npz": "73db2acff9e60128539c59e4a7ce57fc16f42e7b3f6285a6c4b4bdfaa18580ee"
+   },
+   "code_sha256": "0e37c54908723db223dd5b2dc4bff0572c6368af119cc67f53cdbbb9b501a176",
+   "recipe": "6dd49a6579ead421db8e3b4de317fa193580565a8d3d193a1c026531c6f825b9",
+   "train_fingerprint": "b5a39bfdf97848ac0d08d573ad11e04b365174a27f94966c76a3544da26871a6",
+   "checkpoint": "04a20a19d79a0820e97ba3a8c7b6800de4f175e8295f5f79164f137d5c75edc5"
+  }
+ },
+ "code_versions_of_the_runs": 2,
+ "sha256": {
+  "rules": "12c4be2213dc4f112a2c260a6b07464987ecc449af3002bb1d4eecdd3d729fcc",
+  "script": "db3ff4005365f4bc1878ef99fae78c04935a900bb9bef52b43de0fb2d834dbb6",
+  "reference": "349c5e1b73ed52f4ade78ca0971b36ee823e0fbe057df7217da46c819299ffa1"
+ },
+ "sensitivity_same_card_seed_42": {
+  "prompts_left_out": [],
+  "clips_without_value": {},
+  "source": {
+   "files": {
+    "run/evd/per_clip.csv": "5a308ff8467bdd87d66e5fb37552e6f032d1384e0ae751f7dd31318eeb321105",
+    "run/evd/set_metrics.json": "1d8b95de6553d798ea60ce92ebf663b4f039fb436b3e298491baa690462602b1",
+    "run/evd/_features.npz": "65cda08248e9e610aec84cd3ac05252cdf6d0a8f006a73ab0ca31447baa3f79a"
+   },
+   "code_sha256": "799b3254d1d6141ce072723611c3d59e8a1180b759bf0d4bf12dd3971cf72209",
+   "recipe": "6dd49a6579ead421db8e3b4de317fa193580565a8d3d193a1c026531c6f825b9",
+   "train_fingerprint": "6dd49a6579ead421db8e3b4de317fa193580565a8d3d193a1c026531c6f825b9",
+   "checkpoint": "6db4cdd70e3f5bcd1bb52aa2b2a3ffd7da35139f4903cd698a92a53ccaa68f69"
+  },
+  "metrics": {
+   "m3": {
+    "n_seeds": 6,
+    "df": 5,
+    "mean": 0.9245006627061715,
+    "seed_sd": 0.7809025939268696,
+    "prompt_se": 0.11219953347200992,
+    "interval": [
+     0.0760014347241702,
+     1.7729998906881728
+    ],
+    "seeds": {
+     "42": {
+      "delta": -0.548128931671381,
+      "ci95": [
+       -0.9227470354745164,
+       -0.18366549700405446
+      ],
+      "new": false,
+      "predicted_sign": false,
+      "hit": false
+     },
+     "43": {
+      "delta": 1.170253562964499,
+      "ci95": [
+       0.9484365041516721,
+       1.3784405962750315
+      ],
+      "new": false,
+      "predicted_sign": true,
+      "hit": true
+     },
+     "44": {
+      "delta": 1.0944614778086543,
+      "ci95": [
+       0.9243231181949377,
+       1.2620429673343896
+      ],
+      "new": false,
+      "predicted_sign": true,
+      "hit": true
+     },
+     "45": {
+      "delta": 1.7933959141373634,
+      "ci95": [
+       1.6253506523668768,
+       1.9706940694246442
+      ],
+      "new": true,
+      "predicted_sign": true,
+      "hit": true
+     },
+     "46": {
+      "delta": 0.9224110780656338,
+      "ci95": [
+       0.7492878972860053,
+       1.0905546698542312
+      ],
+      "new": true,
+      "predicted_sign": true,
+      "hit": true
+     },
+     "47": {
+      "delta": 1.1146108749322594,
+      "ci95": [
+       0.9750181932682171,
+       1.257319088709075
+      ],
+      "new": true,
+      "predicted_sign": true,
+      "hit": true
+     }
+    }
+   },
+   "clap": {
+    "n_seeds": 6,
+    "df": 5,
+    "mean": -0.06513601256356664,
+    "seed_sd": 0.04856122582879694,
+    "prompt_se": 0.013686074932864403,
+    "interval": [
+     -0.12272639477600483,
+     -0.00754563035112845
+    ],
+    "seeds": {
+     "42": {
+      "delta": -0.1507244316640878,
+      "ci95": [
+       -0.18150617022946186,
+       -0.11959098087166488
+      ],
+      "new": false,
+      "predicted_sign": true,
+      "hit": true
+     },
+     "43": {
+      "delta": -0.06716022188533011,
+      "ci95": [
+       -0.0944495933689954,
+       -0.04024691851666681
+      ],
+      "new": false,
+      "predicted_sign": true,
+      "hit": true
+     },
+     "44": {
+      "delta": -0.015349545069290973,
+      "ci95": [
+       -0.039091858324169004,
+       0.007396910805720264
+      ],
+      "new": false,
+      "predicted_sign": true,
+      "hit": false
+     },
+     "45": {
+      "delta": -0.08419368755523468,
+      "ci95": [
+       -0.11244371429360552,
+       -0.05610301228896805
+      ],
+      "new": true,
+      "predicted_sign": true,
+      "hit": true
+     },
+     "46": {
+      "delta": -0.03576790716122025,
+      "ci95": [
+       -0.062263430420519655,
+       -0.00975876360535923
+      ],
+      "new": true,
+      "predicted_sign": true,
+      "hit": true
+     },
+     "47": {
+      "delta": -0.03762028204623599,
+      "ci95": [
+       -0.06253523966818947,
+       -0.013491563720823604
+      ],
+      "new": true,
+      "predicted_sign": true,
+      "hit": true
+     }
+    }
+   },
+   "kl_passt": {
+    "n_seeds": 6,
+    "df": 5,
+    "mean": 0.41016567974441304,
+    "seed_sd": 0.2510186428160945,
+    "prompt_se": 0.10200688399757961,
+    "interval": [
+     0.07946006178882165,
+     0.7408712977000045
+    ],
+    "seeds": {
+     "42": {
+      "delta": 0.8938817892298349,
+      "ci95": [
+       0.688815390716521,
+       1.1114069892213456
+      ],
+      "new": false,
+      "predicted_sign": true,
+      "hit": true
+     },
+     "43": {
+      "delta": 0.360090154459354,
+      "ci95": [
+       0.17121757356077244,
+       0.5643296959846766
+      ],
+      "new": false,
+      "predicted_sign": true,
+      "hit": true
+     },
+     "44": {
+      "delta": 0.17663677549948031,
+      "ci95": [
+       0.013877130471424852,
+       0.3546665863801111
+      ],
+      "new": false,
+      "predicted_sign": true,
+      "hit": true
+     },
+     "45": {
+      "delta": 0.42207386952167186,
+      "ci95": [
+       0.20854279430626577,
+       0.6489545731587459
+      ],
+      "new": true,
+      "predicted_sign": true,
+      "hit": true
+     },
+     "46": {
+      "delta": 0.3307000071162569,
+      "ci95": [
+       0.1104203765662331,
+       0.5467027363623037
+      ],
+      "new": true,
+      "predicted_sign": true,
+      "hit": true
+     },
+     "47": {
+      "delta": 0.27761148263987967,
+      "ci95": [
+       0.09815894571608358,
+       0.45279017434712093
+      ],
+      "new": true,
+      "predicted_sign": true,
+      "hit": true
+     }
+    }
+   },
+   "fad": {
+    "n_seeds": 6,
+    "df": 5,
+    "mean": 5.139209317803176,
+    "seed_sd": 3.517752046377678,
+    "prompt_se": 0.8128337138097984,
+    "interval": [
+     1.1184680414380885,
+     9.159950594168263
+    ],
+    "seeds": {
+     "42": {
+      "delta": 11.30571428442192,
+      "ci95": [
+       8.623815704679975,
+       13.617600963682284
+      ],
+      "new": false,
+      "predicted_sign": true,
+      "hit": true
+     },
+     "43": {
+      "delta": 4.571986290426159,
+      "ci95": [
+       2.942597031383244,
+       5.902306559588689
+      ],
+      "new": false,
+      "predicted_sign": true,
+      "hit": true
+     },
+     "44": {
+      "delta": 2.7106983248409584,
+      "ci95": [
+       1.4803703086454723,
+       3.8941072704954083
+      ],
+      "new": false,
+      "predicted_sign": true,
+      "hit": true
+     },
+     "45": {
+      "delta": 7.007719473186526,
+      "ci95": [
+       5.165994609139708,
+       8.226448604899497
+      ],
+      "new": true,
+      "predicted_sign": true,
+      "hit": true
+     },
+     "46": {
+      "delta": 1.7712766656428371,
+      "ci95": [
+       0.631080796644933,
+       2.919574404472227
+      ],
+      "new": true,
+      "predicted_sign": true,
+      "hit": true
+     },
+     "47": {
+      "delta": 3.467860868300651,
+      "ci95": [
+       2.008323184798327,
+       4.61324946138941
+      ],
+      "new": true,
+      "predicted_sign": true,
+      "hit": true
+     }
+    }
+   },
+   "centroid_hz": {
+    "n_seeds": 6,
+    "df": 5,
+    "mean": -907.1520168046649,
+    "seed_sd": 162.73837921741824,
+    "prompt_se": 81.14860255024888,
+    "interval": [
+     -1140.5258941366315,
+     -673.7781394726984
+    ],
+    "seeds": {
+     "42": {
+      "delta": -1132.5480208561637,
+      "ci95": [
+       -1319.4316773390842,
+       -957.7003302794723
+      ],
+      "new": false,
+      "predicted_sign": true,
+      "hit": true
+     },
+     "43": {
+      "delta": -876.3865744538451,
+      "ci95": [
+       -1034.276726615873,
+       -734.8633991729695
+      ],
+      "new": false,
+      "predicted_sign": true,
+      "hit": true
+     },
+     "44": {
+      "delta": -648.1836911016288,
+      "ci95": [
+       -783.0675354603638,
+       -526.8874474564232
+      ],
+      "new": false,
+      "predicted_sign": true,
+      "hit": true
+     },
+     "45": {
+      "delta": -984.714987986438,
+      "ci95": [
+       -1159.5035681156776,
+       -819.1408266958733
+      ],
+      "new": true,
+      "predicted_sign": true,
+      "hit": true
+     },
+     "46": {
+      "delta": -839.2982179388656,
+      "ci95": [
+       -996.9011814689568,
+       -692.3654328241711
+      ],
+      "new": true,
+      "predicted_sign": true,
+      "hit": true
+     },
+     "47": {
+      "delta": -961.7806084910477,
+      "ci95": [
+       -1134.1318093323605,
+       -798.8736688707361
+      ],
+      "new": true,
+      "predicted_sign": true,
+      "hit": true
+     }
+    }
+   }
+  }
+ }
+}

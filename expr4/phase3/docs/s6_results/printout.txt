@@ -1,0 +1,83 @@
+stopped [] | replaced {} | prompts left out [] | code versions of the runs 2
+files in status_history (one is normal): X01_cfg_1v7 0, P2_Q4_high_weak_s43_u200 1, P2_Q4_high_weak_s44_u200 1, P2_Q4_modern_base_s42 1, P2_Q4_high_weak_s45_u200 1, P2_Q4_high_weak_s46_u200 1, P2_Q4_high_weak_s47_u200 1
+m3: mean +1.056 [+0.4962, +1.616] | seed sd 0.4985 | prompt se 0.102 | df 5 | predicted up | CONFIRMED | REPLICATED_IN_NEW_SEEDS
+  seed 42: +0.2419 [-0.05664, +0.5304] no hit
+  seed 43: +1.17 [+0.9484, +1.378] hit
+  seed 44: +1.094 [+0.9243, +1.262] hit
+  seed 45 (new): +1.793 [+1.625, +1.971] hit
+  seed 46 (new): +0.9224 [+0.7493, +1.091] hit
+  seed 47 (new): +1.115 [+0.975, +1.257] hit
+  On the 100 development prompts, over 6 training seeds, the M3 score changed in the predicted direction: +1.056 [+0.4962, +1.616] against Base (95 % interval with prompt and seed variation). The extension was decided after the results of seeds 42 to 44 had been read, on test and on development prompts, so this pooled interval is not independent evidence.
+  Each of the 3 finished new seeds (of 3 planned) moved the M3 score in the predicted direction, with a prompt interval that excludes zero, on the same 100 prompts and Base clips as the old seeds.
+clap: mean -0.05871 [-0.1047, -0.01268] | seed sd 0.03587 | prompt se 0.01352 | df 5 | predicted down | CONFIRMED | REPLICATED_IN_NEW_SEEDS
+  seed 42: -0.1122 [-0.142, -0.0835] hit
+  seed 43: -0.06716 [-0.09445, -0.04025] hit
+  seed 44: -0.01535 [-0.03909, +0.007397] no hit
+  seed 45 (new): -0.08419 [-0.1124, -0.0561] hit
+  seed 46 (new): -0.03577 [-0.06226, -0.009759] hit
+  seed 47 (new): -0.03762 [-0.06254, -0.01349] hit
+  On the 100 development prompts, over 6 training seeds, the CLAP similarity changed in the predicted direction: -0.05871 [-0.1047, -0.01268] against Base (95 % interval with prompt and seed variation). The extension was decided after the results of seeds 42 to 44 had been read, on test and on development prompts, so this pooled interval is not independent evidence.
+  Each of the 3 finished new seeds (of 3 planned) moved the CLAP similarity in the predicted direction, with a prompt interval that excludes zero, on the same 100 prompts and Base clips as the old seeds.
+kl_passt: mean +0.3801 [+0.1002, +0.6601] | seed sd 0.1832 | prompt se 0.1038 | df 5 | predicted up | CONFIRMED | REPLICATED_IN_NEW_SEEDS
+  seed 42: +0.7137 [+0.4891, +0.9511] hit
+  seed 43: +0.3601 [+0.1712, +0.5643] hit
+  seed 44: +0.1766 [+0.01388, +0.3547] hit
+  seed 45 (new): +0.4221 [+0.2085, +0.649] hit
+  seed 46 (new): +0.3307 [+0.1104, +0.5467] hit
+  seed 47 (new): +0.2776 [+0.09816, +0.4528] hit
+  On the 100 development prompts, over 6 training seeds, KL-PaSST changed in the predicted direction: +0.3801 [+0.1002, +0.6601] against Base (95 % interval with prompt and seed variation). The extension was decided after the results of seeds 42 to 44 had been read, on test and on development prompts, so this pooled interval is not independent evidence.
+  Each of the 3 finished new seeds (of 3 planned) moved KL-PaSST in the predicted direction, with a prompt interval that excludes zero, on the same 100 prompts and Base clips as the old seeds.
+fad: mean +4.374 [+1.733, +7.014] | seed sd 2.136 | prompt se 0.7121 | df 5 | predicted up | CONFIRMED | REPLICATED_IN_NEW_SEEDS
+  seed 42: +6.713 [+4.808, +8.09] hit
+  seed 43: +4.572 [+2.943, +5.902] hit
+  seed 44: +2.711 [+1.48, +3.894] hit
+  seed 45 (new): +7.008 [+5.166, +8.226] hit
+  seed 46 (new): +1.771 [+0.6311, +2.92] hit
+  seed 47 (new): +3.468 [+2.008, +4.613] hit
+  On the 100 development prompts, over 6 training seeds, FAD changed in the predicted direction: +4.374 [+1.733, +7.014] against Base (95 % interval with prompt and seed variation). The extension was decided after the results of seeds 42 to 44 had been read, on test and on development prompts, so this pooled interval is not independent evidence.
+  Each of the 3 finished new seeds (of 3 planned) moved FAD in the predicted direction, with a prompt interval that excludes zero, on the same 100 prompts and Base clips as the old seeds.
+centroid_hz: mean -916.2 [-1162, -670] | seed sd 178.5 | prompt se 81.5 | df 5 | predicted down | CONFIRMED | REPLICATED_IN_NEW_SEEDS
+  seed 42: -1187 [-1375, -1006] hit
+  seed 43: -876.4 [-1034, -734.9] hit
+  seed 44: -648.2 [-783.1, -526.9] hit
+  seed 45 (new): -984.7 [-1160, -819.1] hit
+  seed 46 (new): -839.3 [-996.9, -692.4] hit
+  seed 47 (new): -961.8 [-1134, -798.9] hit
+  On the 100 development prompts, over 6 training seeds, the spectral centroid in Hz changed in the predicted direction: -916.2 [-1162, -670] against Base (95 % interval with prompt and seed variation). The extension was decided after the results of seeds 42 to 44 had been read, on test and on development prompts, so this pooled interval is not independent evidence.
+  Each of the 3 finished new seeds (of 3 planned) moved the spectral centroid in Hz in the predicted direction, with a prompt interval that excludes zero, on the same 100 prompts and Base clips as the old seeds.
+Descriptive, no label: seed 42 replaced by P2_Q4_modern_base_s42
+m3: mean +0.9245 [+0.076, +1.773] | seed sd 0.7809 | prompt se 0.1122 | df 5
+  seed 42: -0.5481 [-0.9227, -0.1837] no hit
+  seed 43: +1.17 [+0.9484, +1.378] hit
+  seed 44: +1.094 [+0.9243, +1.262] hit
+  seed 45 (new): +1.793 [+1.625, +1.971] hit
+  seed 46 (new): +0.9224 [+0.7493, +1.091] hit
+  seed 47 (new): +1.115 [+0.975, +1.257] hit
+clap: mean -0.06514 [-0.1227, -0.007546] | seed sd 0.04856 | prompt se 0.01369 | df 5
+  seed 42: -0.1507 [-0.1815, -0.1196] hit
+  seed 43: -0.06716 [-0.09445, -0.04025] hit
+  seed 44: -0.01535 [-0.03909, +0.007397] no hit
+  seed 45 (new): -0.08419 [-0.1124, -0.0561] hit
+  seed 46 (new): -0.03577 [-0.06226, -0.009759] hit
+  seed 47 (new): -0.03762 [-0.06254, -0.01349] hit
+kl_passt: mean +0.4102 [+0.07946, +0.7409] | seed sd 0.251 | prompt se 0.102 | df 5
+  seed 42: +0.8939 [+0.6888, +1.111] hit
+  seed 43: +0.3601 [+0.1712, +0.5643] hit
+  seed 44: +0.1766 [+0.01388, +0.3547] hit
+  seed 45 (new): +0.4221 [+0.2085, +0.649] hit
+  seed 46 (new): +0.3307 [+0.1104, +0.5467] hit
+  seed 47 (new): +0.2776 [+0.09816, +0.4528] hit
+fad: mean +5.139 [+1.118, +9.16] | seed sd 3.518 | prompt se 0.8128 | df 5
+  seed 42: +11.31 [+8.624, +13.62] hit
+  seed 43: +4.572 [+2.943, +5.902] hit
+  seed 44: +2.711 [+1.48, +3.894] hit
+  seed 45 (new): +7.008 [+5.166, +8.226] hit
+  seed 46 (new): +1.771 [+0.6311, +2.92] hit
+  seed 47 (new): +3.468 [+2.008, +4.613] hit
+centroid_hz: mean -907.2 [-1141, -673.8] | seed sd 162.7 | prompt se 81.15 | df 5
+  seed 42: -1133 [-1319, -957.7] hit
+  seed 43: -876.4 [-1034, -734.9] hit
+  seed 44: -648.2 [-783.1, -526.9] hit
+  seed 45 (new): -984.7 [-1160, -819.1] hit
+  seed 46 (new): -839.3 [-996.9, -692.4] hit
+  seed 47 (new): -961.8 [-1134, -798.9] hit
