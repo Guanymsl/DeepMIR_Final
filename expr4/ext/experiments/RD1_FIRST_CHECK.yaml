@@ -1,0 +1,28 @@
+# RD1 (package stamp e9caeb1d): the check between the first training and the other eleven (ext/rd1_gate.py). No GPU work, no result value.
+id: RD1_FIRST_CHECK
+type: rd1_first_check
+question: 'RD1: are the three rd1 files of the first finished training registered, and do the frozen extractor and analysis accept its log?'
+run: RD_A_s42
+files:
+- run/rd1_training_clips.csv
+- run/rd1_run.json
+- run/rd1_displacement.json
+package:
+  folder: hack_theory_20261223/rd1
+  sha256: e9caeb1d077a5b8cab58ba94c75fd4ce4b9e81e19991c6ad36412e1d2dea5689
+  timeout_s: 300
+expected:
+  gate_pass: 1
+minutes_estimate: 1
+requires_pass:
+- RD_A_s42
+controller:
+  lane: 1
+  priority: 1043
+  minutes: 10
+  mem_gb: 8
+  cpus: 2
+  after:
+  - RD_A_s42
+  ws2_shared_clap: true
+  queue: false                       # courtesy mode, like the trainings it stands between

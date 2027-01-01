@@ -1,0 +1,39 @@
+# RD1 (package stamp e9caeb1d): P2_RSF_base_s44 trained on alpha * M3 + sum_b w_b * (band level b of the same clip): M3 minus its regression on the band levels.
+# Only id, question, overrides.band_reward, minutes_estimate and controller.priority, .minutes, .after, .queue differ from P2_RSF_base_s44.
+id: RD_C_s44
+type: train_variant
+method: diffusion_nft
+question: 'RD1 reward decomposition on ACE-Step 1.5: the formal NFT recipe of P2_RSF_base_s44 trained on M3 minus its regression on the band levels;
+  RTX 5070 Ti, s44, 125 updates, D100 (preregistered rule over s42, s43, s44)'
+overrides: {seed: 44, rounds: 125, band_reward: {alpha: 1.0, w: [
+    0.0031390635646546933, -0.001611188423041932, -0.0016280940304881175, -0.0001391521302733876,
+    -0.017825881192917704, -0.013066995623988421, -0.0067995114679924645, 0.017578083374708516,
+    0.01166252392614882, -0.005309309476717324, -0.00472401433048719, -0.0005273429458417097,
+    -0.008775613429543529, -0.0030731718739031534, 0.013707125800424774, -0.0001531058244735318]}}
+expected:
+  rounds: 125
+  optimizer_steps: 125
+  training_log_rows: 125
+  backward_calls: 2000
+  generated_samples: 500
+  checkpoints: &id001
+  - 0
+  - 50
+  - 100
+  - 125
+  val_rounds: *id001
+  evd: true
+minutes_estimate: 30
+controller:
+  lane: 1
+  priority: 1053
+  minutes: 90
+  mem_gb: 40
+  cpus: 6
+  after:
+  - P2_RSF_base_s44
+  - XS_smoke_train
+  - X00_devset
+  - RD1_FIRST_CHECK
+  ws2_shared_clap: true
+  queue: false                       # courtesy mode: starts only on a free card with nobody else waiting for it

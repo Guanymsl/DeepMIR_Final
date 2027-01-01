@@ -84,6 +84,13 @@ Overrides (YAML `overrides:`; values equal to the formal ones are no-ops, so `se
                                columns, monitoring, validation and every seed stream are unchanged. diffusion_nft,
                                single-prompt path only, beside seed and rounds only. The log gains
                                ext/reward_sign.SIGN_FIELDS, the code record that file, verify_run its log_checks.
+  band_reward: {alpha: a, w: [16 numbers]}
+                               RD1 runs (ext/rd1.py, ext/band_reward.py): the advantages are computed from
+                               alpha * M3 + sum_b w_b * (band level b of the same waveform); raw M3 columns, monitoring,
+                               validation and every seed stream are unchanged. diffusion_nft, single-prompt path only,
+                               beside seed and rounds only. run/ gains rd1_training_clips.csv, rd1_run.json and
+                               rd1_displacement.json, STATUS outputs these and resolved_config.yaml; a killed run
+                               continues from a kept checkpoint (round_*), not from `latest`.
   reward_head: {name: M0, checkpoint: study/checkpoints/M0_best.pt, sha256: ...}
                                wave 33b, E2b (ext/reward_head.py, docs/W33_MECHANISM_PREREG.md): the training reward is
                                another MLP head of the same Robust_RM checkout (same encoders, preprocessing, server);
@@ -446,7 +453,7 @@ def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int
              "adaptive_reference", "adaptive_g", "prompt_sampling", "timestep_sampling", "reward_correction",
              "backend", "reference_term", "reward", "spectral_constraint",      # F3; w29: spectral_constraint
              "reward_shuffle", "reward_head",                                  # shuffled-reward control; wave 33b
-             "reward_sign"} | set(PORTED_KEYS)                                 # reversed reward
+             "reward_sign", "band_reward"} | set(PORTED_KEYS)                  # reversed reward; RD1
     if "uncertainty" in ov or "reward_lcb" in ov:
         raise NotImplementedError("uncertainty-aware reward (T31/T32) is pending on X07; no trainer support yet")
     bad = sorted(set(ov) - known)
@@ -654,6 +661,10 @@ def apply_overrides(cfg: dict, method: str, overrides: dict | None, n_train: int
         from ext import reward_sign as SG
         x["reward_sign"] = SG.settings(ov["reward_sign"], method, ov)
         changed.append("reward_sign")
+    if "band_reward" in ov:                             # RD1 (ext/rd1.py; opt-in)
+        from ext import rd1 as RD
+        x["band_reward"] = RD.settings(ov["band_reward"], method, ov)
+        changed.append("band_reward")
     if "reward_head" in ov:                             # wave 33b, E2b (ext/reward_head.py; opt-in)
         from ext import reward_head as RH
         x["reward_head"] = RH.settings(ov["reward_head"], method, ov)
@@ -808,6 +819,19 @@ class ExtTrainer(T.Trainer):
             if method != "diffusion_nft" or self.use_batch_path or clash or self.dit_pin is not None:
                 raise ValueError(f"reward_sign takes the plain 1.5 Base single-prompt NFT path only ({clash})")
             self.LOG_FIELDS = self.LOG_FIELDS + SG.SIGN_FIELDS       # only in reward_sign runs
+        self.band = self.x.get("band_reward")                       # RD1 (None: every other run)
+        self.band_ref = None
+        if self.band is not None:
+            from ext import rd1 as RD
+            clash = sorted(set(self.x) - {"seed", "changed", "band_reward"})
+            if method != "diffusion_nft" or self.use_batch_path or clash or self.dit_pin is not None:
+                raise ValueError(f"band_reward takes the plain 1.5 Base single-prompt NFT path only ({clash})")
+            if float(cfg["train"]["advantage"]["eps"]) != RD.EPS:
+                raise ValueError(f"band_reward needs advantage.eps = {RD.EPS:g}")
+            self.EXTRA_CSVS = (*type(self).EXTRA_CSVS, (RD.CLIPS, RD.FIELDS))     # cut back on resume like the log
+            if not (self.rt.get("mock_rm") or self.rt.get("limited")):            # round-1 check of a real run
+                self.band_ref = RD.reference_round1(C.root(cfg), int(self.salt if self.salt is not None
+                                                                     else cfg["seed"]))
         self.head = self.x.get("reward_head")                       # wave 33b (ext/reward_head.py; None: every other run)
         if self.head is not None:
             from ext import reward_head as RH
@@ -838,6 +862,20 @@ class ExtTrainer(T.Trainer):
                                         quantile=ps["quantile"], iw_clip=ps["iw_clip"]) if ps else None)
 
     # ---------------------------------------------------------------- hooks of the formal Trainer
+    def start(self, resume_from: int | None = None) -> int:
+        """The formal start, except for a band_reward run: it continues from a kept checkpoint (ext/rd1.resume_round)."""
+        if getattr(self, "band", None) is None:
+            return super().start(resume_from)
+        from ext import rd1 as RD
+        if resume_from is None:
+            resume_from = RD.resume_round(self.checkpoints())
+        if resume_from is None:
+            RD.record_start(self.dir, None, self.rounds)
+            return super().start(None)
+        r = super().start(resume_from)
+        RD.record_start(self.dir, r, self.rounds)
+        return r
+
     def _check_shape(self) -> None:
         if self.P < 1 or self.G < 2:
             raise ValueError("extension runs need prompts_per_round >= 1 and G >= 2")
@@ -896,6 +934,9 @@ class ExtTrainer(T.Trainer):
         if getattr(self, "sign", None) is not None:                # reversed reward: ext/reward_sign.py
             f = HERE / "reward_sign.py"
             rec[C._code_name(f)] = hashlib.sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+        if getattr(self, "band", None) is not None:                # RD1: ext/rd1.py + ext/band_reward.py
+            for f in (HERE / "rd1.py", HERE / "band_reward.py"):
+                rec[C._code_name(f)] = hashlib.sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
         if getattr(self, "head", None) is not None:                # wave 33b: ext/reward_head.py + its server file
             from ext import reward_head as RH
             rec.update(RH.code_record())
@@ -1096,7 +1137,7 @@ class ExtTrainer(T.Trainer):
         else:
             row = self.train_rows[r - 1]
         prompt, text = row["gen_prompt"], row[self.text_field]
-        two = rc = sc = shuf = sign = None
+        two = rc = sc = shuf = sign = band = None
         if self.sc is not None and self.sc_lambda is not None and self.sc_lambda > self.sc["lambda_max"]:
             self._sc_stop(r)                                        # wave 29 stop rule (lambda > lambda_max)
         if self.two is not None:
@@ -1142,14 +1183,21 @@ class ExtTrainer(T.Trainer):
             if self.sign is not None:                               # reversed reward: -R for the advantages
                 from ext import reward_sign as SG
                 sign = SG.step(rewards)
+            if self.band is not None:                               # RD1: alpha * M3 + sum_b w_b L_b for the advantages
+                from ext import rd1 as RD
+                band = RD.step(rewards, ro["waves"], ro["sr"], self.band)
             t2 = time.time()
         G = len(seeds)
-        adv, zero_var, sp2 = self.advantages(sign["reward_used"] if sign is not None else
+        adv, zero_var, sp2 = self.advantages(band["reward_used"] if band is not None else
+                                             sign["reward_used"] if sign is not None else
                                              shuf["reward_used"] if shuf is not None else
                                              sc["reward_used"] if sc is not None else
                                              rewards if rc is None else rc["reward_corrected"])
         if zero_var and tc["zero_variance"] != "step":
             raise ValueError("only zero_variance = step is implemented")
+        if band is not None:                                        # RD1: clip log + checks 2, 3, 4 before the update
+            from ext import rd1 as RD
+            RD.after_advantages(self.dir, r, row["sample_id"], band, adv, self.band, self.band_ref, self.log)
         ts = self.timesteps(r, G)
         scale, iw_raw = 1.0, None
         if samp is not None and self.x["prompt_sampling"]["iw"]:
@@ -1485,6 +1533,9 @@ def verify_run(p: dict) -> tuple[dict, list[str]]:
     if (p["cfg"]["train"].get("ext") or {}).get("reward_sign") is not None and rows:      # ext/reward_sign.log_checks
         from ext import reward_sign as SG
         failed += [f"reward_sign_{k}" for k, ok in SG.log_checks(rows, p["cfg"]).items() if not ok]
+    if (p["cfg"]["train"].get("ext") or {}).get("band_reward") is not None and rows:      # ext/rd1.log_checks
+        from ext import rd1 as RD
+        failed += [f"band_reward_{k}" for k, ok in RD.log_checks(p["run_dir"], rows, p["cfg"]).items() if not ok]
     head = (p["cfg"]["train"].get("ext") or {}).get("reward_head")
     if head is not None:                                # wave 33b only (ext/reward_head.status_checks)
         from ext import reward_head as RH
@@ -1704,6 +1755,9 @@ def _outputs(p: dict) -> list[Path]:
                                                     if rec.get(k)]
     if rec:
         files.append(p["evd_dir"] / "_features.npz")
+    if (p["cfg"]["train"].get("ext") or {}).get("band_reward") is not None:               # RD1 only
+        from ext import rd1 as RD
+        files += [rd / name for name in RD.OUTPUTS]
     return [f for f in files if f.is_file()]
 
 
@@ -1785,6 +1839,9 @@ def run(cfg: dict, exp: dict, out, log=None, *, policy=None, reward=None, evd_fn
         expected = realise(expected, counts, p["cfg"])
         if counts != expected:
             failed.append("counts_differ_from_expected")
+        if (p["cfg"]["train"].get("ext") or {}).get("band_reward") is not None:           # RD1: run record, displacement
+            from ext import rd1 as RD
+            notes += RD.finish(p["run_dir"], partial=bool(p["limited"]))
         peaks = monitor.stop()
         outputs = _outputs(p)
         extra = {"method": p["method"], "train_fingerprint": p["train_fingerprint"],
@@ -1881,6 +1938,8 @@ def _log_checks(rd: Path, tc: dict, ddpo_gates: dict | None = None) -> dict:
         raise ValueError("reward_shuffle has no smoke path (tests/test_reward_shuffle.py covers it)")
     if x_.get("reward_sign"):                           # reversed reward: not smoke-tested by a lab item
         raise ValueError("reward_sign has no smoke path (tests/test_reward_sign.py covers it)")
+    if x_.get("band_reward"):                           # RD1: not smoke-tested by a lab item
+        raise ValueError("band_reward has no smoke path (tests/test_rd1_trainer.py covers it)")
     if x_.get("reward_head"):                           # wave 33b: not smoke-tested by a lab item
         raise ValueError("reward_head has no smoke path (tests/test_reward_head.py covers it)")
     return {**hooks, "grad_finite_nonzero": all(math.isfinite(g) and g > 0 for g in gn),

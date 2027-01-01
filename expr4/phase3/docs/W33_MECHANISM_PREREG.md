@@ -552,3 +552,63 @@ deployed bundle are unchanged, so the bundle still carries the uncorrected sente
    CLAP are computed in `ext/score.py` (unchanged) and `eval.py` (named in 12.3 as changed). Two changed files that these runs load or can load
    are missing from the list: `configs/data.yaml` (one key that describes an excluded prompt pool has a new name; it is read only when the split is built, and
    the split is locked) and `ext/estimators.py` (only additions). Neither changes these runs.
+
+## 13. RD1 (wave 33h): which part of the learned reward darkens the music
+
+Written 2027-01-02, before any training step of these runs. The project owner approved the twelve short trainings and the five evaluations on
+2027-01-02, for the RTX 5070 Ti cards `ws2` or `ws3`; the deployment note quotes the approval. Development prompts only (D100): **no test100**, no
+other arm, no further seed. The question, contrasts, labels, predictions and allowed sentences are in
+`phase3/docs/rd1/RD1_REWARD_DECOMPOSITION_PREREG.md` and the request to the trainer in `phase3/docs/rd1/GPU_REQUEST_RD1.md`; these files and the
+extraction and analysis code are listed with their sha256 in `phase3/docs/rd1/SHA256SUMS` (sha256 of that list: `e9caeb1d077a5b8cab58ba94c75fd4ce4b9e81e19991c6ad36412e1d2dea5689`).
+This section only says what is trained and generated and how. If the texts differ, the frozen files are right for the reading and this section for
+the training and the generation.
+
+### 13.1 The items
+
+Eighteen items on lane 1 (`ws2`, RTX 5070 Ti), priorities 1042 to 1059, behind every open item. `queue: false`, so the waiting rule
+in force since 2026-12-31 applies: jobs of other lab members come first, and a job of ours steps back while one of them waits.
+
+| Items | What | Time limit | Measured time of the same kind of item |
+|---|---|---|---|
+| `RD_A_s42` | type `train_variant`: the config of `P2_RSF_base_s42` plus the one key `train.ext.band_reward`; 125 updates, then 100 clips of the raw weights | 90 min | 28 to 29 min |
+| `RD1_FIRST_CHECK` | no GPU work: the check of section 13.3 on `RD_A_s42` | 10 min | |
+| `RD_B_s42`, `RD_C_s42`, `RD_W_s42`, then the four arms of seed 43, then those of seed 44 | as `RD_A_s42`, each from the finished run of its seed | 90 min | 28 to 29 min |
+| `RD50_A`, `RD50_B`, `RD50_C`, `RD50_W` | type `gen_eval`: update 50 of the three seeds of one arm, raw weights, 300 clips | 45 min | 11 to 13 min |
+| `RD50_M3` | the same for `P2_RSF_base_s42`, `_s43`, `_s44`; optional, description only | 45 min | 11 to 13 min |
+
+The reward of a clip is `alpha * M3 + sum_b w_b * L_b`, where `L_b` is the level of the clip in band b, from the same waveform that M3 gets. A is the linear band
+preference of M3 alone, B is M3 minus it, C is M3 minus its regression on the band levels, and W is another reward on the band levels, chosen to separate
+two pictures of the mechanism; the frozen rules define all four. The numbers are copied from `rd1_weights.json` at full precision. Everything else (prompts, order, noise, optimiser, guards, evaluation) is that of the finished
+run. This recipe keeps no EMA, so every evaluation is of the raw weights.
+
+### 13.2 What the trainer does in addition
+
+Only when the key `band_reward` is in the config (`ext/rd1.py`, `ext/band_reward.py`, hooks in `ext/train_variant.py`): it writes one row per training clip
+(`run/rd1_training_clips.csv`), recomputes reward and advantage of every round in double precision from the row it wrote with the constants of the frozen
+analysis and stops if one is off by more than the tolerance, and writes `run/rd1_run.json` and `run/rd1_displacement.json` before the item closes.
+`ext/band_reward.py` is the frozen file, byte for byte.
+
+### 13.3 The check after the first training
+
+The request asks that, when the first run has finished, somebody sees that the three `rd1_*` files are registered in `outputs` of its record before
+the next run starts. `RD1_FIRST_CHECK` does this without a person, and goes one step further: it lets the frozen extractor and the frozen checks of a
+run read that one run, in a process of their own. A log that they would refuse is then found after one training and not after twelve. The item
+reports yes or no, names, and the texts of the checks. It reports no reward, level or metric value and gives no label; nobody reads scores because of it. The other
+eleven trainings wait for its PASS. If it fails, they do not start, and the reason goes to the writers of the package before anything else is done.
+
+### 13.4 Stops and repeats
+
+The classes are those of the frozen request (section "Failures"). A run that the trainer stops because of a reward that is not finite, a wrong shape, a real miss of the
+recomputation, or one of its own guards is reported by name and not repeated; it and the `RD50` item of its arm go to the skip list. A run that was killed, or that ended
+without training because somebody else had begun to wait, may be repeated as `<ID>_r2` with the same configuration, seed and code, as a reviewed addition
+to the plan; it continues from the last checkpoint (0, 50 or 100), and `continued_from` records this. The reason is written down first, and no
+evaluation of the run may have been read. A run that finished is a result, whatever it sounds like. Until all items are finished or on the skip list, nobody reads
+the evaluations or listens to single arms. The extraction and the analysis then run once, on the CPU, and the output is published whatever it shows.
+
+### 13.5 Checks before the deployment
+
+`tests/test_rd1_trainer.py`: the configs differ from the finished runs in the one key only (also by the frozen `--config` check); the reward, the advantage and the log against the frozen
+functions; stops on bad input; kill and continuation; older items do not see the new code; the order of the items; the check item with good and damaged
+records. A run of 125 updates with a stand-in policy was killed, continued, and read by the frozen extractor and by the check item; the check item
+refused eight damaged versions of that run and two damaged versions of the package. The code of the trainer was reviewed by somebody who did not write it. This package with the check item is
+reviewed in the same way before it is deployed; the deployment note gives the result.

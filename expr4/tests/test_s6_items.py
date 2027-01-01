@@ -57,7 +57,8 @@ def test_ids_and_controller_settings():
     everything = {p.stem: yaml.safe_load(p.read_text(encoding="utf-8")) or {} for p in EXP.glob("*.yaml")}
     assert sorted(i for i in everything if re.match(r"P2_Q4_high_weak_s\d+_u200", i)) == sorted({**OLD, **NEW})
     old = set(everything) | {x["exp_prefix"] for x in order["items"]}
-    rest = [(e.get("controller") or {}).get("priority", 0) for i, e in everything.items() if i not in NEW]
+    rest = [(e.get("controller") or {}).get("priority", 0) for i, e in everything.items()
+            if i not in NEW and not i.startswith(("RD_", "RD50_", "RD1_"))]                         # RD1 items were added later
     prio = [load(i)["controller"]["priority"] for i in NEW]
     assert prio == [1039, 1040, 1041] and prio[0] > max(rest)                          # behind everything else
     for i in NEW:

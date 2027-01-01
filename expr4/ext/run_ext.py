@@ -112,6 +112,7 @@ HANDLERS = {
     "p3e_pc_train": "ext.p3e_pc:run_train",                      # wave 33 E3: Audiobox PC as the only reward
     "p3e_pc_fork": "ext.p3e_pc:run_fork",
     "p3e_pc_ckpt_eval": "ext.p3e_pc:run_ckpt_eval",
+    "rd1_first_check": "ext.rd1_gate:run",                       # RD1: between its first training and the others
 }
 CODE_FILES = ["ext/__init__.py", "ext/run_ext.py", "ext/gen.py", "ext/score.py", "ext/devset.py", "ext/probe.py",
               "ext/bon.py", "ext/uncert.py", "common.py", "eval.py", "eval_common.py", "inference.py", "reward.py",
@@ -144,6 +145,7 @@ OPTIONAL_TRAINER_CODE = {"reference_term": ["ext/reg_match.py"],     # train_var
                          "spectral_constraint": ["ext/w29.py"],         # wave 29 (a key only wave-29 items use)
                          "reward_shuffle": ["ext/reward_shuffle.py"],   # shuffled-reward control (its own key)
                          "reward_sign": ["ext/reward_sign.py"],         # reversed reward (its own key)
+                         "band_reward": ["ext/rd1.py", "ext/band_reward.py"],     # RD1 (its own key)
                          "reward_head": ["ext/reward_head.py", "ext/reward_head_server/m3_score_server.py"]}   # wave 33b
 _RUBRIC = ["ext/rubric_variant.py", "algorithms/policy_rubric.py", "ext/train_variant.py", "ext/estimators.py",
            "ext/sampling.py", "algorithms/diffusion_nft.py"]
@@ -181,6 +183,7 @@ TRAINER_CODE.update({t: ["ext/w33.py", "ext/lora_gate.py"] for t in ("w33_checks
 TRAINER_CODE["w33_g1b"] = ["ext/g1b.py", "ext/w33.py", "ext/lora_gate.py"]      # w33.py: the atomic file writer only
 TRAINER_CODE.update({"p3e_pc_train": ["ext/p3e_pc.py"] + _P3E + ["algorithms/diffusion_nft.py"],
                      "p3e_pc_fork": ["ext/p3e_pc.py"] + _P3E, "p3e_pc_ckpt_eval": ["ext/p3e_pc.py"] + _P3E})
+TRAINER_CODE["rd1_first_check"] = ["ext/rd1_gate.py"]
 BACKEND_TYPES = ("gen_eval", "p3_test", "v1e_calibration", "v1p3_train")  # types that accept a top-level `backend:`
 #    (train_variant: overrides.backend); p3_test since wave 27a (V1C), v1e_calibration since 27b, v1p3_train since 28
 REQUIRES_KEY = "requires_pass"                     # wave 28: see the module docstring (run_experiment, check_requires)

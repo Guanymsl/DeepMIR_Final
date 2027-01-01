@@ -321,6 +321,8 @@ def test_code_lists_existing_items_unchanged():
             continue                                       # tests/test_w28_sft.py, test_w29_pilots.py, test_w32_supplement.py
         if p.stem.startswith("SHUF_NFT_"):                 # wave 31: tests/test_reward_shuffle.py
             continue
+        if p.stem.startswith("RD_"):                       # RD1 trainings: tests/test_rd1_trainer.py
+            continue
         if p.stem.startswith("FLIP_NFT_"):                 # F2: tests/test_f12_items.py
             continue
         if p.stem in ("W33_E2B_M0_s42", "W33_E2B_M0_s43", "W33_E2B_M0_s44"):   # wave 33b trainings: tests/test_reward_head.py

@@ -219,6 +219,7 @@ def test_existing_yamls_resolve_byte_identically(tmp_path):
              "SFT_NFT_", "SFT_DDPO_", "SFT_SMK_tv",                                 # wave 28 (SFT generator; tests/test_w28_sft.py)
              "W29_", "SHUF_NFT_", "W32_",                                           # waves 29, 31, 32 (their own tests)
              "W33_E2B_M0_", "FLIP_NFT_",                                            # wave 33b, F2 (tests/test_reward_head.py, test_f12_items.py)
+             "RD_", "RD50_",                                                        # RD1 (tests/test_rd1_trainer.py)
              "P2_Q4_high_weak_s45_u200", "P2_Q4_high_weak_s46_u200", "P2_Q4_high_weak_s47_u200")   # S6 (tests/test_s6_items.py)
     extra = sorted(k for k in set(got) - set(gold["records"]) if not k.startswith(later))
     assert extra == sorted(["P2_V1D_smoke/v1d_ddpo3", *NEW_IDS[1:]])

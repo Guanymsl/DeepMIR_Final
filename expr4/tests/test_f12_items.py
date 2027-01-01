@@ -36,6 +36,7 @@ PIN = {"F1_INF_s42": "cec6d0e861cccef14f590794633687cedaa589d09c02e3886536e91278
 STAMP = "e4818f360275e03e2afb51c0538b4fb9b1a067d9d2dedd1fca0cbe173fda3fc7"                      # of SHA256SUMS, 2026-12-25T19:44:48Z
 FORBIDDEN = ("bach" + "elor1", "icc" + "id", "/shared/", "/home/", "c:" + "/users", "app" + "data")   # split on purpose
 LATER = [f"P2_Q4_high_weak_s{s}_u200" for s in (45, 46, 47)]                                   # tests/test_s6_items.py
+LATER += [p.stem for p in EXP.glob("RD*.yaml") if p.stem.startswith(("RD_", "RD50_", "RD1_"))]          # tests/test_rd1_trainer.py
 load = R.load_experiment
 
 

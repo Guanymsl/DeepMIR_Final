@@ -1,0 +1,23 @@
+# RD1 (package stamp e9caeb1d): D100 evaluation of the checkpoints at update 50, same settings as the evaluation inside the runs.
+id: RD50_B
+type: gen_eval
+gpu_contains: '5070'
+question: 'RD1: the three seeds of RD_B after 50 of 125 updates, raw weights, 100 dev prompts, one clip each, CFG 1, 50 steps'
+dev_n: 100
+grid:
+- {block: evd, models: [ext:RD_B_s42:r050, ext:RD_B_s43:r050, ext:RD_B_s44:r050], cfg_scale: [1], steps: [50], k: [0]}
+checks: {dit_calls: true}
+score:
+  metrics: [m3, clap, kl, fad, spectral]
+  embeddings: false
+  group_by: [block, model, cfg_scale, steps]
+expected: {clips: 300}
+controller:
+  lane: 1
+  priority: 1056
+  minutes: 45
+  mem_gb: 40
+  cpus: 6
+  after: [RD_B_s42, RD_B_s43, RD_B_s44]
+  ws2_shared_clap: true
+  queue: false
